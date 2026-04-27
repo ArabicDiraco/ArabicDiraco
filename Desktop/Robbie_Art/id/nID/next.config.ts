@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   turbopack: {},
+  productionBrowserSourceMaps: false,
   webpack: (config) => {
     config.resolve.fallback = {
       ...config.resolve.fallback,

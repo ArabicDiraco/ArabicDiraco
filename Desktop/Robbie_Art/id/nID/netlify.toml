@@ -1,13 +1,7 @@
 [build]
   command = "npm run build"
-  # For Next.js, Netlify's plugin handles the output directory automatically.
-  # Explicitly setting publish = ".next" is standard, but the plugin will override it anyway.
   publish = ".next"
 
-# The Netlify Next.js plugin ensures Server-Side Rendering (SSR),
-# App Router, and API routes work correctly on Netlify Functions.
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
 
 [build.environment]
   # Force Node.js 20 (recommended for Next 14+)

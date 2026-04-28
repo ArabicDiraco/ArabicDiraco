@@ -19,7 +19,7 @@ createAppKit({
     icons: ['/img/219251487.png'],
   },
   features: {
-    analytics: true,
+    analytics: false,
     email: false,
     socials: [],
   },

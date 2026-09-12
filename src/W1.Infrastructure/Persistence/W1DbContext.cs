@@ -54,7 +54,43 @@ public class W1DbContext : DbContext, IApplicationDbContext
     public DbSet<ResumableUpload> ResumableUploads => Set<ResumableUpload>();
     public DbSet<ResumableUploadPart> ResumableUploadParts => Set<ResumableUploadPart>();
 
+    // Step 6: Personalization, Devices & Monetization
+    public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
+    public DbSet<UserInterest> UserInterests => Set<UserInterest>();
+    public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
+    public DbSet<RecommendationEvent> RecommendationEvents => Set<RecommendationEvent>();
+    public DbSet<PlaybackSession> PlaybackSessions => Set<PlaybackSession>();
+    public DbSet<UserDevice> UserDevices => Set<UserDevice>();
+    public DbSet<CreatorSubscription> CreatorSubscriptions => Set<CreatorSubscription>();
+    public DbSet<ContentEntitlement> ContentEntitlements => Set<ContentEntitlement>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
+    public DbSet<CreatorEarning> CreatorEarnings => Set<CreatorEarning>();
+    public DbSet<CreatorPayout> CreatorPayouts => Set<CreatorPayout>();
+    public DbSet<Promotion> Promotions => Set<Promotion>();
+    public DbSet<DailyContentStats> DailyContentStats => Set<DailyContentStats>();
+    public DbSet<DailyCreatorStats> DailyCreatorStats => Set<DailyCreatorStats>();
+    public DbSet<WebhookEventRecord> WebhookEventRecords => Set<WebhookEventRecord>();
+
+    // Step 7: Operations & Reliability
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<AbuseEvent> AbuseEvents => Set<AbuseEvent>();
+
+    // Step 8: Developer Platform & API Ecosystem
+    public DbSet<DeveloperAccount> DeveloperAccounts => Set<DeveloperAccount>();
+    public DbSet<DeveloperApplication> DeveloperApplications => Set<DeveloperApplication>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<OAuthAuthorizationCode> OAuthAuthorizationCodes => Set<OAuthAuthorizationCode>();
+    public DbSet<OAuthToken> OAuthTokens => Set<OAuthToken>();
+    public DbSet<WebhookEndpoint> WebhookEndpoints => Set<WebhookEndpoint>();
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
+    public DbSet<ApiUsageEvent> ApiUsageEvents => Set<ApiUsageEvent>();
+    public DbSet<PartnerApplication> PartnerApplications => Set<PartnerApplication>();
+    public DbSet<DeveloperAuditLog> DeveloperAuditLogs => Set<DeveloperAuditLog>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
+
     {
         base.OnModelCreating(modelBuilder);
 
@@ -373,10 +409,267 @@ public class W1DbContext : DbContext, IApplicationDbContext
             b.Property(p => p.ETag).HasMaxLength(100);
             b.HasOne(p => p.Upload).WithMany(r => r.Parts).HasForeignKey(p => p.UploadId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        // Step 6: Personalization & Preferences
+        modelBuilder.Entity<UserPreference>(b =>
+        {
+            b.HasIndex(p => p.UserId).IsUnique();
+            b.Property(p => p.Language).HasMaxLength(20).IsRequired();
+            b.Property(p => p.Country).HasMaxLength(10).IsRequired();
+            b.Property(p => p.ThemePreference).HasMaxLength(20).IsRequired();
+            b.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserInterest>(b =>
+        {
+            b.HasIndex(i => new { i.UserId, i.CategoryId }).IsUnique();
+            b.HasOne(i => i.User).WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(i => i.Category).WithMany().HasForeignKey(i => i.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserNotificationPreference>(b =>
+        {
+            b.HasIndex(p => p.UserId).IsUnique();
+            b.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RecommendationEvent>(b =>
+        {
+            b.HasIndex(r => new { r.UserId, r.ContentType, r.ContentId, r.EventType });
+            b.HasIndex(r => r.CreatedAtUtc);
+            b.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<PlaybackSession>(b =>
+        {
+            b.HasIndex(s => new { s.UserId, s.MediaId });
+            b.HasIndex(s => s.LastSeenAtUtc);
+            b.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(s => s.Media).WithMany().HasForeignKey(s => s.MediaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserDevice>(b =>
+        {
+            b.HasIndex(d => new { d.UserId, d.DeviceId }).IsUnique();
+            b.Property(d => d.DeviceId).HasMaxLength(200).IsRequired();
+            b.Property(d => d.Platform).HasMaxLength(100);
+            b.Property(d => d.AppVersion).HasMaxLength(50);
+            b.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Step 6: Monetization & Financial Ledger
+        modelBuilder.Entity<CreatorSubscription>(b =>
+        {
+            b.HasIndex(s => new { s.UserId, s.CreatorId });
+            b.Property(s => s.Price).HasPrecision(18, 2);
+            b.Property(s => s.Currency).HasMaxLength(10).IsRequired();
+            b.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(s => s.Creator).WithMany().HasForeignKey(s => s.CreatorId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ContentEntitlement>(b =>
+        {
+            b.HasIndex(e => new { e.UserId, e.ContentType, e.ContentId });
+            b.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Payment>(b =>
+        {
+            b.HasIndex(p => p.IdempotencyKey);
+            b.HasIndex(p => p.UserId);
+            b.Property(p => p.Amount).HasPrecision(18, 2);
+            b.Property(p => p.Currency).HasMaxLength(10).IsRequired();
+            b.Property(p => p.Provider).HasMaxLength(50).IsRequired();
+            b.Property(p => p.IdempotencyKey).HasMaxLength(200);
+            b.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            b.HasOne(p => p.Creator).WithMany().HasForeignKey(p => p.CreatorId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<FinancialTransaction>(b =>
+        {
+            b.HasKey(t => t.Id);
+            b.HasIndex(t => t.ReferenceId);
+            b.HasIndex(t => t.CreatedAtUtc);
+            b.Property(t => t.Amount).HasPrecision(18, 2);
+            b.Property(t => t.Currency).HasMaxLength(10).IsRequired();
+        });
+
+        modelBuilder.Entity<CreatorEarning>(b =>
+        {
+            b.HasIndex(e => e.CreatorId);
+            b.Property(e => e.GrossAmount).HasPrecision(18, 2);
+            b.Property(e => e.PlatformFee).HasPrecision(18, 2);
+            b.Property(e => e.NetAmount).HasPrecision(18, 2);
+            b.Property(e => e.Currency).HasMaxLength(10).IsRequired();
+            b.HasOne(e => e.Creator).WithMany().HasForeignKey(e => e.CreatorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CreatorPayout>(b =>
+        {
+            b.HasIndex(p => p.CreatorId);
+            b.Property(p => p.Amount).HasPrecision(18, 2);
+            b.Property(p => p.Currency).HasMaxLength(10).IsRequired();
+            b.HasOne(p => p.Creator).WithMany().HasForeignKey(p => p.CreatorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Promotion>(b =>
+        {
+            b.HasIndex(p => p.Code).IsUnique();
+            b.Property(p => p.DiscountPercentage).HasPrecision(5, 2);
+            b.Property(p => p.Code).HasMaxLength(50).IsRequired();
+        });
+
+        modelBuilder.Entity<DailyContentStats>(b =>
+        {
+            b.HasIndex(s => new { s.ContentId, s.ContentType, s.Date }).IsUnique();
+        });
+
+        modelBuilder.Entity<DailyCreatorStats>(b =>
+        {
+            b.HasIndex(s => new { s.CreatorId, s.Date }).IsUnique();
+            b.Property(s => s.GrossRevenue).HasPrecision(18, 2);
+            b.Property(s => s.NetRevenue).HasPrecision(18, 2);
+            b.HasOne(s => s.Creator).WithMany().HasForeignKey(s => s.CreatorId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WebhookEventRecord>(b =>
+        {
+            b.HasIndex(w => new { w.Provider, w.EventId }).IsUnique();
+            b.Property(w => w.Provider).HasMaxLength(50).IsRequired();
+            b.Property(w => w.EventId).HasMaxLength(200).IsRequired();
+        });
+
+        // Step 7: Reliability & Operations Entity Mappings & Indexes
+        modelBuilder.Entity<OutboxMessage>(b =>
+        {
+            b.HasIndex(o => new { o.ProcessedAtUtc, o.Priority, o.CreatedAtUtc });
+            b.Property(o => o.Type).HasMaxLength(100).IsRequired();
+        });
+
+        modelBuilder.Entity<AbuseEvent>(b =>
+        {
+            b.HasIndex(a => new { a.UserId, a.CreatedAtUtc });
+            b.HasIndex(a => a.IsReviewed);
+            b.Property(a => a.Severity).HasMaxLength(20);
+        });
+
+        // Hardening Indexes for Production Queries
+        modelBuilder.Entity<Article>(b =>
+        {
+            b.HasIndex(a => new { a.Status, a.PublishedAtUtc });
+            b.HasIndex(a => new { a.AuthorId, a.PublishedAtUtc });
+        });
+
+        modelBuilder.Entity<Podcast>(b =>
+        {
+            b.HasIndex(p => new { p.CreatorId, p.SubscriberCount });
+        });
+
+        modelBuilder.Entity<AudioTrack>(b =>
+        {
+            b.HasIndex(t => new { t.CreatorId, t.PlayCount });
+        });
+
+        modelBuilder.Entity<ListeningHistory>(b =>
+        {
+            b.HasIndex(h => new { h.UserId, h.PlayedAtUtc });
+        });
+
+        modelBuilder.Entity<AnalyticsEvent>(b =>
+        {
+            b.HasIndex(e => new { e.ContentType, e.ContentId, e.TimestampUtc });
+        });
+
+        modelBuilder.Entity<AuditLog>(b =>
+        {
+            b.HasIndex(l => new { l.TimestampUtc, l.UserId, l.Action });
+        });
+
+        // Step 8: Developer Platform Configurations
+        modelBuilder.Entity<DeveloperAccount>(b =>
+        {
+            b.HasIndex(a => a.UserId);
+            b.HasIndex(a => a.Status);
+        });
+
+        modelBuilder.Entity<DeveloperApplication>(b =>
+        {
+            b.HasIndex(a => a.ClientId).IsUnique();
+            b.HasIndex(a => a.DeveloperAccountId);
+            b.HasIndex(a => a.Status);
+            b.HasIndex(a => a.Environment);
+        });
+
+        modelBuilder.Entity<ApiKey>(b =>
+        {
+            b.HasIndex(k => k.SecretHash).IsUnique();
+            b.HasIndex(k => k.KeyPrefix);
+            b.HasIndex(k => new { k.ApplicationId, k.Status });
+            b.HasIndex(k => k.Environment);
+        });
+
+        modelBuilder.Entity<OAuthAuthorizationCode>(b =>
+        {
+            b.HasIndex(c => c.CodeHash).IsUnique();
+            b.HasIndex(c => new { c.ApplicationId, c.ExpiresAtUtc });
+        });
+
+        modelBuilder.Entity<OAuthToken>(b =>
+        {
+            b.HasIndex(t => t.AccessTokenHash);
+            b.HasIndex(t => t.RefreshTokenHash);
+            b.HasIndex(t => new { t.ApplicationId, t.IsRevoked });
+        });
+
+        modelBuilder.Entity<WebhookEndpoint>(b =>
+        {
+            b.HasIndex(w => new { w.ApplicationId, w.Status });
+        });
+
+        modelBuilder.Entity<WebhookDelivery>(b =>
+        {
+            b.HasIndex(d => new { d.WebhookEndpointId, d.Status });
+            b.HasIndex(d => d.NextRetryAtUtc);
+            b.HasIndex(d => d.EventId);
+        });
+
+        modelBuilder.Entity<ApiUsageEvent>(b =>
+        {
+            b.HasIndex(u => new { u.ApplicationId, u.TimestampUtc });
+            b.HasIndex(u => u.TimestampUtc);
+        });
+
+        modelBuilder.Entity<PartnerApplication>(b =>
+        {
+            b.HasIndex(p => new { p.ApplicationId, p.Status });
+        });
+
+        modelBuilder.Entity<DeveloperAuditLog>(b =>
+        {
+            b.HasIndex(l => new { l.DeveloperAccountId, l.CreatedAtUtc });
+        });
+
+        modelBuilder.Entity<IdempotencyRecord>(b =>
+        {
+            b.HasIndex(i => i.Key).IsUnique();
+            b.HasIndex(i => i.ExpiresAtUtc);
+        });
     }
+
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        // Enforce ledger & audit log immutability: disallow updates or deletions
+        var immutableViolations = ChangeTracker.Entries()
+            .Where(e => (e.Entity is AuditLog || e.Entity is FinancialTransaction) &&
+                        (e.State == EntityState.Modified || e.State == EntityState.Deleted))
+            .ToList();
+
+        if (immutableViolations.Count > 0)
+        {
+            throw new InvalidOperationException("Audit logs and financial ledger transactions are strictly immutable and cannot be updated or deleted.");
+        }
+
         var entries = ChangeTracker.Entries<IAuditableEntity>();
         foreach (var entry in entries)
         {

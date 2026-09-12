@@ -1,0 +1,22 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "W1.com Developer API",
+    "version": "v1",
+    "description": "Enterprise developer and partner API ecosystem for W1.com media platform."
+  },
+  "servers": [
+    { "url": "https://api.w1.com", "description": "Production Server" },
+    { "url": "https://sandbox.api.w1.com", "description": "Sandbox Environment" }
+  ],
+  "paths": {
+    "/api/v1/news": { "get": { "summary": "List news articles" } },
+    "/api/v1/podcasts": { "get": { "summary": "List podcasts" } },
+    "/api/v1/audio": { "get": { "summary": "List audio tracks" } },
+    "/api/v1/books": { "get": { "summary": "List books" } },
+    "/api/v1/radio/stations": { "get": { "summary": "List radio stations" } },
+    "/api/v1/creators": { "get": { "summary": "List creators" } },
+    "/api/v1/search": { "get": { "summary": "Search across content" } },
+    "/api/v1/status": { "get": { "summary": "Platform operational status" } }
+  }
+}

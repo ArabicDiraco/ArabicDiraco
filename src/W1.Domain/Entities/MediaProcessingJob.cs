@@ -21,6 +21,10 @@ public class MediaProcessingJob : BaseEntity
     public string? LockedBy { get; set; }
     public DateTime? LockedAtUtc { get; set; }
 
+    public JobPriority Priority { get; set; } = JobPriority.NORMAL;
+    public DateTime? NextRetryAtUtc { get; set; }
+    public DateTime? LastHeartbeatAtUtc { get; set; }
+
     public DateTime? StartedAtUtc { get; set; }
     public DateTime? CompletedAtUtc { get; set; }
 }

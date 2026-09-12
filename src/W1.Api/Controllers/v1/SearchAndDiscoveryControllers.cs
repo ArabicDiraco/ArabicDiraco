@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using W1.Application.DTOs;
 using W1.Application.Interfaces;
@@ -9,6 +10,7 @@ namespace W1.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/search")]
+[EnableRateLimiting("search")]
 [Produces("application/json")]
 public class SearchController : ControllerBase
 {
@@ -31,6 +33,15 @@ public class SearchController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(q))
             return Ok(new { results = Array.Empty<object>() });
+
+        // Bound parameters to prevent abuse
+        q = q.Trim();
+        if (q.Length > 200)
+            q = q.Substring(0, 200);
+
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 20;
+        if (pageSize > 100) pageSize = 100;
 
         var results = await _searchService.SearchAsync(q, type, page, pageSize, ct);
         var formatted = results.Items.Select(r => new

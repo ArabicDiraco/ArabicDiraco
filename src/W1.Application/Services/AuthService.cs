@@ -114,6 +114,23 @@ public class AuthService
             .Include(r => r.User)
             .FirstOrDefaultAsync(r => r.Token == token, ct);
 
+        if (existingToken != null && existingToken.IsRevoked)
+        {
+            // Token family reuse detection: a revoked token was submitted!
+            // Invalidate all tokens for this user immediately and record a security incident.
+            var userTokens = await _db.RefreshTokens
+                .Where(r => r.UserId == existingToken.UserId && !r.IsRevoked)
+                .ToListAsync(ct);
+            foreach (var t in userTokens)
+            {
+                t.IsRevoked = true;
+                t.RevokedAtUtc = DateTime.UtcNow;
+            }
+            await _db.SaveChangesAsync(ct);
+            await _auditService.LogAsync("SecurityAlert_RefreshTokenReuseDetected", nameof(User), existingToken.UserId.ToString(), new { ReusedToken = token, Ip = ipAddress }, ct);
+            return Result<AuthResponse>.Failure("Invalid refresh token. Session revoked due to suspected reuse.");
+        }
+
         if (existingToken == null || !existingToken.IsActive)
             return Result<AuthResponse>.Failure("Invalid or expired refresh token.");
 
@@ -139,6 +156,30 @@ public class AuthService
             DateTime.UtcNow.AddMinutes(15),
             MapToDto(user)
         ));
+    }
+
+    public async Task<Result> RevokeAllSecuritySessionsAsync(Guid userId, CancellationToken ct = default)
+    {
+        var tokens = await _db.RefreshTokens
+            .Where(r => r.UserId == userId && !r.IsRevoked)
+            .ToListAsync(ct);
+        foreach (var t in tokens)
+        {
+            t.IsRevoked = true;
+            t.RevokedAtUtc = DateTime.UtcNow;
+        }
+
+        var sessions = await _db.PlaybackSessions
+            .Where(s => s.UserId == userId && s.IsActive)
+            .ToListAsync(ct);
+        foreach (var s in sessions)
+        {
+            s.IsActive = false;
+        }
+
+        await _db.SaveChangesAsync(ct);
+        await _auditService.LogAsync("SecuritySessionsRevokedAll", nameof(User), userId.ToString(), null, ct);
+        return Result.Success();
     }
 
     public async Task<Result> RevokeTokenAsync(string token, CancellationToken ct = default)

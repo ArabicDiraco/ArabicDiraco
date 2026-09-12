@@ -9,4 +9,36 @@ obj/
 *.log
 uploads/
 .env
+.env.*
+!.env.example
 Desktop/
+.DS_Store
+
+# Node & Package Managers
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# SvelteKit & Nuxt
+.svelte-kit/
+.nuxt/
+.output/
+.nitro/
+dist/
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+.playwright/
+
+# Python, Gradle, Swift build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.gradle/
+build/
+.build/

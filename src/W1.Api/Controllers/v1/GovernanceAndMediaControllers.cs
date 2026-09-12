@@ -125,6 +125,59 @@ public class AdminController : ControllerBase
     }
 
     /// <summary>
+    /// List users across the platform with filtering and role management
+    /// </summary>
+    [HttpGet("users")]
+    public async Task<IActionResult> GetUsers(
+        [FromServices] IApplicationDbContext db,
+        [FromQuery] string? query,
+        [FromQuery] UserRole? role,
+        [FromQuery] UserStatus? status,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken ct = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var q = db.Users.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var clean = query.Trim().ToLower();
+            q = q.Where(u => u.Email.ToLower().Contains(clean) || u.Username.ToLower().Contains(clean) || (u.DisplayName != null && u.DisplayName.ToLower().Contains(clean)));
+        }
+
+        if (role.HasValue)
+            q = q.Where(u => u.Role == role.Value);
+
+        if (status.HasValue)
+            q = q.Where(u => u.Status == status.Value);
+
+        var total = await q.CountAsync(ct);
+
+        var items = await q
+            .OrderByDescending(u => u.CreatedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.Username,
+                u.DisplayName,
+                Role = u.Role.ToString(),
+                Status = u.Status.ToString(),
+                IsCreator = u.Role == UserRole.Creator,
+                u.AvatarUrl,
+                u.CreatedAtUtc
+            })
+            .ToListAsync(ct);
+
+        return Ok(new { items, totalCount = total, page, pageSize });
+    }
+
+    /// <summary>
     /// Get pending creator verification requests
     /// </summary>
     [HttpGet("verification")]
@@ -233,35 +286,6 @@ public class AdminController : ControllerBase
 
         db.FeaturedContents.Remove(item);
         await db.SaveChangesAsync(ct);
-        return NoContent();
-    }
-}
-
-[ApiController]
-[Route("api/v1/analytics")]
-[Produces("application/json")]
-public class AnalyticsController : ControllerBase
-{
-    private readonly AnalyticsService _analyticsService;
-
-    public AnalyticsController(AnalyticsService analyticsService)
-    {
-        _analyticsService = analyticsService;
-    }
-
-    /// <summary>
-    /// Record client viewing, playback, or reading event
-    /// </summary>
-    [HttpPost("events")]
-    public async Task<IActionResult> RecordEvent([FromBody] RecordAnalyticsEventRequest request, CancellationToken ct)
-    {
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-        var ua = Request.Headers["User-Agent"].ToString();
-
-        var result = await _analyticsService.RecordEventAsync(request, ip, ua, ct);
-        if (result.IsFailure)
-            return BadRequest(new { error = result.Error });
-
         return NoContent();
     }
 }

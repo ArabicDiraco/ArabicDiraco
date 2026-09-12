@@ -20,7 +20,9 @@ public class Book : BaseEntity
     public string? Genre { get; set; }
     public MediaType Format { get; set; } = MediaType.Epub; // Epub, Pdf, Document
     public Visibility Visibility { get; set; } = Visibility.Public;
+    public ContentAccessTier AccessTier { get; set; } = ContentAccessTier.Free;
     public Guid? CreatorId { get; set; }
+
     public string? FileUrl { get; set; }
     public Guid? BookFileMediaId { get; set; }
     public Media? BookFileMedia { get; set; }

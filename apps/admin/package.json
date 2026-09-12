@@ -1,0 +1,33 @@
+{
+  "name": "@w1/admin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --port 3001",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview --port 3001",
+    "postinstall": "nuxt prepare",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@w1/sdk": "workspace:*",
+    "clsx": "^2.1.1",
+    "lucide-vue-next": "^1.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "@types/node": "^22.10.7",
+    "@vue/test-utils": "^2.4.6",
+    "happy-dom": "^17.1.0",
+    "nuxt": "^3.15.4",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  }
+}

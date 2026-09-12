@@ -78,6 +78,22 @@ public class CreatorsController : ControllerBase
     }
 
     /// <summary>
+    /// Export creator metadata and content portfolio
+    /// </summary>
+    [Authorize]
+    [HttpGet("me/export")]
+    public async Task<IActionResult> ExportMyData(
+        [FromServices] ICreatorExportService exportService,
+        CancellationToken ct)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return Unauthorized(new { error = "User not authenticated." });
+
+        var export = await exportService.ExportCreatorDataAsync(_currentUser.UserId.Value, ct);
+        return Ok(export);
+    }
+
+    /// <summary>
     /// Update current creator profile
     /// </summary>
     [Authorize]
@@ -195,22 +211,39 @@ public class CreatorsController : ControllerBase
     }
 
     /// <summary>
-    /// Basic podcast and audio listener analytics for current creator
+    /// Podcast, audio listener, and comprehensive platform analytics for current creator with time window
     /// </summary>
     [Authorize]
     [HttpGet("me/analytics")]
-    public async Task<IActionResult> GetMyAnalytics(CancellationToken ct)
+    public async Task<IActionResult> GetMyAnalytics(
+        [FromServices] IAnalyticsPipelineService analyticsPipelineService,
+        [FromQuery] string period = "30d",
+        CancellationToken ct = default)
     {
         if (!_currentUser.UserId.HasValue)
             return Unauthorized(new { success = false, error = new { code = "UNAUTHORIZED", message = "User must be authenticated." } });
 
+        var pipeline = await analyticsPipelineService.GetCreatorAnalyticsAsync(_currentUser.UserId.Value, period, ct);
         var stats = await _mediaService.GetCreatorAnalyticsAsync(_currentUser.UserId.Value, ct);
+
         return Ok(new
         {
-            totalPlays = stats.TotalPlays,
-            uniqueListeners = stats.UniqueListeners,
-            completionRate = stats.CompletionRate,
-            totalListeningHours = stats.TotalListeningHours
+            creatorId = pipeline.CreatorId,
+            period = pipeline.Period,
+            totalPlays = Math.Max(pipeline.Plays, stats.TotalPlays),
+            uniqueListeners = Math.Max(pipeline.Listeners, stats.UniqueListeners),
+            completionRate = pipeline.CompletionRate > 0 ? pipeline.CompletionRate : stats.CompletionRate,
+            totalListeningHours = stats.TotalListeningHours,
+            views = pipeline.Views,
+            listeners = pipeline.Listeners,
+            plays = pipeline.Plays,
+            followers = pipeline.Followers,
+            saves = pipeline.Saves,
+            likes = pipeline.Likes,
+            comments = pipeline.Comments,
+            subscriberCount = pipeline.SubscriberCount,
+            revenue = pipeline.Revenue,
+            topContent = pipeline.TopContent
         });
     }
 

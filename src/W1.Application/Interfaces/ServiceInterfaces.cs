@@ -182,15 +182,26 @@ public interface IVideoProcessor
 public interface IMediaProcessingJobService
 {
     Task<MediaProcessingJob> CreateJobAsync(Guid mediaId, JobType jobType, CancellationToken ct = default);
+    Task<MediaProcessingJob> CreateJobAsync(Guid mediaId, JobType jobType, JobPriority priority, CancellationToken ct = default);
     Task<MediaProcessingJob?> ClaimNextJobAsync(string workerId, CancellationToken ct = default);
     Task UpdateProgressAsync(Guid jobId, int progress, CancellationToken ct = default);
+    Task UpdateHeartbeatAsync(Guid jobId, CancellationToken ct = default);
     Task CompleteJobAsync(Guid jobId, CancellationToken ct = default);
     Task FailJobAsync(Guid jobId, Exception ex, bool isPermanent, CancellationToken ct = default);
     Task CancelJobAsync(Guid jobId, CancellationToken ct = default);
+    Task<int> ReclaimStuckJobsAsync(TimeSpan timeout, CancellationToken ct = default);
+    Task<bool> RetryDeadLetterJobAsync(Guid jobId, CancellationToken ct = default);
+    Task<List<MediaProcessingJob>> GetDeadLetterJobsAsync(int page = 1, int pageSize = 50, CancellationToken ct = default);
 }
 
 public interface IUploadLimitService : IMediaUploadPolicy
 {
+}
+
+public interface IFeatureFlagService
+{
+    bool IsEnabled(string featureKey);
+    Task<bool> IsEnabledAsync(string featureKey, CancellationToken ct = default);
 }
 
 public interface IMediaModerationService
@@ -239,6 +250,9 @@ public interface IRecommendationService
 {
     Task<DiscoveryFeedDto> GetDiscoveryFeedAsync(Guid? userId, int limit = 20, CancellationToken ct = default);
     Task<List<RecommendationItemDto>> GetRecommendationsAsync(Guid? userId, int limit = 20, CancellationToken ct = default);
+    Task<HomeFeedDto> GetHomeFeedAsync(Guid? userId, CancellationToken ct = default);
+    Task<Result> DismissRecommendationAsync(Guid? userId, ContentType contentType, Guid contentId, string? reason, CancellationToken ct = default);
+    Task<FollowingFeedDto> GetFollowingFeedAsync(Guid userId, int limit = 20, CancellationToken ct = default);
 
     // Legacy methods
     Task<List<Article>> GetRecommendedNewsAsync(Guid? userId, int limit = 10, CancellationToken ct = default);
@@ -278,4 +292,94 @@ public interface IEmailService
 {
     Task SendEmailConfirmationAsync(string toEmail, string token, CancellationToken ct = default);
     Task SendPasswordResetAsync(string toEmail, string token, CancellationToken ct = default);
+    Task SendWelcomeEmailAsync(string toEmail, string displayName, CancellationToken ct = default);
+    Task SendSecurityAlertAsync(string toEmail, string alertType, string details, CancellationToken ct = default);
+    Task SendCreatorVerificationResultAsync(string toEmail, bool isApproved, string? notes, CancellationToken ct = default);
+    Task SendSubscriptionConfirmationAsync(string toEmail, string creatorName, decimal amount, string currency, CancellationToken ct = default);
+    Task SendPaymentReceiptAsync(string toEmail, string transactionId, decimal amount, string currency, CancellationToken ct = default);
 }
+
+public interface IPushNotificationService
+{
+    Task<bool> SendPushAsync(Guid userId, string title, string message, NotificationType type, Dictionary<string, string>? data = null, CancellationToken ct = default);
+}
+
+public interface IContentAccessService
+{
+    Task<ContentAccessCheckResultDto> CheckAccessAsync(Guid? userId, ContentType contentType, Guid contentId, CancellationToken ct = default);
+}
+
+public interface IPaymentService
+{
+    Task<Result<PaymentDto>> ProcessPaymentAsync(Guid userId, CreatePaymentRequest request, CancellationToken ct = default);
+    Task<PaymentDto?> GetPaymentByIdAsync(Guid paymentId, CancellationToken ct = default);
+    Task<Result> ProcessWebhookAsync(string provider, string? signature, string payloadJson, CancellationToken ct = default);
+}
+
+public interface IAnalyticsPipelineService
+{
+    Task IngestEventAsync(Guid? userId, IngestAnalyticsEventRequest request, string? clientIp, string? userAgent, CancellationToken ct = default);
+    Task<CreatorAnalyticsSummaryDto> GetCreatorAnalyticsAsync(Guid creatorUserId, string period, CancellationToken ct = default);
+    Task<Result<ContentAnalyticsDto>> GetContentAnalyticsAsync(Guid creatorUserId, ContentType contentType, Guid contentId, CancellationToken ct = default);
+    Task<PlatformAnalyticsReportDto> GetPlatformAnalyticsAsync(CancellationToken ct = default);
+    Task<long> RecordShareAsync(ContentType contentType, Guid contentId, string? targetPlatform, CancellationToken ct = default);
+}
+
+public interface IPlaybackSessionService
+{
+    Task<Result> UpdatePlaybackProgressAsync(Guid userId, PlaybackProgressUpdateRequest request, CancellationToken ct = default);
+    Task<List<ListeningHistoryDto>> GetContinueListeningAsync(Guid userId, int limit = 10, CancellationToken ct = default);
+}
+
+public interface IUserPersonalizationService
+{
+    Task<UserPreferenceDto> GetPreferencesAsync(Guid userId, CancellationToken ct = default);
+    Task<UserPreferenceDto> UpdatePreferencesAsync(Guid userId, UpdateUserPreferenceRequest request, CancellationToken ct = default);
+    Task<List<UserInterestDto>> GetInterestsAsync(Guid userId, CancellationToken ct = default);
+    Task<List<UserInterestDto>> UpdateInterestsAsync(Guid userId, UpdateUserInterestsRequest request, CancellationToken ct = default);
+    Task<Result> CompleteOnboardingAsync(Guid userId, CompleteOnboardingRequest request, CancellationToken ct = default);
+    Task<UserNotificationPreferenceDto> GetNotificationPreferencesAsync(Guid userId, CancellationToken ct = default);
+    Task<UserNotificationPreferenceDto> UpdateNotificationPreferencesAsync(Guid userId, UpdateNotificationPreferenceRequest request, CancellationToken ct = default);
+    Task<Result> AnonymizeAndScheduleDeletionAsync(Guid userId, CancellationToken ct = default);
+    Task<UserDataExportDto> ExportUserDataAsync(Guid userId, CancellationToken ct = default);
+}
+
+public interface IMonetizationService
+{
+    Task<Result<CreatorSubscriptionDto>> SubscribeToCreatorAsync(Guid userId, Guid creatorId, CancellationToken ct = default);
+    Task<Result> CancelCreatorSubscriptionAsync(Guid userId, Guid creatorId, CancellationToken ct = default);
+    Task<List<CreatorSubscriptionDto>> GetUserSubscriptionsAsync(Guid userId, CancellationToken ct = default);
+    Task<CreatorMonetizationSettingsDto> GetCreatorMonetizationSettingsAsync(Guid creatorUserId, CancellationToken ct = default);
+    Task<Result<CreatorMonetizationSettingsDto>> UpdateCreatorMonetizationSettingsAsync(Guid creatorUserId, UpdateCreatorMonetizationRequest request, CancellationToken ct = default);
+    Task<Result<CreatorPayoutDto>> RequestPayoutAsync(Guid creatorUserId, RequestPayoutDto request, CancellationToken ct = default);
+    Task<List<CreatorPayoutDto>> GetCreatorPayoutsAsync(Guid creatorUserId, CancellationToken ct = default);
+    Task<List<CreatorEarningDto>> GetCreatorEarningsAsync(Guid creatorUserId, CancellationToken ct = default);
+    Task<AdminRevenueSummaryDto> GetAdminRevenueSummaryAsync(CancellationToken ct = default);
+}
+
+public interface IDeviceAndSessionService
+{
+    Task<UserDeviceDto> RegisterDeviceAsync(Guid userId, RegisterDeviceRequest request, CancellationToken ct = default);
+    Task<List<UserDeviceDto>> GetUserDevicesAsync(Guid userId, CancellationToken ct = default);
+    Task<Result> DeleteDeviceAsync(Guid userId, Guid deviceId, CancellationToken ct = default);
+    Task<List<UserSecuritySessionDto>> GetUserSessionsAsync(Guid userId, string? currentToken, CancellationToken ct = default);
+    Task<Result> RevokeSessionAsync(Guid userId, Guid sessionId, CancellationToken ct = default);
+    Task<Result> RevokeAllSessionsExceptCurrentAsync(Guid userId, string? currentToken, CancellationToken ct = default);
+}
+
+// Future AI Abstractions
+public interface IRecommendationModel
+{
+    Task<double> PredictRelevanceAsync(Guid userId, ContentType contentType, Guid contentId, CancellationToken ct = default);
+}
+
+public interface IContentClassificationService
+{
+    Task<List<string>> ClassifyContentAsync(string text, CancellationToken ct = default);
+}
+
+public interface IContentModerationService
+{
+    Task<(bool IsSafe, string? FlagReason)> AnalyzeContentSafetyAsync(string text, CancellationToken ct = default);
+}
+

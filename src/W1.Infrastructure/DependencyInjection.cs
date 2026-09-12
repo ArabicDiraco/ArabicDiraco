@@ -75,6 +75,30 @@ public static class DependencyInjection
         services.AddScoped<ICommentModerationService, CommentModerationService>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
+        // Step 6 services
+        services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IPushNotificationService, PushNotificationService>();
+        services.AddScoped<IPlaybackSessionService, PlaybackSessionService>();
+        services.AddScoped<IAnalyticsPipelineService, AnalyticsPipelineService>();
+
+        // Step 7 services
+        services.AddSingleton<ISecretProvider, EnvironmentSecretProvider>();
+        services.AddSingleton<IFeatureFlagService, W1.Application.Services.FeatureFlagService>();
+        services.AddScoped<IReconciliationService, ReconciliationService>();
+
+        // Step 8: Developer Platform & Integrations
+        services.AddHttpClient<WebhookDeliveryClient>();
+        services.AddScoped<IMfaService, MfaService>();
+        services.AddScoped<IRequestSignatureService, RequestSignatureService>();
+        services.AddScoped<IIdempotencyService, IdempotencyService>();
+        services.AddScoped<IPaymentIntegration, DefaultPaymentIntegration>();
+        services.AddScoped<IEmailIntegration, DefaultEmailIntegration>();
+        services.AddScoped<IPushIntegration, DefaultPushIntegration>();
+        services.AddScoped<IStorageIntegration, DefaultStorageIntegration>();
+        services.AddScoped<ICdnIntegration, DefaultCdnIntegration>();
+        services.AddScoped<IAnalyticsIntegration, DefaultAnalyticsIntegration>();
+
         return services;
     }
 }
+

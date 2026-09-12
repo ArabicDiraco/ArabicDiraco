@@ -156,7 +156,11 @@ public enum NotificationType
     SecurityAlert = 5,
     SystemAnnouncement = 6,
     NewFollower = 7,
-    VerificationResult = 8
+    VerificationResult = 8,
+    BreakingNews = 9,
+    SubscriptionEvent = 10,
+    CreatorUpdate = 11,
+    ModerationResult = 12
 }
 
 public enum JobType
@@ -178,7 +182,29 @@ public enum JobStatus
     PROCESSING = 1,
     COMPLETED = 2,
     FAILED = 3,
-    CANCELLED = 4
+    CANCELLED = 4,
+    RETRYABLE = 5,
+    DEAD_LETTER = 6,
+    FAILED_PERMANENTLY = 7
+}
+
+public enum JobPriority
+{
+    LOW = 0,
+    NORMAL = 1,
+    HIGH = 2,
+    CRITICAL = 3
+}
+
+public enum AbuseEventType
+{
+    ExcessiveUploads = 0,
+    ExcessiveComments = 1,
+    RepeatedFailedLogins = 2,
+    SpamFollows = 3,
+    SpamLikes = 4,
+    SuspiciousApiActivity = 5,
+    ReportAbuse = 6
 }
 
 public enum StreamingProtocol
@@ -186,3 +212,96 @@ public enum StreamingProtocol
     HLS = 0,
     DASH = 1
 }
+
+public enum ContentAccessTier
+{
+    Free = 0,
+    SubscriberOnly = 1,
+    Premium = 2
+}
+
+public enum DeviceType
+{
+    Web = 0,
+    Ios = 1,
+    Android = 2,
+    Desktop = 3,
+    Tv = 4
+}
+
+public enum SubscriptionStatus
+{
+    Trial = 0,
+    Active = 1,
+    PastDue = 2,
+    Cancelled = 3,
+    Expired = 4
+}
+
+public enum EntitlementSource
+{
+    Purchase = 0,
+    Subscription = 1,
+    Admin = 2,
+    Promotion = 3
+}
+
+public enum PaymentStatus
+{
+    Pending = 0,
+    Authorized = 1,
+    Paid = 2,
+    Failed = 3,
+    Refunded = 4,
+    Cancelled = 5
+}
+
+public enum TransactionType
+{
+    Charge = 0,
+    Refund = 1,
+    Fee = 2,
+    Payout = 3,
+    Adjustment = 4
+}
+
+public enum EarningSource
+{
+    Subscription = 0,
+    Purchase = 1,
+    Donation = 2,
+    Other = 3
+}
+
+public enum PayoutStatus
+{
+    Pending = 0,
+    Processing = 1,
+    Paid = 2,
+    Failed = 3
+}
+
+public enum RecommendationEventType
+{
+    Viewed = 0,
+    Played = 1,
+    Completed = 2,
+    Skipped = 3,
+    Liked = 4,
+    Saved = 5,
+    Followed = 6,
+    Opened = 7,
+    Dismissed = 8
+}
+
+public enum ContentAccessReason
+{
+    Free = 0,
+    Subscription = 1,
+    Purchase = 2,
+    Promotion = 3,
+    Owner = 4,
+    Admin = 5,
+    NotAuthorized = 6
+}
+

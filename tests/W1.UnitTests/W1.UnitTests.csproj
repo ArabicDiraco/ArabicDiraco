@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\src\W1.Application\W1.Application.csproj" />
     <ProjectReference Include="..\..\src\W1.Domain\W1.Domain.csproj" />
     <ProjectReference Include="..\..\src\W1.Infrastructure\W1.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\W1.Api\W1.Api.csproj" />
   </ItemGroup>
 
 </Project>

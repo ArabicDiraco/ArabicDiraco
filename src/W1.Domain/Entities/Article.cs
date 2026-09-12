@@ -20,6 +20,7 @@ public class Article : BaseEntity
     public string? Source { get; set; }
 
     public Guid AuthorId { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public Guid? AuthorUserId => AuthorId;
     public User Author { get; set; } = null!;
 
@@ -32,6 +33,9 @@ public class Article : BaseEntity
 
     public DateTime? PublishedAtUtc { get; set; }
     public DateTime? ScheduledPublishAtUtc { get; set; }
+    public string? Language { get; set; } = "en";
+    public ContentAccessTier AccessTier { get; set; } = ContentAccessTier.Free;
+
 
     // Editorial review fields
     public Guid? ReviewerId { get; set; }

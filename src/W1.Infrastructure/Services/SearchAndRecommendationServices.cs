@@ -268,11 +268,16 @@ public class RecommendationService : IRecommendationService
 {
     private readonly IApplicationDbContext _db;
     private readonly ITrendingService _trendingService;
+    private readonly ICacheService _cache;
 
-    public RecommendationService(IApplicationDbContext db, ITrendingService trendingService)
+    public RecommendationService(
+        IApplicationDbContext db,
+        ITrendingService trendingService,
+        ICacheService cache)
     {
         _db = db;
         _trendingService = trendingService;
+        _cache = cache;
     }
 
     public async Task<DiscoveryFeedDto> GetDiscoveryFeedAsync(Guid? userId, int limit = 20, CancellationToken ct = default)
@@ -320,24 +325,14 @@ public class RecommendationService : IRecommendationService
             }
 
             featuredDtos.Add(new FeaturedContentDto(
-                f.Id,
-                f.ContentType,
-                f.ContentId,
-                f.Position,
-                title,
-                description,
-                imageUrl,
-                f.StartAtUtc,
-                f.EndAtUtc,
-                f.CreatedById,
-                f.CreatedAtUtc
+                f.Id, f.ContentType, f.ContentId, f.Position, title, description, imageUrl, f.StartAtUtc, f.EndAtUtc, f.CreatedById, f.CreatedAtUtc
             ));
         }
 
         // 2. Trending
         var trending = await _trendingService.GetTrendingAsync(null, "week", 10, ct);
 
-        // 3. For You (Recommendations)
+        // 3. For You / Recommended (Anonymous vs Authenticated)
         var recommendations = await GetRecommendationsAsync(userId, limit, ct);
         var forYou = recommendations.Select(r => r.Content).ToList();
 
@@ -388,125 +383,500 @@ public class RecommendationService : IRecommendationService
 
     public async Task<List<RecommendationItemDto>> GetRecommendationsAsync(Guid? userId, int limit = 20, CancellationToken ct = default)
     {
+        var cacheKey = $"rec_{userId?.ToString() ?? "anon"}_{limit}";
+        var cached = await _cache.GetAsync<List<RecommendationItemDto>>(cacheKey, ct);
+        if (cached != null && cached.Count > 0)
+            return cached;
+
         var items = new List<RecommendationItemDto>();
 
-        // If user is authenticated, check their followed creators
+        // Dismissed IDs filter
+        var dismissedIds = new HashSet<Guid>();
         if (userId.HasValue)
         {
-            var followedCreatorUserIds = await _db.Follows
-                .Where(f => f.FollowerId == userId.Value)
+            dismissedIds = (await _db.RecommendationEvents
+                .Where(r => r.UserId == userId.Value && r.EventType == RecommendationEventType.Dismissed)
+                .Select(r => r.ContentId)
+                .ToListAsync(ct)).ToHashSet();
+        }
+
+        // Signals for authenticated users
+        var followedCreatorIds = new HashSet<Guid>();
+        var userInterestCategories = new Dictionary<Guid, double>();
+
+        if (userId.HasValue)
+        {
+            followedCreatorIds = (await _db.Follows
+                .Where(f => f.FollowerId == userId.Value && f.TargetType == FollowTargetType.Creator)
                 .Select(f => f.FolloweeId)
+                .ToListAsync(ct)).ToHashSet();
+
+            var interests = await _db.UserInterests
+                .Where(ui => ui.UserId == userId.Value)
                 .ToListAsync(ct);
 
-            if (followedCreatorUserIds.Count > 0)
+            foreach (var interest in interests)
             {
-                var creatorArticles = await _db.Articles
-                    .Include(a => a.Author)
-                    .Where(a => a.AuthorUserId.HasValue && followedCreatorUserIds.Contains(a.AuthorUserId.Value) && a.Status == ContentPublishStatus.Published)
-                    .OrderByDescending(a => a.PublishedAtUtc)
-                    .Take(limit / 2)
-                    .ToListAsync(ct);
-
-                foreach (var a in creatorArticles)
-                {
-                    items.Add(new RecommendationItemDto(
-                        new UnifiedContentItemDto(
-                            "Article",
-                            a.Id,
-                            a.Title,
-                            a.Summary,
-                            a.CoverImageUrl,
-                            new UnifiedCreatorSummaryDto(a.AuthorUserId, a.Author?.Handle, a.Author?.DisplayName ?? a.Publisher, null),
-                            a.PublishedAtUtc,
-                            1.0,
-                            $"Because you follow {a.Author?.DisplayName ?? "this creator"}"
-                        ),
-                        $"Because you follow {a.Author?.DisplayName ?? "this creator"}",
-                        0.95
-                    ));
-                }
-
-                var creatorAudio = await _db.AudioTracks
-                    .Include(t => t.Creator)
-                    .Where(t => followedCreatorUserIds.Contains(t.CreatorUserId) && t.Visibility == Visibility.Public && t.Status == ContentPublishStatus.Published)
-                    .OrderByDescending(t => t.CreatedAtUtc)
-                    .Take(limit / 2)
-                    .ToListAsync(ct);
-
-                foreach (var t in creatorAudio)
-                {
-                    items.Add(new RecommendationItemDto(
-                        new UnifiedContentItemDto(
-                            "AudioTrack",
-                            t.Id,
-                            t.Title,
-                            t.Description,
-                            t.ArtworkUrl,
-                            new UnifiedCreatorSummaryDto(t.CreatorUserId, t.Creator?.Handle, t.Creator?.DisplayName ?? "Creator", null),
-                            t.CreatedAtUtc,
-                            0.9,
-                            $"Because you follow {t.Creator?.DisplayName ?? "this creator"}"
-                        ),
-                        $"Because you follow {t.Creator?.DisplayName ?? "this creator"}",
-                        0.92
-                    ));
-                }
+                userInterestCategories[interest.CategoryId] = interest.Weight;
             }
         }
 
-        // Fill remaining with trending and featured content
-        if (items.Count < limit)
+        // 1. Followed Creators Signal
+        if (followedCreatorIds.Count > 0)
         {
-            var popularNews = await GetRecommendedNewsAsync(userId, limit - items.Count, ct);
-            foreach (var a in popularNews)
-            {
-                if (items.Any(i => i.Content.Id == a.Id)) continue;
+            var creatorArticles = await _db.Articles
+                .Include(a => a.Author)
+                .Where(a => followedCreatorIds.Contains(a.AuthorId) && a.Status == ContentPublishStatus.Published)
+                .Where(a => !dismissedIds.Contains(a.Id))
+                .OrderByDescending(a => a.PublishedAtUtc)
+                .Take(5)
+                .ToListAsync(ct);
 
-                var reason = a.IsBreakingNews ? "Breaking News" : a.IsFeatured ? "Editor's Pick" : "Popular on W1";
+            foreach (var a in creatorArticles)
+            {
+                var reason = $"Because you follow {a.Author?.DisplayName ?? "this creator"}";
                 items.Add(new RecommendationItemDto(
                     new UnifiedContentItemDto(
-                        "Article",
-                        a.Id,
-                        a.Title,
-                        a.Summary,
-                        a.CoverImageUrl,
+                        "Article", a.Id, a.Title, a.Summary, a.CoverImageUrl,
                         new UnifiedCreatorSummaryDto(a.AuthorUserId, a.Author?.Handle, a.Author?.DisplayName ?? a.Publisher, null),
-                        a.PublishedAtUtc,
-                        0.85,
-                        reason
+                        a.PublishedAtUtc, 0.95, reason
                     ),
                     reason,
-                    0.85
+                    0.95
+                ));
+            }
+
+            var creatorAudio = await _db.AudioTracks
+                .Include(t => t.Creator)
+                .Where(t => followedCreatorIds.Contains(t.CreatorId) && t.Visibility == Visibility.Public && t.Status == ContentPublishStatus.Published)
+                .Where(t => !dismissedIds.Contains(t.Id))
+                .OrderByDescending(t => t.CreatedAtUtc)
+                .Take(5)
+                .ToListAsync(ct);
+
+            foreach (var t in creatorAudio)
+            {
+                var reason = $"Because you follow {t.Creator?.DisplayName ?? "this creator"}";
+                items.Add(new RecommendationItemDto(
+                    new UnifiedContentItemDto(
+                        "AudioTrack", t.Id, t.Title, t.Description, t.ArtworkUrl,
+                        new UnifiedCreatorSummaryDto(t.CreatorUserId, t.Creator?.Handle, t.Creator?.DisplayName ?? "Creator", null),
+                        t.CreatedAtUtc, 0.92, reason
+                    ),
+                    reason,
+                    0.92
+                ));
+            }
+        }
+
+        // 2. User Interests Signal
+        if (userInterestCategories.Count > 0 && items.Count < limit)
+        {
+            var interestCategoryIds = userInterestCategories.Keys.ToList();
+            var interestArticles = await _db.Articles
+                .Include(a => a.Author)
+                .Include(a => a.ArticleCategories).ThenInclude(ac => ac.Category)
+                .Where(a => a.Status == ContentPublishStatus.Published && a.ArticleCategories.Any(ac => interestCategoryIds.Contains(ac.CategoryId)))
+                .Where(a => !dismissedIds.Contains(a.Id))
+                .OrderByDescending(a => a.PublishedAtUtc)
+                .Take(limit - items.Count)
+                .ToListAsync(ct);
+
+            foreach (var a in interestArticles)
+            {
+                if (items.Any(i => i.Content.Id == a.Id)) continue;
+                var matchedCategory = a.ArticleCategories.FirstOrDefault(ac => interestCategoryIds.Contains(ac.CategoryId))?.Category?.Name ?? "your interests";
+                var reason = $"Based on your interest in {matchedCategory}";
+
+                items.Add(new RecommendationItemDto(
+                    new UnifiedContentItemDto(
+                        "Article", a.Id, a.Title, a.Summary, a.CoverImageUrl,
+                        new UnifiedCreatorSummaryDto(a.AuthorUserId, a.Author?.Handle, a.Author?.DisplayName ?? a.Publisher, null),
+                        a.PublishedAtUtc, 0.88, reason
+                    ),
+                    reason,
+                    0.88
+                ));
+            }
+        }
+
+        // 3. Fallback: Popular Podcasts, Audio, Articles (Never claim personalization if not personalized)
+        if (items.Count < limit)
+        {
+            var popularPodcasts = await _db.Podcasts
+                .Include(p => p.Creator)
+                .Where(p => !dismissedIds.Contains(p.Id))
+                .OrderByDescending(p => p.SubscriberCount)
+                .Take(limit - items.Count)
+                .ToListAsync(ct);
+
+            foreach (var p in popularPodcasts)
+            {
+                if (items.Any(i => i.Content.Id == p.Id)) continue;
+                var reason = p.Category != null ? $"Popular in {p.Category}" : "Popular on W1";
+                items.Add(new RecommendationItemDto(
+                    new UnifiedContentItemDto(
+                        "Podcast", p.Id, p.Title, p.Description, p.CoverImageUrl,
+                        new UnifiedCreatorSummaryDto(p.CreatorUserId, p.Creator?.Handle, p.Creator?.DisplayName ?? p.AuthorName ?? "Creator", null),
+                        p.CreatedAtUtc, 0.80, reason
+                    ),
+                    reason,
+                    0.80
                 ));
             }
         }
 
         if (items.Count < limit)
         {
-            var popularAudio = await GetRecommendedAudioTracksAsync(userId, limit - items.Count, ct);
+            var popularAudio = await _db.AudioTracks
+                .Include(t => t.Creator)
+                .Where(t => t.Visibility == Visibility.Public && t.Status == ContentPublishStatus.Published)
+                .Where(t => !dismissedIds.Contains(t.Id))
+                .OrderByDescending(t => t.PlayCount + t.LikeCount * 3)
+                .Take(limit - items.Count)
+                .ToListAsync(ct);
+
             foreach (var t in popularAudio)
             {
                 if (items.Any(i => i.Content.Id == t.Id)) continue;
-
+                var reason = !string.IsNullOrEmpty(t.Genre) ? $"Popular in {t.Genre}" : "Popular in Audio";
                 items.Add(new RecommendationItemDto(
                     new UnifiedContentItemDto(
-                        "AudioTrack",
-                        t.Id,
-                        t.Title,
-                        t.Description,
-                        t.ArtworkUrl,
+                        "AudioTrack", t.Id, t.Title, t.Description, t.ArtworkUrl,
                         new UnifiedCreatorSummaryDto(t.CreatorUserId, t.Creator?.Handle, t.Creator?.DisplayName ?? "Creator", null),
-                        t.CreatedAtUtc,
-                        0.8,
-                        "Popular in Audio"
+                        t.CreatedAtUtc, 0.78, reason
                     ),
-                    "Popular in Audio",
-                    0.8
+                    reason,
+                    0.78
                 ));
             }
         }
 
-        return items.Take(limit).ToList();
+        var result = items.Take(limit).ToList();
+        await _cache.SetAsync(cacheKey, result, TimeSpan.FromMinutes(5), ct);
+        return result;
+    }
+
+    public async Task<HomeFeedDto> GetHomeFeedAsync(Guid? userId, CancellationToken ct = default)
+    {
+        var cacheKey = $"home_feed_{userId?.ToString() ?? "anon"}";
+        var cached = await _cache.GetAsync<HomeFeedDto>(cacheKey, ct);
+        if (cached != null)
+            return cached;
+
+        var sections = new List<HomeFeedSectionDto>();
+
+        // 1. Breaking News
+        var breakingNews = await _db.Articles
+            .Include(a => a.Author)
+            .Where(a => a.Status == ContentPublishStatus.Published && a.IsBreakingNews)
+            .OrderByDescending(a => a.PublishedAtUtc)
+            .Take(5)
+            .Select(a => new UnifiedContentItemDto(
+                "Article", a.Id, a.Title, a.Summary, a.CoverImageUrl,
+                new UnifiedCreatorSummaryDto(a.AuthorUserId, a.Author != null ? a.Author.Handle : null, a.Author != null ? a.Author.DisplayName : a.Publisher, null),
+                a.PublishedAtUtc, 1.0, "Breaking News"
+            ))
+            .ToListAsync(ct);
+
+        if (breakingNews.Count > 0)
+        {
+            sections.Add(new HomeFeedSectionDto("Breaking News", "Article", breakingNews, breakingNews.Count));
+        }
+
+        // 2. Recommended News
+        var recNews = await _db.Articles
+            .Include(a => a.Author)
+            .Where(a => a.Status == ContentPublishStatus.Published)
+            .OrderByDescending(a => a.ViewCount + a.LikeCount * 5)
+            .Take(6)
+            .Select(a => new UnifiedContentItemDto(
+                "Article", a.Id, a.Title, a.Summary, a.CoverImageUrl,
+                new UnifiedCreatorSummaryDto(a.AuthorUserId, a.Author != null ? a.Author.Handle : null, a.Author != null ? a.Author.DisplayName : a.Publisher, null),
+                a.PublishedAtUtc, 0.85, "Recommended News"
+            ))
+            .ToListAsync(ct);
+        sections.Add(new HomeFeedSectionDto("Recommended News", "Article", recNews, recNews.Count));
+
+        // 3. Recommended Podcasts
+        var recPodcasts = await _db.Podcasts
+            .Include(p => p.Creator)
+            .OrderByDescending(p => p.SubscriberCount)
+            .Take(6)
+            .Select(p => new UnifiedContentItemDto(
+                "Podcast", p.Id, p.Title, p.Description, p.CoverImageUrl,
+                new UnifiedCreatorSummaryDto(p.CreatorUserId, p.Creator != null ? p.Creator.Handle : null, p.Creator != null ? p.Creator.DisplayName : p.AuthorName ?? "Host", null),
+                p.CreatedAtUtc, 0.82, "Recommended Podcasts"
+            ))
+            .ToListAsync(ct);
+        sections.Add(new HomeFeedSectionDto("Recommended Podcasts", "Podcast", recPodcasts, recPodcasts.Count));
+
+        // 4. Continue Listening (if user authenticated)
+        if (userId.HasValue)
+        {
+            var continueListening = await _db.ListeningHistories
+                .Where(h => h.UserId == userId.Value && !h.IsCompleted && h.ProgressSeconds > 0)
+                .OrderByDescending(h => h.PlayedAtUtc)
+                .Take(5)
+                .ToListAsync(ct);
+
+            var continueItems = new List<UnifiedContentItemDto>();
+            foreach (var h in continueListening)
+            {
+                if (h.ContentType == ContentType.PodcastEpisode)
+                {
+                    var ep = await _db.PodcastEpisodes.Include(e => e.Podcast).FirstOrDefaultAsync(e => e.Id == h.ContentId, ct);
+                    if (ep != null)
+                    {
+                        continueItems.Add(new UnifiedContentItemDto(
+                            "PodcastEpisode", ep.Id, ep.Title, ep.Description, ep.Podcast?.CoverImageUrl,
+                            new UnifiedCreatorSummaryDto(ep.Podcast?.CreatorId, null, ep.Podcast?.AuthorName ?? "Host", null),
+                            ep.PublishedAtUtc, 0.99, $"Resume at {h.ProgressSeconds}s"
+                        ));
+                    }
+                }
+                else if (h.ContentType == ContentType.AudioTrack)
+                {
+                    var track = await _db.AudioTracks.Include(t => t.Creator).FirstOrDefaultAsync(t => t.Id == h.ContentId, ct);
+                    if (track != null)
+                    {
+                        continueItems.Add(new UnifiedContentItemDto(
+                            "AudioTrack", track.Id, track.Title, track.Description, track.ArtworkUrl,
+                            new UnifiedCreatorSummaryDto(track.CreatorUserId, track.Creator?.Handle, track.Creator?.DisplayName ?? "Creator", null),
+                            track.CreatedAtUtc, 0.99, $"Resume at {h.ProgressSeconds}s"
+                        ));
+                    }
+                }
+            }
+
+            if (continueItems.Count > 0)
+            {
+                sections.Add(new HomeFeedSectionDto("Continue Listening", "Audio", continueItems, continueItems.Count));
+            }
+
+            // 5. Continue Reading
+            var continueReading = await _db.ReadingProgresses
+                .Where(rp => rp.UserId == userId.Value && rp.FinishedAtUtc == null && rp.Percentage > 0)
+                .Include(rp => rp.Book)
+                .OrderByDescending(rp => rp.LastReadAtUtc)
+                .Take(5)
+                .ToListAsync(ct);
+
+            if (continueReading.Count > 0)
+            {
+                var bookItems = continueReading.Select(rp => new UnifiedContentItemDto(
+                    "Book", rp.BookId, rp.Book != null ? rp.Book.Title : "Book", rp.Book?.Description, rp.Book?.CoverImageUrl,
+                    new UnifiedCreatorSummaryDto(rp.Book?.CreatorId, null, rp.Book != null ? rp.Book.AuthorNames : "Author", null),
+                    rp.LastReadAtUtc, 0.98, $"{Math.Round(rp.Percentage)}% Read"
+                )).ToList();
+
+                sections.Add(new HomeFeedSectionDto("Continue Reading", "Book", bookItems, bookItems.Count));
+            }
+        }
+
+        // 6. Trending
+        var trending = await _trendingService.GetTrendingAsync(null, "week", 6, ct);
+        var trendingItems = trending.Select(t => new UnifiedContentItemDto(
+            t.Type, t.Id, t.Title, t.Description, t.ImageUrl,
+            t.Creator,
+            t.PublishedAtUtc, t.Score, "Trending Now"
+        )).ToList();
+        sections.Add(new HomeFeedSectionDto("Trending", "Mixed", trendingItems, trendingItems.Count));
+
+
+        // 7. Featured
+        var featured = await _db.FeaturedContents
+            .Where(f => f.StartAtUtc == null || f.StartAtUtc <= DateTime.UtcNow)
+            .OrderBy(f => f.Position)
+            .Take(5)
+            .ToListAsync(ct);
+
+        var featuredItems = new List<UnifiedContentItemDto>();
+        foreach (var f in featured)
+        {
+            if (f.ContentType == ContentType.NewsArticle)
+            {
+                var a = await _db.Articles.FindAsync([f.ContentId], ct);
+                if (a != null)
+                {
+                    featuredItems.Add(new UnifiedContentItemDto("Article", a.Id, a.Title, a.Summary, a.CoverImageUrl, null, a.PublishedAtUtc, 1.0, "Editor's Choice"));
+                }
+            }
+            else if (f.ContentType == ContentType.AudioTrack)
+            {
+                var t = await _db.AudioTracks.FindAsync([f.ContentId], ct);
+                if (t != null)
+                {
+                    featuredItems.Add(new UnifiedContentItemDto("AudioTrack", t.Id, t.Title, t.Description, t.ArtworkUrl, null, t.CreatedAtUtc, 1.0, "Featured Track"));
+                }
+            }
+        }
+        if (featuredItems.Count > 0)
+        {
+            sections.Add(new HomeFeedSectionDto("Featured", "Mixed", featuredItems, featuredItems.Count));
+        }
+
+        // 8. New From Creators (if user follows creators)
+        if (userId.HasValue)
+        {
+            var followedCreatorIds = await _db.Follows
+                .Where(f => f.FollowerId == userId.Value && f.TargetType == FollowTargetType.Creator)
+                .Select(f => f.FolloweeId)
+                .ToListAsync(ct);
+
+            if (followedCreatorIds.Count > 0)
+            {
+                var creatorTracks = await _db.AudioTracks
+                    .Include(t => t.Creator)
+                    .Where(t => followedCreatorIds.Contains(t.CreatorId) && t.Visibility == Visibility.Public && t.Status == ContentPublishStatus.Published)
+                    .OrderByDescending(t => t.CreatedAtUtc)
+                    .Take(5)
+                    .Select(t => new UnifiedContentItemDto(
+                        "AudioTrack", t.Id, t.Title, t.Description, t.ArtworkUrl,
+                        new UnifiedCreatorSummaryDto(t.CreatorUserId, t.Creator != null ? t.Creator.Handle : null, t.Creator != null ? t.Creator.DisplayName : "Creator", null),
+                        t.CreatedAtUtc, 0.95, "New from your creators"
+                    ))
+                    .ToListAsync(ct);
+
+                if (creatorTracks.Count > 0)
+                {
+                    sections.Add(new HomeFeedSectionDto("New From Creators", "AudioTrack", creatorTracks, creatorTracks.Count));
+                }
+            }
+        }
+
+        // 9. Recommended Audio
+        var recAudio = await _db.AudioTracks
+            .Include(t => t.Creator)
+            .Where(t => t.Visibility == Visibility.Public && t.Status == ContentPublishStatus.Published)
+            .OrderByDescending(t => t.PlayCount)
+            .Take(6)
+            .Select(t => new UnifiedContentItemDto(
+                "AudioTrack", t.Id, t.Title, t.Description, t.ArtworkUrl,
+                new UnifiedCreatorSummaryDto(t.CreatorUserId, t.Creator != null ? t.Creator.Handle : null, t.Creator != null ? t.Creator.DisplayName : "Creator", null),
+                t.CreatedAtUtc, 0.75, "Popular in Audio"
+            ))
+            .ToListAsync(ct);
+        sections.Add(new HomeFeedSectionDto("Recommended Audio", "AudioTrack", recAudio, recAudio.Count));
+
+        // 10. Recommended Books
+        var recBooks = await _db.Books
+            .OrderByDescending(b => b.ReadCount)
+            .Take(6)
+            .Select(b => new UnifiedContentItemDto(
+                "Book", b.Id, b.Title, b.Description, b.CoverImageUrl,
+                new UnifiedCreatorSummaryDto(b.CreatorId, null, b.AuthorNames, null),
+                b.CreatedAtUtc, 0.70, "Popular Books"
+            ))
+            .ToListAsync(ct);
+        sections.Add(new HomeFeedSectionDto("Recommended Books", "Book", recBooks, recBooks.Count));
+
+        // 11. Radio
+        var radioStations = await _db.RadioStations
+            .Where(r => r.IsActive)
+            .OrderByDescending(r => r.ListenersCount)
+            .Take(6)
+            .Select(r => new UnifiedContentItemDto(
+                "RadioStation", r.Id, r.Name, r.Description, r.ArtworkUrl,
+                new UnifiedCreatorSummaryDto(null, null, r.Genre, null),
+                r.CreatedAtUtc, 0.65, r.CurrentProgramTitle ?? "Live Radio"
+            ))
+            .ToListAsync(ct);
+        sections.Add(new HomeFeedSectionDto("Radio", "RadioStation", radioStations, radioStations.Count));
+
+        var homeFeed = new HomeFeedDto(sections, DateTime.UtcNow, userId.HasValue);
+        await _cache.SetAsync(cacheKey, homeFeed, TimeSpan.FromMinutes(3), ct);
+        return homeFeed;
+    }
+
+    public async Task<Result> DismissRecommendationAsync(Guid? userId, ContentType contentType, Guid contentId, string? reason, CancellationToken ct = default)
+    {
+        var evt = new RecommendationEvent
+        {
+            UserId = userId,
+            ContentType = contentType,
+            ContentId = contentId,
+            EventType = RecommendationEventType.Dismissed,
+            MetadataJson = reason
+        };
+
+        _db.RecommendationEvents.Add(evt);
+        await _db.SaveChangesAsync(ct);
+
+        // Invalidate cache
+        if (userId.HasValue)
+        {
+            await _cache.RemoveAsync($"rec_{userId.Value}_20", ct);
+            await _cache.RemoveAsync($"home_feed_{userId.Value}", ct);
+        }
+
+        return Result.Success();
+    }
+
+    public async Task<FollowingFeedDto> GetFollowingFeedAsync(Guid userId, int limit = 20, CancellationToken ct = default)
+    {
+        var followedCreatorIds = await _db.Follows
+            .Where(f => f.FollowerId == userId && f.TargetType == FollowTargetType.Creator)
+            .Select(f => f.FolloweeId)
+            .ToListAsync(ct);
+
+        var subscribedPodcastIds = await _db.Subscriptions
+            .Where(s => s.UserId == userId && s.TargetType == ContentType.Podcast)
+            .Select(s => s.TargetId)
+            .ToListAsync(ct);
+
+        var followedRadioIds = await _db.Follows
+            .Where(f => f.FollowerId == userId && f.TargetType == FollowTargetType.RadioStation)
+            .Select(f => f.FolloweeId)
+            .ToListAsync(ct);
+
+        var items = new List<UnifiedContentItemDto>();
+
+        // New articles from creators
+        var articles = await _db.Articles
+            .Include(a => a.Author)
+            .Where(a => followedCreatorIds.Contains(a.AuthorId) && a.Status == ContentPublishStatus.Published)
+            .OrderByDescending(a => a.PublishedAtUtc)
+            .Take(limit)
+            .Select(a => new UnifiedContentItemDto(
+                "Article", a.Id, a.Title, a.Summary, a.CoverImageUrl,
+                new UnifiedCreatorSummaryDto(a.AuthorUserId, a.Author != null ? a.Author.Handle : null, a.Author != null ? a.Author.DisplayName : a.Publisher, null),
+                a.PublishedAtUtc, 1.0, "New article from " + (a.Author != null ? a.Author.DisplayName : a.Publisher)
+            ))
+            .ToListAsync(ct);
+        items.AddRange(articles);
+
+        // New episodes from podcasts
+        var episodes = await _db.PodcastEpisodes
+            .Include(e => e.Podcast)
+            .Where(e => subscribedPodcastIds.Contains(e.PodcastId) && e.Status == ContentPublishStatus.Published)
+            .OrderByDescending(e => e.PublishedAtUtc)
+            .Take(limit)
+            .Select(e => new UnifiedContentItemDto(
+                "PodcastEpisode", e.Id, e.Title, e.Description, e.Podcast != null ? e.Podcast.CoverImageUrl : null,
+                new UnifiedCreatorSummaryDto(e.Podcast != null ? e.Podcast.CreatorId : null, null, e.Podcast != null ? e.Podcast.AuthorName : "Host", null),
+                e.PublishedAtUtc, 1.0, "New episode from " + (e.Podcast != null ? e.Podcast.Title : "Podcast")
+            ))
+            .ToListAsync(ct);
+        items.AddRange(episodes);
+
+        // New tracks from creators
+        var tracks = await _db.AudioTracks
+            .Include(t => t.Creator)
+            .Where(t => followedCreatorIds.Contains(t.CreatorId) && t.Visibility == Visibility.Public && t.Status == ContentPublishStatus.Published)
+            .OrderByDescending(t => t.CreatedAtUtc)
+            .Take(limit)
+            .Select(t => new UnifiedContentItemDto(
+                "AudioTrack", t.Id, t.Title, t.Description, t.ArtworkUrl,
+                new UnifiedCreatorSummaryDto(t.CreatorUserId, t.Creator != null ? t.Creator.Handle : null, t.Creator != null ? t.Creator.DisplayName : "Creator", null),
+                t.CreatedAtUtc, 1.0, "New track from " + (t.Creator != null ? t.Creator.DisplayName : "Creator")
+            ))
+            .ToListAsync(ct);
+        items.AddRange(tracks);
+
+
+        var sorted = items.OrderByDescending(x => x.PublishedAtUtc).Take(limit).ToList();
+        return new FollowingFeedDto(sorted, sorted.Count, DateTime.UtcNow);
     }
 
     public async Task<List<Article>> GetRecommendedNewsAsync(Guid? userId, int limit = 10, CancellationToken ct = default)
@@ -553,3 +923,4 @@ public class RecommendationService : IRecommendationService
             .ToListAsync(ct);
     }
 }
+

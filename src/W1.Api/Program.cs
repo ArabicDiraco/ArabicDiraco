@@ -8,9 +8,11 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using W1.Api.BackgroundServices;
+using W1.Api.Configuration;
 using W1.Api.Hubs;
 using W1.Api.Middleware;
 using W1.Application;
+using W1.Application.Common;
 using W1.Application.Interfaces;
 using W1.Infrastructure;
 using W1.Infrastructure.Persistence;
@@ -29,6 +31,21 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
     builder.Host.UseSerilog();
+
+    // Validate production configuration
+    ConfigurationValidator.ValidateProductionConfiguration(builder.Configuration, builder.Environment, Log.Logger);
+
+    // Strongly Typed Options
+    builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection(DatabaseOptions.SectionName));
+    builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+    builder.Services.Configure<RedisOptions>(builder.Configuration.GetSection(RedisOptions.SectionName));
+    builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection(StorageOptions.SectionName));
+    builder.Services.Configure<PaymentOptions>(builder.Configuration.GetSection(PaymentOptions.SectionName));
+    builder.Services.Configure<NotificationOptions>(builder.Configuration.GetSection(NotificationOptions.SectionName));
+    builder.Services.Configure<MediaOptions>(builder.Configuration.GetSection(MediaOptions.SectionName));
+    builder.Services.Configure<FeatureFlagOptions>(builder.Configuration.GetSection(FeatureFlagOptions.SectionName));
+    builder.Services.Configure<MaintenanceModeOptions>(builder.Configuration.GetSection(MaintenanceModeOptions.SectionName));
+    builder.Services.Configure<WorkerOptions>(builder.Configuration.GetSection(WorkerOptions.SectionName));
 
     // 2. Add Layer Dependencies
     builder.Services.AddApplication();
@@ -84,23 +101,62 @@ try
         options.AddPolicy("Creator", policy => policy.RequireRole("Creator", "Journalist", "Editor", "Admin", "SuperAdmin"));
     });
 
-    // 4. Rate Limiting
+    // 4. Tiered Rate Limiting
     builder.Services.AddRateLimiter(options =>
     {
+        var isTesting = builder.Environment.IsEnvironment("Testing");
+        var factor = isTesting ? 1000 : 1;
+        var window = isTesting ? TimeSpan.FromSeconds(1) : TimeSpan.FromMinutes(1);
+
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
         options.AddFixedWindowLimiter("auth", opt =>
         {
-            opt.PermitLimit = 10;
-            opt.Window = TimeSpan.FromMinutes(1);
+            opt.PermitLimit = 10 * factor;
+            opt.Window = window;
             opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            opt.QueueLimit = 2;
+            opt.QueueLimit = 100;
+        });
+        options.AddFixedWindowLimiter("uploads", opt =>
+        {
+            opt.PermitLimit = 20 * factor;
+            opt.Window = window;
+            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            opt.QueueLimit = 100;
+        });
+        options.AddFixedWindowLimiter("comments", opt =>
+        {
+            opt.PermitLimit = 15 * factor;
+            opt.Window = window;
+            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            opt.QueueLimit = 100;
+        });
+        options.AddFixedWindowLimiter("search", opt =>
+        {
+            opt.PermitLimit = 60 * factor;
+            opt.Window = window;
+            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            opt.QueueLimit = 100;
+        });
+        options.AddFixedWindowLimiter("public", opt =>
+        {
+            opt.PermitLimit = 300 * factor;
+            opt.Window = window;
+            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            opt.QueueLimit = 100;
+        });
+        options.AddFixedWindowLimiter("admin", opt =>
+        {
+            opt.PermitLimit = 30 * factor;
+            opt.Window = window;
+            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            opt.QueueLimit = 100;
         });
         options.AddFixedWindowLimiter("global", opt =>
         {
-            opt.PermitLimit = 100;
-            opt.Window = TimeSpan.FromMinutes(1);
+            opt.PermitLimit = 100 * factor;
+            opt.Window = window;
             opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            opt.QueueLimit = 10;
+            opt.QueueLimit = 100;
         });
     });
 
@@ -120,6 +176,9 @@ try
     builder.Services.AddSignalR();
     builder.Services.AddHostedService<ScheduledPublishingWorker>();
     builder.Services.AddHostedService<MediaProcessingBackgroundWorker>();
+    builder.Services.AddHostedService<PlatformEcosystemBackgroundWorker>();
+    builder.Services.AddHostedService<OutboxProcessingWorker>();
+    builder.Services.AddHostedService<WebhookDeliveryBackgroundWorker>();
 
     // 7. Controllers & API Documentation
     builder.Services.AddControllers();
@@ -128,17 +187,17 @@ try
     {
         c.SwaggerDoc("v1", new OpenApiInfo
         {
-            Title = "W1.com Backend API",
+            Title = "W1.com Developer API",
             Version = "v1",
-            Description = "Production-grade RESTful API for W1.com media platform (News, Podcasts, Audio, Radio, Books, Social, Moderation, Search, Analytics).",
+            Description = "Enterprise developer and partner API ecosystem for W1.com media platform (News, Podcasts, Audio, Radio, Books, Creators, Social, Monetization, Webhooks).",
             Contact = new OpenApiContact
             {
-                Name = "W1 Engineering Team",
-                Url = new Uri("https://w1.com")
+                Name = "W1 Developer Relations",
+                Url = new Uri("https://w1.com/developers")
             }
         });
 
-        // JWT Bearer documentation
+        // 1. JWT Bearer authentication
         c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
             Name = "Authorization",
@@ -149,18 +208,75 @@ try
             Description = "Enter your valid JWT bearer token (without the 'Bearer ' prefix)."
         });
 
+        // 2. Developer API Key header
+        c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+        {
+            Name = "X-API-Key",
+            Type = SecuritySchemeType.ApiKey,
+            In = ParameterLocation.Header,
+            Description = "Enter your live (w1_live_...) or sandbox (w1_test_...) API key."
+        });
+
+        // 3. OAuth 2.0 Authorization Code flow with PKCE
+        c.AddSecurityDefinition("OAuth2", new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.OAuth2,
+            Description = "OAuth 2.0 Authorization Code Flow with PKCE for third-party clients and partners.",
+            Flows = new OpenApiOAuthFlows
+            {
+                AuthorizationCode = new OpenApiOAuthFlow
+                {
+                    AuthorizationUrl = new Uri("https://w1.com/oauth/authorize"),
+                    TokenUrl = new Uri("https://w1.com/oauth/token"),
+                    Scopes = new Dictionary<string, string>
+                    {
+                        ["news:read"] = "Read access to articles, categories, and tags",
+                        ["news:write"] = "Write access to publish and manage articles",
+                        ["podcasts:read"] = "Read access to podcasts and episodes",
+                        ["podcasts:write"] = "Write access to manage podcasts and episodes",
+                        ["audio:read"] = "Read access to audio tracks and streaming metadata",
+                        ["audio:write"] = "Write access to manage audio tracks",
+                        ["books:read"] = "Read access to books, chapters, and bookmarks",
+                        ["books:write"] = "Write access to manage books and chapters",
+                        ["radio:read"] = "Read access to radio stations and live broadcasts",
+                        ["creator:read"] = "Read access to creator profiles and channel metadata",
+                        ["creator:write"] = "Write access to update creator profiles and monetization",
+                        ["media:upload"] = "Permission to upload raw media assets",
+                        ["media:read"] = "Permission to access media files and transcoded manifests",
+                        ["media:delete"] = "Permission to delete media assets",
+                        ["playlists:read"] = "Read access to user and creator playlists",
+                        ["playlists:write"] = "Write access to create and modify playlists",
+                        ["analytics:read"] = "Access to audience and content analytics metrics",
+                        ["webhooks:manage"] = "Permission to configure and rotate webhook endpoints",
+                        ["developer:manage"] = "Administrative access to manage applications and API keys",
+                        ["payments:read"] = "Read access to transactions and payment receipts"
+                    }
+                }
+            }
+        });
+
         c.AddSecurityRequirement(new OpenApiSecurityRequirement
         {
             {
                 new OpenApiSecurityScheme
                 {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id = "Bearer"
-                    }
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
                 },
                 Array.Empty<string>()
+            },
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "ApiKey" }
+                },
+                Array.Empty<string>()
+            },
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "OAuth2" }
+                },
+                new[] { "news:read", "podcasts:read", "audio:read" }
             }
         });
 
@@ -184,28 +300,31 @@ try
             var db = services.GetRequiredService<W1DbContext>();
             var hasher = services.GetRequiredService<IPasswordHasher>();
 
-            // If using relational provider, apply pending migrations or ensure created
-            if (db.Database.IsRelational())
+            // Safe database initialization
+            if (!app.Environment.IsProduction())
             {
                 db.Database.EnsureCreated();
+                DbInitializer.SeedAsync(db, hasher).GetAwaiter().GetResult();
+                Log.Information("Database initialized and seeded successfully for {Env}.", app.Environment.EnvironmentName);
             }
             else
             {
-                db.Database.EnsureCreated();
+                Log.Information("Production environment detected. Managed migrations apply via 'dotnet ef database update'.");
             }
-
-            DbInitializer.SeedAsync(db, hasher).GetAwaiter().GetResult();
-            Log.Information("Database initialized and seeded successfully.");
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "An error occurred while seeding the database.");
+            Log.Error(ex, "An error occurred while initializing the database.");
         }
     }
 
     // 9. Middleware Pipeline
+    app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseMiddleware<SecurityHeadersMiddleware>();
+    app.UseMiddleware<MaintenanceModeMiddleware>();
+    app.UseMiddleware<ApiDeprecationMiddleware>();
+    app.UseMiddleware<ApiUsageTrackingMiddleware>();
 
     app.UseSerilogRequestLogging();
 
@@ -222,6 +341,9 @@ try
     app.UseCors();
     app.UseRateLimiter();
 
+    app.UseMiddleware<DeveloperAuthenticationMiddleware>();
+    app.UseMiddleware<DeveloperRateLimitingMiddleware>();
+
     app.UseAuthentication();
     app.UseAuthorization();
 
@@ -232,7 +354,7 @@ try
     app.MapHub<NotificationHub>("/hubs/notifications");
     app.MapHub<MediaProcessingHub>("/hubs/media");
 
-    // Health check endpoint
+    // Liveness Probe: Process is up
     app.MapGet("/health", () => Results.Ok(new
     {
         status = "Healthy",
@@ -241,7 +363,13 @@ try
         timestampUtc = DateTime.UtcNow
     }));
 
-    // Multi-component readiness endpoint
+    app.MapGet("/health/live", () => Results.Ok(new
+    {
+        status = "Alive",
+        timestampUtc = DateTime.UtcNow
+    }));
+
+    // Readiness Probe: Dependencies & services ready to accept traffic
     app.MapGet("/health/ready", async (
         W1DbContext db,
         IStorageService storage,
@@ -279,7 +407,7 @@ try
 
         // 4. Redis check (if configured)
         var redisConn = config.GetConnectionString("Redis");
-        if (!string.IsNullOrWhiteSpace(redisConn))
+        if (!string.IsNullOrWhiteSpace(redisConn) && redisConn != "none")
         {
             checks["redis"] = new { status = "Configured" };
         }

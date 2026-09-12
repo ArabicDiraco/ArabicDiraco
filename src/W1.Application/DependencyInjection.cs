@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using W1.Application.Interfaces;
 using W1.Application.Services;
 using W1.Application.Validators;
 
@@ -24,6 +25,27 @@ public static class DependencyInjection
         services.AddScoped<AnalyticsService>();
         services.AddScoped<CreatorService>();
         services.AddScoped<MediaService>();
+
+        // Step 6 services
+        services.AddScoped<UserPersonalizationService>();
+        services.AddScoped<IUserPersonalizationService>(sp => sp.GetRequiredService<UserPersonalizationService>());
+        services.AddScoped<ContentAccessService>();
+        services.AddScoped<IContentAccessService>(sp => sp.GetRequiredService<ContentAccessService>());
+        services.AddScoped<MonetizationService>();
+        services.AddScoped<IMonetizationService>(sp => sp.GetRequiredService<MonetizationService>());
+        services.AddScoped<DeviceAndSessionService>();
+        services.AddScoped<IDeviceAndSessionService>(sp => sp.GetRequiredService<DeviceAndSessionService>());
+
+        // Step 8 services
+        services.AddScoped<IDeveloperAccountService, DeveloperAccountService>();
+        services.AddScoped<IDeveloperApplicationService, DeveloperApplicationService>();
+        services.AddScoped<IApiKeyService, ApiKeyService>();
+        services.AddScoped<IOAuthService, OAuthService>();
+        services.AddScoped<IWebhookService, WebhookService>();
+        services.AddScoped<IApiUsageService, ApiUsageService>();
+        services.AddScoped<IPartnerService, PartnerService>();
+        services.AddScoped<ISandboxService, SandboxService>();
+        services.AddScoped<ICreatorExportService, CreatorExportService>();
 
         return services;
     }

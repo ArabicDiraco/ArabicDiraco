@@ -115,4 +115,199 @@ public class DiscoveryController : ControllerBase
         var recommendations = await _recommendationService.GetRecommendationsAsync(_currentUser.UserId, limit, ct);
         return Ok(recommendations);
     }
+
+    /// <summary>
+    /// Discover creators with optional search and pagination
+    /// </summary>
+    [HttpGet("creators")]
+    public async Task<IActionResult> GetCreators(
+        [FromQuery] string? query = null,
+        [FromQuery] int limit = 20,
+        [FromQuery] int offset = 0,
+        CancellationToken ct = default)
+    {
+        var q = _db.CreatorProfiles.Include(c => c.User).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var term = query.Trim().ToLower();
+            q = q.Where(c => c.DisplayName.ToLower().Contains(term) ||
+                             c.User.Username.ToLower().Contains(term) ||
+                             (c.Bio != null && c.Bio.ToLower().Contains(term)));
+        }
+
+        var creators = await q
+            .OrderByDescending(c => c.FollowerCount)
+            .Skip(offset)
+            .Take(limit)
+            .Select(c => new CreatorProfileSummaryDto(
+                c.Id,
+                c.UserId,
+                c.User.Username,
+                c.DisplayName,
+                c.Bio,
+                c.User.AvatarUrl,
+                c.IsVerified,
+                c.VerificationStatus,
+                c.FollowerCount
+            ))
+            .ToListAsync(ct);
+
+        return Ok(creators);
+    }
+
+    /// <summary>
+    /// Discover podcasts with optional category, language, and pagination
+    /// </summary>
+    [HttpGet("podcasts")]
+    public async Task<IActionResult> GetPodcasts(
+        [FromQuery] string? language = null,
+        [FromQuery] int limit = 20,
+        [FromQuery] int offset = 0,
+        CancellationToken ct = default)
+    {
+        var q = _db.Podcasts
+            .Include(p => p.Creator)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(language))
+        {
+            q = q.Where(p => p.Language == language);
+        }
+
+        var podcasts = await q
+            .OrderByDescending(p => p.SubscriberCount)
+            .Skip(offset)
+            .Take(limit)
+            .Select(p => new PodcastDto(
+                p.Id,
+                p.Title,
+                p.Slug,
+                p.Description,
+                p.CoverImageUrl,
+                p.Language,
+                p.WebsiteUrl,
+                p.AuthorName ?? p.Creator.DisplayName,
+                p.Category,
+                p.SubCategory,
+                p.IsExplicit,
+                p.CreatorId,
+                p.Creator.DisplayName,
+                p.SubscriberCount,
+                p.TotalEpisodes,
+                p.CreatedAtUtc,
+                p.CoverMediaId
+            ))
+            .ToListAsync(ct);
+
+        return Ok(podcasts);
+    }
+
+    /// <summary>
+    /// Discover books with optional language and pagination
+    /// </summary>
+    [HttpGet("books")]
+    public async Task<IActionResult> GetBooks(
+        [FromQuery] string? language = null,
+        [FromQuery] int limit = 20,
+        [FromQuery] int offset = 0,
+        CancellationToken ct = default)
+    {
+        var q = _db.Books
+            .Where(b => b.Visibility == Visibility.Public)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(language))
+        {
+            q = q.Where(b => b.Language == language);
+        }
+
+        var books = await q
+            .OrderByDescending(b => b.ReadCount)
+            .Skip(offset)
+            .Take(limit)
+            .Select(b => new BookDto(
+                b.Id,
+                b.Title,
+                b.Slug,
+                b.Description,
+                b.AuthorNames,
+                b.Publisher,
+                b.CoverImageUrl,
+                b.Language,
+                b.PublicationDate,
+                b.Isbn,
+                b.Genre,
+                b.Format,
+                b.FileUrl,
+                b.TotalChapters,
+                b.EstimatedReadingTimeMinutes,
+                b.ReadCount,
+                b.LikeCount,
+                b.CreatedAtUtc,
+                null,
+                null,
+                b.Visibility,
+                b.CreatorId
+            ))
+            .ToListAsync(ct);
+
+        return Ok(books);
+    }
+
+    /// <summary>
+    /// Discover radio stations with optional genre, country, and pagination
+    /// </summary>
+    [HttpGet("radio")]
+    public async Task<IActionResult> GetRadio(
+        [FromQuery] string? genre = null,
+        [FromQuery] string? country = null,
+        [FromQuery] int limit = 20,
+        [FromQuery] int offset = 0,
+        CancellationToken ct = default)
+    {
+        var q = _db.RadioStations
+            .Where(r => r.IsActive)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(genre))
+        {
+            var g = genre.Trim().ToLower();
+            q = q.Where(r => r.Genre != null && r.Genre.ToLower() == g);
+        }
+
+        if (!string.IsNullOrWhiteSpace(country))
+        {
+            var c = country.Trim().ToUpper();
+            q = q.Where(r => r.Country != null && r.Country.ToUpper() == c);
+        }
+
+        var stations = await q
+            .OrderByDescending(r => r.ListenersCount)
+            .Skip(offset)
+            .Take(limit)
+            .Select(r => new RadioStationDto(
+                r.Id,
+                r.Name,
+                r.Slug,
+                r.Description,
+                r.ArtworkUrl,
+                r.StreamUrl,
+                r.WebsiteUrl,
+                r.Genre,
+                r.Country,
+                r.Language,
+                r.IsActive,
+                r.IsLive,
+                r.CurrentProgramTitle,
+                r.CurrentProgramDescription,
+                r.CurrentTrackTitle,
+                r.CurrentArtistName,
+                r.ListenersCount,
+                r.CreatedAtUtc
+            ))
+            .ToListAsync(ct);
+
+        return Ok(stations);
+    }
 }
+

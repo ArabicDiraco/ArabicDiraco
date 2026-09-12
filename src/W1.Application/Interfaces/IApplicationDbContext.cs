@@ -47,5 +47,41 @@ public interface IApplicationDbContext
     DbSet<ResumableUpload> ResumableUploads { get; }
     DbSet<ResumableUploadPart> ResumableUploadParts { get; }
 
+    // Step 6: Personalization, Devices & Monetization
+    DbSet<UserPreference> UserPreferences { get; }
+    DbSet<UserInterest> UserInterests { get; }
+    DbSet<UserNotificationPreference> UserNotificationPreferences { get; }
+    DbSet<RecommendationEvent> RecommendationEvents { get; }
+    DbSet<PlaybackSession> PlaybackSessions { get; }
+    DbSet<UserDevice> UserDevices { get; }
+    DbSet<CreatorSubscription> CreatorSubscriptions { get; }
+    DbSet<ContentEntitlement> ContentEntitlements { get; }
+    DbSet<Payment> Payments { get; }
+    DbSet<FinancialTransaction> FinancialTransactions { get; }
+    DbSet<CreatorEarning> CreatorEarnings { get; }
+    DbSet<CreatorPayout> CreatorPayouts { get; }
+    DbSet<Promotion> Promotions { get; }
+    DbSet<DailyContentStats> DailyContentStats { get; }
+    DbSet<DailyCreatorStats> DailyCreatorStats { get; }
+    DbSet<WebhookEventRecord> WebhookEventRecords { get; }
+
+    // Step 7: Reliability & Operations
+    DbSet<OutboxMessage> OutboxMessages { get; }
+    DbSet<AbuseEvent> AbuseEvents { get; }
+
+    // Step 8: Developer Platform & API Ecosystem
+    DbSet<DeveloperAccount> DeveloperAccounts { get; }
+    DbSet<DeveloperApplication> DeveloperApplications { get; }
+    DbSet<ApiKey> ApiKeys { get; }
+    DbSet<OAuthAuthorizationCode> OAuthAuthorizationCodes { get; }
+    DbSet<OAuthToken> OAuthTokens { get; }
+    DbSet<WebhookEndpoint> WebhookEndpoints { get; }
+    DbSet<WebhookDelivery> WebhookDeliveries { get; }
+    DbSet<ApiUsageEvent> ApiUsageEvents { get; }
+    DbSet<PartnerApplication> PartnerApplications { get; }
+    DbSet<DeveloperAuditLog> DeveloperAuditLogs { get; }
+    DbSet<IdempotencyRecord> IdempotencyRecords { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
+

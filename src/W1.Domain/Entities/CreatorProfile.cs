@@ -44,4 +44,15 @@ public class CreatorProfile : BaseEntity
     public int FollowerCount { get; set; }
     public long TotalPlays { get; set; }
     public long TotalViews { get; set; }
+
+    // Monetization settings
+    public bool SubscriptionsEnabled { get; set; }
+    public bool PaidContentEnabled { get; set; }
+    public bool DonationEnabled { get; set; }
+    public decimal DefaultSubscriptionPrice { get; set; } = 4.99m;
+    public string Currency { get; set; } = "EUR";
+    public bool MonetizationApprovedByAdmin { get; set; }
+    public int SubscriberCount { get; set; }
+    public decimal TotalRevenue { get; set; }
 }
+

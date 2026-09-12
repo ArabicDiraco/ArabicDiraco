@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using W1.Application.DTOs;
 using W1.Application.Interfaces;
 using W1.Application.Services;
@@ -9,6 +10,7 @@ namespace W1.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/auth")]
+[EnableRateLimiting("auth")]
 [Produces("application/json")]
 public class AuthController : ControllerBase
 {
@@ -209,6 +211,23 @@ public class UsersController : ControllerBase
             return BadRequest(new { error = result.Error });
 
         return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Revoke all active security sessions, refresh tokens, and devices for the authenticated user
+    /// </summary>
+    [Authorize]
+    [HttpPost("me/security/revoke-all")]
+    public async Task<IActionResult> RevokeAllSecuritySessions(CancellationToken ct)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return Unauthorized();
+
+        var result = await _authService.RevokeAllSecuritySessionsAsync(_currentUser.UserId.Value, ct);
+        if (result.IsFailure)
+            return BadRequest(new { error = result.Error });
+
+        return Ok(new { message = "All active security sessions and tokens have been revoked." });
     }
 
     /// <summary>

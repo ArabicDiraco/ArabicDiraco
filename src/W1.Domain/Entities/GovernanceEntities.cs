@@ -58,8 +58,11 @@ public class AnalyticsEvent
     public ContentType ContentType { get; set; }
     public Guid ContentId { get; set; }
     public int DurationSeconds { get; set; }
+    public string? SessionId { get; set; }
+    public string? MetadataJson { get; set; }
     public string? Referrer { get; set; }
     public string? IpHash { get; set; }
     public string? UserAgent { get; set; }
     public DateTime TimestampUtc { get; set; } = DateTime.UtcNow;
 }
+

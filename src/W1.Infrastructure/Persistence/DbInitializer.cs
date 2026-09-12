@@ -180,8 +180,17 @@ public static class DbInitializer
             IsVerified = true,
             FollowerCount = 3890,
             TotalPlays = 142500,
-            TotalViews = 51200
+            TotalViews = 51200,
+            SubscriptionsEnabled = true,
+            PaidContentEnabled = true,
+            DonationEnabled = true,
+            DefaultSubscriptionPrice = 4.99m,
+            Currency = "EUR",
+            MonetizationApprovedByAdmin = true,
+            SubscriberCount = 120,
+            TotalRevenue = 598.80m
         };
+
 
         var creator1Profile = new CreatorProfile
         {
@@ -557,6 +566,256 @@ public static class DbInitializer
             EndAtUtc = DateTime.UtcNow.AddDays(30),
             CreatedById = admin.Id
         });
+
+        // 14. Step 6: Personalization & User Preferences
+        db.UserPreferences.Add(new UserPreference
+        {
+            UserId = regularUser.Id,
+            Language = "en",
+            Country = "US",
+            ThemePreference = "dark",
+            ExplicitContentAllowed = true,
+            AutoplayEnabled = true,
+            EmailNotificationsEnabled = true,
+            PushNotificationsEnabled = true,
+            PersonalizedRecommendationsEnabled = true
+        });
+
+        db.UserInterests.Add(new UserInterest
+        {
+            UserId = regularUser.Id,
+            CategoryId = catTech.Id,
+            Weight = 2.0
+        });
+        db.UserInterests.Add(new UserInterest
+        {
+            UserId = regularUser.Id,
+            CategoryId = catCulture.Id,
+            Weight = 1.5
+        });
+
+        db.UserNotificationPreferences.Add(new UserNotificationPreference
+        {
+            UserId = regularUser.Id,
+            PushEnabled = true,
+            EmailEnabled = true,
+            CreatorUpdates = true,
+            PodcastUpdates = true,
+            BreakingNews = true,
+            Recommendations = true
+        });
+
+        db.UserDevices.Add(new UserDevice
+        {
+            UserId = regularUser.Id,
+            DeviceId = "device-iphone-15-pro",
+            DeviceType = DeviceType.Ios,
+            Platform = "iOS 18.0",
+            AppVersion = "1.0.0",
+            PushToken = "apns_sample_push_token_mock",
+            LastActiveAtUtc = DateTime.UtcNow
+        });
+
+        db.PlaybackSessions.Add(new PlaybackSession
+        {
+            UserId = regularUser.Id,
+            MediaId = track1.AudioMediaId ?? Guid.NewGuid(),
+            ContentType = ContentType.AudioTrack,
+            ContentId = track1.Id,
+            PositionSeconds = 125,
+            DurationSeconds = 345,
+            PlaybackSpeed = 1.0,
+            Completed = false,
+            StartedAtUtc = DateTime.UtcNow.AddHours(-2),
+            LastSeenAtUtc = DateTime.UtcNow.AddHours(-1)
+        });
+
+        // 15. Step 6: Monetization, Subscriptions, Entitlements & Promotions
+        var sampleSub = new CreatorSubscription
+        {
+            UserId = regularUser.Id,
+            CreatorId = creator.Id,
+            Price = 4.99m,
+            Currency = "EUR",
+            Status = SubscriptionStatus.Active,
+            StartedAtUtc = DateTime.UtcNow.AddDays(-10),
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(20)
+        };
+        db.CreatorSubscriptions.Add(sampleSub);
+
+        db.ContentEntitlements.Add(new ContentEntitlement
+        {
+            UserId = regularUser.Id,
+            ContentType = ContentType.Book,
+            ContentId = book1.Id,
+            Source = EntitlementSource.Purchase,
+            StartsAtUtc = DateTime.UtcNow.AddDays(-5),
+            ExpiresAtUtc = null
+        });
+
+        db.Promotions.AddRange(
+            new Promotion
+            {
+                Title = "Welcome to W1 Platform",
+                Code = "WELCOME50",
+                Type = "Discount",
+                DiscountPercentage = 50.0m,
+                StartsAtUtc = DateTime.UtcNow.AddDays(-10),
+                ExpiresAtUtc = DateTime.UtcNow.AddDays(30),
+                IsActive = true
+            },
+            new Promotion
+            {
+                Title = "VIP Creator Community",
+                Code = "VIP10",
+                Type = "CreatorPromo",
+                DiscountPercentage = 10.0m,
+                StartsAtUtc = DateTime.UtcNow.AddDays(-10),
+                ExpiresAtUtc = DateTime.UtcNow.AddDays(60),
+                IsActive = true
+            }
+        );
+
+        // 16. Step 6: Analytics Daily Aggregations
+        db.DailyContentStats.Add(new DailyContentStats
+        {
+            Date = DateOnly.FromDateTime(DateTime.UtcNow.Date),
+            ContentType = ContentType.NewsArticle,
+            ContentId = breakingArticle.Id,
+            ViewsCount = 1500,
+            PlaysCount = 0,
+            CompletionsCount = 1200,
+            UniqueUsersCount = 1100,
+            LikesCount = 45,
+            SavesCount = 30,
+            SharesCount = 18,
+            CommentsCount = 12
+        });
+
+        db.DailyCreatorStats.Add(new DailyCreatorStats
+        {
+            Date = DateOnly.FromDateTime(DateTime.UtcNow.Date),
+            CreatorId = creator.Id,
+            NewFollowersCount = 15,
+            NewSubscribersCount = 5,
+            ViewsCount = 2400,
+            PlaysCount = 1800,
+            GrossRevenue = 24.95m,
+            NetRevenue = 21.20m
+        });
+
+        // 17. Step 8: Developer Platform Seeding
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        var devAccount = new DeveloperAccount
+        {
+            UserId = regularUser.Id,
+            DisplayName = "David Miller (Developer)",
+            CompanyName = "Acme Media Labs",
+            Website = "https://acme-media.example.com",
+            Description = "Third-party podcast discovery and analytics platform integration.",
+            Status = DeveloperAccountStatus.Active
+        };
+        db.DeveloperAccounts.Add(devAccount);
+
+        var devAppProd = new DeveloperApplication
+        {
+            DeveloperAccountId = devAccount.Id,
+            Name = "Acme Podcast Player (Prod)",
+            Description = "Production client integration for W1 media ecosystem",
+            Website = "https://acme-media.example.com",
+            CallbackUrl = "https://acme-media.example.com/oauth/callback",
+            Environment = AppEnvironment.Production,
+            Status = AppStatus.Active,
+            ClientType = ClientType.Confidential,
+            Classification = AppClassification.Developer,
+            RateLimitTier = RateLimitTier.Pro,
+            ClientId = "w1_app_acme_prod_client",
+            ClientSecretHash = Convert.ToHexString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("w1_sec_acme_prod_secret_1234567890"))).ToLowerInvariant()
+        };
+
+        var devAppSandbox = new DeveloperApplication
+        {
+            DeveloperAccountId = devAccount.Id,
+            Name = "Acme Podcast Player (Sandbox)",
+            Description = "Sandbox testing client integration",
+            Website = "https://sandbox.acme-media.example.com",
+            CallbackUrl = "https://sandbox.acme-media.example.com/oauth/callback",
+            Environment = AppEnvironment.Sandbox,
+            Status = AppStatus.Active,
+            ClientType = ClientType.Public,
+            Classification = AppClassification.Developer,
+            RateLimitTier = RateLimitTier.Free,
+            ClientId = "w1_app_acme_test_client",
+            ClientSecretHash = null
+        };
+        db.DeveloperApplications.AddRange(devAppProd, devAppSandbox);
+
+        var liveKey = new ApiKey
+        {
+            ApplicationId = devAppProd.Id,
+            Name = "Production Server Key",
+            KeyPrefix = "w1_live_prod",
+            SecretHash = Convert.ToHexString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("w1_live_prod_key_1234567890abcdef"))).ToLowerInvariant(),
+            Environment = AppEnvironment.Production,
+            Status = ApiKeyStatus.Active,
+            Scopes = "news:read,podcasts:read,audio:read,books:read,radio:read,analytics:read"
+        };
+
+        var testKey = new ApiKey
+        {
+            ApplicationId = devAppSandbox.Id,
+            Name = "Sandbox Test Key",
+            KeyPrefix = "w1_test_sand",
+            SecretHash = Convert.ToHexString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("w1_test_sandbox_key_1234567890abcdef"))).ToLowerInvariant(),
+            Environment = AppEnvironment.Sandbox,
+            Status = ApiKeyStatus.Active,
+            Scopes = "news:read,podcasts:read,audio:read,books:read,radio:read,creator:write,media:upload"
+        };
+        db.ApiKeys.AddRange(liveKey, testKey);
+
+        var webhookEndpoint = new WebhookEndpoint
+        {
+            ApplicationId = devAppProd.Id,
+            Url = "https://webhook.site/acme-events",
+            SecretHash = Convert.ToHexString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("whsec_seeded_secret_1234567890"))).ToLowerInvariant(),
+            Events = "article.published,episode.published,podcast.published",
+            Status = WebhookEndpointStatus.Active
+        };
+        db.WebhookEndpoints.Add(webhookEndpoint);
+
+        // Seed some API usage telemetry
+        db.ApiUsageEvents.AddRange(
+            new ApiUsageEvent
+            {
+                ApplicationId = devAppProd.Id,
+                ApiKeyId = liveKey.Id,
+                Endpoint = "/api/v1/news",
+                Method = "GET",
+                StatusCode = 200,
+                ResponseTimeMs = 24,
+                TimestampUtc = DateTime.UtcNow.AddHours(-3)
+            },
+            new ApiUsageEvent
+            {
+                ApplicationId = devAppProd.Id,
+                ApiKeyId = liveKey.Id,
+                Endpoint = "/api/v1/podcasts",
+                Method = "GET",
+                StatusCode = 200,
+                ResponseTimeMs = 38,
+                TimestampUtc = DateTime.UtcNow.AddHours(-2)
+            },
+            new ApiUsageEvent
+            {
+                ApplicationId = devAppProd.Id,
+                ApiKeyId = liveKey.Id,
+                Endpoint = "/api/v1/search",
+                Method = "GET",
+                StatusCode = 200,
+                ResponseTimeMs = 45,
+                TimestampUtc = DateTime.UtcNow.AddHours(-1)
+            }
+        );
 
         await db.SaveChangesAsync();
     }

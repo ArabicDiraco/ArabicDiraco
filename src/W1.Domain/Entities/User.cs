@@ -19,6 +19,8 @@ public class User : BaseEntity
     public string? PasswordResetToken { get; set; }
     public DateTime? PasswordResetTokenExpiresAtUtc { get; set; }
     public DateTime? LastLoginAtUtc { get; set; }
+    public DateTime? OnboardingCompletedAtUtc { get; set; }
+    public bool IsAnonymized { get; set; }
 
     // Navigation
     public CreatorProfile? CreatorProfile { get; set; }

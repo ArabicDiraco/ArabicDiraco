@@ -251,8 +251,13 @@ public class MediaPlatformIntegrationTests : IClassFixture<CustomWebApplicationF
             {
                 m.Status = MediaStatus.Ready;
                 m.Duration = 180.0;
-                await db.SaveChangesAsync();
             }
+            var jobs = db.MediaProcessingJobs.Where(j => j.MediaId == upload.Id).ToList();
+            foreach (var j in jobs)
+            {
+                j.Status = JobStatus.COMPLETED;
+            }
+            await db.SaveChangesAsync();
         }
 
         // Create podcast
@@ -265,6 +270,19 @@ public class MediaPlatformIntegrationTests : IClassFixture<CustomWebApplicationF
         var podRes = await creatorClient.PostAsJsonAsync("/api/v1/podcasts", podReq);
         podRes.StatusCode.Should().Be(HttpStatusCode.Created);
         var podDto = await podRes.Content.ReadFromJsonAsync<PodcastDto>();
+
+        // Re-ensure media status is Ready in case background worker processed concurrently
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            var m = await db.Media.FindAsync(upload.Id);
+            if (m != null)
+            {
+                m.Status = MediaStatus.Ready;
+                m.Duration = 180.0;
+                await db.SaveChangesAsync();
+            }
+        }
 
         // Create episode with AudioMediaId
         var epReq = new CreateEpisodeRequest(

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using W1.Application.DTOs;
 using W1.Application.Interfaces;
@@ -10,6 +11,7 @@ namespace W1.Api.Controllers.v1;
 
 [ApiController]
 [Route("api/v1/comments")]
+[EnableRateLimiting("comments")]
 [Produces("application/json")]
 public class CommentsController : ControllerBase
 {

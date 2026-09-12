@@ -19,6 +19,7 @@ public class Podcast : BaseEntity
     public bool IsExplicit { get; set; }
 
     public Guid CreatorId { get; set; }
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public Guid CreatorUserId => CreatorId;
     public User Creator { get; set; } = null!;
 
@@ -50,6 +51,9 @@ public class PodcastEpisode : BaseEntity
     public ContentPublishStatus Status { get; set; } = ContentPublishStatus.Published;
     public DateTime? PublishedAtUtc { get; set; }
     public DateTime? ScheduledPublishAtUtc { get; set; }
+    public string? Language { get; set; } = "en";
+    public ContentAccessTier AccessTier { get; set; } = ContentAccessTier.Free;
+
 
     public string? Hosts { get; set; }
     public string? Guests { get; set; }

@@ -42,6 +42,9 @@ public class AudioTrack : BaseEntity
     public Visibility Visibility { get; set; } = Visibility.Public;
     public ContentPublishStatus Status { get; set; } = ContentPublishStatus.Published;
     public DateTime? PublishedAt { get; set; } = DateTime.UtcNow;
+    public string? Language { get; set; } = "en";
+    public ContentAccessTier AccessTier { get; set; } = ContentAccessTier.Free;
+
 
     public string? WaveformDataJson { get; set; }
 

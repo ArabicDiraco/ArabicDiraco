@@ -215,4 +215,35 @@ public class EmailService : IEmailService
         _logger.LogInformation("EMAIL [Password Reset] to {Email}: Reset token: {Token}", toEmail, token);
         return Task.CompletedTask;
     }
+
+    public Task SendWelcomeEmailAsync(string toEmail, string displayName, CancellationToken ct = default)
+    {
+        _logger.LogInformation("EMAIL [Welcome to W1] to {Email}: Welcome {DisplayName}! Your decentralized and creator-first media journey begins.", toEmail, displayName);
+        return Task.CompletedTask;
+    }
+
+    public Task SendSecurityAlertAsync(string toEmail, string alertType, string details, CancellationToken ct = default)
+    {
+        _logger.LogWarning("EMAIL [Security Alert: {AlertType}] to {Email}: Details: {Details}", alertType, toEmail, details);
+        return Task.CompletedTask;
+    }
+
+    public Task SendCreatorVerificationResultAsync(string toEmail, bool isApproved, string? notes, CancellationToken ct = default)
+    {
+        _logger.LogInformation("EMAIL [Creator Verification] to {Email}: Result: {Result}. Notes: {Notes}", toEmail, isApproved ? "Approved" : "Rejected", notes ?? "None");
+        return Task.CompletedTask;
+    }
+
+    public Task SendSubscriptionConfirmationAsync(string toEmail, string creatorName, decimal amount, string currency, CancellationToken ct = default)
+    {
+        _logger.LogInformation("EMAIL [Subscription Activated] to {Email}: You are now subscribed to {CreatorName} for {Amount} {Currency}/month.", toEmail, creatorName, amount, currency);
+        return Task.CompletedTask;
+    }
+
+    public Task SendPaymentReceiptAsync(string toEmail, string transactionId, decimal amount, string currency, CancellationToken ct = default)
+    {
+        _logger.LogInformation("EMAIL [Payment Receipt] to {Email}: Transaction {TxId} succeeded: {Amount} {Currency}.", toEmail, transactionId, amount, currency);
+        return Task.CompletedTask;
+    }
 }
+

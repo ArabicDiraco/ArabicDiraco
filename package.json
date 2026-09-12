@@ -1,0 +1,6 @@
+{
+  "name": "w1-platform",
+  "private": true,
+  "version": "1.0.0",
+  "description": "W1.com Platform monorepo root"
+}

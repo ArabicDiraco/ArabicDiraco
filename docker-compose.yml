@@ -1,44 +1,17 @@
-services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: w1_api
-    restart: unless-stopped
-    ports:
-      - "5000:5000"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=w1_db;Username=w1_user;Password=w1_secure_password_2026!
-      - ConnectionStrings__Redis=redis:6379
-      - Jwt__Secret=SuperSecretKeyForW1PlatformApiTokens2026!MustBeAtLeast32BytesLong
-      - Jwt__Issuer=https://w1.com
-      - Jwt__Audience=https://w1.com
-      - Jwt__AccessTokenMinutes=60
-      - App__BaseUrl=http://localhost:5000
-      - Storage__Provider=Local
-      - Storage__Bucket=w1-media
-      - Storage__Endpoint=http://minio:9000
-      - Storage__AccessKey=minioadmin
-      - Storage__SecretKey=minioadmin
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:5000/health/live || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-    security_opt:
-      - no-new-privileges:true
-    volumes:
-      - w1_media_data:/app/uploads
-    networks:
-      - w1_network
+# =============================================================================
+# W1.com Platform — Full Stack Docker Compose
+# Services: PostgreSQL · Redis · MinIO · .NET API · SvelteKit Web · Nuxt Admin
+#
+# Start everything:  docker compose up --build
+# Stop everything:   docker compose down
+# Wipe all data:     docker compose down -v
+# =============================================================================
 
+services:
+
+  # ---------------------------------------------------------------------------
+  # Infrastructure: PostgreSQL 16
+  # ---------------------------------------------------------------------------
   db:
     image: postgres:16-alpine
     container_name: w1_postgres
@@ -59,6 +32,9 @@ services:
     networks:
       - w1_network
 
+  # ---------------------------------------------------------------------------
+  # Infrastructure: Redis 7
+  # ---------------------------------------------------------------------------
   redis:
     image: redis:7-alpine
     container_name: w1_redis
@@ -75,17 +51,21 @@ services:
     networks:
       - w1_network
 
+  # ---------------------------------------------------------------------------
+  # Infrastructure: MinIO (S3-compatible object storage)
+  # Console UI: http://localhost:9001  (user: minioadmin / minioadmin)
+  # ---------------------------------------------------------------------------
   minio:
     image: minio/minio:latest
     container_name: w1_minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      - MINIO_ROOT_USER=minioadmin
-      - MINIO_ROOT_PASSWORD=minioadmin
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # MinIO Console
     volumes:
       - w1_minio_data:/data
     healthcheck:
@@ -96,12 +76,140 @@ services:
     networks:
       - w1_network
 
+  # ---------------------------------------------------------------------------
+  # Backend: ASP.NET Core 9 API
+  # Swagger: http://localhost:5000/swagger
+  # Health:  http://localhost:5000/health/live
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: w1_api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:5000
+      # Database
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=w1_db;Username=w1_user;Password=w1_secure_password_2026!"
+      ConnectionStrings__Redis: "redis:6379"
+      # JWT
+      Jwt__Secret: "SuperSecretKeyForW1PlatformApiTokens2026!MustBeAtLeast32BytesLong"
+      Jwt__Issuer: "https://w1.com"
+      Jwt__Audience: "https://w1.com"
+      Jwt__AccessTokenMinutes: "60"
+      # Storage (MinIO / S3)
+      Storage__Provider: "S3"
+      Storage__Bucket: "w1-media"
+      Storage__Endpoint: "http://minio:9000"
+      Storage__AccessKey: "minioadmin"
+      Storage__SecretKey: "minioadmin"
+      # App
+      App__BaseUrl: "http://localhost:5000"
+      App__FrontendUrl: "http://localhost:3000"
+      App__AdminUrl: "http://localhost:3001"
+      # CORS — allow both frontend apps
+      App__AllowedOrigins: "http://localhost:3000,http://localhost:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:5000/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - w1_media_data:/app/uploads
+    networks:
+      - w1_network
+
+  # ---------------------------------------------------------------------------
+  # Frontend: SvelteKit 2 Public Website (w1.com)
+  # URL: http://localhost:3000
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: w1_web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Public URL (used by browser) — points to exposed API port
+      PUBLIC_W1_API_URL: "http://localhost:5000"
+      # Internal URL (used by SSR server inside Docker network)
+      INTERNAL_W1_API_URL: "http://api:5000"
+      PUBLIC_SIGNALR_URL: "http://localhost:5000"
+      PUBLIC_CDN_BASE_URL: "http://localhost:9000/w1-media"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - w1_network
+
+  # ---------------------------------------------------------------------------
+  # Backend CMS: Nuxt 4 Admin Platform (admin.w1.com)
+  # URL: http://localhost:3001
+  # ---------------------------------------------------------------------------
+  admin:
+    build:
+      context: .
+      dockerfile: apps/admin/Dockerfile
+    container_name: w1_admin
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      HOST: "0.0.0.0"
+      # Public URL (used by browser)
+      NUXT_PUBLIC_W1_API_URL: "http://localhost:5000"
+      # Internal URL (used by Nitro SSR inside Docker network)
+      INTERNAL_W1_API_URL: "http://api:5000"
+      W1_API_URL: "http://api:5000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/ || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - w1_network
+
+# =============================================================================
+# Volumes
+# =============================================================================
 volumes:
   w1_postgres_data:
   w1_redis_data:
   w1_media_data:
   w1_minio_data:
 
+# =============================================================================
+# Networks
+# =============================================================================
 networks:
   w1_network:
     driver: bridge

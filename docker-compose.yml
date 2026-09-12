@@ -1,0 +1,99 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: w1_api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=w1_db;Username=w1_user;Password=w1_secure_password_2026!
+      - ConnectionStrings__Redis=redis:6379
+      - Jwt__Secret=SuperSecretKeyForW1PlatformApiTokens2026!MustBeAtLeast32BytesLong
+      - Jwt__Issuer=https://w1.com
+      - Jwt__Audience=https://w1.com
+      - Jwt__AccessTokenMinutes=60
+      - App__BaseUrl=http://localhost:5000
+      - Storage__Provider=Local
+      - Storage__Bucket=w1-media
+      - Storage__Endpoint=http://minio:9000
+      - Storage__AccessKey=minioadmin
+      - Storage__SecretKey=minioadmin
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - w1_media_data:/app/uploads
+    networks:
+      - w1_network
+
+  db:
+    image: postgres:16-alpine
+    container_name: w1_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: w1_db
+      POSTGRES_USER: w1_user
+      POSTGRES_PASSWORD: w1_secure_password_2026!
+    ports:
+      - "5432:5432"
+    volumes:
+      - w1_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U w1_user -d w1_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - w1_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: w1_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - w1_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - w1_network
+
+  minio:
+    image: minio/minio:latest
+    container_name: w1_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - w1_minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - w1_network
+
+volumes:
+  w1_postgres_data:
+  w1_redis_data:
+  w1_media_data:
+  w1_minio_data:
+
+networks:
+  w1_network:
+    driver: bridge

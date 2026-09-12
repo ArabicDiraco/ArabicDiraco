@@ -1,0 +1,80 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using W1.Application.Interfaces;
+using W1.Infrastructure.Persistence;
+using W1.Infrastructure.Services;
+
+namespace W1.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+
+        if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("InMemory", StringComparison.OrdinalIgnoreCase))
+        {
+            var dbName = connectionString != null && connectionString.Contains(':')
+                ? connectionString.Split(':')[1]
+                : "W1_DevDb";
+            services.AddDbContext<W1DbContext>(options =>
+                options.UseInMemoryDatabase(dbName));
+        }
+        else
+        {
+            services.AddDbContext<W1DbContext>(options =>
+                options.UseNpgsql(connectionString, b => b.MigrationsAssembly(typeof(W1DbContext).Assembly.FullName)));
+        }
+
+        services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<W1DbContext>());
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ITokenService, TokenService>();
+        // Storage & Media Processing
+        var storageProvider = configuration["Storage:Provider"] ?? "Local";
+        if (storageProvider.Equals("S3", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<S3StorageService>();
+            services.AddScoped<IStorageService, S3StorageService>();
+            services.AddScoped<IMultipartUploadService, S3StorageService>();
+        }
+        else
+        {
+            services.AddSingleton<LocalStorageService>();
+            services.AddSingleton<IStorageService>(sp => sp.GetRequiredService<LocalStorageService>());
+            services.AddSingleton<IMultipartUploadService>(sp => sp.GetRequiredService<LocalStorageService>());
+        }
+
+        services.AddScoped<ICdnService, DefaultCdnService>();
+        services.AddSingleton<IUploadValidationService, UploadValidationService>();
+        services.AddScoped<IStorageQuotaService, StorageQuotaService>();
+        services.AddScoped<IStorageCleanupService, StorageCleanupService>();
+        services.AddSingleton<IVideoProcessor, VideoProcessor>();
+        services.AddScoped<IMediaProcessingJobService, MediaProcessingJobService>();
+
+        services.AddSingleton<IMediaProcessingQueue, ChannelMediaProcessingQueue>();
+        services.AddSingleton<IAudioProcessor, AudioProcessor>();
+        services.AddSingleton<IImageProcessor, ImageProcessor>();
+        services.AddSingleton<UploadLimitService>();
+        services.AddSingleton<IUploadLimitService>(sp => sp.GetRequiredService<UploadLimitService>());
+        services.AddSingleton<IMediaUploadPolicy>(sp => sp.GetRequiredService<UploadLimitService>());
+        services.AddSingleton<IMediaModerationService, MediaModerationService>();
+        services.AddScoped<IMediaProcessor, MediaProcessor>();
+
+        services.AddScoped<IRssFeedService, RssFeedService>();
+        services.AddScoped<ISearchService, SearchService>();
+        services.AddScoped<IRecommendationService, RecommendationService>();
+        services.AddSingleton<ICacheService, RedisCacheService>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddSingleton<IEmailService, EmailService>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<ITrendingService, TrendingService>();
+        services.AddScoped<ICommentModerationService, CommentModerationService>();
+        services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+
+        return services;
+    }
+}

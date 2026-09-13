@@ -160,7 +160,7 @@ onMounted(() => {
 .btn-primary {
   padding: 0.5rem 1rem;
   background-color: var(--accent-primary);
-  color: #fff;
+  color: var(--primary-foreground);
   border-radius: var(--radius-md);
   font-size: 0.875rem;
   font-weight: 500;

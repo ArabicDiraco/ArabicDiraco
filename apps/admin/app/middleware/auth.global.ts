@@ -1,5 +1,21 @@
 export default defineNuxtRouteMiddleware(async (to) => {
-  if (to.path === '/login') {
+  let installed = true;
+  try {
+    const status = await $fetch<{ installed: boolean }>('/api/setup/status');
+    installed = !!status.installed;
+  } catch {
+    installed = false;
+  }
+
+  if (!installed && to.path !== '/install') {
+    return navigateTo('/install');
+  }
+
+  if (installed && to.path === '/install') {
+    return navigateTo('/login');
+  }
+
+  if (to.path === '/login' || to.path === '/install') {
     return;
   }
 

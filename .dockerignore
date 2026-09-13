@@ -1,0 +1,51 @@
+# VCS & editor
+.git
+.github
+.gitignore
+.gitattributes
+.vs
+.vscode
+.idea
+**/.DS_Store
+
+# .NET build artifacts
+**/bin
+**/obj
+**/*.user
+**/*.suo
+
+# Node / frontend caches (root context is also used by apps/*/Dockerfile)
+**/node_modules
+**/.pnpm-store
+**/.svelte-kit
+**/.nuxt
+**/.output
+**/.nitro
+**/dist
+**/coverage
+**/playwright-report
+**/test-results
+
+# Secrets & local env (keep the documented template)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Runtime data, logs, uploads
+uploads
+logs
+*.log
+**/*.log
+
+# Tests, docs, local scratch
+tests
+docs
+loadtests
+Desktop
+
+# Markdown (keep root README for image labels / inspection)
+**/*.md
+!README.md

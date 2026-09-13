@@ -1,20 +1,26 @@
 import { redirect, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
+import {
+  getSitePreferences,
+  revokeOtherSessions,
+  updateSitePreferences,
+  updateSiteProfile
+} from '$lib/server/siteAuth';
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user) {
     throw redirect(303, '/login?redirectTo=/settings');
   }
 
-  const [preferences, devices] = await Promise.all([
-    locals.w1.getUserPreferences().catch(() => null),
-    locals.w1.getDevices().catch(() => [])
-  ]);
+  const preferences = await getSitePreferences(locals.user.id).catch(() => ({
+    autoplayMedia: true,
+    personalizedRecommendations: true
+  }));
 
   return {
     user: locals.user,
     preferences,
-    devices
+    devices: []
   };
 };
 
@@ -28,7 +34,7 @@ export const actions: Actions = {
     const avatarUrl = formData.get('avatarUrl')?.toString()?.trim();
 
     try {
-      const updated = await locals.w1.updateMe({ displayName, bio, avatarUrl });
+      const updated = await updateSiteProfile(locals.user.id, { displayName, bio, avatarUrl });
       return { profileSuccess: true, updated };
     } catch {
       return fail(500, { error: 'Failed to update profile.' });
@@ -43,7 +49,7 @@ export const actions: Actions = {
     const personalizedRecommendations = formData.get('personalizedRecommendations') === 'on';
 
     try {
-      await locals.w1.updateUserPreferences({
+      await updateSitePreferences(locals.user.id, {
         autoplayMedia,
         personalizedRecommendations
       });
@@ -54,10 +60,10 @@ export const actions: Actions = {
   },
 
   revokeAllSessions: async ({ locals }) => {
-    if (!locals.user) return fail(401, { error: 'Unauthorized' });
+    if (!locals.user || !locals.siteSessionToken) return fail(401, { error: 'Unauthorized' });
 
     try {
-      await locals.w1.revokeAllSessions();
+      await revokeOtherSessions(locals.user.id, locals.siteSessionToken);
       return { securitySuccess: true, message: 'All other device sessions revoked.' };
     } catch {
       return fail(500, { error: 'Failed to revoke sessions.' });

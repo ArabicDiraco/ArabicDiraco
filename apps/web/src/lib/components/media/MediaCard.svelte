@@ -10,6 +10,7 @@
   export let streamUrl: string | undefined = undefined;
   export let durationSeconds: number = 0;
   export let badge: string | undefined = undefined;
+  export let variant: 'card' | 'bare' = 'card';
 
   export let track: PlayableTrack | undefined = undefined;
   export let queue: PlayableTrack[] | undefined = undefined;
@@ -65,7 +66,7 @@
   }
 </script>
 
-<div class="media-card" class:playing={isPlaying}>
+<div class="media-card" class:playing={isPlaying} class:bare={variant === 'bare'}>
   <div class="media-artwork-wrapper">
     <a href={resolvedHref} class="artwork-link" tabindex="-1" aria-hidden="true">
       {#if resolvedArtwork}
@@ -130,12 +131,34 @@
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: box-shadow 0.15s ease;
   }
 
   .media-card:hover {
-    transform: translateY(-2px);
     box-shadow: var(--shadow-md);
+  }
+
+  .media-card.bare {
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+
+  .media-card.bare:hover {
+    box-shadow: none;
+  }
+
+  .media-card.bare .media-artwork-wrapper {
+    border-radius: 10px;
+  }
+
+  .media-card.bare .media-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
 
   .media-artwork-wrapper {

@@ -149,7 +149,7 @@ td {
 }
 .btn-approve {
   background-color: var(--success);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .btn-reject {
   background-color: var(--danger-bg);

@@ -1,46 +1,41 @@
 # ==============================================================================
 # Stage 1: Build
 # ==============================================================================
-FROM node:24-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
-# Copy root workspace manifest + lockfile
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/w1-sdk-typescript ./packages/w1-sdk-typescript
+COPY apps/admin ./apps/admin
 
-# Copy SDK + admin source
-COPY packages/ packages/
-COPY apps/admin/ apps/admin/
-
-# Install all workspace deps and build
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --filter @w1/sdk... --filter @w1/admin...
 RUN pnpm -C packages/w1-sdk-typescript run build
 RUN pnpm -C apps/admin run build
 
 # ==============================================================================
 # Stage 2: Minimal Production Runtime
 # ==============================================================================
-FROM node:24-alpine AS runner
+FROM node:22-alpine AS runner
 
 WORKDIR /app
-
-# Install wget for healthcheck
-RUN apk add --no-cache wget
 
 ENV NODE_ENV=production
 ENV PORT=3001
 ENV HOST=0.0.0.0
+ENV NITRO_HOST=0.0.0.0
+ENV NITRO_PORT=3001
 
-# Copy Nuxt output from builder
-COPY --from=builder /app/apps/admin/.output /app/.output
+COPY --from=builder --chown=node:node /app/apps/admin/.output ./.output
 
 USER node
 
 EXPOSE 3001
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3001/ || exit 1
+  CMD node -e "fetch('http://127.0.0.1:3001/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", ".output/server/index.mjs"]
+ENTRYPOINT ["node"]
+CMD [".output/server/index.mjs"]

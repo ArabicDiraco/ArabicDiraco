@@ -111,7 +111,7 @@ The configuration keys are documented below:
 | `ASPNETCORE_URLS` | Binding URLs and ports for the web server | `http://+:5000` |
 | `ConnectionStrings__DefaultConnection` | PostgreSQL connection string | `Host=localhost;Port=5432;Database=w1_db;Username=w1_user;Password=w1_secure_password_2026!` |
 | `ConnectionStrings__Redis` | Redis host & port (or leave blank to use in-memory cache fallback) | `localhost:6379` |
-| `Jwt__Secret` | Cryptographic secret for signing JWT HMAC-SHA256 tokens (min 32 chars) | `SuperSecretKeyForW1PlatformApiTokens2026!MustBeAtLeast32BytesLong` |
+| `Jwt__Secret` | Cryptographic secret for signing JWT HMAC-SHA256 tokens (min 32 chars). In Production the value must **not** contain `SuperSecret` or `DevSecret`. | set via `JWT_SECRET` / env |
 | `Jwt__Issuer` | Valid token issuer | `https://w1.com` |
 | `Jwt__Audience` | Valid token audience | `https://w1.com` |
 | `Jwt__AccessTokenMinutes` | JWT access token lifespan in minutes | `60` |
@@ -129,7 +129,7 @@ The configuration keys are documented below:
 
 ## 4. Docker Setup
 
-To launch the complete infrastructure stack (**ASP.NET Core API**, **PostgreSQL 16**, **Redis 7**, and **MinIO S3-Compatible Object Storage**) in isolated Docker containers with persistent volumes and health checks:
+To launch the complete infrastructure stack (**ASP.NET Core API**, **PostgreSQL 16**, **Redis 7**, **MinIO**, **SvelteKit web**, and **Nuxt admin**) in isolated Docker containers with persistent volumes and health checks:
 
 ```bash
 # Build and start all services in the background
@@ -137,6 +137,44 @@ docker compose up --build -d
 
 # Follow API service logs
 docker compose logs -f api
+```
+
+### Publish the API image to Docker Hub
+
+The root `Dockerfile` builds the production API image. Configuration is supplied at **runtime** through environment variables — never bake secrets into the image.
+
+```bash
+docker login
+docker build -t ericksonholding/w1.com:latest .
+docker run -p 5000:5000 \
+  -e ConnectionStrings__DefaultConnection="Host=HOST;Port=5432;Database=w1_db;Username=USER;Password=PASSWORD" \
+  -e Jwt__Secret="REPLACE_WITH_A_32_PLUS_CHAR_SECRET" \
+  ericksonholding/w1.com:latest
+docker push ericksonholding/w1.com:latest
+```
+
+Versioned releases:
+
+```bash
+docker build --build-arg BUILD_VERSION=1.0.0 -t ericksonholding/w1.com:1.0.0 -t ericksonholding/w1.com:latest .
+docker push ericksonholding/w1.com:1.0.0
+docker push ericksonholding/w1.com:latest
+```
+
+Companion frontend images (optional):
+
+- [`ericksonholding/w1.com`](https://hub.docker.com/r/ericksonholding/w1.com) — API (port 5000)
+- [`ericksonholding/w1-web`](https://hub.docker.com/r/ericksonholding/w1-web) — public site (port 3000)
+- [`ericksonholding/w1-admin`](https://hub.docker.com/r/ericksonholding/w1-admin) — admin CMS (port 3001)
+
+```bash
+# Pull published images instead of building from source
+docker compose pull api web admin
+docker compose up -d
+
+# Rebuild and publish (requires `docker login`)
+docker compose build api web admin
+docker compose push api web admin
 ```
 
 ### Checking Service Health & Consoles

@@ -11,6 +11,8 @@ uploads/
 .env
 .env.*
 !.env.example
+App_Data/
+**/cms-install.json
 Desktop/
 .DS_Store
 

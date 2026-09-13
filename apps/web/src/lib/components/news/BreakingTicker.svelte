@@ -27,8 +27,8 @@
 
 <style>
   .breaking-ticker {
-    background: var(--danger-subtle);
-    border-bottom: 1px solid rgba(239, 68, 68, 0.2);
+    background: #f8eaea;
+    border-bottom: 1px solid rgba(192, 57, 43, 0.2);
     padding: 0.5rem 0;
   }
 

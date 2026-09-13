@@ -11,6 +11,7 @@ using W1.Api.BackgroundServices;
 using W1.Api.Configuration;
 using W1.Api.Hubs;
 using W1.Api.Middleware;
+using W1.Api.Realtime;
 using W1.Application;
 using W1.Application.Common;
 using W1.Application.Interfaces;
@@ -50,6 +51,7 @@ try
     // 2. Add Layer Dependencies
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddSingleton<IContentRealtimePublisher, SignalRContentRealtimePublisher>();
 
     // 3. Configure JWT Authentication
     var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "W1_Production_Super_Secure_Secret_Key_At_Least_32_Bytes_Long_2025!";
@@ -173,7 +175,10 @@ try
     });
 
     // 6. SignalR & Background Workers
-    builder.Services.AddSignalR();
+    builder.Services.AddSignalR().AddJsonProtocol(options =>
+    {
+        options.PayloadSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
     builder.Services.AddHostedService<ScheduledPublishingWorker>();
     builder.Services.AddHostedService<MediaProcessingBackgroundWorker>();
     builder.Services.AddHostedService<PlatformEcosystemBackgroundWorker>();
@@ -300,16 +305,23 @@ try
             var db = services.GetRequiredService<W1DbContext>();
             var hasher = services.GetRequiredService<IPasswordHasher>();
 
-            // Safe database initialization
-            if (!app.Environment.IsProduction())
+            if (db.Database.CanConnect())
             {
-                db.Database.EnsureCreated();
-                DbInitializer.SeedAsync(db, hasher).GetAwaiter().GetResult();
-                Log.Information("Database initialized and seeded successfully for {Env}.", app.Environment.EnvironmentName);
+                DatabaseBootstrap.EnsureSchema(db);
+                var hasUsers = DatabaseBootstrap.HasUsersTable(db) && db.Users.Any();
+                if (!hasUsers && !app.Environment.IsProduction())
+                {
+                    DbInitializer.SeedAsync(db, hasher).GetAwaiter().GetResult();
+                    Log.Information("Database initialized and seeded successfully for {Env}.", app.Environment.EnvironmentName);
+                }
+                else if (!hasUsers)
+                {
+                    Log.Information("Database is empty. Complete first-run setup at the admin install screen.");
+                }
             }
             else
             {
-                Log.Information("Production environment detected. Managed migrations apply via 'dotnet ef database update'.");
+                Log.Warning("Database is not reachable. The admin install screen can configure a connection string.");
             }
         }
         catch (Exception ex)
@@ -353,6 +365,7 @@ try
     app.MapHub<RadioHub>("/hubs/radio");
     app.MapHub<NotificationHub>("/hubs/notifications");
     app.MapHub<MediaProcessingHub>("/hubs/media");
+    app.MapHub<ContentHub>("/hubs/content");
 
     // Liveness Probe: Process is up
     app.MapGet("/health", () => Results.Ok(new

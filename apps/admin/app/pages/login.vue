@@ -3,13 +3,26 @@ definePageMeta({
   layout: 'auth',
 });
 
+useHead({
+  title: 'Log In',
+});
+
 const { login } = useAuth();
 const route = useRoute();
+const config = useRuntimeConfig();
 
-const email = ref('admin@w1.com');
-const password = ref('AdminPassword123!');
+const email = ref('');
+const password = ref('');
+const rememberMe = ref(false);
 const error = ref('');
 const isSubmitting = ref(false);
+const setupComplete = computed(() => route.query.setup === '1');
+
+const publicSiteUrl = computed(() => {
+  const api = String(config.public.w1ApiUrl || 'https://w1.com');
+  if (api.includes('localhost:5000')) return 'http://localhost:3000';
+  return 'https://w1.com';
+});
 
 const handleLogin = async () => {
   error.value = '';
@@ -29,119 +42,226 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="login-card">
-    <h2 class="card-heading">Sign In to Control Center</h2>
-    <p class="card-subheading">Privileged staff and editorial access only</p>
+  <div class="w1-login-page">
+    <div id="login">
+      <h1 class="logo">
+        <a :href="publicSiteUrl" title="W1 Foundation, Inc.">
+          <img src="/w1.svg" alt="W1 Foundation, Inc." class="logo-img" />
+        </a>
+      </h1>
 
-    <div v-if="error" class="error-banner">
-      {{ error }}
+      <div v-if="setupComplete" class="login-success" role="status">
+        Installation complete. Log in with your administrator account.
+      </div>
+
+      <div v-if="error" id="login_error" role="alert">
+        {{ error }}
+      </div>
+
+      <form id="loginform" method="post" @submit.prevent="handleLogin">
+        <div class="field-wrap">
+          <label class="field-label" for="user_login">Username</label>
+          <input
+            id="user_login"
+            v-model="email"
+            type="text"
+            name="log"
+            autocapitalize="off"
+            autocomplete="username"
+            required
+          />
+        </div>
+        <div class="field-wrap">
+          <label class="field-label" for="user_pass">Password</label>
+          <input
+            id="user_pass"
+            v-model="password"
+            type="password"
+            name="pwd"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <div class="forgetmenot-row">
+          <button
+            id="wp-submit"
+            type="submit"
+            class="button-primary"
+            name="wp-submit"
+            :disabled="isSubmitting"
+          >
+            {{ isSubmitting ? 'Logging In…' : 'Log In' }}
+          </button>
+          <label class="rememberme" for="rememberme">
+            <input id="rememberme" v-model="rememberMe" name="rememberme" type="checkbox" value="forever" />
+            Remember me
+          </label>
+        </div>
+      </form>
+
+      <p id="nav">
+        <a href="#" @click.prevent>Lost your password?</a>
+      </p>
     </div>
 
-    <form class="login-form" @submit.prevent="handleLogin">
-      <div class="form-group">
-        <label for="email" class="form-label">Email Address</label>
-        <input
-          id="email"
-          v-model="email"
-          type="email"
-          required
-          class="form-input"
-          placeholder="staff@w1.com"
-          autocomplete="username"
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="password" class="form-label">Password</label>
-        <input
-          id="password"
-          v-model="password"
-          type="password"
-          required
-          class="form-input"
-          placeholder="••••••••••••"
-          autocomplete="current-password"
-        />
-      </div>
-
-      <button type="submit" class="submit-btn" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Authenticating...' : 'Sign In' }}
-      </button>
-    </form>
+    <p id="backtoblog">
+      <a :href="publicSiteUrl">&larr; Go to W1.com</a>
+    </p>
   </div>
 </template>
 
 <style scoped>
-.login-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 2rem;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4);
+.w1-login-page {
+  min-height: 100vh;
+  background: #f1f1f1;
+  font-family: -apple-system, "Segoe UI", Arial, sans-serif;
+  color: #333;
 }
-.card-heading {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.25rem;
+
+#login {
+  width: 320px;
+  padding: 8% 0 0;
+  margin: 0 auto;
 }
-.card-subheading {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-  margin-bottom: 1.5rem;
+
+.logo {
+  text-align: center;
+  margin: 0 0 25px;
+  font-size: inherit;
+  font-weight: inherit;
 }
-.error-banner {
-  background-color: var(--danger-bg);
-  border: 1px solid var(--danger);
-  color: var(--danger);
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-md);
-  font-size: 0.8125rem;
-  margin-bottom: 1.25rem;
+
+.logo a {
+  display: inline-block;
 }
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+
+.logo-img {
+  width: 140px;
+  height: auto;
 }
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+
+#login_error {
+  border-left: 4px solid #d63638;
+  margin-bottom: 20px;
+  padding: 12px;
+  font-size: 13px;
+  color: #1d2327;
 }
-.form-label {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-secondary);
+
+.login-success {
+  border-left: 4px solid #00a32a;
+  margin-bottom: 20px;
+  padding: 12px;
+  font-size: 13px;
+  color: #1d2327;
 }
-.form-input {
-  padding: 0.65rem 0.875rem;
-  background-color: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-size: 0.875rem;
+
+#loginform {
+  margin-top: 20px;
+  padding: 26px 24px 46px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.field-label {
+  display: block;
+  font-size: 14px;
+  color: #777;
+  margin-bottom: 4px;
+}
+
+.field-wrap {
+  margin-bottom: 16px;
+}
+
+#loginform input[type="text"],
+#loginform input[type="password"] {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 17px;
+  border: 1px solid #ddd;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 2px;
+  color: #333;
   outline: none;
-  transition: border-color 0.2s;
 }
-.form-input:focus {
-  border-color: var(--accent-primary);
+
+#loginform input[type="text"]:focus,
+#loginform input[type="password"]:focus {
+  border-color: #5b9dd9;
+  box-shadow: 0 0 0 1px #5b9dd9;
+  outline: none;
 }
-.submit-btn {
-  padding: 0.75rem;
-  background-color: var(--accent-primary);
+
+.forgetmenot-row {
+  display: flex;
+  flex-direction: column;
+  margin-top: 20px;
+}
+
+.button-primary {
+  width: 100%;
+  background: #4d8fb3;
+  border: 1px solid #3e7c9e;
   color: #fff;
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  font-size: 0.875rem;
-  transition: background-color 0.2s;
-  margin-top: 0.5rem;
+  font-size: 15px;
+  padding: 10px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow: none;
 }
-.submit-btn:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+
+.button-primary:hover:not(:disabled) {
+  background: #4382a3;
+  border-color: #38708e;
 }
-.submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+
+.button-primary:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.rememberme {
+  font-size: 13px;
+  color: #777;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.rememberme input {
+  margin-right: 6px;
+}
+
+#nav,
+#backtoblog {
+  width: 320px;
+  margin: 0 auto;
+  font-size: 13px;
+  text-align: center;
+}
+
+#nav {
+  margin-top: 16px;
+  padding: 0 24px;
+}
+
+#nav a,
+#backtoblog a {
+  color: #50575e;
+  text-decoration: none;
+}
+
+#nav a:hover,
+#backtoblog a:hover {
+  color: #135e96;
+}
+
+#backtoblog {
+  margin: 16px auto 0;
+  padding: 0 24px 40px;
 }
 </style>

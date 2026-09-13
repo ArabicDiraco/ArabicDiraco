@@ -149,10 +149,14 @@ export class W1Client {
   // AUTH & USERS
   // ==========================================
 
-  public async login(body: { email: string; password: string }): Promise<AuthResponse> {
+  public async login(body: { email?: string; emailOrUsername?: string; password: string }): Promise<AuthResponse> {
     const res = await this.request<AuthResponse>("/api/v1/auth/login", {
       method: "POST",
-      body: JSON.stringify(body)
+      body: JSON.stringify({
+        emailOrUsername: body.emailOrUsername || body.email,
+        email: body.email,
+        password: body.password
+      })
     });
     if (res.accessToken) {
       this.setAccessToken(res.accessToken);

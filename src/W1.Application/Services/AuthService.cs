@@ -74,7 +74,11 @@ public class AuthService
 
     public async Task<Result<AuthResponse>> LoginAsync(LoginRequest request, string? ipAddress, string? userAgent, CancellationToken ct = default)
     {
-        var identifier = request.EmailOrUsername.Trim().ToLowerInvariant();
+        var identifier = (request.EmailOrUsername ?? request.Email ?? request.Username ?? string.Empty)
+            .Trim()
+            .ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(identifier))
+            return Result<AuthResponse>.Failure("Email or username is required.");
         var user = await _db.Users
             .FirstOrDefaultAsync(u => u.Email == identifier || u.Username == identifier, ct);
 

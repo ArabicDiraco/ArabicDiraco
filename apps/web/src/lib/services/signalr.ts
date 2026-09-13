@@ -71,6 +71,40 @@ export function createRadioHub(callbacks: {
   };
 }
 
+export function createContentHub(onChange: (event: ContentChangedEvent) => void) {
+  if (!browser) return null;
+
+  const url = `${getBaseApiUrl()}/hubs/content`;
+  const connection = new signalR.HubConnectionBuilder()
+    .withUrl(url)
+    .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+    .configureLogging(signalR.LogLevel.None)
+    .build();
+
+  connection.on('ContentChanged', (event: ContentChangedEvent) => {
+    onChange(event);
+  });
+
+  connection.start().catch(() => {
+    // Non-fatal if the API is offline
+  });
+
+  return {
+    connection,
+    disconnect: () => {
+      connection.stop().catch(() => {});
+    }
+  };
+}
+
+export interface ContentChangedEvent {
+  contentType: string;
+  id: string;
+  action: string;
+  slug?: string;
+  title?: string;
+}
+
 export function createNotificationHub(accessToken?: string, onNotification?: (event: NotificationEvent) => void) {
   if (!browser || !accessToken) return null;
 

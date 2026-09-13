@@ -10,8 +10,10 @@ public record RegisterRequest(
 );
 
 public record LoginRequest(
-    string EmailOrUsername,
-    string Password
+    string? EmailOrUsername,
+    string Password,
+    string? Email = null,
+    string? Username = null
 );
 
 public record RefreshTokenRequest(

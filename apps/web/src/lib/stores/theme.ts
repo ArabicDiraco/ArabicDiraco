@@ -5,8 +5,8 @@ export type Theme = 'light' | 'dark' | 'system';
 
 function createThemeStore() {
   const initialTheme: Theme = browser
-    ? ((localStorage.getItem('w1_theme') as Theme) || 'system')
-    : 'system';
+    ? ((localStorage.getItem('w1_theme') as Theme) || 'light')
+    : 'light';
 
   const { subscribe, set } = writable<Theme>(initialTheme);
 

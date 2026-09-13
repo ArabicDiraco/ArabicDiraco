@@ -68,6 +68,16 @@ const isActive = (path: string) => {
   if (path === '/') return route.path === '/';
   return route.path.startsWith(path);
 };
+
+const documentTitle = computed(() => {
+  if (route.path === '/') return 'Dashboard';
+  const segment = route.path.split('/').filter(Boolean).pop() || 'CMS';
+  return segment.replace(/-/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+});
+
+useHead({
+  title: documentTitle,
+});
 </script>
 
 <template>
@@ -145,13 +155,14 @@ const isActive = (path: string) => {
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background-color: var(--bg-primary);
+  background-color: var(--background);
 }
 
 .sidebar {
   width: 260px;
-  background-color: var(--bg-secondary);
-  border-right: 1px solid var(--border-color);
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+  border-right: 1px solid var(--sidebar-border);
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -162,11 +173,11 @@ const isActive = (path: string) => {
 }
 
 .sidebar-brand {
-  height: 60px;
-  padding: 0 1.25rem;
+  height: 56px;
+  padding: 0 1rem;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--sidebar-border);
 }
 .brand-link {
   display: flex;
@@ -174,90 +185,93 @@ const isActive = (path: string) => {
   gap: 0.75rem;
 }
 .brand-badge {
-  background-color: var(--accent-primary);
-  color: #fff;
-  font-weight: 800;
-  font-size: 0.9rem;
-  padding: 0.2rem 0.5rem;
+  background-color: var(--sidebar-primary);
+  color: var(--sidebar-primary-foreground);
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 0.3rem 0.5rem;
   border-radius: var(--radius-sm);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 .brand-name {
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--sidebar-foreground);
   white-space: nowrap;
 }
 
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
-  padding: 1rem 0.75rem;
+  padding: 0.75rem 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 .nav-group-title {
   font-size: 0.6875rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground);
   font-weight: 600;
-  padding: 0 0.5rem 0.4rem;
+  padding: 0 0.5rem 0.35rem;
 }
 .nav-list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.125rem;
 }
 .nav-link {
   display: flex;
   align-items: center;
-  padding: 0.45rem 0.75rem;
-  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--radius-md);
   font-size: 0.8125rem;
-  color: var(--text-secondary);
-  transition: all 0.15s ease;
+  color: var(--sidebar-foreground);
+  transition: background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
 }
 .nav-link:hover {
-  background-color: var(--bg-hover);
-  color: var(--text-primary);
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
 }
 .nav-link.active {
-  background-color: var(--bg-tertiary);
-  color: var(--accent-primary);
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
   font-weight: 600;
 }
 
 .sidebar-footer {
-  padding: 0.875rem 1rem;
-  border-top: 1px solid var(--border-color);
+  padding: 0.75rem;
+  border-top: 1px solid var(--sidebar-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
 }
 .user-name {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--sidebar-foreground);
 }
 .user-role {
   font-size: 0.6875rem;
-  color: var(--text-muted);
+  color: var(--muted-foreground);
 }
 .logout-btn {
   font-size: 0.75rem;
-  padding: 0.3rem 0.6rem;
-  background-color: var(--bg-tertiary);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
+  height: 2rem;
+  padding: 0 0.65rem;
+  background-color: transparent;
+  color: var(--sidebar-foreground);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--sidebar-border);
 }
 .logout-btn:hover {
-  background-color: var(--danger-bg);
-  color: var(--danger);
+  background-color: var(--destructive);
+  color: var(--primary-foreground);
+  border-color: transparent;
 }
 
 .main-wrapper {
@@ -265,37 +279,42 @@ const isActive = (path: string) => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  background-color: var(--background);
 }
 
 .top-header {
-  height: 60px;
-  background-color: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
+  height: 56px;
+  background-color: var(--background);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 1.5rem;
+  padding: 0 1.25rem;
 }
 .header-left {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 .toggle-btn {
-  color: var(--text-secondary);
-  font-size: 1.25rem;
+  color: var(--muted-foreground);
+  font-size: 1.125rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
 }
 .toggle-btn:hover {
-  color: var(--text-primary);
+  background-color: var(--accent);
+  color: var(--accent-foreground);
 }
 .breadcrumbs {
   font-size: 0.8125rem;
-  color: var(--text-muted);
+  color: var(--muted-foreground);
   display: flex;
   gap: 0.5rem;
 }
 .crumb-active {
-  color: var(--text-primary);
+  color: var(--foreground);
   font-weight: 500;
   text-transform: capitalize;
 }
@@ -310,10 +329,12 @@ const isActive = (path: string) => {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.75rem;
+  font-weight: 500;
   color: var(--success);
   background-color: var(--success-bg);
-  padding: 0.25rem 0.6rem;
-  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklch, var(--success) 20%, transparent);
 }
 .status-dot {
   width: 6px;

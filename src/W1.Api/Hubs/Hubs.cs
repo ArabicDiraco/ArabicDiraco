@@ -37,3 +37,8 @@ public class MediaProcessingHub : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, $"upload_{uploadId}");
     }
 }
+
+[AllowAnonymous]
+public class ContentHub : Hub
+{
+}

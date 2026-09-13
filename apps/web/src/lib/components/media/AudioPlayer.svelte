@@ -343,12 +343,6 @@
     -webkit-backdrop-filter: blur(16px);
   }
 
-  @media (max-width: 768px) {
-    .player-container {
-      bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-    }
-  }
-
   .scrubber-bar {
     position: absolute;
     top: -3px;

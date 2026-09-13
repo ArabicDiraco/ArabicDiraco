@@ -6,12 +6,13 @@
   export let loading: boolean = false;
   export let href: string | undefined = undefined;
   export let ariaLabel: string | undefined = undefined;
+  export let fullWidth: boolean = false;
 </script>
 
 {#if href}
   <a
     {href}
-    class="btn btn-{variant} btn-{size} {$$props.class || ''}"
+    class="btn btn-{variant} btn-{size} {fullWidth ? 'btn-full' : ''} {$$props.class || ''}"
     aria-label={ariaLabel}
     on:click
   >
@@ -21,7 +22,7 @@
   <button
     {type}
     {disabled}
-    class="btn btn-{variant} btn-{size} {$$props.class || ''}"
+    class="btn btn-{variant} btn-{size} {fullWidth ? 'btn-full' : ''} {$$props.class || ''}"
     aria-label={ariaLabel}
     aria-busy={loading}
     on:click
@@ -40,7 +41,7 @@
     justify-content: center;
     gap: 0.5rem;
     font-weight: 600;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-full);
     transition: all 0.15s ease;
     white-space: nowrap;
     user-select: none;
@@ -66,7 +67,11 @@
   .btn-lg {
     padding: 0.75rem 1.5rem;
     font-size: 1rem;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-full);
+  }
+
+  .btn-full {
+    width: 100%;
   }
 
   /* Variants */

@@ -17,9 +17,9 @@ services:
     container_name: w1_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: w1_db
-      POSTGRES_USER: w1_user
-      POSTGRES_PASSWORD: w1_secure_password_2026!
+      POSTGRES_DB: ${POSTGRES_DB:-w1_db}
+      POSTGRES_USER: ${POSTGRES_USER:-w1_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-w1_secure_password_2026!}
     ports:
       - "5432:5432"
     volumes:
@@ -69,7 +69,7 @@ services:
     volumes:
       - w1_minio_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -82,9 +82,12 @@ services:
   # Health:  http://localhost:5000/health/live
   # ---------------------------------------------------------------------------
   api:
+    image: ericksonholding/w1.com:latest
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        BUILD_VERSION: ${IMAGE_VERSION:-latest}
     container_name: w1_api
     restart: unless-stopped
     ports:
@@ -92,25 +95,28 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5000
-      # Database
-      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=w1_db;Username=w1_user;Password=w1_secure_password_2026!"
+      AllowedHosts: "*"
+      # Database — Neon or local Postgres. Set DATABASE_URL in .env to use Neon.
+      ConnectionStrings__DefaultConnection: ${DATABASE_URL:-Host=db;Port=5432;Database=w1_db;Username=w1_user;Password=w1_secure_password_2026!}
       ConnectionStrings__Redis: "redis:6379"
-      # JWT
-      Jwt__Secret: "SuperSecretKeyForW1PlatformApiTokens2026!MustBeAtLeast32BytesLong"
-      Jwt__Issuer: "https://w1.com"
-      Jwt__Audience: "https://w1.com"
+      # JWT — must be >= 32 chars and must not contain SuperSecret / DevSecret
+      Jwt__Secret: "${JWT_SECRET:-LocalDockerComposeJwtSigningKey-MustBeRotatedForProduction-2026}"
+      Jwt__Issuer: "${JWT_ISSUER:-https://w1.com}"
+      Jwt__Audience: "${JWT_AUDIENCE:-https://w1.com}"
       Jwt__AccessTokenMinutes: "60"
       # Storage (MinIO / S3)
       Storage__Provider: "S3"
-      Storage__Bucket: "w1-media"
+      Storage__Bucket: "${STORAGE_BUCKET:-w1-media}"
       Storage__Endpoint: "http://minio:9000"
-      Storage__AccessKey: "minioadmin"
-      Storage__SecretKey: "minioadmin"
+      Storage__AccessKey: "${STORAGE_ACCESS_KEY:-minioadmin}"
+      Storage__SecretKey: "${STORAGE_SECRET_KEY:-minioadmin}"
+      # Payments disabled for local compose (set Stripe keys in real production)
+      FeatureFlags__PaymentsEnabled: "false"
+      Payment__Provider: "Simulated"
       # App
       App__BaseUrl: "http://localhost:5000"
       App__FrontendUrl: "http://localhost:3000"
       App__AdminUrl: "http://localhost:3001"
-      # CORS — allow both frontend apps
       App__AllowedOrigins: "http://localhost:3000,http://localhost:3001"
     depends_on:
       db:
@@ -120,15 +126,16 @@ services:
       minio:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:5000/health/live || exit 1"]
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:5000/health/live"]
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 30s
+      start_period: 90s
     security_opt:
       - no-new-privileges:true
     volumes:
       - w1_media_data:/app/uploads
+      - w1_cms_data:/app/App_Data
     networks:
       - w1_network
 
@@ -137,6 +144,7 @@ services:
   # URL: http://localhost:3000
   # ---------------------------------------------------------------------------
   web:
+    image: ericksonholding/w1-web:latest
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -153,11 +161,14 @@ services:
       INTERNAL_W1_API_URL: "http://api:5000"
       PUBLIC_SIGNALR_URL: "http://localhost:5000"
       PUBLIC_CDN_BASE_URL: "http://localhost:9000/w1-media"
+      # Public-site users (Turso). CMS content stays on Neon via the API.
+      TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:-}
+      TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 20s
       timeout: 5s
       retries: 3
@@ -170,6 +181,7 @@ services:
   # URL: http://localhost:3001
   # ---------------------------------------------------------------------------
   admin:
+    image: ericksonholding/w1-admin:latest
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
@@ -185,12 +197,13 @@ services:
       NUXT_PUBLIC_W1_API_URL: "http://localhost:5000"
       # Internal URL (used by Nitro SSR inside Docker network)
       INTERNAL_W1_API_URL: "http://api:5000"
+      NUXT_W1_INTERNAL_API_URL: "http://api:5000"
       W1_API_URL: "http://api:5000"
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/ || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 20s
       timeout: 5s
       retries: 3
@@ -206,6 +219,7 @@ volumes:
   w1_redis_data:
   w1_media_data:
   w1_minio_data:
+  w1_cms_data:
 
 # =============================================================================
 # Networks

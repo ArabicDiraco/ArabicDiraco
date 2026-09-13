@@ -5,17 +5,15 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Enable pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
-# Copy root workspace manifest + lockfile
+# Hoist deps so the runtime image can copy a real node_modules tree
+RUN printf 'node-linker=hoisted\n' > .npmrc
+
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-
-# Copy SDK + web source
 COPY packages/w1-sdk-typescript ./packages/w1-sdk-typescript
 COPY apps/web ./apps/web
 
-# Install workspace deps for sdk + web only, then build
 RUN pnpm install --filter @w1/sdk... --filter @w1/web...
 RUN pnpm -C packages/w1-sdk-typescript run build
 RUN pnpm -C apps/web run build
@@ -27,24 +25,21 @@ FROM node:22-alpine AS runner
 
 WORKDIR /app
 
-# Install wget for healthcheck
-RUN apk add --no-cache wget
-
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV HOST=0.0.0.0
 
-# Run as non-root
+COPY --from=builder --chown=node:node /app/apps/web/build ./build
+COPY --from=builder --chown=node:node /app/apps/web/package.json ./package.json
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/packages/w1-sdk-typescript ./packages/w1-sdk-typescript
+
 USER node
-
-# Copy built SvelteKit server output
-COPY --chown=node:node --from=builder /app/apps/web/build ./build
-COPY --chown=node:node --from=builder /app/apps/web/package.json ./package.json
-# Copy the workspace node_modules needed at runtime
-COPY --chown=node:node --from=builder /app/node_modules ./node_modules
 
 EXPOSE 3000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", "build/index.js"]
+ENTRYPOINT ["node"]
+CMD ["build/index.js"]

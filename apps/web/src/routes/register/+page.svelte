@@ -128,7 +128,7 @@
     max-width: 440px;
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-lg);
     padding: 2.5rem;
     box-shadow: var(--shadow-lg);
   }
@@ -209,7 +209,7 @@
     outline: none;
     border-color: var(--border-focus);
     background: var(--bg-primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    box-shadow: 0 0 0 3px rgba(23, 58, 99, 0.15);
   }
 
   .auth-footer {

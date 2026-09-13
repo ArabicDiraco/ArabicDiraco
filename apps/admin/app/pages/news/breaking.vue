@@ -47,7 +47,7 @@ onMounted(loadBreaking);
 .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary); }
 .headlines-list { display: flex; flex-direction: column; gap: 0.75rem; }
 .headline-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color); font-size: 0.875rem; }
-.badge-breaking { background-color: var(--danger); color: #fff; font-size: 0.6875rem; font-weight: 700; padding: 0.2rem 0.4rem; border-radius: var(--radius-sm); }
+.badge-breaking { background-color: var(--danger); color: var(--primary-foreground); font-size: 0.6875rem; font-weight: 700; padding: 0.2rem 0.4rem; border-radius: var(--radius-sm); }
 .headline-text { flex: 1; color: var(--text-primary); }
 .headline-date { font-size: 0.75rem; color: var(--text-muted); }
 .empty-state { text-align: center; padding: 2rem 0; color: var(--text-muted); font-size: 0.875rem; }

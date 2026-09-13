@@ -71,6 +71,6 @@ const handleSave = async (status: number) => {
 .form-input:focus { border-color: var(--accent-primary); }
 .font-mono { font-family: var(--font-mono); }
 .btn { padding: 0.5rem 1rem; border-radius: var(--radius-md); font-size: 0.875rem; font-weight: 500; }
-.btn-primary { background-color: var(--accent-primary); color: #fff; }
+.btn-primary { background-color: var(--accent-primary); color: var(--primary-foreground); }
 .btn-secondary { background-color: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
 </style>

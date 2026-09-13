@@ -240,7 +240,7 @@ onMounted(() => {
   font-weight: 500;
 }
 .btn-primary {
-  background-color: var(--accent-primary);
-  color: #fff;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
 }
 </style>

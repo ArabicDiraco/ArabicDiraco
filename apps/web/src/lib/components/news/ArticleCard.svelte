@@ -67,11 +67,10 @@
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     overflow: hidden;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: box-shadow 0.15s ease;
   }
 
   .article-card:hover {
-    transform: translateY(-2px);
     box-shadow: var(--shadow-md);
   }
 
@@ -146,7 +145,7 @@
 
   .category-tag {
     font-weight: 700;
-    color: var(--accent);
+    color: var(--link-blue);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -167,7 +166,7 @@
   }
 
   .headline-link:hover {
-    color: var(--accent);
+    color: var(--link-blue);
   }
 
   .summary {

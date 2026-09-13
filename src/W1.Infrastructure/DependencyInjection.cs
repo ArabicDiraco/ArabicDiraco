@@ -11,21 +11,31 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        services.AddSingleton<IConnectionStringProvider, FileConnectionStringProvider>();
+        services.AddSingleton<IContentRealtimePublisher, NullContentRealtimePublisher>();
+        services.AddSingleton<ContentChangeInterceptor>();
 
-        if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("InMemory", StringComparison.OrdinalIgnoreCase))
+        var bootstrapConnection = configuration.GetConnectionString("DefaultConnection");
+
+        services.AddDbContext<W1DbContext>((sp, options) =>
         {
-            var dbName = connectionString != null && connectionString.Contains(':')
-                ? connectionString.Split(':')[1]
-                : "W1_DevDb";
-            services.AddDbContext<W1DbContext>(options =>
-                options.UseInMemoryDatabase(dbName));
-        }
-        else
-        {
-            services.AddDbContext<W1DbContext>(options =>
-                options.UseNpgsql(connectionString, b => b.MigrationsAssembly(typeof(W1DbContext).Assembly.FullName)));
-        }
+            var connectionString = sp.GetRequiredService<IConnectionStringProvider>().GetConnectionString()
+                                   ?? bootstrapConnection;
+
+            if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("InMemory", StringComparison.OrdinalIgnoreCase))
+            {
+                var dbName = connectionString != null && connectionString.Contains(':')
+                    ? connectionString.Split(':')[1]
+                    : "W1_SetupPending";
+                options.UseInMemoryDatabase(dbName);
+            }
+            else
+            {
+                options.UseNpgsql(connectionString);
+            }
+
+            options.AddInterceptors(sp.GetRequiredService<ContentChangeInterceptor>());
+        });
 
         services.AddScoped<IApplicationDbContext>(sp => sp.GetRequiredService<W1DbContext>());
 

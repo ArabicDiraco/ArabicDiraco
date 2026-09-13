@@ -186,7 +186,7 @@
     outline: none;
     border-color: var(--border-focus);
     background: var(--bg-primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    box-shadow: 0 0 0 3px rgba(23, 58, 99, 0.15);
   }
 
   .auth-footer {

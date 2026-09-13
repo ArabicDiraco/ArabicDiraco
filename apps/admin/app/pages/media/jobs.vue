@@ -187,7 +187,7 @@ td {
 .btn-retry {
   padding: 0.35rem 0.75rem;
   background-color: var(--accent-primary);
-  color: #fff;
+  color: var(--primary-foreground);
   border-radius: var(--radius-sm);
   font-size: 0.75rem;
   font-weight: 600;
@@ -203,7 +203,7 @@ td {
 .btn-primary {
   padding: 0.5rem 1rem;
   background-color: var(--accent-primary);
-  color: #fff;
+  color: var(--primary-foreground);
   border-radius: var(--radius-md);
   font-size: 0.875rem;
   font-weight: 500;

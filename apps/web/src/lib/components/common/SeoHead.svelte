@@ -1,5 +1,5 @@
 <script lang="ts">
-  export let title: string = 'W1.com — Global Media Platform';
+  export let title: string = 'Global Media Platform';
   export let description: string = 'W1.com is an open, global media platform for news, podcasts, high-fidelity audio, live broadcast radio, and digital literature.';
   export let canonicalUrl: string = 'https://w1.com';
   export let ogImage: string = 'https://w1.com/og-default.png';
@@ -15,7 +15,15 @@
   export let section: string | undefined = undefined;
   export let tags: string[] | undefined = undefined;
 
-  const fullTitle = title.includes('W1') ? title : `${title} | W1`;
+  function pageTitle(value: string): string {
+    return value
+      .replace(/\s*[|—–-]\s*W1(?:\s.*)?$/i, '')
+      .replace(/^W1(?:\.com)?\s*[|—–-]\s*/i, '')
+      .trim();
+  }
+
+  $: resolvedPageTitle = pageTitle(title);
+  $: fullTitle = resolvedPageTitle ? `W1 | ${resolvedPageTitle}` : 'W1';
   const resolvedImage = image || ogImage;
   const resolvedType = type || ogType;
   const resolvedSchema = schema || jsonLd;

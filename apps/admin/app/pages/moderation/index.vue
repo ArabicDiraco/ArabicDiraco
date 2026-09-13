@@ -72,6 +72,6 @@ td { padding: 0.875rem 1.25rem; border-bottom: 1px solid var(--border-color); co
 .actions-cell { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .btn { padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.75rem; font-weight: 600; }
 .btn-approve { background-color: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
-.btn-danger { background-color: var(--danger); color: #fff; }
+.btn-danger { background-color: var(--danger); color: var(--primary-foreground); }
 .empty-cell { text-align: center; padding: 3rem 0; color: var(--text-muted); }
 </style>

@@ -13,7 +13,7 @@ export const useAuth = () => {
   const tokenCookie = useCookie<string | null>('w1_admin_token', {
     maxAge: 60 * 60 * 24 * 7,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production'
+    secure: String(useRuntimeConfig().public.w1ApiUrl || '').startsWith('https:')
   });
 
   const isAuthenticated = computed(() => !!user.value);
@@ -59,7 +59,7 @@ export const useAuth = () => {
     isLoading.value = true;
     try {
       const client = useW1Client();
-      const res = await client.login(email, password);
+      const res = await client.login({ email, password });
       tokenCookie.value = res.accessToken;
       client.setAccessToken(res.accessToken);
 

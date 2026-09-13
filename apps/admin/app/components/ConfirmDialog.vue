@@ -82,14 +82,14 @@ const emit = defineEmits<{
 }
 .btn-primary {
   background-color: var(--accent-primary);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .btn-primary:hover {
   background-color: var(--accent-hover);
 }
 .btn-danger {
   background-color: var(--danger);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 .btn-danger:hover {
   opacity: 0.9;

@@ -18,7 +18,11 @@ public class LoginRequestValidator : AbstractValidator<LoginRequest>
 {
     public LoginRequestValidator()
     {
-        RuleFor(x => x.EmailOrUsername).NotEmpty();
+        RuleFor(x => x)
+            .Must(x => !string.IsNullOrWhiteSpace(x.EmailOrUsername)
+                       || !string.IsNullOrWhiteSpace(x.Email)
+                       || !string.IsNullOrWhiteSpace(x.Username))
+            .WithMessage("Email or username is required.");
         RuleFor(x => x.Password).NotEmpty();
     }
 }

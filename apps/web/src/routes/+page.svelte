@@ -1,6 +1,7 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
   import BrandHero from '$components/home/BrandHero.svelte';
+  import FoundationHub from '$components/home/FoundationHub.svelte';
   import ContentHeader from '$components/home/ContentHeader.svelte';
   import StationCard from '$components/home/StationCard.svelte';
   import BreakingTicker from '$components/news/BreakingTicker.svelte';
@@ -60,6 +61,8 @@
 />
 
 <BrandHero loggedIn={!!$page.data.user} />
+
+<FoundationHub />
 
 {#if data.breakingNews && data.breakingNews.length > 0}
   <BreakingTicker articles={data.breakingNews} />
@@ -127,124 +130,124 @@
   {/if}
 
   {#each feedSections as section (section.headingId)}
-    <section class="home-section" aria-labelledby={section.headingId}>
-      <ContentHeader
-        kicker={section.kicker}
-        title={section.heading}
-        href={section.href}
-        headingId={section.headingId}
-      />
+    {#if (section.layout === 'editorial' && section.items.length) || (section.layout === 'list' && (section.items.length || data.trending?.length)) || (section.layout === 'radio' && data.radioStations?.length) || (section.items && section.items.length)}
+      <section class="home-section" aria-labelledby={section.headingId}>
+        <ContentHeader
+          kicker={section.kicker}
+          title={section.heading}
+          href={section.href}
+          headingId={section.headingId}
+        />
 
-      {#if section.layout === 'editorial' && section.items.length}
-        {@const lead = section.items[0]}
-        {@const rest = section.items.slice(1, 5)}
-        <div class="stories-week">
-          {#if lead}
-            <article class="story-lead">
-              <a href={itemHref(lead)} class="story-lead-media">
-                {#if lead.imageUrl}
-                  <img src={lead.imageUrl} alt="" loading="lazy" />
-                {:else}
-                  <div class="thumb-fallback"></div>
-                {/if}
-              </a>
-              <h3 class="story-lead-title">
-                <a href={itemHref(lead)}>{lead.title}</a>
-              </h3>
-              {#if lead.description}
-                <p class="story-lead-summary">{lead.description}</p>
-              {/if}
-              <p class="story-meta">
-                {#if lead.creator?.displayName || lead.creator?.username}
-                  <span>{lead.creator.displayName || lead.creator.username}</span>
-                {/if}
-                {#if formatStoryDate(lead.publishedAtUtc)}
-                  <time datetime={lead.publishedAtUtc}>{formatStoryDate(lead.publishedAtUtc)}</time>
-                {/if}
-              </p>
-            </article>
-          {/if}
-
-          {#if rest.length > 0}
-            <div class="story-side">
-              {#each rest as item}
-                <a class="story-row" href={itemHref(item)}>
-                  <div class="story-thumb">
-                    {#if item.imageUrl}
-                      <img src={item.imageUrl} alt="" loading="lazy" />
-                    {:else}
-                      <div class="thumb-fallback"></div>
-                    {/if}
-                  </div>
-                  <div class="story-row-body">
-                    <h3>{item.title}</h3>
-                    <p class="story-meta">
-                      {#if item.creator?.displayName || item.creator?.username}
-                        <span>{item.creator.displayName || item.creator.username}</span>
-                      {/if}
-                      {#if formatStoryDate(item.publishedAtUtc)}
-                        <time datetime={item.publishedAtUtc}>{formatStoryDate(item.publishedAtUtc)}</time>
-                      {/if}
-                    </p>
-                  </div>
-                </a>
-              {/each}
-            </div>
-          {/if}
-        </div>
-      {:else if section.layout === 'list' && (section.items.length || data.trending?.length)}
-        {@const listItems = section.title.toLowerCase().includes('trending') && data.trending?.length
-          ? data.trending.slice(0, 6)
-          : section.items.slice(0, 6)}
-        <div class="story-list">
-          {#each listItems as item}
-            <a class="story-row" href={trendingHref(item.type, item.id)}>
-              <div class="story-thumb">
-                {#if item.imageUrl}
-                  <img src={item.imageUrl} alt="" loading="lazy" />
-                {:else}
-                  <div class="thumb-fallback"></div>
-                {/if}
-              </div>
-              <div class="story-row-body">
-                <h3>{item.title}</h3>
-                <p class="story-meta">
-                  {#if item.creator?.displayName || item.creator?.username}
-                    <span>{item.creator.displayName || item.creator.username}</span>
+        {#if section.layout === 'editorial' && section.items.length}
+          {@const lead = section.items[0]}
+          {@const rest = section.items.slice(1, 5)}
+          <div class="stories-week">
+            {#if lead}
+              <article class="story-lead">
+                <a href={itemHref(lead)} class="story-lead-media">
+                  {#if lead.imageUrl}
+                    <img src={lead.imageUrl} alt="" loading="lazy" />
+                  {:else}
+                    <div class="thumb-fallback"></div>
                   {/if}
-                  <span>{item.type}</span>
-                  {#if formatStoryDate(item.publishedAtUtc)}
-                    <time datetime={item.publishedAtUtc}>{formatStoryDate(item.publishedAtUtc)}</time>
+                </a>
+                <h3 class="story-lead-title">
+                  <a href={itemHref(lead)}>{lead.title}</a>
+                </h3>
+                {#if lead.description}
+                  <p class="story-lead-summary">{lead.description}</p>
+                {/if}
+                <p class="story-meta">
+                  {#if lead.creator?.displayName || lead.creator?.username}
+                    <span>{lead.creator.displayName || lead.creator.username}</span>
+                  {/if}
+                  {#if formatStoryDate(lead.publishedAtUtc)}
+                    <time datetime={lead.publishedAtUtc}>{formatStoryDate(lead.publishedAtUtc)}</time>
                   {/if}
                 </p>
+              </article>
+            {/if}
+
+            {#if rest.length > 0}
+              <div class="story-side">
+                {#each rest as item}
+                  <a class="story-row" href={itemHref(item)}>
+                    <div class="story-thumb">
+                      {#if item.imageUrl}
+                        <img src={item.imageUrl} alt="" loading="lazy" />
+                      {:else}
+                        <div class="thumb-fallback"></div>
+                      {/if}
+                    </div>
+                    <div class="story-row-body">
+                      <h3>{item.title}</h3>
+                      <p class="story-meta">
+                        {#if item.creator?.displayName || item.creator?.username}
+                          <span>{item.creator.displayName || item.creator.username}</span>
+                        {/if}
+                        {#if formatStoryDate(item.publishedAtUtc)}
+                          <time datetime={item.publishedAtUtc}>{formatStoryDate(item.publishedAtUtc)}</time>
+                        {/if}
+                      </p>
+                    </div>
+                  </a>
+                {/each}
               </div>
-            </a>
-          {/each}
-        </div>
-      {:else if section.layout === 'radio' && data.radioStations?.length}
-        <div class="radio-grid">
-          {#each data.radioStations.slice(0, 4) as station}
-            <StationCard {station} />
-          {/each}
-        </div>
-      {:else if section.items.length}
-        <div class="briefing-rail">
-          {#each section.items.slice(0, 8) as item}
-            <MediaCard
-              variant="bare"
-              id={item.id}
-              title={item.title}
-              creator={item.creator?.displayName || item.creator?.username || 'W1 Creator'}
-              artworkUrl={item.imageUrl}
-              type={mediaCardType(item.type || section.contentType)}
-              href={itemHref(item)}
-            />
-          {/each}
-        </div>
-      {:else}
-        <p class="section-empty">New titles will appear here as they are published.</p>
-      {/if}
-    </section>
+            {/if}
+          </div>
+        {:else if section.layout === 'list' && (section.items.length || data.trending?.length)}
+          {@const listItems = section.title.toLowerCase().includes('trending') && data.trending?.length
+            ? data.trending.slice(0, 6)
+            : section.items.slice(0, 6)}
+          <div class="story-list">
+            {#each listItems as item}
+              <a class="story-row" href={trendingHref(item.type, item.id)}>
+                <div class="story-thumb">
+                  {#if item.imageUrl}
+                    <img src={item.imageUrl} alt="" loading="lazy" />
+                  {:else}
+                    <div class="thumb-fallback"></div>
+                  {/if}
+                </div>
+                <div class="story-row-body">
+                  <h3>{item.title}</h3>
+                  <p class="story-meta">
+                    {#if item.creator?.displayName || item.creator?.username}
+                      <span>{item.creator.displayName || item.creator.username}</span>
+                    {/if}
+                    <span>{item.type}</span>
+                    {#if formatStoryDate(item.publishedAtUtc)}
+                      <time datetime={item.publishedAtUtc}>{formatStoryDate(item.publishedAtUtc)}</time>
+                    {/if}
+                  </p>
+                </div>
+              </a>
+            {/each}
+          </div>
+        {:else if section.layout === 'radio' && data.radioStations?.length}
+          <div class="radio-grid">
+            {#each data.radioStations.slice(0, 4) as station}
+              <StationCard {station} />
+            {/each}
+          </div>
+        {:else if section.items.length}
+          <div class="briefing-rail">
+            {#each section.items.slice(0, 8) as item}
+              <MediaCard
+                variant="bare"
+                id={item.id}
+                title={item.title}
+                creator={item.creator?.displayName || item.creator?.username || 'W1 Creator'}
+                artworkUrl={item.imageUrl}
+                type={mediaCardType(item.type || section.contentType)}
+                href={itemHref(item)}
+              />
+            {/each}
+          </div>
+        {/if}
+      </section>
+    {/if}
   {/each}
 
   {#if !hasRadioInFeed && data.radioStations && data.radioStations.length > 0}

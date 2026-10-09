@@ -1,28 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg width="464px" height="260px" viewBox="0 0 464 260" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<svg width="458px" height="260px" viewBox="0 0 458 260" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <title>w1</title>
     <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
-        <g id="w1" transform="translate(7, 0)">
-            <g fill="#20304A" fill-rule="nonzero" id="Path">
-                <g>
-                    <polygon points="175.480163 95.6562247 128.303644 260.33871 82.8973804 260.33871 0 0 55.6888604 0 105.301451 161.341862 150.707715 0 200.116759 0 245.25549 161.074872 295.167142 0 350.489247 0 267.25664 260.33871 221.818848 260.33871"></polygon>
-                </g>
-                <g transform="translate(336.5062, 7.676)">
-                    <polygon points="26.3753222 97.1265254 0 56.0735235 76.1209836 0 114.849146 0 114.849146 252.661812 63.4343075 252.661812 63.4343075 68.7564893"></polygon>
-                </g>
-            </g>
-            <polygon id="Rectangle" fill="#FFFFFF" points="214.129717 233 275.990238 233 272.79748 243 216.979466 243"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="207.651484 210 283.35306 210 280.148774 220 210.483636 220"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="201.189898 187 290.700994 187 287.501312 197 203.410912 197"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="194.717258 164 298.05748 164 294.858484 174 197.542119 174"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="74.2069039 233 136.125119 233 133.262845 243 77.3847332 243"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="66.8876524 210 142.700405 210 139.845745 220 70.0346225 220"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="59.5615556 187 149.284404 187 146.447648 197 62.7256125 197"></polygon>
-            <polygon id="Rectangle" fill="#FFFFFF" points="52.2278754 164 155.88036 164 153.018703 174 55.4129255 174"></polygon>
-            <rect id="Rectangle" fill="#FFFFFF" x="400" y="233" width="51" height="10"></rect>
-            <rect id="Rectangle" fill="#FFFFFF" x="400" y="210" width="51" height="10"></rect>
-            <rect id="Rectangle" fill="#FFFFFF" x="400" y="187" width="51" height="10"></rect>
-            <rect id="Rectangle" fill="#FFFFFF" x="400" y="164" width="51" height="10"></rect>
+        <g id="W1-logo-SVG-fixed" fill="#263B5C" fill-rule="nonzero">
+            <polygon id="Path" points="0 0 56 0 105 164 52 164"></polygon>
+            <polygon id="Path" points="105 164 155 164 201 0 151 0"></polygon>
+            <polygon id="Path" points="151 0 205 0 248 164 198 164"></polygon>
+            <polygon id="Path" points="248 164 300 164 349 0 299 0"></polygon>
+            <polygon id="Path" points="363 63 401 34 432 8 455 8 455 164 401 164 401 77 373 98"></polygon>
+            <polygon id="Path" points="55 175 153 175 149 187 59 187"></polygon>
+            <polygon id="Path" points="62 198 147 198 143 210 66 210"></polygon>
+            <polygon id="Path" points="69 221 140 221 136 233 73 233"></polygon>
+            <polygon id="Path" points="77 244 133 244 129 260 81 260"></polygon>
+            <polygon id="Path" points="199 175 298 175 294 187 203 187"></polygon>
+            <polygon id="Path" points="205 198 292 198 288 210 209 210"></polygon>
+            <polygon id="Path" points="212 221 285 221 281 233 216 233"></polygon>
+            <polygon id="Path" points="220 244 278 244 274 260 224 260"></polygon>
+            <polygon id="Path" points="401 175 455 175 455 187 401 187"></polygon>
+            <polygon id="Path" points="401 198 455 198 455 210 401 210"></polygon>
+            <polygon id="Path" points="401 221 455 221 455 233 401 233"></polygon>
+            <polygon id="Path" points="401 244 455 244 455 260 401 260"></polygon>
         </g>
     </g>
 </svg>

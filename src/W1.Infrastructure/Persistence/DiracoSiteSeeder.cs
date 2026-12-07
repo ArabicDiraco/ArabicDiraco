@@ -78,7 +78,7 @@ public static class DiracoSiteSeeder
     {
         var order = 0;
 
-        yield return Page("home", "A long-term group for ownership, investment and protection", order++,
+        yield return Page("home", "Your World. Your Protection.", order++,
             kicker: "International holding and investment group",
             summary: "DIRACO brings corporate ownership, investments and insurance together in one group, governed with care and managed for the long term.",
             seoTitle: "DIRACO | International holding and investment group",

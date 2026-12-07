@@ -20,9 +20,7 @@
   </div>
   <div class="ad-band-inner hero-inner">
     <div class="hero-text">
-      {#if page.kicker}<p class="ad-kicker">{page.kicker}</p>{/if}
       <h1 id="hero-title" class="hero-title">{page.title}</h1>
-      {#if page.summary}<p class="hero-summary">{page.summary}</p>{/if}
       <HeroSearch {businesses} />
     </div>
   </div>
@@ -59,14 +57,6 @@
     font-size: clamp(2.25rem, 4.6vw, 3.5rem);
     line-height: 1.08;
     letter-spacing: -0.015em;
-  }
-
-  .hero-summary {
-    max-width: 32rem;
-    margin-top: 1.25rem;
-    font-size: 1.125rem;
-    line-height: 1.65;
-    color: var(--ad-muted);
   }
 
   .hero-media {

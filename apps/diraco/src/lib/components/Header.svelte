@@ -14,11 +14,10 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a href="/" class="brand" aria-label="{site.name} home">
+    <a href="/" class="brand build" style="--i: 0" aria-label="{site.name} home">
       {#if site.logoUrl}
         <img src={site.logoUrl} alt={site.name} class="brand-logo" />
       {:else}
-        <img src="/brand/diraco-globe-96.png" alt="" width="40" height="40" class="brand-mark" />
         <span class="brand-text">
           <span class="brand-name">{site.name}</span>
           <span class="brand-arabic" lang="ar" dir="rtl">درعكو</span>
@@ -28,14 +27,14 @@
 
     {#if site.navigation.length}
       <nav class="nav" aria-label="Main">
-        {#each site.navigation as link}
+        {#each site.navigation as link, i}
           {@const active = isActive(link.href, $page.url.pathname)}
-          <a href={link.href} class="nav-link" class:active aria-current={active ? 'page' : undefined}>{link.label}</a>
+          <a href={link.href} class="nav-link build" style="--i: {i + 1}" class:active aria-current={active ? 'page' : undefined}>{link.label}</a>
         {/each}
       </nav>
     {/if}
 
-    <div class="account">
+    <div class="account build" style="--i: {site.navigation.length + 1}">
       <a href="/search" class="icon-link" class:active={isActive('/search', $page.url.pathname)} aria-label="Search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
       </a>
@@ -84,10 +83,23 @@
     width: auto;
   }
 
-  .brand-mark {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 8px;
+  /* On page load the navbar builds up from left to right: logo, menu items, then search and Log in */
+  .build {
+    animation: build-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+
+  @keyframes build-in {
+    from {
+      opacity: 0;
+      transform: translateX(-14px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .build {
+      animation: none;
+    }
   }
 
   .brand-text {
@@ -249,13 +261,8 @@
   }
 
   @media (max-width: 480px) {
-    .brand-logo,
-    .brand-mark {
+    .brand-logo {
       height: 2.125rem;
-    }
-
-    .brand-mark {
-      width: 2.125rem;
     }
 
     .brand-name {

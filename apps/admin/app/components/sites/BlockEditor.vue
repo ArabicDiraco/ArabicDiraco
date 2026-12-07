@@ -25,7 +25,8 @@ const layouts = [
   { value: 'rows', label: 'Rows' },
   { value: 'list', label: 'Compact list' },
   { value: 'people', label: 'People (portraits)' },
-  { value: 'news', label: 'News list' }
+  { value: 'news', label: 'News list' },
+  { value: 'showcase', label: 'Showcase (large coloured tiles)' }
 ];
 
 const openIndex = ref<number | null>(null);

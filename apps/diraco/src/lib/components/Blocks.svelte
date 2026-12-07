@@ -58,12 +58,19 @@
       </div>
     </section>
   {:else}
-    <section class="ad-section" use:reveal>
+    <section class="ad-section" class:showcase-section={block.layout === 'showcase'} use:reveal>
       {#if block.heading || (block.linkLabel && block.linkHref)}
         <div class="ad-section-head">
           {#if block.heading}<h2>{block.heading}</h2>{/if}
           {#if block.linkLabel && block.linkHref && block.type !== 'split'}
-            <a class="ad-link" href={block.linkHref}>{block.linkLabel}</a>
+            {#if block.layout === 'showcase'}
+              <a class="pill" href={block.linkHref}>
+                {block.linkLabel}
+                <span class="pill-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+              </a>
+            {:else}
+              <a class="ad-link" href={block.linkHref}>{block.linkLabel}</a>
+            {/if}
           {/if}
         </div>
       {/if}
@@ -151,6 +158,69 @@
 {/each}
 
 <style>
+  /* Showcase blocks: large heading with a pill button on the right */
+  .showcase-section :global(.ad-section-head) {
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .showcase-section :global(.ad-section-head h2) {
+    font-size: clamp(1.625rem, 3vw, 2.25rem);
+    font-weight: 800;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.375rem 0.375rem 0.375rem 1.125rem;
+    border-radius: 999px;
+    background: var(--ad-navy);
+    color: #fff;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+
+  .pill:hover {
+    background: var(--ad-palm);
+  }
+
+  /* Phones: heading and button stay on one line, as on desktop */
+  @media (max-width: 760px) {
+    .showcase-section :global(.ad-section-head) {
+      flex-wrap: nowrap;
+      margin-bottom: 1rem;
+    }
+
+    .showcase-section :global(.ad-section-head h2) {
+      font-size: 1.5rem;
+    }
+
+    .pill {
+      gap: 0.5rem;
+      padding: 0.3rem 0.3rem 0.3rem 0.875rem;
+      font-size: 0.8125rem;
+    }
+
+    .pill-arrow {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+  }
+
+  .pill-arrow {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--ad-navy);
+  }
+
   .split {
     display: grid;
     gap: 2rem;

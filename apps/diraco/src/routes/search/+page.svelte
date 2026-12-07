@@ -1,6 +1,7 @@
 <script lang="ts">
   import PageBand from '$lib/components/PageBand.svelte';
   import { isExternal } from '$lib/content';
+  import { searchAreas } from '$lib/search';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -18,12 +19,13 @@
     <form class="search-form" method="GET" action="/search" role="search">
       <label class="visually-hidden" for="search-q">Search</label>
       <input id="search-q" name="q" type="search" value={data.query} placeholder="Search" class="search-input" autocomplete="off" />
+      {#if data.area}<input type="hidden" name="in" value={data.area} />{/if}
       <button type="submit" class="ad-btn">Search</button>
     </form>
 
     {#if data.query}
       <p class="ad-meta result-count">
-        {data.results.length === 1 ? '1 result' : `${data.results.length} results`} for “{data.query}”
+        {data.results.length === 1 ? '1 result' : `${data.results.length} results`} for “{data.query}”{#if data.area} in {searchAreas[data.area].label}{/if}
       </p>
 
       {#if data.results.length}

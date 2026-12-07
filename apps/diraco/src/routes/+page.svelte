@@ -1,12 +1,14 @@
 <script lang="ts">
   import Blocks from '$lib/components/Blocks.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import HeroSearch from '$lib/components/HeroSearch.svelte';
   import type { PageData } from './$types';
 
   export let data: PageData;
 
   $: page = data.page;
   $: hero = page.sections.find((b) => b.type === 'hero');
+  $: businesses = Object.entries(data.collections).find(([key]) => key.startsWith('divisions:'))?.[1] ?? [];
   $: heroImage = hero?.imageUrl || page.heroImageUrl || '';
 </script>
 
@@ -27,6 +29,7 @@
           {#if hero.linkLabel && hero.linkHref}<a class="ad-link" href={hero.linkHref}>{hero.linkLabel}</a>{/if}
         </div>
       {/if}
+      <HeroSearch {businesses} />
     </div>
   </div>
 </section>

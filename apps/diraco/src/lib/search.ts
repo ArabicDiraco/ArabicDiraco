@@ -21,10 +21,27 @@ export function queryWords(query: string): string[] {
   return normalize(query).split(/\s+/).filter(Boolean).slice(0, 8);
 }
 
-/** Published pages first, then collection entries; only items with all query words. */
-export function searchSite(query: string, pages: SitePageSummary[], entries: SiteEntry[]): SearchResult[] {
+/** Parts of the site a search can be limited to, with the collection each one covers. */
+export const searchAreas: Record<string, { label: string; collection: string }> = {
+  businesses: { label: 'Our businesses', collection: 'divisions' },
+  news: { label: 'News', collection: 'news' }
+};
+
+export function searchArea(value: string | null | undefined): string | null {
+  return value && Object.prototype.hasOwnProperty.call(searchAreas, value) ? value : null;
+}
+
+/**
+ * Published pages first, then collection entries; only items with all query words.
+ * With an area, only that area's entries are searched.
+ */
+export function searchSite(query: string, pages: SitePageSummary[], entries: SiteEntry[], area: string | null = null): SearchResult[] {
   const words = queryWords(query);
   if (!words.length) return [];
+  if (area && searchAreas[area]) {
+    pages = [];
+    entries = entries.filter((e) => e.collection === searchAreas[area].collection);
+  }
 
   const pageResults = pages
     .filter((p) => matches(normalize([p.title, p.kicker].join(' ')), words))

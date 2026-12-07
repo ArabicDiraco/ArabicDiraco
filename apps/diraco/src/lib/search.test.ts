@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { SiteEntry, SitePageSummary } from '@w1/sdk';
-import { queryWords, searchSite } from './search';
+import { queryWords, searchArea, searchSite } from './search';
 
 const pages = [
   { id: '1', slug: 'home', title: 'DIRACO', kicker: null, isPublished: true, sortOrder: 0 },
@@ -32,5 +32,18 @@ describe('searchSite', () => {
   it('ignores an empty query', () => {
     expect(searchSite('   ', pages, entries)).toEqual([]);
     expect(queryWords('a  b')).toEqual(['a', 'b']);
+  });
+
+  it('limits results to one area when asked, without pages', () => {
+    expect(searchSite('governance', pages, entries, 'news').map((r) => r.title)).toEqual(['Annual update']);
+    expect(searchSite('governance', pages, entries, 'businesses')).toEqual([]);
+    expect(searchSite('insurance', pages, entries, 'businesses').map((r) => r.title)).toEqual(['DIRACO Insurance']);
+  });
+
+  it('accepts only known areas', () => {
+    expect(searchArea('news')).toBe('news');
+    expect(searchArea('leadership')).toBeNull();
+    expect(searchArea('__proto__')).toBeNull();
+    expect(searchArea(null)).toBeNull();
   });
 });

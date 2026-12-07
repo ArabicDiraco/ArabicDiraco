@@ -107,39 +107,16 @@
     }
   }
 
+  /* Phones: no image in the main header, only the text and the search bar */
   @media (max-width: 760px) {
-    .hero {
-      display: flex;
-      flex-direction: column;
+    .hero-media {
+      display: none;
     }
 
     .hero-inner {
       min-height: 0;
       padding-top: 2rem;
-      padding-bottom: 1.5rem;
-    }
-
-    .hero-media {
-      position: relative;
-      order: 1;
-      width: 100%;
-      height: 15rem;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 30%);
-    }
-
-    .hero-media:not(.photo) img {
-      object-position: center 30%;
-    }
-
-    .hero-media.photo {
-      height: 17rem;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
-    }
-
-    .hero-media.photo img {
-      object-position: center 30%;
+      padding-bottom: 2rem;
     }
   }
 </style>

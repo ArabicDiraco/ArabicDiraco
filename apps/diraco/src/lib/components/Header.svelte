@@ -138,6 +138,12 @@
     }
   }
 
+  @keyframes nav-line-in {
+    from {
+      background-size: 0 1px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .build,
     .topbar::after {
@@ -277,7 +283,19 @@
       scroll-snap-type: x proximity;
       scroll-padding-inline-start: 1.25rem;
       scrollbar-width: none;
-      border-top: 1px solid var(--ad-line);
+      /* Second line, above the menu row: grows in like the line under the navbar */
+      background: linear-gradient(var(--ad-line), var(--ad-line)) left top / 100% 1px no-repeat;
+      animation: nav-line-in 0.9s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    :global([dir='rtl']) .nav {
+      background-position: right top;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav {
+        animation: none;
+      }
     }
 
     .nav::-webkit-scrollbar {

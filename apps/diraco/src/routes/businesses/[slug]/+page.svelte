@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import DetailFrame from '$lib/components/DetailFrame.svelte';
   import EntryList from '$lib/components/EntryList.svelte';
   import RichText from '$lib/components/RichText.svelte';
@@ -14,10 +15,10 @@
 
 <Seo site={data.site} title={entry.seoTitle || entry.title} description={entry.seoDescription || entry.summary} image={entry.imageUrl} />
 
-<DetailFrame {entry} backHref="/businesses" backLabel="Back to Our Businesses">
+<DetailFrame {entry} backHref="/businesses" backLabel={$t('backToBusinesses')}>
   <svelte:fragment slot="actions">
     {#if entry.link}
-      <a class="ad-btn ad-btn--small" href={entry.link} rel={isExternal(entry.link) ? 'noopener' : undefined}>Learn more about {entry.title}</a>
+      <a class="ad-btn ad-btn--small" href={entry.link} rel={isExternal(entry.link) ? 'noopener' : undefined}>{$t('learnMoreAbout', { name: entry.title })}</a>
     {/if}
   </svelte:fragment>
 </DetailFrame>
@@ -25,14 +26,14 @@
 <div class="ad-main ad-main--narrow">
   {#if entry.body}
     <section class="ad-section" use:reveal>
-      <h2 class="visually-hidden">Overview</h2>
+      <h2 class="visually-hidden">{$t('overview')}</h2>
       <RichText text={entry.body} />
     </section>
   {/if}
 
   {#if entry.fields.length}
     <section class="ad-section" use:reveal>
-      <div class="ad-section-head"><h2>Key information</h2></div>
+      <div class="ad-section-head"><h2>{$t('keyInformation')}</h2></div>
       <dl class="ad-facts">
         {#each entry.fields as field}
           <dt>{field.label}</dt>
@@ -45,8 +46,8 @@
   {#if data.others.length}
     <section class="ad-section" use:reveal>
       <div class="ad-section-head">
-        <h2>Other businesses</h2>
-        <a class="ad-link" href="/businesses">All businesses</a>
+        <h2>{$t('otherBusinesses')}</h2>
+        <a class="ad-link" href="/businesses">{$t('allBusinesses')}</a>
       </div>
       <EntryList entries={data.others} layout="cards" />
     </section>

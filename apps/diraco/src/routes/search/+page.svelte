@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lang, resultCount, t } from '$lib/i18n';
   import PageBand from '$lib/components/PageBand.svelte';
   import { isExternal } from '$lib/content';
   import { searchAreas } from '$lib/search';
@@ -8,24 +9,24 @@
 </script>
 
 <svelte:head>
-  <title>{data.query ? `Search: ${data.query}` : 'Search'} | {data.site.name}</title>
+  <title>{data.query ? `${$t('searchTitle')}: ${data.query}` : $t('searchTitle')} | {data.site.name}</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
-<PageBand title="Search" subtitle="Find pages, businesses and news on this website." />
+<PageBand title={$t('searchTitle')} subtitle={$t('searchIntro')} />
 
 <div class="ad-main">
   <section class="ad-section">
     <form class="search-form" method="GET" action="/search" role="search">
-      <label class="visually-hidden" for="search-q">Search</label>
-      <input id="search-q" name="q" type="search" value={data.query} placeholder="Search" class="search-input" autocomplete="off" />
+      <label class="visually-hidden" for="search-q">{$t('search')}</label>
+      <input id="search-q" name="q" type="search" value={data.query} placeholder={$t('search')} class="search-input" autocomplete="off" />
       {#if data.area}<input type="hidden" name="in" value={data.area} />{/if}
-      <button type="submit" class="ad-btn">Search</button>
+      <button type="submit" class="ad-btn">{$t('search')}</button>
     </form>
 
     {#if data.query}
       <p class="ad-meta result-count">
-        {data.results.length === 1 ? '1 result' : `${data.results.length} results`} for “{data.query}”{#if data.area} in {searchAreas[data.area].label}{/if}
+        {resultCount($lang, data.results.length)} {$t('resultsFor', { query: data.query })}{#if data.area} {$t('resultsIn', { area: $t(searchAreas[data.area].label) })}{/if}
       </p>
 
       {#if data.results.length}
@@ -44,13 +45,13 @@
                   <h3>{result.title}</h3>
                   {#if result.summary}<p>{result.summary}</p>{/if}
                 </div>
-                {#if result.href}<span class="ad-row-arrow" aria-hidden="true">{isExternal(result.href) ? 'Visit' : 'Read more'}</span>{/if}
+                {#if result.href}<span class="ad-row-arrow" aria-hidden="true">{isExternal(result.href) ? $t('visit') : $t('readMore')}</span>{/if}
               </svelte:element>
             </li>
           {/each}
         </ul>
       {:else}
-        <p class="ad-empty">Nothing matched your search. Try other or fewer words.</p>
+        <p class="ad-empty">{$t('noResults')}</p>
       {/if}
     {/if}
   </section>

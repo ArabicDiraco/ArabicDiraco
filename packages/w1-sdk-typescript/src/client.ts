@@ -7,6 +7,7 @@ import {
   SitePageSummary,
   SiteEntry,
   SiteEntryInput,
+  SiteReadOptions,
   SiteCollectionCount,
   Article,
   ArticleFilterParams,
@@ -853,34 +854,35 @@ export class W1Client {
   // ==========================================
 
   /** Public: site settings (identity, navigation, footer, default SEO). */
-  public async getSite(key: string): Promise<Site> {
-    return this.request<Site>(`/api/v1/sites/${encodeURIComponent(key)}`);
+  public async getSite(key: string, options: SiteReadOptions = {}): Promise<Site> {
+    return this.request<Site>(`/api/v1/sites/${encodeURIComponent(key)}${siteLangQuery(options)}`);
   }
 
   /** Public: published pages of a site. */
-  public async getSitePages(key: string): Promise<SitePageSummary[]> {
-    return this.request<SitePageSummary[]>(`/api/v1/sites/${encodeURIComponent(key)}/pages`);
+  public async getSitePages(key: string, options: SiteReadOptions = {}): Promise<SitePageSummary[]> {
+    return this.request<SitePageSummary[]>(`/api/v1/sites/${encodeURIComponent(key)}/pages${siteLangQuery(options)}`);
   }
 
   /** Public: a published page by slug, e.g. "home" or "corporate/governance". */
-  public async getSitePage(key: string, slug: string): Promise<SitePage> {
+  public async getSitePage(key: string, slug: string, options: SiteReadOptions = {}): Promise<SitePage> {
     const path = slug.split("/").filter(Boolean).map(encodeURIComponent).join("/");
-    return this.request<SitePage>(`/api/v1/sites/${encodeURIComponent(key)}/pages/${path}`);
+    return this.request<SitePage>(`/api/v1/sites/${encodeURIComponent(key)}/pages/${path}${siteLangQuery(options)}`);
   }
 
   /** Public: published entries of a collection. */
-  public async getSiteEntries(key: string, params: { collection?: string; featured?: boolean; limit?: number } = {}): Promise<SiteEntry[]> {
+  public async getSiteEntries(key: string, params: { collection?: string; featured?: boolean; limit?: number } & SiteReadOptions = {}): Promise<SiteEntry[]> {
     const query = new URLSearchParams();
     if (params.collection) query.set("collection", params.collection);
     if (params.featured) query.set("featured", "true");
     if (params.limit) query.set("limit", String(params.limit));
+    if (params.lang && params.lang !== "en") query.set("lang", params.lang);
     const qs = query.toString() ? `?${query.toString()}` : "";
     return this.request<SiteEntry[]>(`/api/v1/sites/${encodeURIComponent(key)}/entries${qs}`);
   }
 
   /** Public: a published entry by collection and slug. */
-  public async getSiteEntry(key: string, collection: string, slug: string): Promise<SiteEntry> {
-    return this.request<SiteEntry>(`/api/v1/sites/${encodeURIComponent(key)}/entries/${encodeURIComponent(collection)}/${encodeURIComponent(slug)}`);
+  public async getSiteEntry(key: string, collection: string, slug: string, options: SiteReadOptions = {}): Promise<SiteEntry> {
+    return this.request<SiteEntry>(`/api/v1/sites/${encodeURIComponent(key)}/entries/${encodeURIComponent(collection)}/${encodeURIComponent(slug)}${siteLangQuery(options)}`);
   }
 
   /** Admin: all sites. */
@@ -954,4 +956,9 @@ export class W1Client {
       method: "DELETE"
     });
   }
+}
+
+/** "?lang=ar" for a translated read; nothing for English. */
+function siteLangQuery(options: SiteReadOptions): string {
+  return options.lang && options.lang !== "en" ? `?lang=${encodeURIComponent(options.lang)}` : "";
 }

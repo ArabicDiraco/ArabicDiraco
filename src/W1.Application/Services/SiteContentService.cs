@@ -31,10 +31,14 @@ public class SiteContentService
         return sites.Select(ToDto).ToList();
     }
 
-    public async Task<Result<SiteDto>> GetSiteAsync(string key, CancellationToken ct)
+    /// <summary>
+    /// A site's settings. With <paramref name="lang"/> the texts are in that language (English where not translated)
+    /// and the stored translations are left out; without it the translations are included for editors.
+    /// </summary>
+    public async Task<Result<SiteDto>> GetSiteAsync(string key, CancellationToken ct, string? lang = null)
     {
         var site = await FindSiteAsync(key, ct);
-        return site is null ? Result<SiteDto>.Failure("Site not found") : Result<SiteDto>.Success(ToDto(site));
+        return site is null ? Result<SiteDto>.Failure("Site not found") : Result<SiteDto>.Success(Public(ToDto(site), site.TranslationsJson, lang));
     }
 
     public async Task<Result<SiteDto>> UpsertSiteAsync(string key, UpsertSiteRequest request, CancellationToken ct)
@@ -48,6 +52,8 @@ public class SiteContentService
         var links = new[] { request.Navigation, request.FooterLinks, request.SocialLinks };
         if (links.Any(l => l.HasValue && l.Value.ValueKind != JsonValueKind.Array))
             return Result<SiteDto>.Failure("Navigation, footer links and social links must be lists");
+        var (translations, translationError) = SiteTranslations.Validate(request.Translations);
+        if (translationError is not null) return Result<SiteDto>.Failure(translationError);
 
         var site = await _db.Sites.FirstOrDefaultAsync(s => s.Key == key, ct);
         if (site is null)
@@ -74,6 +80,7 @@ public class SiteContentService
         site.DefaultSeoTitle = Clean(request.DefaultSeoTitle);
         site.DefaultSeoDescription = Clean(request.DefaultSeoDescription);
         site.DefaultOgImageUrl = Clean(request.DefaultOgImageUrl);
+        if (request.Translations.HasValue) site.TranslationsJson = translations!;
 
         await _db.SaveChangesAsync(ct);
         return Result<SiteDto>.Success(ToDto(site));
@@ -81,7 +88,7 @@ public class SiteContentService
 
     // ---------------------------------------------------------------- Pages
 
-    public async Task<Result<List<SitePageSummaryDto>>> GetPagesAsync(string key, bool includeDrafts, CancellationToken ct)
+    public async Task<Result<List<SitePageSummaryDto>>> GetPagesAsync(string key, bool includeDrafts, CancellationToken ct, string? lang = null)
     {
         var site = await FindSiteAsync(key, ct);
         if (site is null) return Result<List<SitePageSummaryDto>>.Failure("Site not found");
@@ -91,12 +98,12 @@ public class SiteContentService
 
         var pages = await query
             .OrderBy(p => p.SortOrder).ThenBy(p => p.Slug)
-            .Select(p => new SitePageSummaryDto(p.Id, p.Slug, p.Title, p.Kicker, p.IsPublished, p.SortOrder, p.UpdatedAtUtc ?? p.CreatedAtUtc))
+            .Select(p => new { Summary = new SitePageSummaryDto(p.Id, p.Slug, p.Title, p.Kicker, p.IsPublished, p.SortOrder, p.UpdatedAtUtc ?? p.CreatedAtUtc), p.TranslationsJson })
             .ToListAsync(ct);
-        return Result<List<SitePageSummaryDto>>.Success(pages);
+        return Result<List<SitePageSummaryDto>>.Success(pages.Select(p => SiteTranslations.Localize(p.Summary, p.TranslationsJson, lang)).ToList());
     }
 
-    public async Task<Result<SitePageDto>> GetPageBySlugAsync(string key, string slug, CancellationToken ct)
+    public async Task<Result<SitePageDto>> GetPageBySlugAsync(string key, string slug, CancellationToken ct, string? lang = null)
     {
         var site = await FindSiteAsync(key, ct);
         if (site is null) return Result<SitePageDto>.Failure("Site not found");
@@ -104,7 +111,7 @@ public class SiteContentService
         slug = NormalizeSlug(slug);
         var page = await _db.SitePages.AsNoTracking()
             .FirstOrDefaultAsync(p => p.SiteId == site.Id && p.Slug == slug && p.IsPublished, ct);
-        return page is null ? Result<SitePageDto>.Failure("Page not found") : Result<SitePageDto>.Success(ToDto(page));
+        return page is null ? Result<SitePageDto>.Failure("Page not found") : Result<SitePageDto>.Success(Public(ToDto(page), page.TranslationsJson, lang));
     }
 
     public async Task<Result<SitePageDto>> GetPageByIdAsync(string key, Guid id, CancellationToken ct)
@@ -128,6 +135,8 @@ public class SiteContentService
             return Result<SitePageDto>.Failure("Title is required");
         if (request.Sections.HasValue && request.Sections.Value.ValueKind != JsonValueKind.Array)
             return Result<SitePageDto>.Failure("Sections must be a list");
+        var (translations, translationError) = SiteTranslations.Validate(request.Translations);
+        if (translationError is not null) return Result<SitePageDto>.Failure(translationError);
 
         var duplicate = await _db.SitePages.AnyAsync(p => p.SiteId == site.Id && p.Slug == slug && p.Id != (id ?? Guid.Empty), ct);
         if (duplicate) return Result<SitePageDto>.Failure($"A page with the slug \"{slug}\" already exists");
@@ -158,6 +167,7 @@ public class SiteContentService
         page.OgImageUrl = Clean(request.OgImageUrl);
         page.IsPublished = request.IsPublished;
         page.SortOrder = request.SortOrder;
+        if (request.Translations.HasValue) page.TranslationsJson = translations!;
 
         await _db.SaveChangesAsync(ct);
         return Result<SitePageDto>.Success(ToDto(page));
@@ -195,7 +205,7 @@ public class SiteContentService
     }
 
     public async Task<Result<List<SiteEntryDto>>> GetEntriesAsync(
-        string key, string? collection, bool includeDrafts, bool featuredOnly, int limit, CancellationToken ct)
+        string key, string? collection, bool includeDrafts, bool featuredOnly, int limit, CancellationToken ct, string? lang = null)
     {
         var site = await FindSiteAsync(key, ct);
         if (site is null) return Result<List<SiteEntryDto>>.Failure("Site not found");
@@ -216,10 +226,10 @@ public class SiteContentService
         if (limit > 0) query = query.Take(Math.Min(limit, 500));
 
         var entries = await query.ToListAsync(ct);
-        return Result<List<SiteEntryDto>>.Success(entries.Select(ToDto).ToList());
+        return Result<List<SiteEntryDto>>.Success(entries.Select(e => Public(ToDto(e), e.TranslationsJson, lang)).ToList());
     }
 
-    public async Task<Result<SiteEntryDto>> GetEntryBySlugAsync(string key, string collection, string slug, CancellationToken ct)
+    public async Task<Result<SiteEntryDto>> GetEntryBySlugAsync(string key, string collection, string slug, CancellationToken ct, string? lang = null)
     {
         var site = await FindSiteAsync(key, ct);
         if (site is null) return Result<SiteEntryDto>.Failure("Site not found");
@@ -228,7 +238,7 @@ public class SiteContentService
         var s = NormalizeSlug(slug);
         var entry = await _db.SiteEntries.AsNoTracking()
             .FirstOrDefaultAsync(e => e.SiteId == site.Id && e.Collection == c && e.Slug == s && e.IsPublished, ct);
-        return entry is null ? Result<SiteEntryDto>.Failure("Entry not found") : Result<SiteEntryDto>.Success(ToDto(entry));
+        return entry is null ? Result<SiteEntryDto>.Failure("Entry not found") : Result<SiteEntryDto>.Success(Public(ToDto(entry), entry.TranslationsJson, lang));
     }
 
     public async Task<Result<SiteEntryDto>> GetEntryByIdAsync(string key, Guid id, CancellationToken ct)
@@ -255,6 +265,8 @@ public class SiteContentService
             return Result<SiteEntryDto>.Failure("Title is required");
         if (request.Fields.HasValue && request.Fields.Value.ValueKind != JsonValueKind.Array)
             return Result<SiteEntryDto>.Failure("Fields must be a list");
+        var (translations, translationError) = SiteTranslations.Validate(request.Translations);
+        if (translationError is not null) return Result<SiteEntryDto>.Failure(translationError);
 
         var duplicate = await _db.SiteEntries.AnyAsync(
             e => e.SiteId == site.Id && e.Collection == collection && e.Slug == slug && e.Id != (id ?? Guid.Empty), ct);
@@ -287,6 +299,7 @@ public class SiteContentService
         entry.IsPublished = request.IsPublished;
         entry.IsFeatured = request.IsFeatured;
         entry.SortOrder = request.SortOrder;
+        if (request.Translations.HasValue) entry.TranslationsJson = translations!;
         entry.PublishedAtUtc = request.PublishedAtUtc?.ToUniversalTime()
             ?? entry.PublishedAtUtc
             ?? (request.IsPublished ? DateTime.UtcNow : null);
@@ -338,20 +351,33 @@ public class SiteContentService
         }
     }
 
+    /// <summary>
+    /// Content for a visitor (any <paramref name="lang"/>, "en" included): in that language, without the stored
+    /// translations. Editors pass no language and get the content with its translations.
+    /// </summary>
+    private static SiteDto Public(SiteDto dto, string? translationsJson, string? lang) =>
+        lang is null ? dto : SiteTranslations.Localize(dto, translationsJson, lang) with { Translations = SiteTranslations.Empty() };
+
+    private static SitePageDto Public(SitePageDto dto, string? translationsJson, string? lang) =>
+        lang is null ? dto : SiteTranslations.Localize(dto, translationsJson, lang) with { Translations = SiteTranslations.Empty() };
+
+    private static SiteEntryDto Public(SiteEntryDto dto, string? translationsJson, string? lang) =>
+        lang is null ? dto : SiteTranslations.Localize(dto, translationsJson, lang) with { Translations = SiteTranslations.Empty() };
+
     private static SiteDto ToDto(Site s) => new(
         s.Id, s.Key, s.Name, s.Tagline, s.LogoUrl, s.ContactEmail, s.ContactPhone, s.Address,
         s.FooterText, s.LegalNotice,
         Parse(s.NavigationJson), Parse(s.FooterLinksJson), Parse(s.SocialLinksJson),
         s.DefaultSeoTitle, s.DefaultSeoDescription, s.DefaultOgImageUrl,
-        s.UpdatedAtUtc ?? s.CreatedAtUtc);
+        s.UpdatedAtUtc ?? s.CreatedAtUtc, SiteTranslations.ToElement(s.TranslationsJson));
 
     private static SitePageDto ToDto(SitePage p) => new(
         p.Id, p.Slug, p.Title, p.Kicker, p.Summary, p.HeroImageUrl, p.BackHref, p.BackLabel,
         Parse(p.SectionsJson), p.SeoTitle, p.SeoDescription, p.OgImageUrl,
-        p.IsPublished, p.SortOrder, p.UpdatedAtUtc ?? p.CreatedAtUtc);
+        p.IsPublished, p.SortOrder, p.UpdatedAtUtc ?? p.CreatedAtUtc, SiteTranslations.ToElement(p.TranslationsJson));
 
     private static SiteEntryDto ToDto(SiteEntry e) => new(
         e.Id, e.Collection, e.Slug, e.Title, e.Kicker, e.Summary, e.Body, e.ImageUrl, e.Link,
         Parse(e.FieldsJson), e.SeoTitle, e.SeoDescription,
-        e.IsPublished, e.IsFeatured, e.SortOrder, e.PublishedAtUtc, e.UpdatedAtUtc ?? e.CreatedAtUtc);
+        e.IsPublished, e.IsFeatured, e.SortOrder, e.PublishedAtUtc, e.UpdatedAtUtc ?? e.CreatedAtUtc, SiteTranslations.ToElement(e.TranslationsJson));
 }

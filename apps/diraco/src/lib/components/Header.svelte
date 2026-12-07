@@ -2,16 +2,12 @@
   import { page } from '$app/stores';
   import type { Site } from '@w1/sdk';
   import type { Language } from '$lib/language';
+  import { t } from '$lib/i18n';
 
   export let site: Site;
   /** Signed in through the central DIRACO auth platform. */
   export let user: { displayName: string } | null = null;
   export let lang: Language = 'en';
-
-  const languageOptions: { value: Language; label: string; name: string }[] = [
-    { value: 'en', label: 'EN', name: 'English' },
-    { value: 'ar', label: 'عربي', name: 'العربية' }
-  ];
 
   function isActive(href: string, path: string) {
     if (!href.startsWith('/') || href === '/') return path === href;
@@ -21,12 +17,12 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a href="/" class="brand build" style="--i: 0" aria-label="{site.name} home">
+    <a href="/" class="brand build" style="--i: 0" aria-label="{site.name} {$t('home')}">
       {#if site.logoUrl}
         <img src={site.logoUrl} alt={site.name} class="brand-logo" />
       {:else}
         {#if lang === 'ar'}
-          <img src="/brand/diraco-wordmark-ar.svg" alt="درعكو" class="brand-wordmark brand-wordmark--ar" width="172" height="74" />
+          <img src="/brand/diraco-wordmark-ar.svg" alt={site.name} class="brand-wordmark brand-wordmark--ar" width="172" height="74" />
         {:else}
           <img src="/brand/diraco-wordmark.svg" alt={site.name} class="brand-wordmark" width="377" height="94" />
         {/if}
@@ -34,7 +30,7 @@
     </a>
 
     {#if site.navigation.length}
-      <nav class="nav" aria-label="Main">
+      <nav class="nav" aria-label={$t('mainMenu')}>
         {#each site.navigation as link, i}
           {@const active = isActive(link.href, $page.url.pathname)}
           <a href={link.href} class="nav-link build" style="--i: {i + 1}" class:active aria-current={active ? 'page' : undefined}>{link.label}</a>
@@ -43,22 +39,16 @@
     {/if}
 
     <div class="account build" style="--i: {site.navigation.length + 1}">
-      <form method="POST" action="/language" class="language" aria-label="Language">
-        <input type="hidden" name="redirectTo" value={$page.url.pathname + $page.url.search} />
-        {#each languageOptions as option}
-          <button type="submit" name="lang" value={option.value} lang={option.value} aria-label={option.name} aria-pressed={lang === option.value} class:current={lang === option.value}>{option.label}</button>
-        {/each}
-      </form>
-      <a href="/search" class="icon-link" class:active={isActive('/search', $page.url.pathname)} aria-label="Search">
+      <a href="/search" class="icon-link" class:active={isActive('/search', $page.url.pathname)} aria-label={$t('search')}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
       </a>
       {#if user}
         <span class="account-name">{user.displayName}</span>
         <form method="POST" action="/auth/logout">
-          <button type="submit" class="nav-link account-link">Sign out</button>
+          <button type="submit" class="nav-link account-link">{$t('signOut')}</button>
         </form>
       {:else}
-        <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="nav-link account-link" data-sveltekit-reload>Log in</a>
+        <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="nav-link account-link" data-sveltekit-reload>{$t('logIn')}</a>
       {/if}
     </div>
   </div>
@@ -230,44 +220,6 @@
 
   .account form {
     display: flex;
-  }
-
-  /* EN | عربي switch */
-  .account .language {
-    align-self: center;
-    align-items: center;
-    gap: 0.125rem;
-    padding: 0.1875rem;
-    border: 1px solid var(--ad-line);
-    border-radius: 999px;
-  }
-
-  .language button {
-    min-width: 2.5rem;
-    height: 2rem;
-    padding: 0 0.625rem;
-    border: 0;
-    border-radius: 999px;
-    background: none;
-    font-family: var(--ad-heading-font);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: var(--ad-navy);
-    cursor: pointer;
-  }
-
-  .language button[lang='ar'] {
-    font-family: var(--ad-arabic-font);
-    font-size: 0.875rem;
-  }
-
-  .language button:hover {
-    color: var(--ad-palm);
-  }
-
-  .language button.current {
-    background: var(--ad-navy);
-    color: #ffffff;
   }
 
   .account-link {

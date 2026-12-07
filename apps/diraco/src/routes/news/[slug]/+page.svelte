@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lang, t } from '$lib/i18n';
   import DetailFrame from '$lib/components/DetailFrame.svelte';
   import RichText from '$lib/components/RichText.svelte';
   import Seo from '$lib/components/Seo.svelte';
@@ -12,7 +13,7 @@
 
 <Seo site={data.site} type="article" title={entry.seoTitle || entry.title} description={entry.seoDescription || entry.summary} image={entry.imageUrl} />
 
-<DetailFrame {entry} backHref="/news" backLabel="Back to News" meta={formatDate(entry.publishedAtUtc)} />
+<DetailFrame {entry} backHref="/news" backLabel={$t('backToNews')} meta={formatDate(entry.publishedAtUtc, $lang)} />
 
 <div class="ad-main ad-main--narrow">
   <article class="ad-section">

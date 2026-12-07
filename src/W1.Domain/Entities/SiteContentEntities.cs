@@ -31,6 +31,12 @@ public class Site : BaseEntity
     public string? DefaultSeoTitle { get; set; }
     public string? DefaultSeoDescription { get; set; }
     public string? DefaultOgImageUrl { get; set; }
+
+    /// <summary>
+    /// Translated texts per language, e.g. { "ar": { "title": "…" } }. Same shape as the content, texts only;
+    /// anything not translated falls back to English. See SiteTranslations.
+    /// </summary>
+    public string TranslationsJson { get; set; } = "{}";
 }
 
 /// <summary>
@@ -58,6 +64,12 @@ public class SitePage : BaseEntity
     public string? SeoTitle { get; set; }
     public string? SeoDescription { get; set; }
     public string? OgImageUrl { get; set; }
+
+    /// <summary>
+    /// Translated texts per language, e.g. { "ar": { "title": "…" } }. Same shape as the content, texts only;
+    /// anything not translated falls back to English. See SiteTranslations.
+    /// </summary>
+    public string TranslationsJson { get; set; } = "{}";
 
     public bool IsPublished { get; set; } = true;
     public int SortOrder { get; set; }
@@ -93,4 +105,10 @@ public class SiteEntry : BaseEntity
     public bool IsFeatured { get; set; }
     public int SortOrder { get; set; }
     public DateTime? PublishedAtUtc { get; set; }
+
+    /// <summary>
+    /// Translated texts per language, e.g. { "ar": { "title": "…" } }. Same shape as the content, texts only;
+    /// anything not translated falls back to English. See SiteTranslations.
+    /// </summary>
+    public string TranslationsJson { get; set; } = "{}";
 }

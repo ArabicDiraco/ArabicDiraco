@@ -122,6 +122,26 @@ export const authErrors: Record<AuthErrorReason, { status: number; title: string
   }
 };
 
+/** The same sign-in errors in Arabic. */
+export const authErrorsAr: Record<AuthErrorReason, { title: string; message: string }> = {
+  unavailable: {
+    title: 'تسجيل الدخول غير متاح',
+    message: 'خدمة تسجيل الدخول إلى درعكو غير متاحة حالياً. يرجى المحاولة مرة أخرى بعد بضع دقائق.'
+  },
+  expired: {
+    title: 'انتهت صلاحية تسجيل الدخول',
+    message: 'انتهت صلاحية رابط تسجيل الدخول هذا أو أنه غير صالح. يرجى تسجيل الدخول مرة أخرى.'
+  },
+  failed: {
+    title: 'لم يكتمل تسجيل الدخول',
+    message: 'لم يكتمل تسجيل الدخول. يرجى المحاولة مرة أخرى.'
+  },
+  blocked: {
+    title: 'لا يمكن لهذا الحساب تسجيل الدخول',
+    message: 'لا يمكن لهذا الحساب تسجيل الدخول. يرجى التواصل مع الدعم إذا كنت تعتقد أن هذا خطأ.'
+  }
+};
+
 export function authErrorPath(reason: AuthErrorReason): string {
   return `/auth/error?reason=${reason}`;
 }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using W1.Domain.Entities;
 
@@ -24,7 +25,10 @@ public static class DiracoSiteSeeder
     public static async Task SeedAsync(W1DbContext db, CancellationToken ct = default)
     {
         if (await db.Sites.IgnoreQueryFilters().AnyAsync(s => s.Key == SiteKey, ct))
+        {
+            await AddArabicAsync(db, ct);
             return;
+        }
 
         var site = new Site
         {
@@ -33,44 +37,129 @@ public static class DiracoSiteSeeder
             Tagline = "International holding and investment group",
             FooterText = "DIRACO is an international holding and investment group with interests in corporate ownership, investments and insurance.",
             LegalNotice = "Insurance products and services are provided only by group companies that hold the required authorisation in the jurisdictions where they operate. DIRACO as the holding company does not itself provide insurance products.",
-            NavigationJson = Serialize(new[]
-            {
-                Link("About", "/about"),
-                Link("Our Businesses", "/businesses"),
-                Link("Investments", "/investments"),
-                Link("Insurance", "/insurance"),
-                Link("Corporate", "/corporate"),
-                Link("News", "/news"),
-                Link("Contact", "/contact"),
-            }),
-            FooterLinksJson = Serialize(new[]
-            {
-                Link("Governance", "/corporate/governance"),
-                Link("Group structure", "/corporate/group-structure"),
-                Link("Legal information", "/corporate/legal"),
-                Link("Corporate responsibility", "/corporate/responsibility"),
-                Link("Contact", "/contact"),
-            }),
+            NavigationJson = Serialize(Navigation()),
+            FooterLinksJson = Serialize(FooterLinks()),
             SocialLinksJson = "[]",
             DefaultSeoTitle = "DIRACO | International holding and investment group",
             DefaultSeoDescription = "DIRACO is an international holding and investment group with interests in corporate ownership, investments and insurance.",
         };
+        var arabic = Arabic();
+        site.TranslationsJson = Translation(arabic["site"]);
         db.Sites.Add(site);
 
         foreach (var page in Pages())
         {
             page.SiteId = site.Id;
+            page.TranslationsJson = Translation(arabic["pages"]?[page.Slug]);
             db.SitePages.Add(page);
         }
 
         foreach (var entry in Divisions())
         {
             entry.SiteId = site.Id;
+            entry.TranslationsJson = Translation(arabic["entries"]?[$"{entry.Collection}/{entry.Slug}"]);
             db.SiteEntries.Add(entry);
         }
 
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>
+    /// Adds the Arabic translation to a DIRACO site created before translations existed. Only content that has no
+    /// translation yet and still matches the starting content (same title and, for pages, the same blocks) gets it:
+    /// anything an editor changed is left for the editor to translate in the CMS.
+    /// </summary>
+    public static async Task AddArabicAsync(W1DbContext db, CancellationToken ct = default)
+    {
+        var site = await db.Sites.FirstOrDefaultAsync(s => s.Key == SiteKey, ct);
+        if (site is null) return;
+
+        var arabic = Arabic();
+        var changed = false;
+
+        if (IsEmpty(site.TranslationsJson) && site.Name == "DIRACO"
+            && Labels(site.NavigationJson) == Labels(Serialize(Navigation()))
+            && Labels(site.FooterLinksJson) == Labels(Serialize(FooterLinks())))
+        {
+            site.TranslationsJson = Translation(arabic["site"]);
+            changed = true;
+        }
+
+        var seededPages = Pages().ToDictionary(p => p.Slug);
+        foreach (var page in await db.SitePages.Where(p => p.SiteId == site.Id).ToListAsync(ct))
+        {
+            if (!IsEmpty(page.TranslationsJson) || !seededPages.TryGetValue(page.Slug, out var seeded)) continue;
+            if (page.Title != seeded.Title || BlockTypes(page.SectionsJson) != BlockTypes(seeded.SectionsJson)) continue;
+            page.TranslationsJson = Translation(arabic["pages"]?[page.Slug]);
+            changed = true;
+        }
+
+        var seededEntries = Divisions().ToDictionary(e => $"{e.Collection}/{e.Slug}");
+        foreach (var entry in await db.SiteEntries.Where(e => e.SiteId == site.Id).ToListAsync(ct))
+        {
+            if (!IsEmpty(entry.TranslationsJson) || !seededEntries.TryGetValue($"{entry.Collection}/{entry.Slug}", out var seeded)) continue;
+            if (entry.Title != seeded.Title) continue;
+            entry.TranslationsJson = Translation(arabic["entries"]?[$"{entry.Collection}/{entry.Slug}"]);
+            changed = true;
+        }
+
+        if (changed) await db.SaveChangesAsync(ct);
+    }
+
+    private static JsonObject Arabic() => (JsonNode.Parse(DiracoSiteArabic.Json) as JsonObject)!;
+
+    private static string Translation(JsonNode? arabic) =>
+        arabic is null ? "{}" : new JsonObject { ["ar"] = arabic.DeepClone() }.ToJsonString(Readable);
+
+    /// <summary>Stores Arabic as readable text instead of \u escapes.</summary>
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private static bool IsEmpty(string? json) => string.IsNullOrWhiteSpace(json) || json.Trim() == "{}";
+
+    private static string BlockTypes(string sectionsJson)
+    {
+        try
+        {
+            return string.Join(",", (JsonNode.Parse(sectionsJson) as JsonArray ?? new JsonArray()).Select(b => b?["type"]?.GetValue<string>()));
+        }
+        catch (JsonException)
+        {
+            return "";
+        }
+    }
+
+    /// <summary>The link texts in order, to see whether a menu is still the starting one (labels follow by position).</summary>
+    private static string Labels(string linksJson)
+    {
+        try
+        {
+            return string.Join("|", (JsonNode.Parse(linksJson) as JsonArray ?? new JsonArray()).Select(l => l?["label"]?.GetValue<string>()));
+        }
+        catch (JsonException)
+        {
+            return "";
+        }
+    }
+
+    private static object[] Navigation() => new[]
+    {
+        Link("About", "/about"),
+        Link("Our Businesses", "/businesses"),
+        Link("Investments", "/investments"),
+        Link("Insurance", "/insurance"),
+        Link("Corporate", "/corporate"),
+        Link("News", "/news"),
+        Link("Contact", "/contact"),
+    };
+
+    private static object[] FooterLinks() => new[]
+    {
+        Link("Governance", "/corporate/governance"),
+        Link("Group structure", "/corporate/group-structure"),
+        Link("Legal information", "/corporate/legal"),
+        Link("Corporate responsibility", "/corporate/responsibility"),
+        Link("Contact", "/contact"),
+    };
 
     // ------------------------------------------------------------------ Pages
 

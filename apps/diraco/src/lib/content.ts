@@ -32,11 +32,13 @@ export function entryIcon(entry: SiteEntry): string {
   return collectionIcons[entry.collection] ?? 'globe';
 }
 
-export function formatDate(iso: string | null | undefined): string {
+export function formatDate(iso: string | null | undefined, lang: 'en' | 'ar' = 'en'): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  // Arabic month names with Western digits, as on the rest of the site.
+  const locale = lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB';
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 export type TextPart =
@@ -65,7 +67,7 @@ export function parseText(text: string | null | undefined): TextPart[] {
     };
     for (const line of lines) {
       if (/^[-•*]\s+/.test(line)) {
-        if (paragraph.length === 1 && paragraph[0].length <= 60 && !/[.!?:]$/.test(paragraph[0])) {
+        if (paragraph.length === 1 && paragraph[0].length <= 60 && !/[.!?:؟]$/.test(paragraph[0])) {
           parts.push({ kind: 'h', text: paragraph[0] });
           paragraph = [];
         } else {

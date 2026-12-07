@@ -37,5 +37,6 @@ describe('formatDate', () => {
   it('formats ISO dates and ignores invalid ones', () => {
     expect(formatDate('2026-12-07T00:00:00Z')).toBe('7 December 2026');
     expect(formatDate('nope')).toBe('');
+    expect(formatDate('2026-12-07T00:00:00Z', 'ar')).toBe('7 ديسمبر 2026');
   });
 });

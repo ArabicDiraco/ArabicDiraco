@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lang, t } from '$lib/i18n';
   import type { SiteEntry } from '@w1/sdk';
   import Icon from './Icon.svelte';
   import { entryHref, entryIcon, formatDate, isExternal } from '$lib/content';
@@ -29,14 +30,14 @@
           {/if}
           <div class="ad-row-body">
             {#if layout === 'news'}
-              <p class="ad-meta">{[entry.kicker, formatDate(entry.publishedAtUtc)].filter(Boolean).join(' · ')}</p>
+              <p class="ad-meta">{[entry.kicker, formatDate(entry.publishedAtUtc, $lang)].filter(Boolean).join(' · ')}</p>
             {:else if entry.kicker}
               <p class="ad-kicker">{entry.kicker}</p>
             {/if}
             <h3>{entry.title}</h3>
             {#if entry.summary}<p>{entry.summary}</p>{/if}
           </div>
-          {#if href}<span class="ad-row-arrow" aria-hidden="true">{isExternal(href) ? 'Visit' : 'Read more'}</span>{/if}
+          {#if href}<span class="ad-row-arrow" aria-hidden="true">{isExternal(href) ? $t('visit') : $t('readMore')}</span>{/if}
         </svelte:element>
       </li>
     {/each}
@@ -110,7 +111,7 @@
         {#if entry.kicker}<p class="ad-kicker card-kicker">{entry.kicker}</p>{/if}
         <h3>{entry.title}</h3>
         {#if entry.summary}<p>{entry.summary}</p>{/if}
-        {#if href}<span class="ad-card-more">{isExternal(href) ? 'Visit website' : 'Learn more'}</span>{/if}
+        {#if href}<span class="ad-card-more">{isExternal(href) ? $t('visitWebsite') : $t('learnMore')}</span>{/if}
       </svelte:element>
     {/each}
   </div>

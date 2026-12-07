@@ -132,6 +132,11 @@ async function save() {
         </div>
         <SitesImageField id="s-og" v-model="form.defaultOgImageUrl" label="Default sharing image" />
       </section>
+
+      <section class="site-card">
+        <h2 class="site-card-title">Arabic <span lang="ar">(العربية)</span></h2>
+        <SitesTranslationEditor v-model="form.translations" :source="form" />
+      </section>
     </template>
   </div>
 </template>

@@ -25,25 +25,25 @@ public class SitesController : ControllerBase
 
     /// <summary>Site settings: identity, contact details, navigation, footer and default SEO.</summary>
     [HttpGet]
-    public async Task<IActionResult> GetSite(string key, CancellationToken ct)
+    public async Task<IActionResult> GetSite(string key, [FromQuery] string? lang, CancellationToken ct)
     {
-        var result = await _sites.GetSiteAsync(key, ct);
+        var result = await _sites.GetSiteAsync(key, ct, Language(lang));
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Value);
     }
 
     /// <summary>Published pages (slug and title only), for menus and sitemaps.</summary>
     [HttpGet("pages")]
-    public async Task<IActionResult> GetPages(string key, CancellationToken ct)
+    public async Task<IActionResult> GetPages(string key, [FromQuery] string? lang, CancellationToken ct)
     {
-        var result = await _sites.GetPagesAsync(key, includeDrafts: false, ct);
+        var result = await _sites.GetPagesAsync(key, includeDrafts: false, ct, Language(lang));
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Value);
     }
 
     /// <summary>A published page by its slug, e.g. "home", "about" or "corporate/governance".</summary>
     [HttpGet("pages/{**slug}")]
-    public async Task<IActionResult> GetPage(string key, string slug, CancellationToken ct)
+    public async Task<IActionResult> GetPage(string key, string slug, [FromQuery] string? lang, CancellationToken ct)
     {
-        var result = await _sites.GetPageBySlugAsync(key, slug, ct);
+        var result = await _sites.GetPageBySlugAsync(key, slug, ct, Language(lang));
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Value);
     }
 
@@ -54,19 +54,26 @@ public class SitesController : ControllerBase
         [FromQuery] string? collection,
         [FromQuery] bool featured = false,
         [FromQuery] int limit = 0,
+        [FromQuery] string? lang = null,
         CancellationToken ct = default)
     {
-        var result = await _sites.GetEntriesAsync(key, collection, includeDrafts: false, featured, limit, ct);
+        var result = await _sites.GetEntriesAsync(key, collection, includeDrafts: false, featured, limit, ct, Language(lang));
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Value);
     }
 
     /// <summary>A published entry by collection and slug.</summary>
     [HttpGet("entries/{collection}/{slug}")]
-    public async Task<IActionResult> GetEntry(string key, string collection, string slug, CancellationToken ct)
+    public async Task<IActionResult> GetEntry(string key, string collection, string slug, [FromQuery] string? lang, CancellationToken ct)
     {
-        var result = await _sites.GetEntryBySlugAsync(key, collection, slug, ct);
+        var result = await _sites.GetEntryBySlugAsync(key, collection, slug, ct, Language(lang));
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Value);
     }
+
+    /// <summary>
+    /// The language to show: "ar" for Arabic, anything else English (texts that are not translated stay English).
+    /// Visitors never receive the stored translations themselves.
+    /// </summary>
+    private static string Language(string? lang) => SiteTranslations.NormalizeLanguage(lang) ?? "en";
 }
 
 /// <summary>

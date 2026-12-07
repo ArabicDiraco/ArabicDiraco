@@ -1,3 +1,4 @@
+import type { MessageKey } from './i18n';
 import type { SiteEntry, SitePageSummary } from '@w1/sdk';
 import { entryHref } from './content';
 
@@ -22,9 +23,9 @@ export function queryWords(query: string): string[] {
 }
 
 /** Parts of the site a search can be limited to, with the collection each one covers. */
-export const searchAreas: Record<string, { label: string; collection: string }> = {
-  businesses: { label: 'Our businesses', collection: 'divisions' },
-  news: { label: 'News', collection: 'news' }
+export const searchAreas: Record<string, { label: MessageKey; collection: string }> = {
+  businesses: { label: 'ourBusinesses', collection: 'divisions' },
+  news: { label: 'news', collection: 'news' }
 };
 
 export function searchArea(value: string | null | undefined): string | null {

@@ -107,10 +107,33 @@ p {
   unicode-bidi: plaintext;
 }
 
-[lang='ar'],
+/* A short Arabic text inside an English page (e.g. the language switch) */
+:not(html)[lang='ar'],
 .ad-arabic {
   font-family: var(--ad-arabic-font);
   font-weight: 700;
+}
+
+/*
+ * The whole site in Arabic: IBM Plex Sans Arabic for headings and text (it also has Latin letters,
+ * for names such as DIRACO). Letter spacing would break up the joined Arabic letters, so it is off.
+ */
+html[lang='ar'] {
+  --ad-heading-font: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ad-body-font: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+}
+
+html[lang='ar'] * {
+  letter-spacing: 0 !important;
+}
+
+html[lang='ar'] body {
+  line-height: 1.75;
+}
+
+/* Arrows point the way you read: to the left in Arabic */
+[dir='rtl'] .pill-arrow svg {
+  transform: scaleX(-1);
 }
 
 :focus-visible {

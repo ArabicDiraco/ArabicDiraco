@@ -9,7 +9,7 @@ const client = useW1Client();
 
 const empty = (): SitePageInput => ({
   slug: '', title: '', kicker: '', summary: '', heroImageUrl: '', backHref: '', backLabel: '',
-  sections: [], seoTitle: '', seoDescription: '', ogImageUrl: '', isPublished: false, sortOrder: 0
+  sections: [], seoTitle: '', seoDescription: '', ogImageUrl: '', isPublished: false, sortOrder: 0, translations: {}
 });
 
 const form = ref<SitePageInput | null>(isNew.value ? empty() : null);
@@ -131,6 +131,11 @@ async function remove() {
           <textarea id="p-seod" v-model="form.seoDescription" class="form-input" rows="2" placeholder="Defaults to the summary"></textarea>
         </div>
         <SitesImageField id="p-og" v-model="form.ogImageUrl" label="Sharing image" />
+      </section>
+
+      <section class="site-card">
+        <h2 class="site-card-title">Arabic <span lang="ar">(العربية)</span></h2>
+        <SitesTranslationEditor v-model="form.translations" :source="form" />
       </section>
 
       <section class="site-card">

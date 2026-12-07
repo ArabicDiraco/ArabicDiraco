@@ -769,6 +769,22 @@ export interface FeaturedContentDto {
 // WEBSITES (CMS-managed sites, e.g. DIRACO)
 // ==========================================
 
+/** Languages a CMS website can be shown in besides English (the content itself). */
+export type SiteLanguage = "en" | "ar";
+
+/**
+ * Translated texts per language, e.g. `{ ar: { title: "…", sections: [{ heading: "…" }] } }`.
+ * Same shape as the content, texts only; lists follow the English order. Untranslated texts stay English.
+ * Returned by the admin reads; public reads in a language return the translated content instead.
+ */
+export type SiteTranslations = Partial<Record<Exclude<SiteLanguage, "en">, Record<string, unknown>>>;
+
+/** Options for public website reads. */
+export interface SiteReadOptions {
+  /** "ar" returns the Arabic texts where they exist; default English. */
+  lang?: SiteLanguage;
+}
+
 export interface SiteLink {
   label: string;
   href: string;
@@ -792,6 +808,7 @@ export interface Site {
   defaultSeoDescription?: string | null;
   defaultOgImageUrl?: string | null;
   updatedAtUtc?: string | null;
+  translations?: SiteTranslations;
 }
 
 export type SiteInput = Omit<Site, "id" | "key" | "updatedAtUtc">;
@@ -851,6 +868,7 @@ export interface SitePage {
   isPublished: boolean;
   sortOrder: number;
   updatedAtUtc?: string | null;
+  translations?: SiteTranslations;
 }
 
 export type SitePageInput = Omit<SitePage, "id" | "updatedAtUtc">;
@@ -878,6 +896,7 @@ export interface SiteEntry {
   sortOrder: number;
   publishedAtUtc?: string | null;
   updatedAtUtc?: string | null;
+  translations?: SiteTranslations;
 }
 
 export type SiteEntryInput = Omit<SiteEntry, "id" | "updatedAtUtc">;

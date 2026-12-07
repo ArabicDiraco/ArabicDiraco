@@ -25,12 +25,19 @@ public static class SiteContentBootstrap
         {
             foreach (var statement in BuildStatements(db.Database.GenerateCreateScript()))
                 db.Database.ExecuteSqlRaw(statement);
+            foreach (var statement in ColumnStatements)
+                db.Database.ExecuteSqlRaw(statement);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Could not create the website content tables.");
         }
     }
+
+    /// <summary>Columns added after the website tables first shipped, for tables that already exist.</summary>
+    public static readonly string[] ColumnStatements = Tables
+        .Select(t => $"ALTER TABLE \"{t}\" ADD COLUMN IF NOT EXISTS \"TranslationsJson\" text NOT NULL DEFAULT '{{}}';")
+        .ToArray();
 
     /// <summary>Picks the CREATE TABLE / CREATE INDEX statements for the website tables, in script order.</summary>
     public static List<string> BuildStatements(string createScript)

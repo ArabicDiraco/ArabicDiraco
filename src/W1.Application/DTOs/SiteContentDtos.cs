@@ -19,7 +19,8 @@ public record SiteDto(
     string? DefaultSeoTitle,
     string? DefaultSeoDescription,
     string? DefaultOgImageUrl,
-    DateTime? UpdatedAtUtc);
+    DateTime? UpdatedAtUtc,
+    JsonElement Translations);
 
 public record UpsertSiteRequest(
     string Name,
@@ -35,7 +36,8 @@ public record UpsertSiteRequest(
     JsonElement? SocialLinks,
     string? DefaultSeoTitle,
     string? DefaultSeoDescription,
-    string? DefaultOgImageUrl);
+    string? DefaultOgImageUrl,
+    JsonElement? Translations = null);
 
 public record SitePageSummaryDto(
     Guid Id,
@@ -61,7 +63,8 @@ public record SitePageDto(
     string? OgImageUrl,
     bool IsPublished,
     int SortOrder,
-    DateTime? UpdatedAtUtc);
+    DateTime? UpdatedAtUtc,
+    JsonElement Translations);
 
 public record UpsertSitePageRequest(
     string Slug,
@@ -76,7 +79,8 @@ public record UpsertSitePageRequest(
     string? SeoDescription,
     string? OgImageUrl,
     bool IsPublished,
-    int SortOrder);
+    int SortOrder,
+    JsonElement? Translations = null);
 
 public record SiteEntryDto(
     Guid Id,
@@ -95,7 +99,8 @@ public record SiteEntryDto(
     bool IsFeatured,
     int SortOrder,
     DateTime? PublishedAtUtc,
-    DateTime? UpdatedAtUtc);
+    DateTime? UpdatedAtUtc,
+    JsonElement Translations);
 
 public record UpsertSiteEntryRequest(
     string Collection,
@@ -112,6 +117,7 @@ public record UpsertSiteEntryRequest(
     bool IsPublished,
     bool IsFeatured,
     int SortOrder,
-    DateTime? PublishedAtUtc);
+    DateTime? PublishedAtUtc,
+    JsonElement? Translations = null);
 
 public record SiteCollectionCountDto(string Collection, int Count);

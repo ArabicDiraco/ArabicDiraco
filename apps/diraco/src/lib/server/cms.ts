@@ -1,4 +1,5 @@
 import { W1Client, W1ApiError, type SiteBlock, type SiteEntry, type SitePage } from '@w1/sdk';
+import type { Language } from '$lib/language';
 import { error } from '@sveltejs/kit';
 
 /** All content of this website comes from the W1 CMS (Admin > Websites). */
@@ -30,14 +31,14 @@ export function collectionKey(block: SiteBlock): string {
 }
 
 /** Loads the entries for every collection block of a page, in parallel. */
-export async function loadCollections(client: W1Client, page: SitePage): Promise<Record<string, SiteEntry[]>> {
+export async function loadCollections(client: W1Client, page: SitePage, lang: Language = 'en'): Promise<Record<string, SiteEntry[]>> {
   const blocks = page.sections.filter((b) => b.type === 'collection' && b.collection);
   const keys = [...new Set(blocks.map(collectionKey))];
   const lists = await Promise.all(
     keys.map((key) => {
       const block = blocks.find((b) => collectionKey(b) === key)!;
       return client
-        .getSiteEntries(SITE_KEY, { collection: block.collection, featured: block.featuredOnly, limit: block.limit })
+        .getSiteEntries(SITE_KEY, { collection: block.collection, featured: block.featuredOnly, limit: block.limit, lang })
         .catch((err) => {
           console.error(`[diraco] Could not load collection ${block.collection}:`, err);
           return [] as SiteEntry[];
@@ -47,14 +48,15 @@ export async function loadCollections(client: W1Client, page: SitePage): Promise
   return Object.fromEntries(keys.map((key, i) => [key, lists[i]]));
 }
 
-export async function loadPage(fetchImpl: typeof fetch, slug: string) {
+/** A page and the collections it shows, in the visitor's language (English where not translated). */
+export async function loadPage(fetchImpl: typeof fetch, slug: string, lang: Language = 'en') {
   const client = cmsClient(fetchImpl);
   let page: SitePage;
   try {
-    page = await client.getSitePage(SITE_KEY, slug);
+    page = await client.getSitePage(SITE_KEY, slug, { lang });
   } catch (err) {
     rethrow(err, 'Page');
   }
-  const collections = await loadCollections(client, page);
+  const collections = await loadCollections(client, page, lang);
   return { page, collections };
 }

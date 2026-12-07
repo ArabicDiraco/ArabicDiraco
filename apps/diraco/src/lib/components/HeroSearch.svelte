@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import { goto } from '$app/navigation';
   import type { SiteEntry } from '@w1/sdk';
   import { entryHref } from '$lib/content';
@@ -22,13 +23,13 @@
 </script>
 
 <div class="hero-search">
-  <div class="tabs" role="tablist" aria-label="Search">
+  <div class="tabs" role="tablist" aria-label={$t('search')}>
     <button type="button" role="tab" id="tab-search" aria-controls="panel-search" aria-selected={tab === 'search'} class:active={tab === 'search'} on:click={() => (tab = 'search')}>
-      Search DIRACO
+      {$t('searchSite')}
     </button>
     {#if businessLinks.length}
       <button type="button" role="tab" id="tab-business" aria-controls="panel-business" aria-selected={tab === 'business'} class:active={tab === 'business'} on:click={() => (tab = 'business')}>
-        Find a business
+        {$t('findBusiness')}
       </button>
     {/if}
   </div>
@@ -36,27 +37,27 @@
   <div class="panel" role="tabpanel" id={tab === 'search' ? 'panel-search' : 'panel-business'} aria-labelledby={tab === 'search' ? 'tab-search' : 'tab-business'}>
     {#if tab === 'search'}
       <form method="GET" action="/search" role="search">
-        <label class="visually-hidden" for="hero-q">What are you looking for?</label>
-        <input id="hero-q" name="q" type="search" placeholder="What are you looking for?" autocomplete="off" required />
-        <label class="visually-hidden" for="hero-in">Where to search</label>
+        <label class="visually-hidden" for="hero-q">{$t('searchPrompt')}</label>
+        <input id="hero-q" name="q" type="search" placeholder={$t('searchPrompt')} autocomplete="off" required />
+        <label class="visually-hidden" for="hero-in">{$t('searchWhere')}</label>
         <select id="hero-in" name="in">
-          <option value="">All of DIRACO</option>
+          <option value="">{$t('searchEverywhere')}</option>
           {#each Object.entries(searchAreas) as [value, area]}
-            <option {value}>{area.label}</option>
+            <option {value}>{$t(area.label)}</option>
           {/each}
         </select>
-        <button type="submit">Search</button>
+        <button type="submit">{$t('search')}</button>
       </form>
     {:else}
       <form method="GET" action="/businesses" on:submit={openBusiness}>
-        <label class="visually-hidden" for="hero-business">Business</label>
+        <label class="visually-hidden" for="hero-business">{$t('business')}</label>
         <select id="hero-business" bind:value={business} class="wide">
-          <option value="">Choose a business</option>
+          <option value="">{$t('chooseBusiness')}</option>
           {#each businessLinks as b}
             <option value={b.href}>{b.title}</option>
           {/each}
         </select>
-        <button type="submit">Go</button>
+        <button type="submit">{$t('go')}</button>
       </form>
     {/if}
   </div>

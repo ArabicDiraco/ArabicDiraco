@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '$lib/i18n';
   import type { Site, SiteBlock, SiteEntry } from '@w1/sdk';
   import Icon from './Icon.svelte';
   import RichText from './RichText.svelte';
@@ -134,18 +135,18 @@
       {:else if block.type === 'contactDetails'}
         {#if hasContactDetails()}
           <dl class="ad-facts">
-            <dt>Company</dt>
+            <dt>{$t('company')}</dt>
             <dd>{site.name}</dd>
             {#if site.address}
-              <dt>Address</dt>
+              <dt>{$t('address')}</dt>
               <dd class="address">{site.address}</dd>
             {/if}
             {#if site.contactEmail}
-              <dt>Email</dt>
+              <dt>{$t('email')}</dt>
               <dd><a class="ad-link" href="mailto:{site.contactEmail}">{site.contactEmail}</a></dd>
             {/if}
             {#if site.contactPhone}
-              <dt>Phone</dt>
+              <dt>{$t('phone')}</dt>
               <dd><a class="ad-link" href="tel:{site.contactPhone.replace(/[^+\d]/g, '')}">{site.contactPhone}</a></dd>
             {/if}
           </dl>

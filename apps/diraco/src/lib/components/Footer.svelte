@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Site } from '@w1/sdk';
+  import LanguageSwitch from './LanguageSwitch.svelte';
+  import { t } from '$lib/i18n';
 
   export let site: Site;
 
@@ -14,7 +16,7 @@
           <p class="footer-text">{site.footerText}</p>
         {/if}
         {#if site.footerLinks.length}
-          <nav aria-label="Footer">
+          <nav aria-label={$t('footerMenu')}>
             <ul class="footer-links">
               {#each site.footerLinks as link}
                 <li><a href={link.href}>{link.label}</a></li>
@@ -32,7 +34,10 @@
       </div>
     {/if}
     {#if site.legalNotice}<p class="legal">{site.legalNotice}</p>{/if}
-    <p class="copyright">© {year} {site.name}</p>
+    <div class="footer-bottom">
+      <p class="copyright">© {year} {site.name}</p>
+      <LanguageSwitch />
+    </div>
   </div>
 </footer>
 
@@ -91,6 +96,14 @@
     font-size: 0.8125rem;
     line-height: 1.55;
     color: var(--ad-muted);
+  }
+
+  .footer-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
   }
 
   .copyright {

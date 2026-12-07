@@ -10,7 +10,7 @@ const client = useW1Client();
 
 const empty = (): SiteEntryInput => ({
   collection: collection.value.key, slug: '', title: '', kicker: '', summary: '', body: '', imageUrl: '', link: '',
-  fields: [], seoTitle: '', seoDescription: '', isPublished: false, isFeatured: false, sortOrder: 0, publishedAtUtc: null
+  fields: [], seoTitle: '', seoDescription: '', isPublished: false, isFeatured: false, sortOrder: 0, publishedAtUtc: null, translations: {}
 });
 
 const form = ref<SiteEntryInput | null>(isNew.value ? empty() : null);
@@ -160,6 +160,11 @@ async function remove() {
             <input id="e-seod" v-model="form.seoDescription" class="form-input" placeholder="Defaults to the summary" />
           </div>
         </div>
+      </section>
+
+      <section class="site-card">
+        <h2 class="site-card-title">Arabic <span lang="ar">(العربية)</span></h2>
+        <SitesTranslationEditor v-model="form.translations" :source="form" />
       </section>
     </template>
   </div>

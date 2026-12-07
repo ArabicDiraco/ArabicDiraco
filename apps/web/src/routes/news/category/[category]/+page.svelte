@@ -20,29 +20,32 @@
 </script>
 
 <SeoHead
-  title="{categoryName} News & Analysis — W1"
-  description="The latest {categoryName} news, in-depth reports, investigative features, and editorial perspectives from W1."
+  title="{categoryName} News & Analysis — Arabic Diraco"
+  description="The latest {categoryName} news, in-depth reports, investigative features, and editorial perspectives from Arabic Diraco."
 />
 
-<div class="container news-page">
-  <header class="news-header">
-    <a href="/news" class="back-link">&larr; All News</a>
-    <h1 class="page-title">{categoryName}</h1>
-    <p class="page-subtitle">Current affairs, investigations, and expert coverage in {categoryName}.</p>
+<div class="ad-band">
+  <div class="ad-band-inner">
+    <a href="/news" class="ad-back">&larr; All News</a>
+    <h1 class="ad-title">{categoryName}</h1>
+    <p class="ad-subtitle">Current affairs, investigations, and expert coverage in {categoryName}.</p>
 
     <!-- Category Nav Pills -->
-    <nav class="category-pills" aria-label="News Categories">
+    <nav class="ad-chips" aria-label="News Categories">
       {#each categories as cat}
         <a
           href={cat.href}
-          class="cat-pill"
+          class="ad-chip"
           class:active={cat.href === `/news/${data.category}`}
         >
           {cat.name}
         </a>
       {/each}
     </nav>
-  </header>
+  </div>
+</div>
+
+<div class="container news-page">
 
   {#if data.articles && data.articles.length > 0}
     <div class="articles-grid">
@@ -77,71 +80,6 @@
   .news-page {
     padding-top: 2rem;
     padding-bottom: 4rem;
-  }
-
-  .news-header {
-    margin-bottom: 2.5rem;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 1.5rem;
-  }
-
-  .back-link {
-    display: inline-block;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--accent);
-    margin-bottom: 0.75rem;
-  }
-
-  .back-link:hover {
-    text-decoration: underline;
-  }
-
-  .page-title {
-    font-size: 2.5rem;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    color: var(--text-primary);
-  }
-
-  .page-subtitle {
-    font-size: 1.125rem;
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .category-pills {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-    scrollbar-width: none;
-  }
-
-  .category-pills::-webkit-scrollbar {
-    display: none;
-  }
-
-  .cat-pill {
-    padding: 0.4rem 1rem;
-    border-radius: var(--radius-full);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
-    white-space: nowrap;
-    transition: all 0.15s ease;
-  }
-
-  .cat-pill:hover {
-    color: var(--text-primary);
-    background: var(--bg-tertiary);
-  }
-
-  .cat-pill.active {
-    background: var(--text-primary);
-    color: var(--bg-primary);
   }
 
   .articles-grid {

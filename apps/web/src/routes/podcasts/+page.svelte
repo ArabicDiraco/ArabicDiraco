@@ -18,28 +18,31 @@
 </script>
 
 <SeoHead
-  title="Podcasts & Spoken Word — W1"
+  title="Podcasts & Spoken Word — Arabic Diraco"
   description="Immersive audio storytelling, investigative series, daily briefs, and deep-dive discussions from leading creators."
 />
 
-<div class="container podcasts-page">
-  <header class="page-header">
-    <h1 class="page-title">Podcasts & Shows</h1>
-    <p class="page-subtitle">Deep discussions, narrative audio journalism, and daily insight from global thinkers.</p>
+<div class="ad-band">
+  <div class="ad-band-inner">
+    <h1 class="ad-title">Podcasts & Shows</h1>
+    <p class="ad-subtitle">Deep discussions, narrative audio journalism, and daily insight from global thinkers.</p>
 
     <!-- Category Filter Pills -->
-    <nav class="category-pills" aria-label="Podcast Categories">
+    <nav class="ad-chips" aria-label="Podcast Categories">
       {#each categories as cat}
         <a
           href={cat.href}
-          class="cat-pill"
+          class="ad-chip"
           class:active={(!data.selectedCategory && cat.href === '/podcasts') || (data.selectedCategory && cat.href.includes(data.selectedCategory))}
         >
           {cat.name}
         </a>
       {/each}
     </nav>
-  </header>
+  </div>
+</div>
+
+<div class="container podcasts-page">
 
   {#if data.podcasts && data.podcasts.length > 0}
     <div class="shows-grid">
@@ -47,7 +50,7 @@
         <MediaCard
           id={podcast.id}
           title={podcast.title}
-          creator={podcast.authorName || podcast.creator?.displayName || 'W1 Podcast'}
+          creator={podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Podcast'}
           artworkUrl={podcast.coverImageUrl}
           type="podcast"
           href="/podcasts/{podcast.slug}"
@@ -82,59 +85,6 @@
   .podcasts-page {
     padding-top: 2rem;
     padding-bottom: 4rem;
-  }
-
-  .page-header {
-    margin-bottom: 2.5rem;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 1.5rem;
-  }
-
-  .page-title {
-    font-size: 2.5rem;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    color: var(--text-primary);
-  }
-
-  .page-subtitle {
-    font-size: 1.125rem;
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
-    margin-bottom: 1.5rem;
-  }
-
-  .category-pills {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-    scrollbar-width: none;
-  }
-
-  .category-pills::-webkit-scrollbar {
-    display: none;
-  }
-
-  .cat-pill {
-    padding: 0.4rem 1rem;
-    border-radius: var(--radius-full);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
-    white-space: nowrap;
-    transition: all 0.15s ease;
-  }
-
-  .cat-pill:hover {
-    color: var(--text-primary);
-    background: var(--bg-tertiary);
-  }
-
-  .cat-pill.active {
-    background: var(--text-primary);
-    color: var(--bg-primary);
   }
 
   .shows-grid {

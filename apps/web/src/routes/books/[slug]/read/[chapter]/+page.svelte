@@ -82,7 +82,7 @@
 </script>
 
 <SeoHead
-  title="{chapter.title} — {book.title} | W1 Reader"
+  title="{chapter.title} — {book.title} | Arabic Diraco Reader"
   description="Read Chapter {chapter.chapterNumber}: {chapter.title} of {book.title} by {book.author}."
   noIndex={true}
 />
@@ -324,6 +324,29 @@
     text-overflow: ellipsis;
   }
 
+  /* Mobile: book title on its own line, controls underneath */
+  @media (max-width: 640px) {
+    .reader-header {
+      padding: 0.625rem 1.25rem;
+    }
+
+    .header-inner {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .header-left {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .reader-controls {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.85rem;
+    }
+  }
+
   .reader-controls {
     display: flex;
     align-items: center;
@@ -396,7 +419,7 @@
     display: flex;
     align-items: center;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     overflow: hidden;
   }
 
@@ -409,8 +432,8 @@
   }
 
   .btn-toggle.active {
-    background: var(--text-primary);
-    color: var(--bg-primary);
+    background: var(--ad-palm);
+    color: #ffffff;
   }
 
   .theme-toggle {

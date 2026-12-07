@@ -23,11 +23,11 @@
       'url': `https://w1.com/creators/${article.author.username}`
     } : {
       '@type': 'Organization',
-      'name': 'W1 Newsroom'
+      'name': 'Arabic Diraco Newsroom'
     },
     'publisher': {
       '@type': 'Organization',
-      'name': 'W1',
+      'name': 'Arabic Diraco',
       'logo': {
         '@type': 'ImageObject',
         'url': 'https://w1.com/favicon.svg'
@@ -51,7 +51,7 @@
 </script>
 
 <SeoHead
-  title="{article.title} — W1 News"
+  title="{article.title} — Arabic Diraco News"
   description={article.summary || article.title}
   image={article.coverImageUrl}
   type="article"
@@ -63,89 +63,83 @@
   {schema}
 />
 
-<article class="article-container container" itemscope itemtype="https://schema.org/NewsArticle">
-  <!-- Breadcrumbs -->
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <a href="/">Home</a>
-    <span class="sep">/</span>
-    <a href="/news">News</a>
-    {#if article.category}
-      <span class="sep">/</span>
-      <a href="/news/category/{article.category.slug}">{article.category.name}</a>
-    {/if}
-  </nav>
+<article itemscope itemtype="https://schema.org/NewsArticle">
+  <div class="ad-band ad-band--article">
+    <div class="ad-band-inner">
+      <a href="/news" class="ad-back">&larr; Back to News</a>
+      <header class="article-header">
+        {#if article.category}
+          <a href="/news/category/{article.category.slug}" class="category-badge">
+            {article.category.name}
+          </a>
+        {/if}
 
-  <!-- Article Header -->
-  <header class="article-header">
-    {#if article.category}
-      <a href="/news/category/{article.category.slug}" class="category-badge">
-        {article.category.name}
-      </a>
-    {/if}
+        <h1 class="article-title" itemprop="headline">{article.title}</h1>
 
-    <h1 class="article-title" itemprop="headline">{article.title}</h1>
+        {#if article.summary}
+          <p class="article-deck" itemprop="description">{article.summary}</p>
+        {/if}
 
-    {#if article.summary}
-      <p class="article-deck" itemprop="description">{article.summary}</p>
-    {/if}
-
-    <!-- Byline & Meta -->
-    <div class="byline-wrapper">
-      <div class="author-info">
-        {#if article.author}
-          <div class="author-avatar">
-            {#if article.author.avatarUrl}
-              <img src={article.author.avatarUrl} alt="" class="avatar-img" />
+        <!-- Byline & Meta -->
+        <div class="byline-wrapper">
+          <div class="author-info">
+            {#if article.author}
+              <div class="author-avatar">
+                {#if article.author.avatarUrl}
+                  <img src={article.author.avatarUrl} alt="" class="avatar-img" />
+                {:else}
+                  <div class="avatar-fallback">{article.author.displayName[0]}</div>
+                {/if}
+              </div>
+              <div>
+                <a href="/creators/{article.author.username}" class="author-name" itemprop="author">
+                  {article.author.displayName}
+                </a>
+                <div class="publish-date">
+                  <time datetime={article.publishedAtUtc} itemprop="datePublished">
+                    {formatDate(article.publishedAtUtc)}
+                  </time>
+                  {#if article.readingTimeMinutes}
+                    <span>• {article.readingTimeMinutes} min read</span>
+                  {/if}
+                </div>
+              </div>
             {:else}
-              <div class="avatar-fallback">{article.author.displayName[0]}</div>
+              <div>
+                <span class="author-name">Arabic Diraco Newsroom</span>
+                <div class="publish-date">
+                  <time datetime={article.publishedAtUtc} itemprop="datePublished">
+                    {formatDate(article.publishedAtUtc)}
+                  </time>
+                </div>
+              </div>
             {/if}
           </div>
-          <div>
-            <a href="/creators/{article.author.username}" class="author-name" itemprop="author">
-              {article.author.displayName}
-            </a>
-            <div class="publish-date">
-              <time datetime={article.publishedAtUtc} itemprop="datePublished">
-                {formatDate(article.publishedAtUtc)}
-              </time>
-              {#if article.readingTimeMinutes}
-                <span>• {article.readingTimeMinutes} min read</span>
-              {/if}
-            </div>
-          </div>
-        {:else}
-          <div>
-            <span class="author-name">W1 Newsroom</span>
-            <div class="publish-date">
-              <time datetime={article.publishedAtUtc} itemprop="datePublished">
-                {formatDate(article.publishedAtUtc)}
-              </time>
-            </div>
-          </div>
-        {/if}
-      </div>
 
-      <!-- Social Interaction Bar -->
-      <div class="social-bar">
-        <LikeButton
-          contentId={article.id}
-          contentType="Article"
-          count={article.likeCount || 0}
-          isLiked={article.isLiked || false}
-        />
-        <SaveButton
-          contentId={article.id}
-          contentType="Article"
-          isSaved={article.isSaved || false}
-        />
-        <ShareButton
-          title={article.title}
-          url="https://w1.com/news/{article.slug}"
-        />
-      </div>
+          <!-- Social Interaction Bar -->
+          <div class="social-bar">
+            <LikeButton
+              contentId={article.id}
+              contentType="Article"
+              count={article.likeCount || 0}
+              isLiked={article.isLiked || false}
+            />
+            <SaveButton
+              contentId={article.id}
+              contentType="Article"
+              isSaved={article.isSaved || false}
+            />
+            <ShareButton
+              title={article.title}
+              url="https://w1.com/news/{article.slug}"
+            />
+          </div>
+        </div>
+      </header>
     </div>
-  </header>
+  </div>
 
+  <div class="article-container container">
   <!-- Featured Image -->
   {#if article.coverImageUrl}
     <figure class="featured-figure">
@@ -202,6 +196,7 @@
       </div>
     </section>
   {/if}
+  </div>
 </article>
 
 <style>
@@ -209,23 +204,6 @@
     max-width: 840px;
     padding-top: 1.5rem;
     padding-bottom: 5rem;
-  }
-
-  .breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-    margin-bottom: 1.5rem;
-  }
-
-  .breadcrumbs a:hover {
-    color: var(--accent);
-  }
-
-  .sep {
-    color: var(--border-color);
   }
 
   .article-header {
@@ -414,7 +392,7 @@
     padding: 0.3rem 0.75rem;
     background: var(--bg-secondary);
     color: var(--text-secondary);
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     font-size: 0.8125rem;
     font-weight: 500;
   }

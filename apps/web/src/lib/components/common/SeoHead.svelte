@@ -1,6 +1,6 @@
 <script lang="ts">
   export let title: string = 'Global Media Platform';
-  export let description: string = 'W1.com is an open, global media platform for news, podcasts, high-fidelity audio, live broadcast radio, and digital literature.';
+  export let description: string = 'Arabic Diraco is an open, global media platform for news, podcasts, high-fidelity audio, live broadcast radio, and digital literature.';
   export let canonicalUrl: string = 'https://w1.com';
   export let ogImage: string = 'https://w1.com/og-default.png';
   export let ogType: string = 'website';
@@ -17,13 +17,13 @@
 
   function pageTitle(value: string): string {
     return value
-      .replace(/\s*[|—–-]\s*W1(?:\s.*)?$/i, '')
-      .replace(/^W1(?:\.com)?\s*[|—–-]\s*/i, '')
+      .replace(/\s*[|—–-]\s*(?:W1|Arabic Diraco)(?:\s.*)?$/i, '')
+      .replace(/^(?:W1(?:\.com)?|Arabic Diraco)\s*[|—–-]\s*/i, '')
       .trim();
   }
 
   $: resolvedPageTitle = pageTitle(title);
-  $: fullTitle = resolvedPageTitle ? `W1 | ${resolvedPageTitle}` : 'W1';
+  $: fullTitle = resolvedPageTitle ? `Arabic Diraco | ${resolvedPageTitle}` : 'Arabic Diraco';
   const resolvedImage = image || ogImage;
   const resolvedType = type || ogType;
   const resolvedSchema = schema || jsonLd;
@@ -44,7 +44,7 @@
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content={resolvedImage} />
-  <meta property="og:site_name" content="W1.com" />
+  <meta property="og:site_name" content="Arabic Diraco" />
 
   {#if publishedTime}
     <meta property="article:published_time" content={publishedTime} />

@@ -10,7 +10,7 @@
     playbackController.playTrack({
       id: station.id,
       title: station.name,
-      creator: station.currentProgram || station.nowPlayingTrack || 'W1 Radio',
+      creator: station.currentProgram || station.nowPlayingTrack || 'Arabic Diraco Radio',
       artworkUrl: station.logoUrl,
       streamUrl: station.streamUrl,
       type: 'radio',
@@ -20,19 +20,22 @@
 </script>
 
 <SeoHead
-  title="Live Radio Broadcasts — W1"
+  title="Live Radio Broadcasts — Arabic Diraco"
   description="Tune in to live 24/7 radio stations broadcasting global news, cultural analysis, ambient sound, and independent music."
 />
 
-<div class="container radio-page">
-  <header class="page-header">
+<div class="ad-band">
+  <div class="ad-band-inner">
     <div class="live-indicator">
       <span class="live-pulse"></span>
       <span class="live-label">LIVE BROADCASTS</span>
     </div>
-    <h1 class="page-title">W1 Global Radio</h1>
-    <p class="page-subtitle">24/7 live audio streams curated by expert programmers and broadcast globally in real time.</p>
-  </header>
+    <h1 class="ad-title">Global Radio</h1>
+    <p class="ad-subtitle">24/7 live audio streams curated by expert programmers and broadcast globally in real time.</p>
+  </div>
+</div>
+
+<div class="container radio-page">
 
   {#if data.stations && data.stations.length > 0}
     <div class="stations-grid">
@@ -125,7 +128,7 @@
   {:else}
     <EmptyState
       title="No Broadcasts Available"
-      description="There are currently no active radio stations broadcasting on W1."
+      description="There are currently no active radio stations broadcasting on Arabic Diraco."
     />
   {/if}
 </div>
@@ -134,12 +137,6 @@
   .radio-page {
     padding-top: 2rem;
     padding-bottom: 5rem;
-  }
-
-  .page-header {
-    margin-bottom: 3rem;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 1.75rem;
   }
 
   .live-indicator {
@@ -162,20 +159,6 @@
     font-weight: 800;
     letter-spacing: 0.08em;
     color: var(--danger);
-  }
-
-  .page-title {
-    font-size: 2.5rem;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    color: var(--text-primary);
-  }
-
-  .page-subtitle {
-    font-size: 1.125rem;
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
-    max-width: 680px;
   }
 
   .stations-grid {
@@ -244,7 +227,7 @@
     align-items: center;
     gap: 0.35rem;
     padding: 0.2rem 0.6rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--danger-subtle);
     color: var(--danger);
     font-size: 0.6875rem;
@@ -260,7 +243,7 @@
 
   .badge-genre {
     padding: 0.2rem 0.6rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: 0.6875rem;
@@ -332,16 +315,17 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.45rem 1.15rem;
-    border-radius: var(--radius-full);
-    background: var(--text-primary);
-    color: var(--bg-primary);
-    font-weight: 700;
+    border-radius: 4px;
+    background: var(--ad-palm);
+    color: #ffffff;
+    font-family: var(--ad-heading-font);
+    font-weight: 600;
     font-size: 0.8125rem;
     transition: all 0.15s ease;
   }
 
   .tune-btn:hover {
-    background: var(--accent);
+    background: var(--ad-palm-hover);
     color: #FFFFFF;
   }
 

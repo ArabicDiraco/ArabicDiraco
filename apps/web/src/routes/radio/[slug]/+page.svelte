@@ -59,103 +59,98 @@
 </script>
 
 <SeoHead
-  title="{station.name} — Live W1 Radio"
+  title="{station.name} — Live Arabic Diraco Radio"
   description="Listen live to {station.name}. {station.description || 'Broadcasting 24/7 in real-time audio.'}"
   image={station.logoUrl}
   type="website"
 />
 
-<div class="container station-detail-page">
-  <!-- Breadcrumbs -->
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <a href="/">Home</a>
-    <span class="sep">/</span>
-    <a href="/radio">Radio</a>
-    <span class="sep">/</span>
-    <span class="current">{station.name}</span>
-  </nav>
+<div class="ad-band">
+  <div class="ad-band-inner">
+    <a href="/radio" class="ad-back">&larr; Back to Radio</a>
+    <div class="broadcast-hero">
+      <div class="broadcast-ambient-glow"></div>
 
-  <!-- Live Radio Broadcast Player Card -->
-  <div class="broadcast-hero">
-    <div class="broadcast-ambient-glow"></div>
-
-    <div class="broadcast-main">
-      <div class="station-meta-top">
-        <div class="live-pill">
-          <span class="pulse-indicator"></span>
-          <span>ON AIR</span>
-        </div>
-        <div class="listeners-pill">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-            <circle cx="9" cy="7" r="4"/>
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-          <span>{liveListeners.toLocaleString()} Live Listeners</span>
-        </div>
-      </div>
-
-      <div class="station-branding">
-        <div class="station-avatar">
-          {#if station.logoUrl}
-            <img src={station.logoUrl} alt={station.name} class="avatar-img" />
-          {:else}
-            <div class="avatar-fallback">W1</div>
-          {/if}
-        </div>
-        <div>
-          <h1 class="station-name">{station.name}</h1>
-          {#if station.genre}
-            <span class="genre-tag">{station.genre}</span>
-          {/if}
-        </div>
-      </div>
-
-      <!-- Real-time Track Information via SignalR -->
-      <div class="realtime-display">
-        {#if station.currentProgram}
-          <div class="program-block">
-            <span class="display-label">Current Program</span>
-            <p class="program-name">{station.currentProgram}</p>
+      <div class="broadcast-main">
+        <div class="station-meta-top">
+          <div class="live-pill">
+            <span class="pulse-indicator"></span>
+            <span>ON AIR</span>
           </div>
-        {/if}
-
-        <div class="now-playing-block">
-          <span class="display-label">Now Playing</span>
-          <p class="track-title">{currentTrackTitle}</p>
-          {#if currentArtist}
-            <p class="artist-name">{currentArtist}</p>
-          {/if}
+          <div class="listeners-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+            <span>{liveListeners.toLocaleString()} Live Listeners</span>
+          </div>
         </div>
-      </div>
 
-      <!-- Live Broadcast Controls -->
-      <div class="broadcast-controls">
-        <button
-          type="button"
-          class="stream-play-btn"
-          class:is-active={isPlaying}
-          on:click={handleTogglePlay}
-          aria-label={isPlaying ? 'Pause broadcast' : 'Tune in to live broadcast'}
-        >
-          {#if isPlaying}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="6" y="4" width="4" height="16" />
-              <rect x="14" y="4" width="4" height="16" />
-            </svg>
-            <span>Stop Listening</span>
-          {:else}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3" />
-            </svg>
-            <span>Tune In Live</span>
+        <div class="station-branding">
+          <div class="station-avatar">
+            {#if station.logoUrl}
+              <img src={station.logoUrl} alt={station.name} class="avatar-img" />
+            {:else}
+              <div class="avatar-fallback">AD</div>
+            {/if}
+          </div>
+          <div>
+            <h1 class="station-name">{station.name}</h1>
+            {#if station.genre}
+              <span class="genre-tag">{station.genre}</span>
+            {/if}
+          </div>
+        </div>
+
+        <!-- Real-time Track Information via SignalR -->
+        <div class="realtime-display">
+          {#if station.currentProgram}
+            <div class="program-block">
+              <span class="display-label">Current Program</span>
+              <p class="program-name">{station.currentProgram}</p>
+            </div>
           {/if}
-        </button>
+
+          <div class="now-playing-block">
+            <span class="display-label">Now Playing</span>
+            <p class="track-title">{currentTrackTitle}</p>
+            {#if currentArtist}
+              <p class="artist-name">{currentArtist}</p>
+            {/if}
+          </div>
+        </div>
+
+        <!-- Live Broadcast Controls -->
+        <div class="broadcast-controls">
+          <button
+            type="button"
+            class="stream-play-btn"
+            class:is-active={isPlaying}
+            on:click={handleTogglePlay}
+            aria-label={isPlaying ? 'Pause broadcast' : 'Tune in to live broadcast'}
+          >
+            {#if isPlaying}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+              <span>Stop Listening</span>
+            {:else}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <span>Tune In Live</span>
+            {/if}
+          </button>
+        </div>
       </div>
     </div>
   </div>
+</div>
 
+<div class="container station-detail-page">
   {#if station.description}
     <section class="station-about">
       <h2 class="about-heading">About {station.name}</h2>
@@ -169,23 +164,6 @@
     max-width: 860px;
     padding-top: 1.5rem;
     padding-bottom: 5rem;
-  }
-
-  .breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-    margin-bottom: 1.5rem;
-  }
-
-  .breadcrumbs a:hover {
-    color: var(--accent);
-  }
-
-  .sep {
-    color: var(--border-color);
   }
 
   .broadcast-hero {
@@ -232,7 +210,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.35rem 0.85rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--danger-subtle);
     color: var(--danger);
     font-weight: 800;
@@ -357,7 +335,7 @@
     align-items: center;
     gap: 0.65rem;
     padding: 0.85rem 2.25rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--accent);
     color: #FFFFFF;
     font-weight: 700;

@@ -12,16 +12,19 @@
 </script>
 
 <SeoHead
-  title="Account Settings — W1"
+  title="Account Settings — Arabic Diraco"
   description="Manage your account profile, privacy, playback preferences, and active devices."
   noIndex={true}
 />
 
+<div class="ad-band">
+  <div class="ad-band-inner">
+    <h1 class="ad-title">Settings</h1>
+    <p class="ad-subtitle">Configure your public presence, playback behavior, and account security.</p>
+  </div>
+</div>
+
 <div class="container settings-page">
-  <header class="page-header">
-    <h1 class="page-title">Settings</h1>
-    <p class="page-subtitle">Configure your public presence, playback behavior, and account security.</p>
-  </header>
 
   <!-- Settings Tabs -->
   <div class="settings-tabs" role="tablist">
@@ -149,7 +152,7 @@
               />
               <div class="checkbox-text">
                 <span class="checkbox-label">Personalized Recommendations</span>
-                <span class="checkbox-desc">Allow W1 to tailor your home feed and discoveries based on reading and listening history.</span>
+                <span class="checkbox-desc">Allow Arabic Diraco to tailor your home feed and discoveries based on reading and listening history.</span>
               </div>
             </label>
 
@@ -181,7 +184,7 @@
           <div class="alert alert-success">{form.message}</div>
         {/if}
 
-        <p class="section-desc">Manage the devices and browser sessions authenticated to your W1 account.</p>
+        <p class="section-desc">Manage the devices and browser sessions authenticated to your Arabic Diraco account.</p>
 
         <div class="devices-list">
           {#if data.devices && data.devices.length > 0}
@@ -234,23 +237,6 @@
     max-width: 760px;
     padding-top: 2rem;
     padding-bottom: 5rem;
-  }
-
-  .page-header {
-    margin-bottom: 2rem;
-  }
-
-  .page-title {
-    font-size: 2.5rem;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    color: var(--text-primary);
-  }
-
-  .page-subtitle {
-    font-size: 1.125rem;
-    color: var(--text-secondary);
-    margin-top: 0.5rem;
   }
 
   .settings-tabs {
@@ -431,7 +417,7 @@
 
   .btn-revoke {
     padding: 0.5rem 1.25rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--danger);
     color: #FFFFFF;
     font-weight: 700;

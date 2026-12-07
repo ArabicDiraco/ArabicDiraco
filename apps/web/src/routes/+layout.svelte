@@ -1,14 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { invalidateAll } from '$app/navigation';
-  import UtilityBar from '$components/navigation/UtilityBar.svelte';
+  import { page } from '$app/stores';
   import Header from '$components/navigation/Header.svelte';
-  import MobileNav from '$components/navigation/MobileNav.svelte';
   import Footer from '$components/navigation/Footer.svelte';
   import AudioPlayer from '$components/media/AudioPlayer.svelte';
   import { themeStore } from '$lib/stores/theme';
   import { createContentHub } from '$lib/services/signalr';
   import {
+    playerStore,
     registerAudioElement,
     onTimeUpdate,
     onEnded,
@@ -21,6 +21,10 @@
   export let data;
 
   let audioRef: HTMLAudioElement;
+
+  // Sign-in screens get the narrow 640px layout with only a lock in the navbar.
+  const secureRoutes = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
+  $: secure = secureRoutes.some((r) => $page.url.pathname === r || $page.url.pathname.startsWith(`${r}/`));
 
   onMount(() => {
     if (typeof window !== 'undefined') {
@@ -48,17 +52,14 @@
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="app-shell">
-  <UtilityBar />
-  <Header user={data.user} unreadCount={data.unreadCount} />
+<div class="app-shell" class:has-player={!!$playerStore.currentTrack}>
+  <Header user={data.user} unreadCount={data.unreadCount} {secure} />
 
   <main id="main-content" class="app-content">
     <slot />
   </main>
 
-  <Footer />
-
-  <MobileNav user={data.user} />
+  <Footer narrow={secure} />
 
   <!-- Persistent Global Audio Player -->
   <AudioPlayer />
@@ -82,7 +83,10 @@
     flex-direction: column;
     position: relative;
     background: #ffffff;
-    padding-bottom: calc(var(--player-height) + var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 1rem);
+  }
+
+  .app-shell.has-player {
+    padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom, 0px));
   }
 
   .app-content {

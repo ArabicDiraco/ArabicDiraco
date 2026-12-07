@@ -895,6 +895,16 @@ export class W1Client {
     return this.request<Site>(`/api/v1/admin/sites/${encodeURIComponent(key)}`);
   }
 
+  /**
+   * Admin: upload an image (JPEG, PNG, WebP or GIF, up to 10 MB) for a site.
+   * Returns the public address to use as an image on pages, items or the site settings.
+   */
+  public async uploadSiteImage(key: string, file: Blob, fileName = "image"): Promise<{ url: string }> {
+    const form = new FormData();
+    form.append("file", file, fileName);
+    return this.request<{ url: string }>(`/api/v1/admin/sites/${encodeURIComponent(key)}/images`, { method: "POST", body: form });
+  }
+
   /** Admin: create or update a site's settings. */
   public async saveSite(key: string, body: SiteInput): Promise<Site> {
     return this.request<Site>(`/api/v1/admin/sites/${encodeURIComponent(key)}`, {

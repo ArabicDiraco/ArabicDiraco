@@ -149,3 +149,18 @@ public class SiteTranslationTests
         (await service.GetPageBySlugAsync("diraco", "news", CancellationToken.None, "ar")).Value.Title.Should().Be("الأخبار الجديدة");
     }
 }
+
+public class SiteImageTests
+{
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, ".jpg")]
+    [InlineData(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }, ".png")]
+    [InlineData(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, ".gif")]
+    [InlineData(new byte[] { 0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50 }, ".webp")]
+    [InlineData(new byte[] { 0x3C, 0x73, 0x76, 0x67 }, null)]
+    [InlineData(new byte[] { 0x25, 0x50, 0x44, 0x46 }, null)]
+    public void Only_real_images_are_recognised(byte[] head, string? expected)
+    {
+        W1.Api.Controllers.v1.SiteImagesController.DetectImage(head).Should().Be(expected);
+    }
+}

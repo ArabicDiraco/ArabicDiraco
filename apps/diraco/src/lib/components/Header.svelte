@@ -56,8 +56,6 @@
     top: 0;
     z-index: 30;
     background: #ffffff;
-    border-bottom: 1px solid var(--ad-line);
-    box-shadow: 0 1px 2px rgba(14, 42, 63, 0.04);
   }
 
   .topbar-inner {
@@ -83,6 +81,26 @@
     width: auto;
   }
 
+  /* Grey line under the navbar: grows from left to right on page load, together with the items */
+  .topbar::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--ad-line);
+    box-shadow: 0 1px 2px rgba(14, 42, 63, 0.04);
+    transform-origin: left center;
+    animation: line-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  @keyframes line-in {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   /* On page load the navbar builds up from left to right: logo, menu items, then search and Log in */
   .build {
     animation: build-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -97,7 +115,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .build {
+    .build,
+    .topbar::after {
       animation: none;
     }
   }

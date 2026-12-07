@@ -1,0 +1,95 @@
+<script lang="ts">
+  import PageBand from '$lib/components/PageBand.svelte';
+  import { isExternal } from '$lib/content';
+  import type { PageData } from './$types';
+
+  export let data: PageData;
+</script>
+
+<svelte:head>
+  <title>{data.query ? `Search: ${data.query}` : 'Search'} | {data.site.name}</title>
+  <meta name="robots" content="noindex" />
+</svelte:head>
+
+<PageBand title="Search" subtitle="Find pages, businesses and news on this website." />
+
+<div class="ad-main">
+  <section class="ad-section">
+    <form class="search-form" method="GET" action="/search" role="search">
+      <label class="visually-hidden" for="search-q">Search</label>
+      <input id="search-q" name="q" type="search" value={data.query} placeholder="Search" class="search-input" autocomplete="off" />
+      <button type="submit" class="ad-btn">Search</button>
+    </form>
+
+    {#if data.query}
+      <p class="ad-meta result-count">
+        {data.results.length === 1 ? '1 result' : `${data.results.length} results`} for “{data.query}”
+      </p>
+
+      {#if data.results.length}
+        <ul class="ad-rows">
+          {#each data.results as result}
+            <li>
+              <svelte:element
+                this={result.href ? 'a' : 'div'}
+                class="ad-row"
+                href={result.href ?? undefined}
+                rel={isExternal(result.href) ? 'noopener' : undefined}
+                target={isExternal(result.href) ? '_blank' : undefined}
+              >
+                <div class="ad-row-body">
+                  {#if result.kicker}<p class="ad-kicker">{result.kicker}</p>{/if}
+                  <h3>{result.title}</h3>
+                  {#if result.summary}<p>{result.summary}</p>{/if}
+                </div>
+                {#if result.href}<span class="ad-row-arrow" aria-hidden="true">{isExternal(result.href) ? 'Visit' : 'Read more'}</span>{/if}
+              </svelte:element>
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <p class="ad-empty">Nothing matched your search. Try other or fewer words.</p>
+      {/if}
+    {/if}
+  </section>
+</div>
+
+<style>
+  .search-form {
+    display: flex;
+    gap: 0.75rem;
+    max-width: 40rem;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 2.875rem;
+    padding: 0 1rem;
+    border: 1px solid var(--ad-line);
+    border-radius: 4px;
+    background: #ffffff;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ad-text);
+  }
+
+  .search-input:focus {
+    outline: 2px solid var(--ad-palm);
+    outline-offset: 1px;
+    border-color: var(--ad-palm);
+  }
+
+  .result-count {
+    margin: 1.5rem 0 1rem;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+</style>

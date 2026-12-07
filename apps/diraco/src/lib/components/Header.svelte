@@ -36,6 +36,9 @@
     {/if}
 
     <div class="account">
+      <a href="/search" class="icon-link" class:active={isActive('/search', $page.url.pathname)} aria-label="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
+      </a>
       {#if user}
         <span class="account-name">{user.displayName}</span>
         <form method="POST" action="/auth/logout">
@@ -146,14 +149,36 @@
     display: flex;
     align-items: stretch;
     align-self: stretch;
-    gap: 1rem;
-    padding-left: 1.5rem;
+    gap: 0.75rem;
+    padding-left: 1.25rem;
     border-left: 1px solid var(--ad-line);
     margin: 0.875rem 0;
   }
 
   .brand + .account {
     margin-left: auto;
+  }
+
+  .icon-link {
+    align-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    color: var(--ad-navy);
+  }
+
+  .icon-link:hover,
+  .icon-link.active {
+    background: var(--ad-band);
+    color: var(--ad-palm);
+  }
+
+  .icon-link svg {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   .account form {

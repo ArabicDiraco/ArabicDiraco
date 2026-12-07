@@ -1,0 +1,36 @@
+import { describe, it, expect } from 'vitest';
+import type { SiteEntry, SitePageSummary } from '@w1/sdk';
+import { queryWords, searchSite } from './search';
+
+const pages = [
+  { id: '1', slug: 'home', title: 'DIRACO', kicker: null, isPublished: true, sortOrder: 0 },
+  { id: '2', slug: 'corporate/governance', title: 'Governance', kicker: 'Corporate', isPublished: true, sortOrder: 1 }
+] as SitePageSummary[];
+
+const entries = [
+  { id: 'a', collection: 'divisions', slug: 'insurance', title: 'DIRACO Insurance', kicker: 'Insurance', summary: 'Licensed insurance activities.', body: '' },
+  { id: 'b', collection: 'news', slug: 'annual-update', title: 'Annual update', kicker: null, summary: null, body: 'Governance changes this year.' },
+  { id: 'c', collection: 'leadership', slug: 'chair', title: 'Chair', kicker: null, summary: null, body: '', link: null }
+] as unknown as SiteEntry[];
+
+describe('searchSite', () => {
+  it('finds pages and entries, pages first, with their links', () => {
+    expect(searchSite('governance', pages, entries).map((r) => r.href)).toEqual(['/corporate/governance', '/news/annual-update']);
+  });
+
+  it('needs every word, case- and accent-insensitive', () => {
+    expect(searchSite('LICENSED insurance', pages, entries).map((r) => r.href)).toEqual(['/businesses/insurance']);
+    expect(searchSite('licensed news', pages, entries)).toEqual([]);
+    expect(searchSite('gövernance', pages, entries)).toHaveLength(2);
+  });
+
+  it('links the home page to / and keeps items without a link', () => {
+    expect(searchSite('diraco', pages, entries)[0].href).toBe('/');
+    expect(searchSite('chair', pages, entries)[0].href).toBeNull();
+  });
+
+  it('ignores an empty query', () => {
+    expect(searchSite('   ', pages, entries)).toEqual([]);
+    expect(queryWords('a  b')).toEqual(['a', 'b']);
+  });
+});

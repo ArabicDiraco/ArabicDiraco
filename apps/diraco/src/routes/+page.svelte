@@ -37,6 +37,7 @@
   .hero {
     position: relative;
     overflow: hidden;
+    background: #fff;
   }
 
   .hero-inner {
@@ -86,10 +87,11 @@
     object-position: center;
   }
 
-  /* A photo fades in over a shorter distance, so the people in it stay clear */
+  /* A photo fades smoothly into the white header behind the text, as in the reference */
   .hero-media.photo {
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+    width: 62%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.15) 12%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.9) 40%, #000 50%);
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.15) 12%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.9) 40%, #000 50%);
   }
 
   .hero-media.photo img {

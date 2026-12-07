@@ -7,11 +7,15 @@
 
   $: page = data.page;
   $: hero = page.sections.find((b) => b.type === 'hero');
+  $: heroImage = hero?.imageUrl || page.heroImageUrl || '';
 </script>
 
 <Seo site={data.site} title={page.seoTitle || data.site.defaultSeoTitle} description={page.seoDescription || page.summary} image={page.ogImageUrl} />
 
 <section class="ad-band hero" aria-labelledby="hero-title">
+  <div class="hero-media" class:photo={!!heroImage} aria-hidden="true">
+    <img src={heroImage || '/brand/diraco-globe-1280.png'} alt="" />
+  </div>
   <div class="ad-band-inner hero-inner">
     <div class="hero-text">
       {#if page.kicker}<p class="ad-kicker">{page.kicker}</p>{/if}
@@ -24,9 +28,6 @@
         </div>
       {/if}
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <img src={hero?.imageUrl || page.heroImageUrl || '/brand/diraco-globe-640.png'} alt="" class:photo={!!(hero?.imageUrl || page.heroImageUrl)} />
-    </div>
   </div>
 </section>
 
@@ -35,71 +36,93 @@
 </div>
 
 <style>
+  /* Home header: text on the left, a large image on the right that fades into the band behind the text */
+  .hero {
+    position: relative;
+    overflow: hidden;
+  }
+
   .hero-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    position: relative;
+    z-index: 1;
+    min-height: 30rem;
+    display: flex;
     align-items: center;
-    gap: 2.5rem;
-    padding-top: 3.5rem;
-    padding-bottom: 3.5rem;
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  .hero-text {
+    max-width: 36rem;
   }
 
   .hero-title {
-    max-width: 38rem;
     font-weight: 800;
-    font-size: clamp(2rem, 4.2vw, 2.875rem);
-    line-height: 1.12;
-    letter-spacing: -0.01em;
+    font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
   }
 
   .hero-summary {
-    max-width: 34rem;
-    margin-top: 1.125rem;
-    font-size: 1.0625rem;
+    max-width: 32rem;
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
     line-height: 1.65;
     color: var(--ad-muted);
   }
 
-  .hero-art {
-    display: flex;
-    justify-content: center;
-  }
-
-  .hero-art img {
-    width: min(100%, 20rem);
-    border-radius: 12px;
+  .hero-media {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 56%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 38%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 38%);
     animation: hero-in 0.9s ease both;
   }
 
-  .hero-art img.photo {
+  .hero-media img {
     width: 100%;
-    aspect-ratio: 4 / 3;
+    height: 100%;
     object-fit: cover;
-    border-radius: 12px;
+    object-position: center;
+  }
+
+  /* The brand globe (no photo set in the CMS) fills the area the same way a photo would */
+  .hero-media:not(.photo) img {
+    object-position: center 40%;
   }
 
   @keyframes hero-in {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.98);
     }
   }
 
   @media (max-width: 760px) {
+    .hero {
+      display: flex;
+      flex-direction: column;
+    }
+
     .hero-inner {
-      grid-template-columns: 1fr;
-      gap: 1.5rem;
+      min-height: 0;
       padding-top: 2rem;
-      padding-bottom: 2rem;
+      padding-bottom: 1.5rem;
     }
 
-    .hero-art {
-      order: -1;
-      justify-content: flex-start;
+    .hero-media {
+      position: relative;
+      order: 1;
+      width: 100%;
+      height: 15rem;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 30%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 30%);
     }
 
-    .hero-art img:not(.photo) {
-      width: 5.5rem;
+    .hero-media:not(.photo) img {
+      object-position: center 30%;
     }
 
     .hero-inner :global(.ad-actions) {

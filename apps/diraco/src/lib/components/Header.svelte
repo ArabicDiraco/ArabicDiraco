@@ -18,10 +18,7 @@
       {#if site.logoUrl}
         <img src={site.logoUrl} alt={site.name} class="brand-logo" />
       {:else}
-        <span class="brand-text">
-          <span class="brand-name">{site.name}</span>
-          <span class="brand-arabic" lang="ar" dir="rtl">درعكو</span>
-        </span>
+        <img src="/brand/diraco-wordmark.svg" alt={site.name} class="brand-wordmark" width="377" height="94" />
       {/if}
     </a>
 
@@ -121,28 +118,10 @@
     }
   }
 
-  .brand-text {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    line-height: 1;
-  }
-
-  .brand-arabic {
-    margin-top: 0.25rem;
-    font-family: var(--ad-arabic-font);
-    font-weight: 700;
-    font-size: 0.875rem;
-    line-height: 1.2;
-    color: var(--ad-navy);
-  }
-
-  .brand-name {
-    font-family: var(--ad-heading-font);
-    font-weight: 800;
-    font-size: 1.375rem;
-    letter-spacing: 0.08em;
-    color: var(--ad-navy);
+  .brand-wordmark {
+    height: 1.875rem;
+    width: auto;
+    display: block;
   }
 
   .nav {
@@ -284,12 +263,8 @@
       height: 2.125rem;
     }
 
-    .brand-name {
-      font-size: 1.1875rem;
-    }
-
-    .brand-arabic {
-      font-size: 0.8125rem;
+    .brand-wordmark {
+      height: 1.5rem;
     }
 
     .account-name {

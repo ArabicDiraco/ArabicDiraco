@@ -9,8 +9,9 @@
   $: station = data.station;
   $: isPlaying = $playerStore.isPlaying && $playerStore.currentTrack?.id === station.id;
 
-  let liveListeners = station.listenerCount || 0;
-  let currentTrackTitle = station.nowPlayingTrack || 'Live Stream Broadcast';
+  // Reactive `station` is not set yet while the component starts, so read the initial values from data.
+  let liveListeners = data.station.listenerCount || 0;
+  let currentTrackTitle = data.station.nowPlayingTrack || 'Live Stream Broadcast';
   let currentArtist = '';
   let hubClient: ReturnType<typeof createRadioHub> = null;
 

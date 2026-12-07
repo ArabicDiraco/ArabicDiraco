@@ -86,7 +86,8 @@ public static class DiracoSiteSeeder
             {
                 Block("hero",
                     buttonLabel: "Discover our businesses", buttonHref: "/businesses",
-                    linkLabel: "About DIRACO", linkHref: "/about"),
+                    linkLabel: "About DIRACO", linkHref: "/about",
+                    imageUrl: "/images/home-hero.jpg"),
                 Block("collection", heading: "Our businesses", collection: "divisions", layout: "showcase",
                     intro: "Three areas of activity, each with its own role in the group.",
                     linkLabel: "All businesses", linkHref: "/businesses"),
@@ -356,7 +357,8 @@ public static class DiracoSiteSeeder
         string? buttonHref = null,
         string? linkLabel = null,
         string? linkHref = null,
-        object[]? items = null)
+        object[]? items = null,
+        string? imageUrl = null)
     {
         var block = new Dictionary<string, object?> { ["type"] = type };
         void Set(string key, object? value)
@@ -367,6 +369,7 @@ public static class DiracoSiteSeeder
         }
         Set("heading", heading);
         Set("intro", intro);
+        Set("imageUrl", imageUrl);
         Set("body", body);
         Set("collection", collection);
         Set("layout", layout);

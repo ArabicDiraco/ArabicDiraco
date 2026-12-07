@@ -89,6 +89,16 @@
     object-position: center;
   }
 
+  /* A photo fades in over a shorter distance, so the people in it stay clear */
+  .hero-media.photo {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 28%);
+  }
+
+  .hero-media.photo img {
+    object-position: 65% center;
+  }
+
   /* The brand globe (no photo set in the CMS) fills the area the same way a photo would */
   .hero-media:not(.photo) img {
     object-position: center 40%;
@@ -122,6 +132,16 @@
     }
 
     .hero-media:not(.photo) img {
+      object-position: center 30%;
+    }
+
+    .hero-media.photo {
+      height: 17rem;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 22%);
+    }
+
+    .hero-media.photo img {
       object-position: center 30%;
     }
 

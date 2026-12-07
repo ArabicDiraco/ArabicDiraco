@@ -17,7 +17,10 @@
         <img src={site.logoUrl} alt={site.name} class="brand-logo" />
       {:else}
         <img src="/brand/diraco-globe-96.png" alt="" width="40" height="40" class="brand-mark" />
-        <span class="brand-name">{site.name}</span>
+        <span class="brand-text">
+          <span class="brand-name">{site.name}</span>
+          <span class="brand-arabic" lang="ar" dir="rtl">درعكو</span>
+        </span>
       {/if}
     </a>
 
@@ -69,6 +72,22 @@
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 8px;
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1;
+  }
+
+  .brand-arabic {
+    margin-top: 0.25rem;
+    font-family: var(--ad-arabic-font);
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    color: var(--ad-navy);
   }
 
   .brand-name {
@@ -153,6 +172,10 @@
 
     .brand-name {
       font-size: 1.1875rem;
+    }
+
+    .brand-arabic {
+      font-size: 0.8125rem;
     }
   }
 </style>

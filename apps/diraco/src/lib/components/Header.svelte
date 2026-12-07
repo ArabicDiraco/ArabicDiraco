@@ -2,12 +2,16 @@
   import { page } from '$app/stores';
   import type { Site } from '@w1/sdk';
   import type { Language } from '$lib/language';
-  import { t } from '$lib/i18n';
+  import { link, t } from '$lib/i18n';
+  import { stripLanguage } from '$lib/language';
 
   export let site: Site;
   /** Signed in through the central DIRACO auth platform. */
   export let user: { displayName: string } | null = null;
   export let lang: Language = 'en';
+
+  /** The page's path without /ar, to compare with the menu links. */
+  $: path = stripLanguage($page.url.pathname);
 
   function isActive(href: string, path: string) {
     if (!href.startsWith('/') || href === '/') return path === href;
@@ -17,7 +21,7 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a href="/" class="brand build" style="--i: 0" aria-label="{site.name} {$t('home')}">
+    <a href={$link('/')} class="brand build" style="--i: 0" aria-label="{site.name} {$t('home')}">
       {#if site.logoUrl}
         <img src={site.logoUrl} alt={site.name} class="brand-logo" />
       {:else}
@@ -31,15 +35,15 @@
 
     {#if site.navigation.length}
       <nav class="nav" aria-label={$t('mainMenu')}>
-        {#each site.navigation as link, i}
-          {@const active = isActive(link.href, $page.url.pathname)}
-          <a href={link.href} class="nav-link build" style="--i: {i + 1}" class:active aria-current={active ? 'page' : undefined}>{link.label}</a>
+        {#each site.navigation as item, i}
+          {@const active = isActive(item.href, path)}
+          <a href={$link(item.href)} class="nav-link build" style="--i: {i + 1}" class:active aria-current={active ? 'page' : undefined}>{item.label}</a>
         {/each}
       </nav>
     {/if}
 
     <div class="account build" style="--i: {site.navigation.length + 1}">
-      <a href="/search" class="icon-link" class:active={isActive('/search', $page.url.pathname)} aria-label={$t('search')}>
+      <a href={$link('/search')} class="icon-link" class:active={isActive('/search', path)} aria-label={$t('search')}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
       </a>
       {#if user}

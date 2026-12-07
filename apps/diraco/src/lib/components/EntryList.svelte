@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { lang, t } from '$lib/i18n';
+  import { lang, link, t } from '$lib/i18n';
   import type { SiteEntry } from '@w1/sdk';
   import Icon from './Icon.svelte';
   import { entryHref, entryIcon, formatDate, isExternal } from '$lib/content';
@@ -17,7 +17,7 @@
         <svelte:element
           this={href ? 'a' : 'div'}
           class="ad-row"
-          href={href ?? undefined}
+          href={$link(href) ?? undefined}
           rel={isExternal(href) ? 'noopener' : undefined}
           target={isExternal(href) ? '_blank' : undefined}
         >
@@ -61,7 +61,7 @@
       <svelte:element
         this={href ? 'a' : 'article'}
         class="tile tile--{i % 3}"
-        href={href ?? undefined}
+        href={$link(href) ?? undefined}
         rel={isExternal(href) ? 'noopener' : undefined}
         target={isExternal(href) ? '_blank' : undefined}
       >
@@ -99,7 +99,7 @@
       <svelte:element
         this={href ? 'a' : 'article'}
         class="ad-card"
-        href={href ?? undefined}
+        href={$link(href) ?? undefined}
         rel={isExternal(href) ? 'noopener' : undefined}
         target={isExternal(href) ? '_blank' : undefined}
       >

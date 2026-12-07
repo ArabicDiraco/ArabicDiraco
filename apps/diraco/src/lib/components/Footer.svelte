@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Site } from '@w1/sdk';
   import LanguageSwitch from './LanguageSwitch.svelte';
-  import { t } from '$lib/i18n';
+  import { link, t } from '$lib/i18n';
 
   export let site: Site;
 
@@ -18,8 +18,8 @@
         {#if site.footerLinks.length}
           <nav aria-label={$t('footerMenu')}>
             <ul class="footer-links">
-              {#each site.footerLinks as link}
-                <li><a href={link.href}>{link.label}</a></li>
+              {#each site.footerLinks as item}
+                <li><a href={$link(item.href)}>{item.label}</a></li>
               {/each}
             </ul>
           </nav>

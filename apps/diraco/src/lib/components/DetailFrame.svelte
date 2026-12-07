@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { link } from '$lib/i18n';
   import type { SiteEntry } from '@w1/sdk';
   import Icon from './Icon.svelte';
   import { entryIcon } from '$lib/content';
@@ -12,7 +13,7 @@
 
 <section class="ad-band">
   <div class="ad-band-inner frame-inner">
-    <a href={backHref} class="ad-back">{backLabel}</a>
+    <a href={$link(backHref)} class="ad-back">{backLabel}</a>
     <div class="ad-frame">
       <div class="ad-frame-media">
         {#if entry.imageUrl}

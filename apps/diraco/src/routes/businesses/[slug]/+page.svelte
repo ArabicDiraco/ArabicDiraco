@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
+  import { link, t } from '$lib/i18n';
   import DetailFrame from '$lib/components/DetailFrame.svelte';
   import EntryList from '$lib/components/EntryList.svelte';
   import RichText from '$lib/components/RichText.svelte';
@@ -18,7 +18,7 @@
 <DetailFrame {entry} backHref="/businesses" backLabel={$t('backToBusinesses')}>
   <svelte:fragment slot="actions">
     {#if entry.link}
-      <a class="ad-btn ad-btn--small" href={entry.link} rel={isExternal(entry.link) ? 'noopener' : undefined}>{$t('learnMoreAbout', { name: entry.title })}</a>
+      <a class="ad-btn ad-btn--small" href={$link(entry.link)} rel={isExternal(entry.link) ? 'noopener' : undefined}>{$t('learnMoreAbout', { name: entry.title })}</a>
     {/if}
   </svelte:fragment>
 </DetailFrame>
@@ -47,7 +47,7 @@
     <section class="ad-section" use:reveal>
       <div class="ad-section-head">
         <h2>{$t('otherBusinesses')}</h2>
-        <a class="ad-link" href="/businesses">{$t('allBusinesses')}</a>
+        <a class="ad-link" href={$link('/businesses')}>{$t('allBusinesses')}</a>
       </div>
       <EntryList entries={data.others} layout="cards" />
     </section>

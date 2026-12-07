@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
+  import { link, t } from '$lib/i18n';
   import type { Site, SiteBlock, SiteEntry } from '@w1/sdk';
   import Icon from './Icon.svelte';
   import RichText from './RichText.svelte';
@@ -51,10 +51,10 @@
       {#if block.body}<p class="cta-text">{block.body}</p>{/if}
       <div class="ad-actions">
         {#if block.buttonLabel && block.buttonHref}
-          <a class="ad-btn" href={block.buttonHref}>{block.buttonLabel}</a>
+          <a class="ad-btn" href={$link(block.buttonHref)}>{block.buttonLabel}</a>
         {/if}
         {#if block.linkLabel && block.linkHref}
-          <a class="ad-link" href={block.linkHref}>{block.linkLabel}</a>
+          <a class="ad-link" href={$link(block.linkHref)}>{block.linkLabel}</a>
         {/if}
       </div>
     </section>
@@ -65,12 +65,12 @@
           {#if block.heading}<h2>{block.heading}</h2>{/if}
           {#if block.linkLabel && block.linkHref && block.type !== 'split'}
             {#if block.layout === 'showcase'}
-              <a class="pill" href={block.linkHref}>
+              <a class="pill" href={$link(block.linkHref)}>
                 {block.linkLabel}
                 <span class="pill-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
               </a>
             {:else}
-              <a class="ad-link" href={block.linkHref}>{block.linkLabel}</a>
+              <a class="ad-link" href={$link(block.linkHref)}>{block.linkLabel}</a>
             {/if}
           {/if}
         </div>
@@ -84,7 +84,7 @@
           <div>
             <RichText text={block.body} />
             {#if block.linkLabel && block.linkHref}
-              <div class="ad-actions"><a class="ad-link" href={block.linkHref}>{block.linkLabel}</a></div>
+              <div class="ad-actions"><a class="ad-link" href={$link(block.linkHref)}>{block.linkLabel}</a></div>
             {/if}
           </div>
           {#if block.imageUrl}
@@ -97,7 +97,7 @@
             <svelte:element
               this={item.href ? 'a' : 'article'}
               class="ad-card"
-              href={item.href || undefined}
+              href={$link(item.href) || undefined}
               rel={isExternal(item.href) ? 'noopener' : undefined}
               target={isExternal(item.href) ? '_blank' : undefined}
             >

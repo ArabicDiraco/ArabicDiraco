@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
+  import { link, t } from '$lib/i18n';
   import { goto } from '$app/navigation';
   import type { SiteEntry } from '@w1/sdk';
   import { entryHref } from '$lib/content';
@@ -18,7 +18,7 @@
   function openBusiness(event: SubmitEvent) {
     if (!business) return;
     event.preventDefault();
-    goto(business);
+    goto($link(business) ?? business);
   }
 </script>
 
@@ -36,7 +36,7 @@
 
   <div class="panel" role="tabpanel" id={tab === 'search' ? 'panel-search' : 'panel-business'} aria-labelledby={tab === 'search' ? 'tab-search' : 'tab-business'}>
     {#if tab === 'search'}
-      <form method="GET" action="/search" role="search">
+      <form method="GET" action={$link('/search')} role="search">
         <label class="visually-hidden" for="hero-q">{$t('searchPrompt')}</label>
         <input id="hero-q" name="q" type="search" placeholder={$t('searchPrompt')} autocomplete="off" required />
         <label class="visually-hidden" for="hero-in">{$t('searchWhere')}</label>
@@ -49,7 +49,7 @@
         <button type="submit">{$t('search')}</button>
       </form>
     {:else}
-      <form method="GET" action="/businesses" on:submit={openBusiness}>
+      <form method="GET" action={$link('/businesses')} on:submit={openBusiness}>
         <label class="visually-hidden" for="hero-business">{$t('business')}</label>
         <select id="hero-business" bind:value={business} class="wide">
           <option value="">{$t('chooseBusiness')}</option>

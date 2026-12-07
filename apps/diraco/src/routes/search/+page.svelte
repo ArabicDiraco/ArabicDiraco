@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { lang, resultCount, t } from '$lib/i18n';
+  import { lang, link, resultCount, t } from '$lib/i18n';
   import PageBand from '$lib/components/PageBand.svelte';
   import { isExternal } from '$lib/content';
   import { searchAreas } from '$lib/search';
@@ -17,7 +17,7 @@
 
 <div class="ad-main">
   <section class="ad-section">
-    <form class="search-form" method="GET" action="/search" role="search">
+    <form class="search-form" method="GET" action={$link('/search')} role="search">
       <label class="visually-hidden" for="search-q">{$t('search')}</label>
       <input id="search-q" name="q" type="search" value={data.query} placeholder={$t('search')} class="search-input" autocomplete="off" />
       {#if data.area}<input type="hidden" name="in" value={data.area} />{/if}
@@ -36,7 +36,7 @@
               <svelte:element
                 this={result.href ? 'a' : 'div'}
                 class="ad-row"
-                href={result.href ?? undefined}
+                href={$link(result.href) ?? undefined}
                 rel={isExternal(result.href) ? 'noopener' : undefined}
                 target={isExternal(result.href) ? '_blank' : undefined}
               >

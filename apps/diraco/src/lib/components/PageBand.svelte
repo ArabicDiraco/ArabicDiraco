@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { link } from '$lib/i18n';
   export let title: string;
   export let kicker: string | null | undefined = null;
   export let subtitle: string | null | undefined = null;
@@ -9,7 +10,7 @@
 <section class="ad-band">
   <div class="ad-band-inner">
     {#if backHref}
-      <a href={backHref} class="ad-back">{backLabel || 'Back'}</a>
+      <a href={$link(backHref)} class="ad-back">{backLabel || 'Back'}</a>
     {/if}
     <slot>
       {#if kicker}<p class="ad-kicker">{kicker}</p>{/if}

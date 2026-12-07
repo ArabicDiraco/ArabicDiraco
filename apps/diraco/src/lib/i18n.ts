@@ -1,6 +1,6 @@
 import { derived } from 'svelte/store';
 import { page } from '$app/stores';
-import { parseLanguage, type Language } from './language';
+import { localizeHref, parseLanguage, type Language } from './language';
 
 /**
  * Fixed texts of the website itself (buttons, labels, messages). Everything else, such as page texts,
@@ -129,3 +129,6 @@ export const lang = derived(page, ($page) => parseLanguage($page.data.lang as st
 
 /** `$t('search')` in a component gives the text in the visitor's language. */
 export const t = derived(lang, ($lang) => (key: MessageKey, values?: Record<string, string | number>) => translate($lang, key, values));
+
+/** `$link('/about')` gives the address of a page of this site in the visitor's language (/ar/about in Arabic). */
+export const link = derived(lang, ($lang) => <T extends string | null | undefined>(href: T): T => localizeHref(href, $lang));

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
+  import { link, t } from '$lib/i18n';
   import { page } from '$app/stores';
   import PageBand from '$lib/components/PageBand.svelte';
 </script>
@@ -15,6 +15,6 @@
 />
 <div class="ad-main">
   <div class="ad-actions">
-    <a class="ad-btn" href="/">{$t('goHome')}</a>
+    <a class="ad-btn" href={$link('/')}>{$t('goHome')}</a>
   </div>
 </div>

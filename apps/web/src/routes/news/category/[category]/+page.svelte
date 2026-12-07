@@ -26,7 +26,7 @@
 
 <div class="ad-band">
   <div class="ad-band-inner">
-    <a href="/news" class="ad-back">&larr; All News</a>
+    <a href="/news" class="ad-back">Back to News</a>
     <h1 class="ad-title">{categoryName}</h1>
     <p class="ad-subtitle">Current affairs, investigations, and expert coverage in {categoryName}.</p>
 

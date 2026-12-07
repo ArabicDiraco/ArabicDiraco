@@ -16,12 +16,14 @@
   noIndex={true}
 />
 
-<PageBand title="Sign in" subtitle="Sign in to your account to continue." narrow />
+<PageBand title="Sign in" narrow />
 
 <div class="ad-main ad-main--narrow">
   {#if form?.error}
-    <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
+    <div class="ad-alert ad-alert--error" role="alert" aria-live="polite">{form.error}</div>
   {/if}
+
+  <p class="ad-lead">Enter the email address and password you use with Arabic Diraco.</p>
 
   <form
     method="POST"
@@ -40,25 +42,25 @@
     </div>
 
     <div class="ad-field">
-      <div class="ad-field-row">
-        <label for="password">Password</label>
-        <a href="/forgot-password" class="ad-link small">Forgot password?</a>
-      </div>
+      <label for="password">Password</label>
       <input type="password" id="password" name="password" class="ad-input" required autocomplete="current-password" />
     </div>
 
     <div class="ad-actions">
-      <button type="submit" class="ad-btn" disabled={isSubmitting}>
-        {#if isSubmitting}<span class="ad-spinner" aria-hidden="true"></span>{/if}
-        Sign in
+      <button type="submit" class="ad-btn" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {#if isSubmitting}
+          <span class="ad-spinner" aria-hidden="true"></span>
+          <span>Signing in...</span>
+        {:else}
+          Sign in
+        {/if}
       </button>
-      <a href="/register{redirectQuery}" class="ad-link">Create an account</a>
+      <a href="/forgot-password" class="ad-link">Forgot password?</a>
     </div>
   </form>
-</div>
 
-<style>
-  .small {
-    font-size: 0.8125rem;
-  }
-</style>
+  <p class="ad-meta">
+    Don't have an account?
+    <a href="/register{redirectQuery}" class="ad-link">Sign up</a>
+  </p>
+</div>

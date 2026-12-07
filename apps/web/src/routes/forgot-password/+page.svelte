@@ -9,20 +9,21 @@
 
 <SeoHead title="Forgot Password - Arabic Diraco" description="Reset your Arabic Diraco account password." noIndex={true} />
 
-<PageBand title="Reset your password" backHref="/login" backLabel="Back to sign in" narrow />
+<PageBand title={form?.success ? 'Check your email' : 'Reset your password'} backHref="/login" backLabel="Back to sign in" narrow />
 
 <div class="ad-main ad-main--narrow">
   {#if form?.success}
     <div class="ad-alert ad-alert--success" role="status">{form.message}</div>
     <div class="ad-actions">
-      <a href="/login" class="ad-btn">Return to sign in</a>
+      <a href="/forgot-password" class="ad-btn ad-btn--outline">Try a different email</a>
+      <a href="/login" class="ad-link">Back to sign in</a>
     </div>
   {:else}
-    {#if form?.error}
-      <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
-    {/if}
+    <p class="ad-lead">Enter your email and we will send a password reset link if an account exists.</p>
 
-    <p class="ad-lead">Enter your email and we'll send you a recovery link.</p>
+    {#if form?.error}
+      <div class="ad-alert ad-alert--error" role="alert" aria-live="polite">{form.error}</div>
+    {/if}
 
     <form
       method="POST"
@@ -41,11 +42,14 @@
       </div>
 
       <div class="ad-actions">
-        <button type="submit" class="ad-btn" disabled={isSubmitting}>
-          {#if isSubmitting}<span class="ad-spinner" aria-hidden="true"></span>{/if}
-          Send reset link
+        <button type="submit" class="ad-btn" disabled={isSubmitting} aria-busy={isSubmitting}>
+          {#if isSubmitting}
+            <span class="ad-spinner" aria-hidden="true"></span>
+            <span>Sending...</span>
+          {:else}
+            Send reset email
+          {/if}
         </button>
-        <a href="/login" class="ad-link">Cancel</a>
       </div>
     </form>
   {/if}

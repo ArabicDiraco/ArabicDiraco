@@ -74,7 +74,7 @@
 
 <div class="ad-band">
   <div class="ad-band-inner">
-    <a href="/podcasts" class="ad-back">&larr; Back to Podcasts</a>
+    <a href="/podcasts" class="ad-back">Back to Podcasts</a>
     <header class="show-header">
       <div class="show-cover-wrapper">
         {#if podcast.coverImageUrl}

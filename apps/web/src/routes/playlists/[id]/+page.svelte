@@ -33,7 +33,7 @@
 
 <div class="ad-band ad-band--detail">
   <div class="ad-band-inner">
-    <a href="/playlists" class="ad-back">&larr; Back to Playlists</a>
+    <a href="/playlists" class="ad-back">Back to Playlists</a>
     <header class="playlist-header">
       <div class="playlist-art">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

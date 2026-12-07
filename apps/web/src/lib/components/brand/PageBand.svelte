@@ -11,7 +11,7 @@
 <div class="ad-band" class:ad-band--narrow={narrow}>
   <div class="ad-band-inner">
     {#if backHref}
-      <a href={backHref} class="ad-back">&larr; {backLabel}</a>
+      <a href={backHref} class="ad-back">{backLabel}</a>
     {/if}
     {#if kicker}
       <p class="ad-kicker">{kicker}</p>

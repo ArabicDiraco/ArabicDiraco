@@ -10,12 +10,14 @@
 
 <SeoHead title="Reset Password - Arabic Diraco" description="Set a new password for your Arabic Diraco account." noIndex={true} />
 
-<PageBand title="Set a new password" subtitle="Enter your new password below." narrow />
+<PageBand title="Set a new password" backHref="/login" backLabel="Back to sign in" narrow />
 
 <div class="ad-main ad-main--narrow">
   {#if form?.error}
     <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
   {/if}
+
+  <p class="ad-lead">Choose a new password for your Arabic Diraco account.</p>
 
   <form
     method="POST"
@@ -33,8 +35,7 @@
 
     <div class="ad-field">
       <label for="password">New password</label>
-      <input type="password" id="password" name="password" class="ad-input" required autocomplete="new-password" aria-describedby="password-hint" />
-      <span id="password-hint" class="ad-hint">At least 8 characters</span>
+      <input type="password" id="password" name="password" class="ad-input" required autocomplete="new-password" placeholder="Min 8 characters" />
     </div>
 
     <div class="ad-actions">

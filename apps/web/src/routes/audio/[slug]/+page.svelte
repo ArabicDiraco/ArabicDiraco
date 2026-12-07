@@ -44,7 +44,7 @@
 
 <div class="ad-band ad-band--detail">
   <div class="ad-band-inner">
-    <a href="/audio" class="ad-back">&larr; Back to Audio</a>
+    <a href="/audio" class="ad-back">Back to Audio</a>
     <header class="track-hero">
       <div class="track-art-box">
         <img

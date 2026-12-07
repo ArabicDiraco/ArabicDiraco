@@ -66,7 +66,7 @@
 <article itemscope itemtype="https://schema.org/NewsArticle">
   <div class="ad-band ad-band--article">
     <div class="ad-band-inner">
-      <a href="/news" class="ad-back">&larr; Back to News</a>
+      <a href="/news" class="ad-back">Back to News</a>
       <header class="article-header">
         {#if article.category}
           <a href="/news/category/{article.category.slug}" class="category-badge">
@@ -275,9 +275,10 @@
   .avatar-fallback {
     width: 100%;
     height: 100%;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-weight: 700;
+    background: var(--ad-palm);
+    color: #ffffff;
+    font-family: var(--ad-heading-font);
+    font-weight: 600;
     display: flex;
     align-items: center;
     justify-content: center;

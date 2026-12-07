@@ -65,7 +65,7 @@
 
 <div class="ad-band ad-band--detail">
   <div class="ad-band-inner">
-    <a href="/podcasts/{podcast.slug}" class="ad-back">&larr; Back to {podcast.title}</a>
+    <a href="/podcasts/{podcast.slug}" class="ad-back">Back to {podcast.title}</a>
     <header class="episode-hero">
       <div class="episode-art-box">
         <img

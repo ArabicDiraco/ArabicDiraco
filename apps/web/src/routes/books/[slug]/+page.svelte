@@ -37,7 +37,7 @@
 
 <div class="ad-band ad-band--detail">
   <div class="ad-band-inner">
-    <a href="/books" class="ad-back">&larr; Back to Books</a>
+    <a href="/books" class="ad-back">Back to Books</a>
     <header class="book-header">
       <div class="book-cover-box">
         {#if book.coverImageUrl}

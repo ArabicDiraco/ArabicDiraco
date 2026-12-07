@@ -29,7 +29,7 @@
 
 <div class="ad-band ad-band--detail">
   <div class="ad-band-inner">
-    <a href="/creators" class="ad-back">&larr; Back to Creators</a>
+    <a href="/creators" class="ad-back">Back to Creators</a>
     <header class="profile-header">
       <div class="header-main">
         <div class="avatar-large">

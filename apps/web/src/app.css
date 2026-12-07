@@ -496,18 +496,10 @@ a.w1-link:hover {
 }
 
 .ad-field > label,
-.ad-field > span,
-.ad-field-row > label {
+.ad-field > span {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--ad-text);
-}
-
-.ad-field-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
 }
 
 .ad-hint {

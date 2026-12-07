@@ -67,7 +67,7 @@
 
 <div class="ad-band">
   <div class="ad-band-inner">
-    <a href="/radio" class="ad-back">&larr; Back to Radio</a>
+    <a href="/radio" class="ad-back">Back to Radio</a>
     <div class="broadcast-hero">
       <div class="broadcast-ambient-glow"></div>
 

@@ -16,12 +16,14 @@
   noIndex={true}
 />
 
-<PageBand title="Create your account" subtitle="Join the open media platform." narrow />
+<PageBand title="Create account" backHref="/login{redirectQuery}" backLabel="Back to sign in" narrow />
 
 <div class="ad-main ad-main--narrow">
   {#if form?.error}
-    <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
+    <div class="ad-alert ad-alert--error" role="alert" aria-live="polite">{form.error}</div>
   {/if}
+
+  <p class="ad-lead">Create your Arabic Diraco account to follow creators, save stories and build playlists.</p>
 
   <form
     method="POST"
@@ -51,16 +53,23 @@
 
     <div class="ad-field">
       <label for="password">Password</label>
-      <input type="password" id="password" name="password" class="ad-input" required autocomplete="new-password" aria-describedby="password-hint" />
-      <span id="password-hint" class="ad-hint">At least 8 characters</span>
+      <input type="password" id="password" name="password" class="ad-input" required autocomplete="new-password" placeholder="Min 8 characters" />
     </div>
 
     <div class="ad-actions">
-      <button type="submit" class="ad-btn" disabled={isSubmitting}>
-        {#if isSubmitting}<span class="ad-spinner" aria-hidden="true"></span>{/if}
-        Create account
+      <button type="submit" class="ad-btn" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {#if isSubmitting}
+          <span class="ad-spinner" aria-hidden="true"></span>
+          <span>Creating account...</span>
+        {:else}
+          Create account
+        {/if}
       </button>
-      <a href="/login{redirectQuery}" class="ad-link">I already have an account</a>
     </div>
   </form>
+
+  <p class="ad-meta">
+    Already have an account?
+    <a href="/login{redirectQuery}" class="ad-link">Sign in</a>
+  </p>
 </div>

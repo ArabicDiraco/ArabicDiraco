@@ -89,6 +89,11 @@ public class W1DbContext : DbContext, IApplicationDbContext
     public DbSet<DeveloperAuditLog> DeveloperAuditLogs => Set<DeveloperAuditLog>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
+    // Websites managed by the CMS (e.g. the DIRACO corporate site)
+    public DbSet<Site> Sites => Set<Site>();
+    public DbSet<SitePage> SitePages => Set<SitePage>();
+    public DbSet<SiteEntry> SiteEntries => Set<SiteEntry>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 
     {
@@ -653,6 +658,32 @@ public class W1DbContext : DbContext, IApplicationDbContext
         {
             b.HasIndex(i => i.Key).IsUnique();
             b.HasIndex(i => i.ExpiresAtUtc);
+        });
+
+        // Websites managed by the CMS
+        modelBuilder.Entity<Site>(b =>
+        {
+            b.HasIndex(s => s.Key).IsUnique();
+            b.Property(s => s.Key).HasMaxLength(64).IsRequired();
+            b.Property(s => s.Name).HasMaxLength(200).IsRequired();
+        });
+
+        modelBuilder.Entity<SitePage>(b =>
+        {
+            b.HasIndex(p => new { p.SiteId, p.Slug }).IsUnique();
+            b.Property(p => p.Slug).HasMaxLength(300).IsRequired();
+            b.Property(p => p.Title).HasMaxLength(300).IsRequired();
+            b.HasOne(p => p.Site).WithMany().HasForeignKey(p => p.SiteId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SiteEntry>(b =>
+        {
+            b.HasIndex(e => new { e.SiteId, e.Collection, e.Slug }).IsUnique();
+            b.HasIndex(e => new { e.SiteId, e.Collection, e.SortOrder });
+            b.Property(e => e.Collection).HasMaxLength(64).IsRequired();
+            b.Property(e => e.Slug).HasMaxLength(300).IsRequired();
+            b.Property(e => e.Title).HasMaxLength(300).IsRequired();
+            b.HasOne(e => e.Site).WithMany().HasForeignKey(e => e.SiteId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

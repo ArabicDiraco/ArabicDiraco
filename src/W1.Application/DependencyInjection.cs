@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<AnalyticsService>();
         services.AddScoped<CreatorService>();
         services.AddScoped<MediaService>();
+        services.AddScoped<SiteContentService>();
 
         // Step 6 services
         services.AddScoped<UserPersonalizationService>();

@@ -82,6 +82,11 @@ public interface IApplicationDbContext
     DbSet<DeveloperAuditLog> DeveloperAuditLogs { get; }
     DbSet<IdempotencyRecord> IdempotencyRecords { get; }
 
+    // Websites managed by the CMS (e.g. the DIRACO corporate site)
+    DbSet<Site> Sites { get; }
+    DbSet<SitePage> SitePages { get; }
+    DbSet<SiteEntry> SiteEntries { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

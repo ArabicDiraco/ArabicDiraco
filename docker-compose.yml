@@ -177,6 +177,37 @@ services:
       - w1_network
 
   # ---------------------------------------------------------------------------
+  # DIRACO corporate website (content from the W1 CMS: Admin > Websites)
+  # URL: http://localhost:3002
+  # ---------------------------------------------------------------------------
+  diraco:
+    build:
+      context: .
+      dockerfile: apps/diraco/Dockerfile
+    container_name: w1_diraco
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      NODE_ENV: production
+      PORT: "3002"
+      PUBLIC_W1_API_URL: "http://localhost:5000"
+      INTERNAL_W1_API_URL: "http://api:5000"
+      DIRACO_SITE_KEY: "diraco"
+      PUBLIC_SITE_URL: ${DIRACO_PUBLIC_SITE_URL:-http://localhost:3002}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - w1_network
+
+  # ---------------------------------------------------------------------------
   # Backend CMS: Nuxt 4 Admin Platform (admin.w1.com)
   # URL: http://localhost:3001
   # ---------------------------------------------------------------------------

@@ -1,5 +1,13 @@
 import { W1ApiError, W1ApiErrorPayload } from "./errors.js";
 import {
+  Site,
+  SiteInput,
+  SitePage,
+  SitePageInput,
+  SitePageSummary,
+  SiteEntry,
+  SiteEntryInput,
+  SiteCollectionCount,
   Article,
   ArticleFilterParams,
   ArticleComment,
@@ -67,7 +75,8 @@ export class W1Client {
     this.baseUrl = (options?.baseUrl || "http://localhost:5000").replace(/\/$/, "");
     this.apiKey = options?.apiKey;
     this.accessToken = options?.accessToken;
-    this.fetchImpl = options?.customFetch || fetch;
+    // Wrap the global fetch: calling it detached from window throws "Illegal invocation" in browsers.
+    this.fetchImpl = options?.customFetch || ((input, init) => fetch(input, init));
   }
 
   public setApiKey(apiKey: string): void {
@@ -111,7 +120,13 @@ export class W1Client {
       let errPayload: W1ApiErrorPayload = { code: "HTTP_ERROR", message: response.statusText };
       try {
         const json = await response.json();
-        if (json.error) {
+        if (typeof json.error === "string") {
+          errPayload = {
+            code: "API_ERROR",
+            message: json.error,
+            requestId: response.headers?.get?.("x-request-id") || undefined
+          };
+        } else if (json.error) {
           errPayload = {
             code: json.error.code || "API_ERROR",
             message: json.error.message || response.statusText,
@@ -829,6 +844,113 @@ export class W1Client {
 
   public async deleteFeatured(id: string): Promise<void> {
     await this.request<void>(`/api/v1/admin/featured/${id}`, {
+      method: "DELETE"
+    });
+  }
+
+  // ==========================================
+  // WEBSITES (CMS-managed sites, e.g. DIRACO)
+  // ==========================================
+
+  /** Public: site settings (identity, navigation, footer, default SEO). */
+  public async getSite(key: string): Promise<Site> {
+    return this.request<Site>(`/api/v1/sites/${encodeURIComponent(key)}`);
+  }
+
+  /** Public: published pages of a site. */
+  public async getSitePages(key: string): Promise<SitePageSummary[]> {
+    return this.request<SitePageSummary[]>(`/api/v1/sites/${encodeURIComponent(key)}/pages`);
+  }
+
+  /** Public: a published page by slug, e.g. "home" or "corporate/governance". */
+  public async getSitePage(key: string, slug: string): Promise<SitePage> {
+    const path = slug.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+    return this.request<SitePage>(`/api/v1/sites/${encodeURIComponent(key)}/pages/${path}`);
+  }
+
+  /** Public: published entries of a collection. */
+  public async getSiteEntries(key: string, params: { collection?: string; featured?: boolean; limit?: number } = {}): Promise<SiteEntry[]> {
+    const query = new URLSearchParams();
+    if (params.collection) query.set("collection", params.collection);
+    if (params.featured) query.set("featured", "true");
+    if (params.limit) query.set("limit", String(params.limit));
+    const qs = query.toString() ? `?${query.toString()}` : "";
+    return this.request<SiteEntry[]>(`/api/v1/sites/${encodeURIComponent(key)}/entries${qs}`);
+  }
+
+  /** Public: a published entry by collection and slug. */
+  public async getSiteEntry(key: string, collection: string, slug: string): Promise<SiteEntry> {
+    return this.request<SiteEntry>(`/api/v1/sites/${encodeURIComponent(key)}/entries/${encodeURIComponent(collection)}/${encodeURIComponent(slug)}`);
+  }
+
+  /** Admin: all sites. */
+  public async getSitesAdmin(): Promise<Site[]> {
+    return this.request<Site[]>("/api/v1/admin/sites");
+  }
+
+  /** Admin: one site's settings. */
+  public async getSiteAdmin(key: string): Promise<Site> {
+    return this.request<Site>(`/api/v1/admin/sites/${encodeURIComponent(key)}`);
+  }
+
+  /** Admin: create or update a site's settings. */
+  public async saveSite(key: string, body: SiteInput): Promise<Site> {
+    return this.request<Site>(`/api/v1/admin/sites/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      body: JSON.stringify(body)
+    });
+  }
+
+  /** Admin: all pages of a site, drafts included. */
+  public async getSitePagesAdmin(key: string): Promise<SitePageSummary[]> {
+    return this.request<SitePageSummary[]>(`/api/v1/admin/sites/${encodeURIComponent(key)}/pages`);
+  }
+
+  public async getSitePageAdmin(key: string, id: string): Promise<SitePage> {
+    return this.request<SitePage>(`/api/v1/admin/sites/${encodeURIComponent(key)}/pages/${encodeURIComponent(id)}`);
+  }
+
+  /** Admin: create a page (no id) or update one (with id). */
+  public async saveSitePage(key: string, body: SitePageInput, id?: string): Promise<SitePage> {
+    const base = `/api/v1/admin/sites/${encodeURIComponent(key)}/pages`;
+    return this.request<SitePage>(id ? `${base}/${encodeURIComponent(id)}` : base, {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(body)
+    });
+  }
+
+  public async deleteSitePage(key: string, id: string): Promise<void> {
+    await this.request<void>(`/api/v1/admin/sites/${encodeURIComponent(key)}/pages/${encodeURIComponent(id)}`, {
+      method: "DELETE"
+    });
+  }
+
+  /** Admin: number of entries per collection. */
+  public async getSiteCollectionsAdmin(key: string): Promise<SiteCollectionCount[]> {
+    return this.request<SiteCollectionCount[]>(`/api/v1/admin/sites/${encodeURIComponent(key)}/collections`);
+  }
+
+  /** Admin: entries of a collection, drafts included. */
+  public async getSiteEntriesAdmin(key: string, collection?: string): Promise<SiteEntry[]> {
+    const qs = collection ? `?collection=${encodeURIComponent(collection)}` : "";
+    return this.request<SiteEntry[]>(`/api/v1/admin/sites/${encodeURIComponent(key)}/entries${qs}`);
+  }
+
+  public async getSiteEntryAdmin(key: string, id: string): Promise<SiteEntry> {
+    return this.request<SiteEntry>(`/api/v1/admin/sites/${encodeURIComponent(key)}/entries/${encodeURIComponent(id)}`);
+  }
+
+  /** Admin: create an entry (no id) or update one (with id). */
+  public async saveSiteEntry(key: string, body: SiteEntryInput, id?: string): Promise<SiteEntry> {
+    const base = `/api/v1/admin/sites/${encodeURIComponent(key)}/entries`;
+    return this.request<SiteEntry>(id ? `${base}/${encodeURIComponent(id)}` : base, {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(body)
+    });
+  }
+
+  public async deleteSiteEntry(key: string, id: string): Promise<void> {
+    await this.request<void>(`/api/v1/admin/sites/${encodeURIComponent(key)}/entries/${encodeURIComponent(id)}`, {
       method: "DELETE"
     });
   }

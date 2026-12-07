@@ -764,3 +764,125 @@ export interface FeaturedContentDto {
   createdAtUtc: string;
 }
 
+
+// ==========================================
+// WEBSITES (CMS-managed sites, e.g. DIRACO)
+// ==========================================
+
+export interface SiteLink {
+  label: string;
+  href: string;
+}
+
+export interface Site {
+  id: string;
+  key: string;
+  name: string;
+  tagline?: string | null;
+  logoUrl?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  address?: string | null;
+  footerText?: string | null;
+  legalNotice?: string | null;
+  navigation: SiteLink[];
+  footerLinks: SiteLink[];
+  socialLinks: SiteLink[];
+  defaultSeoTitle?: string | null;
+  defaultSeoDescription?: string | null;
+  defaultOgImageUrl?: string | null;
+  updatedAtUtc?: string | null;
+}
+
+export type SiteInput = Omit<Site, "id" | "key" | "updatedAtUtc">;
+
+export interface SiteBlockItem {
+  title?: string;
+  text?: string;
+  href?: string;
+  icon?: string;
+  email?: string;
+  phone?: string;
+}
+
+/** One content block of a page. Which fields are used depends on `type`. */
+export interface SiteBlock {
+  type: "hero" | "text" | "split" | "cards" | "collection" | "notice" | "cta" | "contacts" | "contactDetails" | string;
+  heading?: string;
+  intro?: string;
+  body?: string;
+  imageUrl?: string;
+  collection?: string;
+  layout?: "cards" | "rows" | "list" | "people" | "news" | string;
+  filter?: string;
+  featuredOnly?: boolean;
+  limit?: number;
+  emptyText?: string;
+  buttonLabel?: string;
+  buttonHref?: string;
+  linkLabel?: string;
+  linkHref?: string;
+  items?: SiteBlockItem[];
+}
+
+export interface SitePageSummary {
+  id: string;
+  slug: string;
+  title: string;
+  kicker?: string | null;
+  isPublished: boolean;
+  sortOrder: number;
+  updatedAtUtc?: string | null;
+}
+
+export interface SitePage {
+  id: string;
+  slug: string;
+  title: string;
+  kicker?: string | null;
+  summary?: string | null;
+  heroImageUrl?: string | null;
+  backHref?: string | null;
+  backLabel?: string | null;
+  sections: SiteBlock[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  ogImageUrl?: string | null;
+  isPublished: boolean;
+  sortOrder: number;
+  updatedAtUtc?: string | null;
+}
+
+export type SitePageInput = Omit<SitePage, "id" | "updatedAtUtc">;
+
+export interface SiteEntryField {
+  label: string;
+  value: string;
+}
+
+export interface SiteEntry {
+  id: string;
+  collection: string;
+  slug: string;
+  title: string;
+  kicker?: string | null;
+  summary?: string | null;
+  body?: string | null;
+  imageUrl?: string | null;
+  link?: string | null;
+  fields: SiteEntryField[];
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  isPublished: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
+  publishedAtUtc?: string | null;
+  updatedAtUtc?: string | null;
+}
+
+export type SiteEntryInput = Omit<SiteEntry, "id" | "updatedAtUtc">;
+
+export interface SiteCollectionCount {
+  collection: string;
+  count: number;
+}

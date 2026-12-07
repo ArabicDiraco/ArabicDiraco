@@ -23,6 +23,14 @@ const navGroups = computed(() => [
     ]
   },
   {
+    title: 'Websites',
+    visible: isEditor.value,
+    items: [
+      { label: 'DIRACO Website', path: '/sites/diraco' },
+      { label: 'All Websites', path: '/sites', exact: true },
+    ]
+  },
+  {
     title: 'Media & Operations',
     items: [
       { label: 'Media Library', path: '/media' },
@@ -64,8 +72,8 @@ const navGroups = computed(() => [
   }
 ]);
 
-const isActive = (path: string) => {
-  if (path === '/') return route.path === '/';
+const isActive = (path: string, exact = false) => {
+  if (path === '/' || exact) return route.path === path;
   return route.path.startsWith(path);
 };
 
@@ -100,7 +108,7 @@ useHead({
                 <li v-if="item.visible !== false">
                   <NuxtLink
                     :to="item.path"
-                    :class="['nav-link', { active: isActive(item.path) }]"
+                    :class="['nav-link', { active: isActive(item.path, 'exact' in item && item.exact) }]"
                   >
                     <span class="nav-label">{{ item.label }}</span>
                   </NuxtLink>

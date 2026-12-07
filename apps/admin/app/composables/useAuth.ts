@@ -7,6 +7,14 @@ export interface AdminUser {
   avatarUrl?: string;
 }
 
+/** The API sends the role as the UserRole enum number; the admin works with its name. */
+const roleNames = ['User', 'Creator', 'Journalist', 'Editor', 'Moderator', 'Admin', 'SuperAdmin'];
+export const normalizeRole = (role: unknown): string => {
+  if (typeof role === 'number') return roleNames[role] ?? String(role);
+  if (typeof role === 'string' && /^\d+$/.test(role)) return roleNames[Number(role)] ?? role;
+  return typeof role === 'string' && role ? role : 'Admin';
+};
+
 export const useAuth = () => {
   const user = useState<AdminUser | null>('auth_user', () => null);
   const isLoading = useState<boolean>('auth_loading', () => false);
@@ -42,7 +50,7 @@ export const useAuth = () => {
         email: profile.email,
         username: profile.username,
         displayName: profile.displayName || profile.username,
-        role: profile.role || 'Admin',
+        role: normalizeRole(profile.role),
         avatarUrl: profile.avatarUrl
       };
       return user.value;
@@ -68,7 +76,7 @@ export const useAuth = () => {
         email: res.user.email,
         username: res.user.username,
         displayName: res.user.displayName || res.user.username,
-        role: res.user.role || 'Admin',
+        role: normalizeRole(res.user.role),
         avatarUrl: res.user.avatarUrl
       };
       return { success: true };

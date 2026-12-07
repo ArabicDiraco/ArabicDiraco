@@ -318,6 +318,12 @@ try
                 {
                     Log.Information("Database is empty. Complete first-run setup at the admin install screen.");
                 }
+
+                // Starting content for the DIRACO corporate website (only when it does not exist yet).
+                if (DatabaseBootstrap.HasUsersTable(db))
+                {
+                    DiracoSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
+                }
             }
             else
             {

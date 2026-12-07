@@ -16,7 +16,10 @@ public static class DatabaseBootstrap
             return;
 
         if (HasUsersTable(db))
+        {
+            SiteContentBootstrap.EnsureTables(db);
             return;
+        }
 
         db.GetService<IRelationalDatabaseCreator>().CreateTables();
     }
@@ -27,7 +30,10 @@ public static class DatabaseBootstrap
             return;
 
         if (HasUsersTable(db))
+        {
+            SiteContentBootstrap.EnsureTables(db);
             return;
+        }
 
         await db.GetService<IRelationalDatabaseCreator>().CreateTablesAsync(ct);
     }

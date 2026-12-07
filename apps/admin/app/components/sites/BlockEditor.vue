@@ -16,7 +16,7 @@ const blockTypes: { type: string; label: string; help: string; fields: Field[] }
   { type: 'cta', label: 'Call to action', help: 'Heading, sentence, one button and a text link.', fields: ['heading', 'body', 'button', 'link'] },
   { type: 'contacts', label: 'Enquiry types', help: 'Contact cards. An empty email or phone uses the site\'s general contact details.', fields: ['heading', 'intro', 'contactItems'] },
   { type: 'contactDetails', label: 'Company contact details', help: 'Shows the company name, address, email and phone from the site settings.', fields: ['heading', 'emptyText'] },
-  { type: 'hero', label: 'Homepage hero buttons', help: 'Button and link in the homepage hero. The hero text is the page title and summary.', fields: ['button', 'link', 'imageUrl'] }
+  { type: 'hero', label: 'Homepage hero image', help: 'Image in the homepage hero. The hero text is the page title and summary.', fields: ['imageUrl'] }
 ];
 
 const icons = ['building', 'chart', 'shield', 'globe', 'compass', 'clock', 'scale', 'handshake', 'check', 'document', 'leaf', 'news', 'users', 'user', 'mail', 'phone', 'pin'];

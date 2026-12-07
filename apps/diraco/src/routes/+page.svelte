@@ -23,12 +23,6 @@
       {#if page.kicker}<p class="ad-kicker">{page.kicker}</p>{/if}
       <h1 id="hero-title" class="hero-title">{page.title}</h1>
       {#if page.summary}<p class="hero-summary">{page.summary}</p>{/if}
-      {#if hero && ((hero.buttonLabel && hero.buttonHref) || (hero.linkLabel && hero.linkHref))}
-        <div class="ad-actions">
-          {#if hero.buttonLabel && hero.buttonHref}<a class="ad-btn" href={hero.buttonHref}>{hero.buttonLabel}</a>{/if}
-          {#if hero.linkLabel && hero.linkHref}<a class="ad-link" href={hero.linkHref}>{hero.linkLabel}</a>{/if}
-        </div>
-      {/if}
       <HeroSearch {businesses} />
     </div>
   </div>
@@ -146,12 +140,6 @@
 
     .hero-media.photo img {
       object-position: center 30%;
-    }
-
-    .hero-inner :global(.ad-actions) {
-      flex-direction: column;
-      align-items: stretch;
-      text-align: center;
     }
   }
 </style>

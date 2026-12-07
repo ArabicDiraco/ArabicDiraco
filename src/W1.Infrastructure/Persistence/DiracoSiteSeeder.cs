@@ -84,10 +84,7 @@ public static class DiracoSiteSeeder
             seoTitle: "DIRACO | International holding and investment group",
             sections: new object[]
             {
-                Block("hero",
-                    buttonLabel: "Discover our businesses", buttonHref: "/businesses",
-                    linkLabel: "About DIRACO", linkHref: "/about",
-                    imageUrl: "/images/home-hero.jpg"),
+                Block("hero", imageUrl: "/images/home-hero.jpg"),
                 Block("collection", heading: "Our businesses", collection: "divisions", layout: "showcase",
                     intro: "Three areas of activity, each with its own role in the group.",
                     linkLabel: "All businesses", linkHref: "/businesses"),

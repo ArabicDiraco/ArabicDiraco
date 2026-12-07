@@ -177,6 +177,18 @@
     margin-bottom: 3rem;
   }
 
+  /* Mobile: the station box runs the full width of the screen, no grey at the sides */
+  @media (max-width: 640px) {
+    .broadcast-hero {
+      margin: 0 -1.25rem -1.5rem;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      border-radius: 0;
+      padding: 1.75rem 1.25rem 2rem;
+    }
+  }
+
   .broadcast-ambient-glow {
     position: absolute;
     top: -50px;

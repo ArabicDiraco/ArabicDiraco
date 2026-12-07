@@ -175,6 +175,18 @@
     object-fit: cover;
   }
 
+  /* Phones: large square cover in the middle, like a music app */
+  @media (max-width: 639px) {
+    .track-art-box {
+      width: min(78vw, 300px);
+      height: auto;
+      aspect-ratio: 1;
+      margin: 0.5rem auto 0;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(14, 42, 63, 0.22), 0 2px 6px rgba(14, 42, 63, 0.12);
+    }
+  }
+
   .track-meta-content {
     display: flex;
     flex-direction: column;

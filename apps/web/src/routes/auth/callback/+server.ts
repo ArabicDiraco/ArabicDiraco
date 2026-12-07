@@ -1,6 +1,6 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { PryselSSOError } from '@prysel/sso';
-import { centralAuth, isCentralAuthConfigured } from '$lib/server/centralAuth';
+import { centralAuth, isCentralAuthConfigured, secureCookies } from '$lib/server/centralAuth';
 import { createAppSession, SESSION_COOKIE, sessionCookieOptions } from '$lib/server/appSession';
 import { authErrorPath, decodeFlow, FLOW_COOKIE, statesMatch } from '$lib/server/authFlow';
 
@@ -10,7 +10,7 @@ import { authErrorPath, decodeFlow, FLOW_COOKIE, statesMatch } from '$lib/server
  */
 export const GET: RequestHandler = async ({ url, cookies, request }) => {
   const flow = decodeFlow(cookies.get(FLOW_COOKIE));
-  cookies.delete(FLOW_COOKIE, { path: '/auth' });
+  cookies.delete(FLOW_COOKIE, { path: '/auth', secure: secureCookies() });
 
   const code = url.searchParams.get('code') ?? undefined;
   const state = url.searchParams.get('state') ?? undefined;

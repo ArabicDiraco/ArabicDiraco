@@ -162,6 +162,8 @@ services:
       PUBLIC_SIGNALR_URL: "http://localhost:5000"
       PUBLIC_CDN_BASE_URL: "http://localhost:9000/w1-media"
       PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+      # Public origin for SvelteKit's form CSRF check (adapter-node)
+      ORIGIN: ${PUBLIC_SITE_URL:-http://localhost:3000}
       # Central DIRACO authentication (ArabicDiraco.auth); the secret stays server-side.
       AUTH_BASE_URL: ${AUTH_BASE_URL:-}
       AUTH_API_URL: ${AUTH_API_URL:-}
@@ -201,6 +203,14 @@ services:
       INTERNAL_W1_API_URL: "http://api:5000"
       DIRACO_SITE_KEY: "diraco"
       PUBLIC_SITE_URL: ${DIRACO_PUBLIC_SITE_URL:-http://localhost:3002}
+      # Public origin for SvelteKit's form CSRF check (adapter-node)
+      ORIGIN: ${DIRACO_PUBLIC_SITE_URL:-http://localhost:3002}
+      # Central DIRACO authentication (ArabicDiraco.auth); secrets stay server-side.
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-}
+      AUTH_API_URL: ${AUTH_API_URL:-}
+      AUTH_APP_ID: ${DIRACO_AUTH_APP_ID:-diraco-corporate}
+      AUTH_CLIENT_SECRET: ${DIRACO_AUTH_CLIENT_SECRET:-}
+      SESSION_SECRET: ${DIRACO_SESSION_SECRET:-}
     depends_on:
       api:
         condition: service_healthy

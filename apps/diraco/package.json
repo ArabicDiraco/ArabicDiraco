@@ -12,6 +12,7 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
+    "@prysel/sso": "workspace:*",
     "@sveltejs/adapter-node": "^5.2.11",
     "@w1/sdk": "workspace:*"
   },

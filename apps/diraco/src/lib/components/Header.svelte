@@ -3,6 +3,8 @@
   import type { Site } from '@w1/sdk';
 
   export let site: Site;
+  /** Signed in through the central DIRACO auth platform. */
+  export let user: { displayName: string } | null = null;
 
   function isActive(href: string, path: string) {
     if (!href.startsWith('/') || href === '/') return path === href;
@@ -32,6 +34,17 @@
         {/each}
       </nav>
     {/if}
+
+    <div class="account">
+      {#if user}
+        <span class="account-name">{user.displayName}</span>
+        <form method="POST" action="/auth/logout">
+          <button type="submit" class="nav-link account-link">Sign out</button>
+        </form>
+      {:else}
+        <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="nav-link account-link" data-sveltekit-reload>Log in</a>
+      {/if}
+    </div>
   </div>
 </header>
 
@@ -129,6 +142,42 @@
     border-bottom-color: var(--ad-palm);
   }
 
+  .account {
+    display: flex;
+    align-items: stretch;
+    align-self: stretch;
+    gap: 1rem;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--ad-line);
+    margin: 0.875rem 0;
+  }
+
+  .brand + .account {
+    margin-left: auto;
+  }
+
+  .account form {
+    display: flex;
+  }
+
+  .account-link {
+    margin: -0.875rem 0;
+    background: none;
+    border-left: 0;
+    border-right: 0;
+    cursor: pointer;
+  }
+
+  .account-name {
+    align-self: center;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    color: var(--ad-muted);
+  }
+
   /* Mobile: logo on top, the links become one swipeable row underneath */
   @media (max-width: 960px) {
     .topbar-inner {
@@ -138,7 +187,21 @@
       min-height: 0;
     }
 
+    .account {
+      order: 2;
+      margin: 0 0 0 auto;
+      padding-left: 0;
+      border-left: 0;
+      align-self: center;
+    }
+
+    .account-link {
+      margin: 0;
+      min-height: 2.75rem;
+    }
+
     .nav {
+      order: 3;
       flex: 0 0 calc(100% + 2.5rem);
       margin: 0.625rem -1.25rem 0;
       padding: 0 1.25rem;
@@ -176,6 +239,10 @@
 
     .brand-arabic {
       font-size: 0.8125rem;
+    }
+
+    .account-name {
+      display: none;
     }
   }
 </style>

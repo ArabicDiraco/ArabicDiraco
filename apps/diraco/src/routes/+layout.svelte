@@ -8,7 +8,7 @@
 </script>
 
 <a href="#main" class="skip-link">Skip to content</a>
-<Header site={data.site} />
+<Header site={data.site} user={data.user} />
 <main id="main" tabindex="-1">
   <slot />
 </main>

@@ -11,6 +11,8 @@ apps/web (diraco.com)  ──SDK──▶  auth API  ──▶  central user dat
         └──── browser redirect ◀── auth.diraco.com (login, sign-up, consent)
 ```
 
+The DIRACO corporate website (`apps/diraco`) uses the same flow for the **Log in** link in its navbar, see [below](#diraco-corporate-website-appsdiraco).
+
 The CMS (`apps/admin`) still signs editors in through the W1 API. That is a separate staff login and was not part of this change.
 
 ## Sign-in flow
@@ -76,6 +78,25 @@ npm run register-app -- --id diraco-web --name "DIRACO" --company "DIRACO" \
 ```
 
 The client secret is printed once. Store it as `AUTH_CLIENT_SECRET`.
+
+## DIRACO corporate website (`apps/diraco`)
+
+- The navbar shows **Log in**. When signed in it shows the central name and **Sign out**. Both use the same `/login`, `/auth/login`, `/auth/callback` and `/auth/error` flow, with state and PKCE.
+- This site has no database. Its session is an AES-256-GCM encrypted `HttpOnly` cookie (`diraco_corp_session`) holding the central user id, the profile and the time of the last check. It contains no password and no tokens.
+- The same re-check applies every 5 minutes. If the auth platform cannot be reached, the session runs on the last known profile for at most a day.
+- **Sign out** (`POST /auth/logout`) ends the session, then logs out centrally.
+- Pages are only cached publicly for visitors who are not signed in.
+
+| Variable | Example |
+|---|---|
+| `AUTH_BASE_URL`, `AUTH_API_URL` | As for `apps/web` |
+| `AUTH_APP_ID` | `diraco-corporate`, registered separately with callback `https://<site>/auth/callback` |
+| `AUTH_CLIENT_SECRET` | Server-side only |
+| `SESSION_SECRET` | At least 32 random characters; encrypts the session cookie |
+
+## Production note: `ORIGIN`
+
+Both SvelteKit apps run on adapter-node. Set `ORIGIN` to the public address, for example `https://diraco.com`. Without it, SvelteKit's CSRF check rejects form posts such as **Sign out**. `docker-compose.yml` sets it from the site URL.
 
 ## Changes made in the auth repository (branch `claude/epic-franklin-rvn0fy`)
 

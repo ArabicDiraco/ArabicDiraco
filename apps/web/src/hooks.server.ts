@@ -1,6 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { W1Client } from '@w1/sdk';
 import { getSessionUser, SESSION_COOKIE } from '$lib/server/appSession';
+import { secureCookies } from '$lib/server/centralAuth';
 import { ensureSiteSchema, isTursoConfigured } from '$lib/server/turso';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -24,14 +25,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // Sessions of the former local login are no longer valid; users sign in centrally.
   if (event.cookies.get('w1_site_session')) {
-    event.cookies.delete('w1_site_session', { path: '/' });
+    event.cookies.delete('w1_site_session', { path: '/', secure: secureCookies() });
   }
 
   if (event.locals.siteSessionToken) {
     try {
       event.locals.user = await getSessionUser(event.locals.siteSessionToken);
       if (!event.locals.user) {
-        event.cookies.delete(SESSION_COOKIE, { path: '/' });
+        event.cookies.delete(SESSION_COOKIE, { path: '/', secure: secureCookies() });
         event.locals.siteSessionToken = undefined;
       }
     } catch {

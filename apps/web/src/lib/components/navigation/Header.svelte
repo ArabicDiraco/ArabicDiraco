@@ -87,7 +87,7 @@
             {/if}
           </div>
         {:else}
-          <a href="/login" class="ad-nav-link ad-login" class:active={isActive('/login')}>Log in</a>
+          <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>Log in</a>
         {/if}
       </div>
     {/if}

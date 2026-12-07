@@ -16,7 +16,7 @@
 </script>
 
 <SeoHead
-  title="Saved Content & Bookmarks — W1"
+  title="Saved Content & Bookmarks — Arabic Diraco"
   description="Access your saved articles, episodes, and books."
   noIndex={true}
 />

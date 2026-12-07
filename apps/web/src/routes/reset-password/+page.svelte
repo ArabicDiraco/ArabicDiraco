@@ -8,7 +8,7 @@
   let isSubmitting = false;
 </script>
 
-<SeoHead title="Reset Password - W1" description="Set a new password for your W1 account." noIndex={true} />
+<SeoHead title="Reset Password - Arabic Diraco" description="Set a new password for your Arabic Diraco account." noIndex={true} />
 
 <div class="auth-container">
   <div class="auth-card">

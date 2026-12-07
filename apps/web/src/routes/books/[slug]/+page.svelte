@@ -17,7 +17,7 @@
     'image': book.coverImageUrl,
     'author': {
       '@type': 'Person',
-      'name': book.author || book.creator?.displayName || 'W1 Author'
+      'name': book.author || book.creator?.displayName || 'Arabic Diraco Author'
     },
     'isbn': book.isbn,
     'numberOfPages': book.pageCount
@@ -28,8 +28,8 @@
 </script>
 
 <SeoHead
-  title="{book.title} — {book.author || 'W1 Books'}"
-  description={book.description || `Read ${book.title} on W1.`}
+  title="{book.title} — {book.author || 'Arabic Diraco Books'}"
+  description={book.description || `Read ${book.title} on Arabic Diraco.`}
   image={book.coverImageUrl}
   type="book"
   {schema}
@@ -63,7 +63,7 @@
       {/if}
 
       <h1 class="book-title">{book.title}</h1>
-      <p class="book-author">By <strong>{book.author || book.creator?.displayName || 'W1 Author'}</strong></p>
+      <p class="book-author">By <strong>{book.author || book.creator?.displayName || 'Arabic Diraco Author'}</strong></p>
 
       {#if book.description}
         <p class="book-desc">{book.description}</p>
@@ -105,7 +105,7 @@
           />
           <ShareButton
             title={book.title}
-            url="https://w1.com/books/{book.slug || book.id}"
+            url="https://diraco.com/books/{book.slug || book.id}"
           />
         </div>
       </div>

@@ -12,7 +12,7 @@
 </script>
 
 <SeoHead
-  title="Account Settings — W1"
+  title="Account Settings — Arabic Diraco"
   description="Manage your account profile, privacy, playback preferences, and active devices."
   noIndex={true}
 />
@@ -149,7 +149,7 @@
               />
               <div class="checkbox-text">
                 <span class="checkbox-label">Personalized Recommendations</span>
-                <span class="checkbox-desc">Allow W1 to tailor your home feed and discoveries based on reading and listening history.</span>
+                <span class="checkbox-desc">Allow Arabic Diraco to tailor your home feed and discoveries based on reading and listening history.</span>
               </div>
             </label>
 
@@ -181,7 +181,7 @@
           <div class="alert alert-success">{form.message}</div>
         {/if}
 
-        <p class="section-desc">Manage the devices and browser sessions authenticated to your W1 account.</p>
+        <p class="section-desc">Manage the devices and browser sessions authenticated to your Arabic Diraco account.</p>
 
         <div class="devices-list">
           {#if data.devices && data.devices.length > 0}

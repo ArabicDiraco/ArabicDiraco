@@ -1,6 +1,6 @@
 <footer class="site-footer">
   <div class="container footer-inner">
-    <p>© {new Date().getFullYear()} W1. All rights reserved.</p>
+    <p>© {new Date().getFullYear()} Arabic Diraco. All rights reserved.</p>
     <ul>
       <li><a href="/news">News</a></li>
       <li><a href="/podcasts">Podcasts</a></li>

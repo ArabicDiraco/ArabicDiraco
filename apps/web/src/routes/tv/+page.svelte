@@ -3,8 +3,8 @@
 </script>
 
 <SeoHead
-  title="W1 TV & Video — Live and On-Demand"
-  description="Watch live broadcasts, verified investigative reporting, documentaries, and video features on W1."
+  title="Arabic Diraco TV & Video — Live and On-Demand"
+  description="Watch live broadcasts, verified investigative reporting, documentaries, and video features on Arabic Diraco."
 />
 
 <div class="container tv-page">
@@ -13,7 +13,7 @@
       <span class="live-pulse"></span>
       <span class="live-label">LIVE TV & VIDEO</span>
     </div>
-    <h1 class="page-title">W1 Global TV</h1>
+    <h1 class="page-title">Arabic Diraco Global TV</h1>
     <p class="page-subtitle">Stream verified reporting, investigative documentaries, and global live television.</p>
   </header>
 
@@ -25,7 +25,7 @@
             <path d="M8 5v14l11-7z" />
           </svg>
         </div>
-        <h2>W1 Global Broadcast Network</h2>
+        <h2>Arabic Diraco Global Broadcast Network</h2>
         <p>Live satellite feed streaming worldwide in 1080p60.</p>
       </div>
     </div>

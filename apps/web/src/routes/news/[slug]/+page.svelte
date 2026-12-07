@@ -20,22 +20,22 @@
     'author': article.author ? {
       '@type': 'Person',
       'name': article.author.displayName,
-      'url': `https://w1.com/creators/${article.author.username}`
+      'url': `https://diraco.com/creators/${article.author.username}`
     } : {
       '@type': 'Organization',
-      'name': 'W1 Newsroom'
+      'name': 'Arabic Diraco Newsroom'
     },
     'publisher': {
       '@type': 'Organization',
-      'name': 'W1',
+      'name': 'Arabic Diraco',
       'logo': {
         '@type': 'ImageObject',
-        'url': 'https://w1.com/favicon.svg'
+        'url': 'https://diraco.com/favicon.svg'
       }
     },
     'mainEntityOfPage': {
       '@type': 'WebPage',
-      '@id': `https://w1.com/news/${article.slug}`
+      '@id': `https://diraco.com/news/${article.slug}`
     }
   };
 
@@ -51,7 +51,7 @@
 </script>
 
 <SeoHead
-  title="{article.title} — W1 News"
+  title="{article.title} — Arabic Diraco News"
   description={article.summary || article.title}
   image={article.coverImageUrl}
   type="article"
@@ -115,7 +115,7 @@
           </div>
         {:else}
           <div>
-            <span class="author-name">W1 Newsroom</span>
+            <span class="author-name">Arabic Diraco Newsroom</span>
             <div class="publish-date">
               <time datetime={article.publishedAtUtc} itemprop="datePublished">
                 {formatDate(article.publishedAtUtc)}
@@ -140,7 +140,7 @@
         />
         <ShareButton
           title={article.title}
-          url="https://w1.com/news/{article.slug}"
+          url="https://diraco.com/news/{article.slug}"
         />
       </div>
     </div>

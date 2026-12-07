@@ -31,8 +31,8 @@
 </script>
 
 <SeoHead
-  title={data.query ? `Search: "${data.query}" — W1` : 'Search — W1'}
-  description="Search across articles, podcasts, music tracks, audio, digital books, and creators on W1."
+  title={data.query ? `Search: "${data.query}" — Arabic Diraco` : 'Search — Arabic Diraco'}
+  description="Search across articles, podcasts, music tracks, audio, digital books, and creators on Arabic Diraco."
 />
 
 <div class="container search-page">
@@ -50,7 +50,7 @@
           bind:value={searchInput}
           placeholder="Search articles, podcasts, creators, audio, books..."
           class="search-text-input"
-          aria-label="Search across W1"
+          aria-label="Search across Arabic Diraco"
           required
         />
         {#if data.type}
@@ -101,7 +101,7 @@
                 <MediaCard
                   id={pod.id}
                   title={pod.title}
-                  creator={pod.authorName || 'W1 Podcast'}
+                  creator={pod.authorName || 'Arabic Diraco Podcast'}
                   artworkUrl={pod.coverImageUrl}
                   type="podcast"
                   href="/podcasts/{pod.slug}"
@@ -120,7 +120,7 @@
                 <MediaCard
                   id={track.id}
                   title={track.title}
-                  creator={track.artist || 'W1 Artist'}
+                  creator={track.artist || 'Arabic Diraco Artist'}
                   artworkUrl={track.coverImageUrl}
                   type="audio"
                   href="/audio/{track.id}"
@@ -141,7 +141,7 @@
                 <MediaCard
                   id={book.id}
                   title={book.title}
-                  creator={book.author || 'W1 Author'}
+                  creator={book.author || 'Arabic Diraco Author'}
                   artworkUrl={book.coverImageUrl}
                   type="book"
                   href="/books/{book.slug || book.id}"

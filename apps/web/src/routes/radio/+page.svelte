@@ -2,7 +2,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { playbackController, playerStore } from '$lib/stores/player';
-  import type { RadioStation } from '@w1/sdk';
+  import type { RadioStation } from '@arabicdiraco/sdk';
 
   export let data;
 
@@ -10,7 +10,7 @@
     playbackController.playTrack({
       id: station.id,
       title: station.name,
-      creator: station.currentProgram || station.nowPlayingTrack || 'W1 Radio',
+      creator: station.currentProgram || station.nowPlayingTrack || 'Arabic Diraco Radio',
       artworkUrl: station.logoUrl,
       streamUrl: station.streamUrl,
       type: 'radio',
@@ -20,7 +20,7 @@
 </script>
 
 <SeoHead
-  title="Live Radio Broadcasts — W1"
+  title="Live Radio Broadcasts — Arabic Diraco"
   description="Tune in to live 24/7 radio stations broadcasting global news, cultural analysis, ambient sound, and independent music."
 />
 
@@ -30,7 +30,7 @@
       <span class="live-pulse"></span>
       <span class="live-label">LIVE BROADCASTS</span>
     </div>
-    <h1 class="page-title">W1 Global Radio</h1>
+    <h1 class="page-title">Arabic Diraco Global Radio</h1>
     <p class="page-subtitle">24/7 live audio streams curated by expert programmers and broadcast globally in real time.</p>
   </header>
 
@@ -125,7 +125,7 @@
   {:else}
     <EmptyState
       title="No Broadcasts Available"
-      description="There are currently no active radio stations broadcasting on W1."
+      description="There are currently no active radio stations broadcasting on Arabic Diraco."
     />
   {/if}
 </div>

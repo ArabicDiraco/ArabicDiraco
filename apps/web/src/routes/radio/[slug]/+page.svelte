@@ -59,7 +59,7 @@
 </script>
 
 <SeoHead
-  title="{station.name} — Live W1 Radio"
+  title="{station.name} — Live Arabic Diraco Radio"
   description="Listen live to {station.name}. {station.description || 'Broadcasting 24/7 in real-time audio.'}"
   image={station.logoUrl}
   type="website"
@@ -101,7 +101,7 @@
           {#if station.logoUrl}
             <img src={station.logoUrl} alt={station.name} class="avatar-img" />
           {:else}
-            <div class="avatar-fallback">W1</div>
+            <div class="avatar-fallback">Arabic Diraco</div>
           {/if}
         </div>
         <div>

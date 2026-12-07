@@ -9,13 +9,13 @@
 </script>
 
 <SeoHead
-  title="Discover — Cross-Format Media Explorer | W1"
-  description="Explore trending journalism, podcasts, master audio tracks, and digital books curated across the W1 ecosystem."
+  title="Discover — Cross-Format Media Explorer | Arabic Diraco"
+  description="Explore trending journalism, podcasts, master audio tracks, and digital books curated across the Arabic Diraco ecosystem."
 />
 
 <div class="container discover-page">
   <header class="page-header">
-    <h1 class="page-title">Discover W1</h1>
+    <h1 class="page-title">Discover Arabic Diraco</h1>
     <p class="page-subtitle">Curated stories, sound, and literature brought together in one unified feed.</p>
   </header>
 
@@ -28,7 +28,7 @@
           <MediaCard
             id={item.id}
             title={item.title}
-            creator={item.creator?.displayName || item.creator?.username || 'W1'}
+            creator={item.creator?.displayName || item.creator?.username || 'Arabic Diraco'}
             artworkUrl={item.imageUrl}
             type={item.type.toLowerCase() === 'podcast' ? 'podcast' : item.type.toLowerCase() === 'book' ? 'book' : 'audio'}
             href="/{item.type.toLowerCase()}s/{item.id}"
@@ -72,7 +72,7 @@
           <MediaCard
             id={item.id}
             title={item.title}
-            creator={item.creator?.displayName || item.creator?.username || 'W1'}
+            creator={item.creator?.displayName || item.creator?.username || 'Arabic Diraco'}
             artworkUrl={item.imageUrl}
             type={item.type.toLowerCase() === 'podcast' ? 'podcast' : item.type.toLowerCase() === 'book' ? 'book' : 'audio'}
             href="/{item.type.toLowerCase()}s/{item.id}"

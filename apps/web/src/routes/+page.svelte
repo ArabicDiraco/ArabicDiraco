@@ -50,11 +50,11 @@
   schema={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    'name': 'W1',
-    'url': 'https://w1.com',
+    'name': 'Arabic Diraco',
+    'url': 'https://diraco.com',
     'potentialAction': {
       '@type': 'SearchAction',
-      'target': 'https://w1.com/search?q={search_term_string}',
+      'target': 'https://diraco.com/search?q={search_term_string}',
       'query-input': 'required name=search_term_string'
     }
   }}
@@ -238,7 +238,7 @@
                 variant="bare"
                 id={item.id}
                 title={item.title}
-                creator={item.creator?.displayName || item.creator?.username || 'W1 Creator'}
+                creator={item.creator?.displayName || item.creator?.username || 'Arabic Diraco Creator'}
                 artworkUrl={item.imageUrl}
                 type={mediaCardType(item.type || section.contentType)}
                 href={itemHref(item)}

@@ -14,14 +14,14 @@
     'alternateName': creator.username,
     'description': creator.bio,
     'image': creator.avatarUrl,
-    'url': `https://w1.com/creators/${creator.username}`,
+    'url': `https://diraco.com/creators/${creator.username}`,
     'sameAs': creator.websiteUrl ? [creator.websiteUrl] : []
   };
 </script>
 
 <SeoHead
-  title="{creator.displayName} (@{creator.username}) — W1 Creator"
-  description={creator.bio || `Explore stories and media published by ${creator.displayName} on W1.`}
+  title="{creator.displayName} (@{creator.username}) — Arabic Diraco Creator"
+  description={creator.bio || `Explore stories and media published by ${creator.displayName} on Arabic Diraco.`}
   image={creator.avatarUrl}
   type="profile"
   {schema}
@@ -76,8 +76,8 @@
             creatorId={creator.id}
           />
           <ShareButton
-            title="{creator.displayName} on W1"
-            url="https://w1.com/creators/{creator.username}"
+            title="{creator.displayName} on Arabic Diraco"
+            url="https://diraco.com/creators/{creator.username}"
           />
         </div>
       </div>

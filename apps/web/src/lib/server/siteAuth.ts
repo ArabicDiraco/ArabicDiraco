@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { ensureSiteSchema, getTurso, isTursoConfigured } from './turso';
-import type { UserProfile } from '@w1/sdk';
+import type { UserProfile } from '@arabicdiraco/sdk';
 
 const scrypt = promisify(scryptCallback);
 const SESSION_DAYS = 30;
@@ -257,7 +257,7 @@ export function sessionCookieOptions() {
     path: '/',
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: String(process.env.PUBLIC_W1_API_URL || '').startsWith('https:'),
+    secure: String(process.env.PUBLIC_ARABICDIRACO_API_URL || '').startsWith('https:'),
     maxAge: SESSION_DAYS * 24 * 60 * 60
   };
 }

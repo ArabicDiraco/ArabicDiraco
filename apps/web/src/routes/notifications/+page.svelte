@@ -4,7 +4,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { createNotificationHub } from '$lib/services/signalr';
-  import type { NotificationItem } from '@w1/sdk';
+  import type { NotificationItem } from '@arabicdiraco/sdk';
 
   export let data;
 
@@ -46,8 +46,8 @@
 </script>
 
 <SeoHead
-  title="Notifications — W1"
-  description="Stay updated with new publications, replies, and system alerts on W1."
+  title="Notifications — Arabic Diraco"
+  description="Stay updated with new publications, replies, and system alerts on Arabic Diraco."
   noIndex={true}
 />
 

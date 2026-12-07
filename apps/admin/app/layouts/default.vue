@@ -86,8 +86,8 @@ useHead({
     <aside :class="['sidebar', { collapsed: !isSidebarOpen }]">
       <div class="sidebar-brand">
         <NuxtLink to="/" class="brand-link">
-          <span class="brand-badge">W1</span>
-          <span v-if="isSidebarOpen" class="brand-name">CMS Platform</span>
+          <span class="brand-badge">AD</span>
+          <span v-if="isSidebarOpen" class="brand-name">ArabicDiraco CMS</span>
         </NuxtLink>
       </div>
 
@@ -131,7 +131,7 @@ useHead({
             ☰
           </button>
           <div class="breadcrumbs">
-            <span class="crumb-root">W1 Administration</span>
+            <span class="crumb-root">Arabic Diraco Administration</span>
             <span class="crumb-separator">/</span>
             <span class="crumb-active">{{ route.name || route.path }}</span>
           </div>

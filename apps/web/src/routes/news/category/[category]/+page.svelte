@@ -20,8 +20,8 @@
 </script>
 
 <SeoHead
-  title="{categoryName} News & Analysis — W1"
-  description="The latest {categoryName} news, in-depth reports, investigative features, and editorial perspectives from W1."
+  title="{categoryName} News & Analysis — Arabic Diraco"
+  description="The latest {categoryName} news, in-depth reports, investigative features, and editorial perspectives from Arabic Diraco."
 />
 
 <div class="container news-page">

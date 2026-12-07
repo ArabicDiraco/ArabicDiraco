@@ -148,7 +148,7 @@
           <span class="card-kicker">Trending</span>
           <h3 class="card-title">What audiences are into now</h3>
           <p class="card-text">
-            Explore the most read reports, shared perspectives, and active conversations resonating across the W1 audience.
+            Explore the most read reports, shared perspectives, and active conversations resonating across the Arabic Diraco audience.
           </p>
           <a href="/discover" class="card-link">
             View all <span class="arrow-sym">→</span>
@@ -219,7 +219,7 @@
         <div class="connect-content-col">
           <h3 class="connect-title">Connect With Global Bureaus & Stations</h3>
           <p class="connect-text">
-            W1 reaches audiences worldwide through our network of international bureaus, independent correspondents, and partner stations operating across more than 32 countries.
+            Arabic Diraco reaches audiences worldwide through our network of international bureaus, independent correspondents, and partner stations operating across more than 32 countries.
           </p>
           <form class="connect-form" on:submit={handleSearch}>
             <div class="select-wrap">
@@ -312,7 +312,7 @@
         </div>
         <div class="news-header-text">
           <span class="news-kicker">FEATURED STORIES</span>
-          <h2 class="news-title">Read the latest reporting, analysis, and dispatches from W1 journalists.</h2>
+          <h2 class="news-title">Read the latest reporting, analysis, and dispatches from Arabic Diraco journalists.</h2>
         </div>
         <div class="arrow-col" aria-hidden="true">
           <svg class="curved-arrow" width="90" height="60" viewBox="0 0 90 60" fill="none">
@@ -361,7 +361,7 @@
               <a href="/radio">Global Voices: Local Radio Stations Expanding International Reach</a>
             </h3>
             <p class="news-snippet">
-              Independent community radio networks partner with W1 to amplify local perspectives and verified reporting on an international stage.
+              Independent community radio networks partner with Arabic Diraco to amplify local perspectives and verified reporting on an international stage.
             </p>
             <a href="/radio" class="read-more-link">
               READ MORE <span aria-hidden="true">→</span>

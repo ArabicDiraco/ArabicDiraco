@@ -9,7 +9,7 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   }
 
   try {
-    const apiUrl = process.env.INTERNAL_W1_API_URL || process.env.PUBLIC_W1_API_URL || 'http://localhost:5000';
+    const apiUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
     const res = await fetch(`${apiUrl}/api/v1/auth/verify-email`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

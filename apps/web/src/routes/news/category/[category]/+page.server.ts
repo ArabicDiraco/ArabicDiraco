@@ -4,7 +4,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const category = params.category;
   const page = parseInt(url.searchParams.get('page') || '1', 10);
 
-  const articlesRes = await locals.w1.getNews({
+  const articlesRes = await locals.arabicdiraco.getNews({
     category,
     page,
     pageSize: 12

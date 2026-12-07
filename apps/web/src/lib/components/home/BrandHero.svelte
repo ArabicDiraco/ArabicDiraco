@@ -34,7 +34,7 @@
 
 <section
   class="hero"
-  aria-label="W1 introduction"
+  aria-label="Arabic Diraco introduction"
   style="--hero-bg-url: url('{bgImage}');"
 >
   <div class="hero-overlay"></div>
@@ -103,7 +103,7 @@
 </section>
 
 <!-- Callouts under First Header (max 3, old style) -->
-<section class="callouts" aria-label="Explore W1">
+<section class="callouts" aria-label="Explore Arabic Diraco">
   <div class="container callout-grid">
     <a class="callout" href="/tv">TV <span aria-hidden="true">→</span></a>
     <a class="callout" href="/news">News <span aria-hidden="true">→</span></a>
@@ -134,7 +134,7 @@
               <path d="M8 5v14l11-7z" />
             </svg>
           </div>
-          <h3>W1 Foundation Presentation</h3>
+          <h3>Arabic Diraco Presentation</h3>
           <p>Improving awareness and creating opportunities for children in the tropics.</p>
         </div>
       </div>

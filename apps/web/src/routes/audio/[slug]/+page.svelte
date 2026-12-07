@@ -25,7 +25,7 @@
       playbackController.playTrack({
         id: track.id,
         title: track.title,
-        creator: track.artist || track.creator?.displayName || 'W1 Artist',
+        creator: track.artist || track.creator?.displayName || 'Arabic Diraco Artist',
         artworkUrl: track.coverImageUrl,
         streamUrl: track.streamUrl || `/api/v1/audio/${track.id}/stream`,
         type: 'audio',
@@ -36,8 +36,8 @@
 </script>
 
 <SeoHead
-  title="{track.title} — {track.artist || 'W1 Audio'}"
-  description="{track.title} by {track.artist || 'W1 Artist'}. Stream in studio-quality sound on W1."
+  title="{track.title} — {track.artist || 'Arabic Diraco Audio'}"
+  description="{track.title} by {track.artist || 'Arabic Diraco Artist'}. Stream in studio-quality sound on Arabic Diraco."
   image={track.coverImageUrl}
   type="music.song"
 />
@@ -72,7 +72,7 @@
       <h1 class="track-title">{track.title}</h1>
 
       <p class="track-artist">
-        by <strong>{track.artist || track.creator?.displayName || 'W1 Artist'}</strong>
+        by <strong>{track.artist || track.creator?.displayName || 'Arabic Diraco Artist'}</strong>
       </p>
 
       <div class="track-stats">
@@ -117,7 +117,7 @@
           />
           <ShareButton
             title={track.title}
-            url="https://w1.com/audio/{track.id}"
+            url="https://diraco.com/audio/{track.id}"
           />
         </div>
       </div>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { themeStore } from '$lib/stores/theme';
-  import type { UserProfile } from '@w1/sdk';
+  import type { UserProfile } from '@arabicdiraco/sdk';
 
   export let user: UserProfile | null = null;
   export let unreadCount: number = 0;
@@ -58,8 +58,8 @@
   <div class="desktop-bar">
     <div class="container header-row">
       <div class="left">
-        <a href="/" class="brand" aria-label="W1 home">
-          <img src="/w1.svg" alt="W1" class="brand-logo" width="52" height="20" />
+        <a href="/" class="brand" aria-label="Arabic Diraco home">
+          <img src="/arabicdiraco.svg" alt="Arabic Diraco" class="brand-logo" width="114" height="20" />
         </a>
         <nav class="channel-nav" aria-label="Media channels">
           {#each channels as link}
@@ -141,8 +141,8 @@
   <!-- Mobile -->
   <div class="mobile-bar">
     <div class="mobile-top">
-      <a href="/" class="brand" aria-label="W1 home">
-        <img src="/w1.svg" alt="W1" class="brand-logo mobile-logo" width="56" height="22" />
+      <a href="/" class="brand" aria-label="Arabic Diraco home">
+        <img src="/arabicdiraco.svg" alt="Arabic Diraco" class="brand-logo mobile-logo" width="126" height="22" />
       </a>
       <div class="mobile-actions">
         <div class="menu-wrap">
@@ -178,7 +178,7 @@
   <div class="sheet-backdrop" on:click={() => (isMobileMenuOpen = false)}></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Site menu">
     <div class="sheet-head">
-      <img src="/w1.svg" alt="W1" class="brand-logo mobile-logo" width="56" height="22" />
+      <img src="/arabicdiraco.svg" alt="Arabic Diraco" class="brand-logo mobile-logo" width="126" height="22" />
       <button type="button" class="icon-round" aria-label="Close menu" on:click={() => (isMobileMenuOpen = false)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
       </button>
@@ -262,7 +262,7 @@
   .mobile-logo {
     height: 22px;
     max-height: 22px;
-    max-width: 56px;
+    max-width: 140px;
   }
 
   .pill {

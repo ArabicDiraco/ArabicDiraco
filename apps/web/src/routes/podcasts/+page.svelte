@@ -18,7 +18,7 @@
 </script>
 
 <SeoHead
-  title="Podcasts & Spoken Word — W1"
+  title="Podcasts & Spoken Word — Arabic Diraco"
   description="Immersive audio storytelling, investigative series, daily briefs, and deep-dive discussions from leading creators."
 />
 
@@ -47,7 +47,7 @@
         <MediaCard
           id={podcast.id}
           title={podcast.title}
-          creator={podcast.authorName || podcast.creator?.displayName || 'W1 Podcast'}
+          creator={podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Podcast'}
           artworkUrl={podcast.coverImageUrl}
           type="podcast"
           href="/podcasts/{podcast.slug}"

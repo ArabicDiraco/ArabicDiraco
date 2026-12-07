@@ -24,7 +24,7 @@
     'partOfSeries': {
       '@type': 'PodcastSeries',
       'name': podcast.title,
-      'url': `https://w1.com/podcasts/${podcast.slug}`
+      'url': `https://diraco.com/podcasts/${podcast.slug}`
     }
   };
 
@@ -55,7 +55,7 @@
 </script>
 
 <SeoHead
-  title="{episode.title} — {podcast.title} | W1"
+  title="{episode.title} — {podcast.title} | Arabic Diraco"
   description={episode.description || episode.title}
   image={episode.coverImageUrl || podcast.coverImageUrl}
   type="article"
@@ -136,7 +136,7 @@
           />
           <ShareButton
             title={episode.title}
-            url="https://w1.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}"
+            url="https://diraco.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}"
           />
         </div>
       </div>

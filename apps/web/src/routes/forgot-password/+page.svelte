@@ -8,8 +8,8 @@
 </script>
 
 <SeoHead
-  title="Forgot Password - W1"
-  description="Reset your W1 account password."
+  title="Forgot Password - Arabic Diraco"
+  description="Reset your Arabic Diraco account password."
   noIndex={true}
 />
 

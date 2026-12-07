@@ -24,7 +24,7 @@
 
   onMount(() => {
     if (typeof window !== 'undefined') {
-      (window as any).__W1_API_URL__ = data.apiUrl;
+      (window as any).__ARABICDIRACO_API_URL__ = data.apiUrl;
     }
     themeStore.init();
     if (audioRef) {

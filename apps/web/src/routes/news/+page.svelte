@@ -20,7 +20,7 @@
 </script>
 
 <SeoHead
-  title="News & Editorial Reporting — W1"
+  title="News & Editorial Reporting — Arabic Diraco"
   description="Independent global journalism, investigative reporting, deep analysis, and breaking world events."
 />
 

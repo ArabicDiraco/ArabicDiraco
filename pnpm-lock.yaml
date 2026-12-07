@@ -10,9 +10,9 @@ importers:
 
   apps/admin:
     dependencies:
-      '@w1/sdk':
+      '@arabicdiraco/sdk':
         specifier: workspace:*
-        version: link:../../packages/w1-sdk-typescript
+        version: link:../../packages/arabicdiraco-sdk-typescript
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -62,9 +62,9 @@ importers:
       '@sveltejs/adapter-node':
         specifier: ^5.2.11
         version: 5.5.7(@sveltejs/kit@2.70.3(@sveltejs/vite-plugin-svelte@4.0.4(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))(svelte@5.57.0)(typescript@5.9.3)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))
-      '@w1/sdk':
+      '@arabicdiraco/sdk':
         specifier: workspace:*
-        version: link:../../packages/w1-sdk-typescript
+        version: link:../../packages/arabicdiraco-sdk-typescript
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -100,7 +100,7 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.2)(happy-dom@17.6.3)(terser@5.51.2)
 
-  packages/w1-sdk-typescript:
+  packages/arabicdiraco-sdk-typescript:
     devDependencies:
       typescript:
         specifier: ^5.0.0

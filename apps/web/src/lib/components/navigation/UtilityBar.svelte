@@ -23,7 +23,7 @@
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
         <path d="m9 12 2 2 4-4" />
       </svg>
-      <span class="trust-title">An official website of W1</span>
+      <span class="trust-title">An official website of Arabic Diraco</span>
       <div class="utility-item-wrapper">
         <button
           type="button"
@@ -36,12 +36,12 @@
         {#if openPanel === 'trust'}
           <div class="utility-dropdown trust-dropdown" on:mousedown|stopPropagation>
             <div class="trust-info-item">
-              <div class="info-title">Official W1 media</div>
-              <p class="info-desc">News, podcasts, radio, and audio published through the W1 platform.</p>
+              <div class="info-title">Official Arabic Diraco media</div>
+              <p class="info-desc">News, podcasts, radio, and audio published through the Arabic Diraco platform.</p>
             </div>
             <div class="trust-info-item">
               <div class="info-title">Secure connection</div>
-              <p class="info-desc">Your session stays on w1.com. Look for https in the address bar.</p>
+              <p class="info-desc">Your session stays on diraco.com. Look for https in the address bar.</p>
             </div>
           </div>
         {/if}
@@ -105,7 +105,7 @@
             </a>
             <a href="/podcasts" class="org-card" on:click={() => (openPanel = null)}>
               <span class="org-name">Podcasts</span>
-              <span class="org-desc">Long-form audio from W1 creators.</span>
+              <span class="org-desc">Long-form audio from Arabic Diraco creators.</span>
             </a>
             <a href="/radio" class="org-card" on:click={() => (openPanel = null)}>
               <span class="org-name">Radio</span>

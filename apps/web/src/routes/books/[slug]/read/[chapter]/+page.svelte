@@ -20,13 +20,13 @@
 
   onMount(() => {
     // Restore reading preferences
-    const savedSize = localStorage.getItem('w1_reader_size');
+    const savedSize = localStorage.getItem('arabicdiraco_reader_size');
     if (savedSize) fontSize = savedSize as any;
 
-    const savedWidth = localStorage.getItem('w1_reader_width');
+    const savedWidth = localStorage.getItem('arabicdiraco_reader_width');
     if (savedWidth) readerWidth = savedWidth as any;
 
-    const savedTheme = localStorage.getItem('w1_reader_theme');
+    const savedTheme = localStorage.getItem('arabicdiraco_reader_theme');
     if (savedTheme) readerTheme = savedTheme as any;
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -67,22 +67,22 @@
 
   function setFontSize(size: typeof fontSize) {
     fontSize = size;
-    localStorage.setItem('w1_reader_size', size);
+    localStorage.setItem('arabicdiraco_reader_size', size);
   }
 
   function setReaderWidth(w: typeof readerWidth) {
     readerWidth = w;
-    localStorage.setItem('w1_reader_width', w);
+    localStorage.setItem('arabicdiraco_reader_width', w);
   }
 
   function setReaderTheme(t: typeof readerTheme) {
     readerTheme = t;
-    localStorage.setItem('w1_reader_theme', t);
+    localStorage.setItem('arabicdiraco_reader_theme', t);
   }
 </script>
 
 <SeoHead
-  title="{chapter.title} — {book.title} | W1 Reader"
+  title="{chapter.title} — {book.title} | Arabic Diraco Reader"
   description="Read Chapter {chapter.chapterNumber}: {chapter.title} of {book.title} by {book.author}."
   noIndex={true}
 />

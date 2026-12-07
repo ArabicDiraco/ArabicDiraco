@@ -10,15 +10,15 @@
 </script>
 
 <SeoHead
-  title="Create an Account - W1"
-  description="Join W1 to follow creators, save articles, stream high-fidelity podcasts and audio, and read digital books."
+  title="Create an Account - Arabic Diraco"
+  description="Join Arabic Diraco to follow creators, save articles, stream high-fidelity podcasts and audio, and read digital books."
   noIndex={true}
 />
 
 <div class="auth-container">
   <div class="auth-card">
     <div class="auth-header">
-      <h1 class="auth-title">Create your W1 account</h1>
+      <h1 class="auth-title">Create your Arabic Diraco account</h1>
       <p class="auth-subtitle">Join the open media platform</p>
     </div>
 

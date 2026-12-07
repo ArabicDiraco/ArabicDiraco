@@ -15,7 +15,7 @@ export const actions: Actions = {
     }
 
     try {
-      const apiUrl = process.env.INTERNAL_W1_API_URL || process.env.PUBLIC_W1_API_URL || 'http://localhost:5000';
+      const apiUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
       await fetch(`${apiUrl}/api/v1/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

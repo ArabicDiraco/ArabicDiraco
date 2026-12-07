@@ -5,7 +5,7 @@
   export let data;
 </script>
 
-<SeoHead title="Verify Email - W1" description="Verify your W1 account email." noIndex={true} />
+<SeoHead title="Verify Email - Arabic Diraco" description="Verify your Arabic Diraco account email." noIndex={true} />
 
 <div class="auth-container">
   <div class="auth-card">

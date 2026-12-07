@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const client = useW1Client();
+const client = useArabicDiracoClient();
 
 const stats = ref<any>(null);
 const jobStats = ref<any>(null);

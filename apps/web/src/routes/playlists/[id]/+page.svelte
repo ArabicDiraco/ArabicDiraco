@@ -14,7 +14,7 @@
     const queue = (playlist.items || []).map(item => ({
       id: item.mediaId,
       title: item.title ?? 'Untitled',
-      creator: item.creator ?? 'W1 Artist',
+      creator: item.creator ?? 'Arabic Diraco Artist',
       artworkUrl: item.artworkUrl,
       streamUrl: item.streamUrl || `/api/v1/audio/${item.mediaId}/stream`,
       type: 'audio' as const,
@@ -26,8 +26,8 @@
 </script>
 
 <SeoHead
-  title="{playlist.title} — W1 Playlists"
-  description={playlist.description || `Listen to ${playlist.title} on W1.`}
+  title="{playlist.title} — Arabic Diraco Playlists"
+  description={playlist.description || `Listen to ${playlist.title} on Arabic Diraco.`}
   noIndex={true}
 />
 

@@ -12,8 +12,8 @@
 </script>
 
 <SeoHead
-  title="My Playlists — W1"
-  description="Manage your custom audio and podcast playlists on W1."
+  title="My Playlists — Arabic Diraco"
+  description="Manage your custom audio and podcast playlists on Arabic Diraco."
   noIndex={true}
 />
 

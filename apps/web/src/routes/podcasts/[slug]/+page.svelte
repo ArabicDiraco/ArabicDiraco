@@ -3,7 +3,7 @@
   import FollowButton from '$components/social/FollowButton.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { playbackController, playerStore } from '$lib/stores/player';
-  import type { PodcastEpisode } from '@w1/sdk';
+  import type { PodcastEpisode } from '@arabicdiraco/sdk';
 
   export let data;
 
@@ -13,11 +13,11 @@
     '@type': 'PodcastSeries',
     'name': podcast.title,
     'description': podcast.description,
-    'url': `https://w1.com/podcasts/${podcast.slug}`,
+    'url': `https://diraco.com/podcasts/${podcast.slug}`,
     'image': podcast.coverImageUrl,
     'author': {
       '@type': 'Person',
-      'name': podcast.authorName || podcast.creator?.displayName || 'W1 Creator'
+      'name': podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Creator'
     }
   };
 
@@ -65,8 +65,8 @@
 </script>
 
 <SeoHead
-  title="{podcast.title} — W1 Podcasts"
-  description={podcast.description || `Listen to ${podcast.title} on W1.`}
+  title="{podcast.title} — Arabic Diraco Podcasts"
+  description={podcast.description || `Listen to ${podcast.title} on Arabic Diraco.`}
   image={podcast.coverImageUrl}
   type="website"
   {schema}
@@ -88,7 +88,7 @@
         <span class="show-category">{podcast.category}</span>
       {/if}
       <h1 class="show-title">{podcast.title}</h1>
-      <p class="show-host">Hosted by <strong>{podcast.authorName || podcast.creator?.displayName || 'W1 Creator'}</strong></p>
+      <p class="show-host">Hosted by <strong>{podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Creator'}</strong></p>
 
       {#if podcast.description}
         <p class="show-description">{podcast.description}</p>

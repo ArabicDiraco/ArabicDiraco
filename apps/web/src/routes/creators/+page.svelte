@@ -9,13 +9,13 @@
 </script>
 
 <SeoHead
-  title="Creators & Journalists Directory — W1"
-  description="Discover independent journalists, podcast hosts, writers, and artists publishing on W1."
+  title="Creators & Journalists Directory — Arabic Diraco"
+  description="Discover independent journalists, podcast hosts, writers, and artists publishing on Arabic Diraco."
 />
 
 <div class="container creators-page">
   <header class="page-header">
-    <h1 class="page-title">W1 Creators & Authors</h1>
+    <h1 class="page-title">Arabic Diraco Creators & Authors</h1>
     <p class="page-subtitle">Independent thinkers, investigative reporters, and storytellers from around the globe.</p>
   </header>
 

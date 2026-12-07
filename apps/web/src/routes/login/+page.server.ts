@@ -26,9 +26,9 @@ export const actions: Actions = {
 
     try {
       const { sessionToken } = await loginSiteUser(email, password);
-      cookies.set('w1_site_session', sessionToken, sessionCookieOptions());
-      cookies.delete('w1_access_token', { path: '/' });
-      cookies.delete('w1_refresh_token', { path: '/' });
+      cookies.set('arabicdiraco_site_session', sessionToken, sessionCookieOptions());
+      cookies.delete('arabicdiraco_access_token', { path: '/' });
+      cookies.delete('arabicdiraco_refresh_token', { path: '/' });
     } catch (err: unknown) {
       if (err instanceof SiteAuthError) {
         return fail(err.status, {

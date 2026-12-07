@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   try {
-    const station = await locals.w1.getRadioStationBySlugOrId(params.slug);
+    const station = await locals.arabicdiraco.getRadioStationBySlugOrId(params.slug);
     if (!station) {
       throw error(404, { message: 'Radio station not found', code: 'NOT_FOUND' } as any);
     }

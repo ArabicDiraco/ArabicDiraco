@@ -19,8 +19,8 @@
 </script>
 
 <SeoHead
-  title="Digital Books & Longform Literature — W1"
-  description="Explore independent digital books, essays, monographs, and longform literature on W1."
+  title="Digital Books & Longform Literature — Arabic Diraco"
+  description="Explore independent digital books, essays, monographs, and longform literature on Arabic Diraco."
 />
 
 <div class="container books-page">
@@ -48,7 +48,7 @@
         <MediaCard
           id={book.id}
           title={book.title}
-          creator={book.author || book.creator?.displayName || 'W1 Author'}
+          creator={book.author || book.creator?.displayName || 'Arabic Diraco Author'}
           artworkUrl={book.coverImageUrl}
           type="book"
           href="/books/{book.slug || book.id}"

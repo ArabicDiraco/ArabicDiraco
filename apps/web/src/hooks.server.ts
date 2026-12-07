@@ -1,6 +1,6 @@
 import type { Handle } from '@sveltejs/kit';
 import { W1Client } from '@w1/sdk';
-import { getUserBySession } from '$lib/server/siteAuth';
+import { getSessionUser, SESSION_COOKIE } from '$lib/server/appSession';
 import { ensureSiteSchema, isTursoConfigured } from '$lib/server/turso';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -8,7 +8,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   if (isTursoConfigured()) {
     await ensureSiteSchema().catch(() => {
-      // Login will surface a configuration error if Turso is unreachable.
+      // Sign-in reports the problem if Turso is unreachable.
     });
   }
 
@@ -20,13 +20,18 @@ export const handle: Handle = async ({ event, resolve }) => {
   event.locals.w1 = w1;
   event.locals.user = null;
   event.locals.accessToken = undefined;
-  event.locals.siteSessionToken = event.cookies.get('w1_site_session');
+  event.locals.siteSessionToken = event.cookies.get(SESSION_COOKIE);
+
+  // Sessions of the former local login are no longer valid; users sign in centrally.
+  if (event.cookies.get('w1_site_session')) {
+    event.cookies.delete('w1_site_session', { path: '/' });
+  }
 
   if (event.locals.siteSessionToken) {
     try {
-      event.locals.user = await getUserBySession(event.locals.siteSessionToken);
+      event.locals.user = await getSessionUser(event.locals.siteSessionToken);
       if (!event.locals.user) {
-        event.cookies.delete('w1_site_session', { path: '/' });
+        event.cookies.delete(SESSION_COOKIE, { path: '/' });
         event.locals.siteSessionToken = undefined;
       }
     } catch {

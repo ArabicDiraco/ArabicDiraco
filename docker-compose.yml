@@ -161,7 +161,13 @@ services:
       INTERNAL_W1_API_URL: "http://api:5000"
       PUBLIC_SIGNALR_URL: "http://localhost:5000"
       PUBLIC_CDN_BASE_URL: "http://localhost:9000/w1-media"
-      # Public-site users (Turso). CMS content stays on Neon via the API.
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+      # Central DIRACO authentication (ArabicDiraco.auth); the secret stays server-side.
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-}
+      AUTH_API_URL: ${AUTH_API_URL:-}
+      AUTH_APP_ID: ${AUTH_APP_ID:-diraco-web}
+      AUTH_CLIENT_SECRET: ${AUTH_CLIENT_SECRET:-}
+      # Website sessions and website-only user data (Turso). CMS content stays on Neon via the API.
       TURSO_DATABASE_URL: ${TURSO_DATABASE_URL:-}
       TURSO_AUTH_TOKEN: ${TURSO_AUTH_TOKEN:-}
     depends_on:

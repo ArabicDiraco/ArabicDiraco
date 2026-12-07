@@ -16,6 +16,7 @@
   "dependencies": {
     "@libsql/client": "^0.14.0",
     "@microsoft/signalr": "^8.0.7",
+    "@prysel/sso": "workspace:*",
     "@sveltejs/adapter-node": "^5.2.11",
     "@w1/sdk": "workspace:*",
     "clsx": "^2.1.1",

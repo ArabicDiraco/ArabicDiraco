@@ -23,7 +23,7 @@
   let audioRef: HTMLAudioElement;
 
   // Sign-in screens get the narrow 640px layout with only a lock in the navbar.
-  const secureRoutes = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
+  const secureRoutes = ['/auth'];
   $: secure = secureRoutes.some((r) => $page.url.pathname === r || $page.url.pathname.startsWith(`${r}/`));
 
   onMount(() => {

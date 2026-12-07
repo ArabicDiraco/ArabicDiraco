@@ -65,63 +65,22 @@
       <section aria-labelledby="profile-section-title" class="settings-section">
         <h2 id="profile-section-title" class="section-title">Public Profile</h2>
 
-        {#if form?.profileSuccess}
-          <div class="alert alert-success">Profile successfully updated.</div>
-        {/if}
+        <p class="account-note">
+          Your name, photo, email address and password belong to your DIRACO account and are managed centrally.
+        </p>
 
-        <form
-          method="POST"
-          action="?/updateProfile"
-          class="settings-form"
-          use:enhance={() => {
-            isSubmitting = true;
-            return async ({ update }) => {
-              isSubmitting = false;
-              await update();
-            };
-          }}
-        >
-          <div class="form-group">
-            <label for="displayName" class="form-label">Display Name</label>
-            <input
-              type="text"
-              id="displayName"
-              name="displayName"
-              value={data.user.displayName}
-              class="form-input"
-              required
-            />
-          </div>
+        <dl class="account-details">
+          <dt>Name</dt>
+          <dd>{data.user.displayName}</dd>
+          <dt>Email</dt>
+          <dd>{data.user.email}</dd>
+        </dl>
 
-          <div class="form-group">
-            <label for="avatarUrl" class="form-label">Avatar Image URL</label>
-            <input
-              type="url"
-              id="avatarUrl"
-              name="avatarUrl"
-              value={data.user.avatarUrl || ''}
-              class="form-input"
-              placeholder="https://example.com/avatar.jpg"
-            />
-          </div>
-
-          <div class="form-group">
-            <label for="bio" class="form-label">Bio</label>
-            <textarea
-              id="bio"
-              name="bio"
-              rows="4"
-              class="form-input"
-              placeholder="Tell other readers and listeners about yourself..."
-            >{data.user.bio || ''}</textarea>
-          </div>
-
+        {#if data.accountUrl}
           <div class="form-actions">
-            <Button type="submit" variant="primary" loading={isSubmitting}>
-              Save Profile
-            </Button>
+            <Button href={data.accountUrl} variant="primary">Manage DIRACO account</Button>
           </div>
-        </form>
+        {/if}
       </section>
     {:else if activeTab === 'preferences'}
       <section aria-labelledby="pref-section-title" class="settings-section">
@@ -344,6 +303,31 @@
 
   .form-actions {
     margin-top: 1rem;
+  }
+
+  .account-note {
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin-bottom: 1.25rem;
+  }
+
+  .account-details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+  }
+
+  .account-details dt {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .account-details dd {
+    margin: 0;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
   }
 
   .alert-success {

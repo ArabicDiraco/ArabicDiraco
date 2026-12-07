@@ -7,7 +7,7 @@ export const load: LayoutServerLoad = async ({ fetch, setHeaders, locals }) => {
     // Pages show the signed-in user in the header, so they are only cached for anonymous visitors.
     setHeaders({ 'cache-control': locals.user ? 'private, no-store' : 'public, max-age=60', vary: 'cookie' });
     const user = locals.user ? { displayName: locals.user.displayName } : null;
-    return { site, siteUrl: siteUrl(), user };
+    return { site, siteUrl: siteUrl(), user, lang: locals.lang };
   } catch (err) {
     rethrow(err, 'Site');
   }

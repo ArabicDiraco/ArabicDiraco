@@ -88,6 +88,19 @@
     object-position: 65% center;
   }
 
+  /* Arabic (right to left): the text sits on the right, so the image moves to the left and fades the other way */
+  :global([dir='rtl']) .hero-media {
+    right: auto;
+    left: 0;
+    -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 38%);
+    mask-image: linear-gradient(to left, transparent 0%, #000 38%);
+  }
+
+  :global([dir='rtl']) .hero-media.photo {
+    -webkit-mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.15) 12%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.9) 40%, #000 50%);
+    mask-image: linear-gradient(to left, transparent 0%, rgba(0, 0, 0, 0.15) 12%, rgba(0, 0, 0, 0.55) 26%, rgba(0, 0, 0, 0.9) 40%, #000 50%);
+  }
+
   /* The brand globe (no photo set in the CMS) fills the area the same way a photo would */
   .hero-media:not(.photo) img {
     object-position: center 40%;

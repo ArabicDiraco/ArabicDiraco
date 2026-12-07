@@ -1,5 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
 import type { UserProfile } from '@w1/sdk';
+import type { Language } from '$lib/language';
 
 declare global {
   namespace App {
@@ -9,6 +10,8 @@ declare global {
     interface Locals {
       /** Signed in through the central DIRACO auth platform, or null. */
       user: UserProfile | null;
+      /** Language chosen with the EN | عربي switch in the navbar. */
+      lang: Language;
     }
   }
 }

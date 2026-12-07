@@ -94,6 +94,19 @@ p {
   margin: 0;
 }
 
+/*
+ * Arabic layout (right to left) while the CMS text is still English: each text keeps its own
+ * direction, so "Protection." does not turn into ".Protection", but it still lines up on the right.
+ */
+:where([dir='rtl']) :where(h1, h2, h3, h4, h5, h6, p, li, dt, dd, blockquote, figcaption, label, td, th, input, textarea) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
+:where([dir='rtl']) :where(input, textarea)::placeholder {
+  unicode-bidi: plaintext;
+}
+
 [lang='ar'],
 .ad-arabic {
   font-family: var(--ad-arabic-font);

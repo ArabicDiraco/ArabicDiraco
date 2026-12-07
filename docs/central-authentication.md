@@ -27,7 +27,7 @@ The CMS (`apps/admin`) still signs editors in through the W1 API. That is a sepa
    for the central user, and starts the website session. The user then returns to the page they came from.
    Only same-site paths are accepted as a return address, so the flow cannot be used as an open redirect.
 
-When the user is already signed in at auth.diraco.com, step 3 skips the credentials and shows only the consent screen.
+When the user is already signed in at auth.diraco.com, step 3 skips the credentials. Consent is asked only the first time: once the user has approved DIRACO, later sign-ins go straight back to the website. The screen comes back when the user revoked access or the website asks for more data than was approved.
 
 ## Website session
 
@@ -104,6 +104,7 @@ Both SvelteKit apps run on adapter-node. Set `ORIGIN` to the public address, for
 - `/api/sso/userinfo`: current user data for an app, or 403 when the grant is revoked or the account disabled.
 - Token exchange refuses disabled accounts.
 - `/logout` page and `/api/sso/logout-redirect` for central logout.
+- `/api/sso/sessions/:appId/:token/continue`: skips the consent screen when the user already approved the app for the requested scopes.
 - Server-to-server SSO calls are rate-limited per app, not per IP. Before, one website server would have hit the per-IP limit for all its users.
 - SDK: `createPkcePair`, `createState`, `getUser`, `createLogoutUrl`, `createAccountUrl`, the `apiBaseUrl` and `fetch` options, and `PryselSSOError`.
 - `npm run register-app` registers an SSO application.
@@ -115,7 +116,7 @@ Both SvelteKit apps run on adapter-node. Set `ORIGIN` to the public address, for
   - sign-in, consent and return to the original page
   - session cookies
   - central name change
-  - SSO second sign-in
+  - SSO second sign-in without a consent click, and consent asked again after a revoke or for new scopes
   - central logout
   - revoked grant
   - disabled account

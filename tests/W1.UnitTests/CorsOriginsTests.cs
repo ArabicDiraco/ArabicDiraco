@@ -65,4 +65,25 @@ public class CorsOriginsTests
     {
         Assert.Equal(expected, CorsOrigins.IsAllowed(origin, Array.Empty<string>(), allowLoopback: true));
     }
+
+    [Fact]
+    public void Production_allows_diraco_com_and_diraco_ae()
+    {
+        var config = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(FindApiFolder(), "appsettings.Production.json"))
+            .Build();
+        var origins = CorsOrigins.FromConfiguration(config);
+
+        Assert.True(CorsOrigins.IsAllowed("https://diraco.com", origins, allowLoopback: false));
+        Assert.True(CorsOrigins.IsAllowed("https://diraco.ae", origins, allowLoopback: false));
+        Assert.False(CorsOrigins.IsAllowed("http://diraco.com", origins, allowLoopback: false));
+        Assert.False(CorsOrigins.IsAllowed("https://diraco.com.evil.example", origins, allowLoopback: false));
+    }
+
+    private static string FindApiFolder()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "src", "W1.Api"))) dir = dir.Parent;
+        return Path.Combine(dir?.FullName ?? throw new DirectoryNotFoundException("src/W1.Api"), "src", "W1.Api");
+    }
 }

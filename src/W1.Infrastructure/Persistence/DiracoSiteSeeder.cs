@@ -8,9 +8,10 @@ namespace W1.Infrastructure.Persistence;
 /// <summary>
 /// Creates the starting content of the DIRACO corporate website the first time the API starts
 /// against a database without it. Everything here is editable in the CMS afterwards.
-/// The starting content only describes what DIRACO is (a holding group with holding, investment
-/// and insurance interests). It deliberately contains no portfolio companies, subsidiaries,
-/// people, licences, locations or financial figures: those are added by editors in the CMS.
+/// The starting content only describes what DIRACO is: an international investment company and
+/// holding group that invests its own capital, owns subsidiaries and develops businesses.
+/// It deliberately contains no portfolio companies, subsidiaries, people, licences, locations or
+/// financial figures (editors add those in the CMS), and it claims no regulated financial services.
 /// </summary>
 public static class DiracoSiteSeeder
 {
@@ -22,10 +23,18 @@ public static class DiracoSiteSeeder
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
+    // Site-wide texts, also used to bring older sites up to date (see DiracoSiteUpgrade).
+    internal const string Tagline = "International investment company and holding group";
+    public const string FooterText = "DIRACO is an international investment company and holding group. It invests its own capital in businesses, owns subsidiaries and develops long-term investment opportunities.";
+    internal const string LegalNotice = "DIRACO invests its own capital. It does not manage third-party funds, operate investment funds, provide investment advice or offer regulated financial services. Nothing on this website is an offer or solicitation to buy or sell any investment.";
+    internal const string DefaultSeoTitle = "DIRACO | International Investment Company & Holding Group";
+    internal const string DefaultSeoDescription = "DIRACO is an international investment company focused on business ownership, strategic investments and long-term corporate growth.";
+
     public static async Task SeedAsync(W1DbContext db, CancellationToken ct = default)
     {
         if (await db.Sites.IgnoreQueryFilters().AnyAsync(s => s.Key == SiteKey, ct))
         {
+            await DiracoSiteUpgrade.CorrectIdentityAsync(db, ct);
             await AddArabicAsync(db, ct);
             return;
         }
@@ -34,14 +43,14 @@ public static class DiracoSiteSeeder
         {
             Key = SiteKey,
             Name = "DIRACO",
-            Tagline = "International holding and investment group",
-            FooterText = "DIRACO is an international holding and investment group with interests in corporate ownership, investments and insurance.",
-            LegalNotice = "Insurance products and services are provided only by group companies that hold the required authorisation in the jurisdictions where they operate. DIRACO as the holding company does not itself provide insurance products.",
+            Tagline = Tagline,
+            FooterText = FooterText,
+            LegalNotice = LegalNotice,
             NavigationJson = Serialize(Navigation()),
             FooterLinksJson = Serialize(FooterLinks()),
             SocialLinksJson = "[]",
-            DefaultSeoTitle = "DIRACO | International holding and investment group",
-            DefaultSeoDescription = "DIRACO is an international holding and investment group with interests in corporate ownership, investments and insurance.",
+            DefaultSeoTitle = DefaultSeoTitle,
+            DefaultSeoDescription = DefaultSeoDescription,
         };
         var arabic = Arabic();
         site.TranslationsJson = Translation(arabic["site"]);
@@ -50,14 +59,14 @@ public static class DiracoSiteSeeder
         foreach (var page in Pages())
         {
             page.SiteId = site.Id;
-            page.TranslationsJson = Translation(arabic["pages"]?[page.Slug]);
+            page.TranslationsJson = PageTranslation(page.Slug);
             db.SitePages.Add(page);
         }
 
-        foreach (var entry in Divisions())
+        foreach (var entry in Activities())
         {
             entry.SiteId = site.Id;
-            entry.TranslationsJson = Translation(arabic["entries"]?[$"{entry.Collection}/{entry.Slug}"]);
+            entry.TranslationsJson = EntryTranslation(entry);
             db.SiteEntries.Add(entry);
         }
 
@@ -90,33 +99,37 @@ public static class DiracoSiteSeeder
         {
             if (!IsEmpty(page.TranslationsJson) || !seededPages.TryGetValue(page.Slug, out var seeded)) continue;
             if (page.Title != seeded.Title || BlockTypes(page.SectionsJson) != BlockTypes(seeded.SectionsJson)) continue;
-            page.TranslationsJson = Translation(arabic["pages"]?[page.Slug]);
+            page.TranslationsJson = PageTranslation(page.Slug);
             changed = true;
         }
 
-        var seededEntries = Divisions().ToDictionary(e => $"{e.Collection}/{e.Slug}");
+        var seededEntries = Activities().ToDictionary(e => $"{e.Collection}/{e.Slug}");
         foreach (var entry in await db.SiteEntries.Where(e => e.SiteId == site.Id).ToListAsync(ct))
         {
             if (!IsEmpty(entry.TranslationsJson) || !seededEntries.TryGetValue($"{entry.Collection}/{entry.Slug}", out var seeded)) continue;
             if (entry.Title != seeded.Title) continue;
-            entry.TranslationsJson = Translation(arabic["entries"]?[$"{entry.Collection}/{entry.Slug}"]);
+            entry.TranslationsJson = EntryTranslation(entry);
             changed = true;
         }
 
         if (changed) await db.SaveChangesAsync(ct);
     }
 
-    private static JsonObject Arabic() => (JsonNode.Parse(DiracoSiteArabic.Json) as JsonObject)!;
+    internal static JsonObject Arabic() => (JsonNode.Parse(DiracoSiteArabic.Json) as JsonObject)!;
 
-    private static string Translation(JsonNode? arabic) =>
+    internal static string Translation(JsonNode? arabic) =>
         arabic is null ? "{}" : new JsonObject { ["ar"] = arabic.DeepClone() }.ToJsonString(Readable);
+
+    internal static string PageTranslation(string slug) => Translation(Arabic()["pages"]?[slug]);
+
+    internal static string EntryTranslation(SiteEntry entry) => Translation(Arabic()["entries"]?[$"{entry.Collection}/{entry.Slug}"]);
 
     /// <summary>Stores Arabic as readable text instead of \u escapes.</summary>
     private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    private static bool IsEmpty(string? json) => string.IsNullOrWhiteSpace(json) || json.Trim() == "{}";
+    internal static bool IsEmpty(string? json) => string.IsNullOrWhiteSpace(json) || json.Trim() == "{}";
 
-    private static string BlockTypes(string sectionsJson)
+    internal static string BlockTypes(string sectionsJson)
     {
         try
         {
@@ -129,7 +142,7 @@ public static class DiracoSiteSeeder
     }
 
     /// <summary>The link texts in order, to see whether a menu is still the starting one (labels follow by position).</summary>
-    private static string Labels(string linksJson)
+    public static string Labels(string linksJson)
     {
         try
         {
@@ -141,21 +154,20 @@ public static class DiracoSiteSeeder
         }
     }
 
-    private static object[] Navigation() => new[]
+    internal static object[] Navigation() => new[]
     {
         Link("About", "/about"),
-        Link("Our Businesses", "/businesses"),
-        Link("Investments", "/investments"),
-        Link("Insurance", "/insurance"),
-        Link("Corporate", "/corporate"),
+        Link("Our Investments", "/investments"),
+        Link("Our Group", "/group"),
+        Link("Corporate Strategy", "/strategy"),
         Link("News", "/news"),
         Link("Contact", "/contact"),
     };
 
-    private static object[] FooterLinks() => new[]
+    internal static object[] FooterLinks() => new[]
     {
+        Link("Corporate information", "/corporate"),
         Link("Governance", "/corporate/governance"),
-        Link("Group structure", "/corporate/group-structure"),
         Link("Legal information", "/corporate/legal"),
         Link("Corporate responsibility", "/corporate/responsibility"),
         Link("Contact", "/contact"),
@@ -163,179 +175,190 @@ public static class DiracoSiteSeeder
 
     // ------------------------------------------------------------------ Pages
 
-    private static IEnumerable<SitePage> Pages()
+    internal static IEnumerable<SitePage> Pages()
     {
         var order = 0;
 
-        yield return Page("home", "Your World. Your Protection.", order++,
-            kicker: "International holding and investment group",
-            summary: "DIRACO brings corporate ownership, investments and insurance together in one group, governed with care and managed for the long term.",
-            seoTitle: "DIRACO | International holding and investment group",
+        yield return Page("home", "Building Value Through Strategic Investments", order++,
+            kicker: "International investment company & holding group",
+            summary: "DIRACO is an international investment company focused on business ownership, strategic investments and long-term corporate growth.",
+            seoTitle: DefaultSeoTitle,
             sections: new object[]
             {
-                Block("hero", imageUrl: "/images/home-hero.jpg"),
-                Block("collection", heading: "Our businesses", collection: "divisions", layout: "showcase",
-                    intro: "Three areas of activity, each with its own role in the group.",
-                    linkLabel: "All businesses", linkHref: "/businesses"),
+                Block("hero", buttonLabel: "Explore Our Investments", buttonHref: "/investments",
+                    linkLabel: "About DIRACO", linkHref: "/about"),
                 Block("text", heading: "DIRACO at a glance",
-                    body: "DIRACO is the parent company of an international group. It owns and manages interests in several sectors, sets the group's strategy and oversees how its companies are governed.\n\nThe group is organised around three areas of activity: holding and corporate management, investments, and insurance. Each is managed with its own focus, under one shared standard of governance."),
+                    body: "DIRACO is an international investment company and holding group. It invests its own capital in businesses, acquires stakes in and ownership of companies, and develops them over the long term.\n\nAs the parent company of the group, DIRACO sets strategy, allocates capital and oversees how its subsidiaries and business interests are governed."),
+                Block("collection", heading: "What we do", collection: "divisions", layout: "showcase",
+                    intro: "Six activities through which DIRACO invests in, owns and builds businesses.",
+                    linkLabel: "Our investments", linkHref: "/investments"),
                 Block("split", heading: "Investment philosophy",
-                    body: "DIRACO invests with patience. We look for businesses and partnerships that can grow over many years, and we judge every opportunity on its fundamentals, its management and its fit with the group.\n\nCapital is allocated with discipline, risks are weighed carefully, and we prefer lasting ownership over short-term returns.",
-                    linkLabel: "Our approach to investing", linkHref: "/investments"),
-                Block("text", heading: "Corporate vision",
-                    body: "Our vision is a diversified group that creates value across generations: built on sound governance, trusted partnerships and businesses that serve their customers well."),
+                    body: "DIRACO invests with patience. We look for businesses and opportunities that can grow over many years, and we judge each one on its fundamentals, its management and its fit with the group.\n\nCapital is allocated with discipline, risks are weighed carefully, and we prefer lasting ownership to short-term returns.",
+                    linkLabel: "Our corporate strategy", linkHref: "/strategy"),
+                Block("cards", heading: "How we create value", items: new[]
+                {
+                    Item("Disciplined capital allocation", "Our own capital goes where it can create lasting value for the group.", icon: "chart"),
+                    Item("Active ownership", "We stay involved in the companies we own and help them grow.", icon: "layers"),
+                    Item("Long-term horizon", "We make decisions for the years ahead, not the next quarter.", icon: "clock"),
+                }),
                 Block("collection", heading: "Featured portfolio companies", collection: "portfolio", layout: "cards", featuredOnly: true, limit: 6,
-                    linkLabel: "Portfolio overview", linkHref: "/investments"),
-                Block("collection", heading: "Global presence", collection: "offices", layout: "list",
-                    intro: "DIRACO is set up as an international group, working with companies and partners across borders."),
+                    linkLabel: "All investments", linkHref: "/investments"),
+                Block("collection", heading: "Global presence", collection: "offices", layout: "list"),
                 Block("collection", heading: "Strategic partnerships", collection: "partners", layout: "cards",
-                    intro: "We work with partners who share our long-term view, from co-investors to operating companies.",
                     linkLabel: "Partner with DIRACO", linkHref: "/contact"),
                 Block("collection", heading: "Latest corporate updates", collection: "news", layout: "news", limit: 3,
                     linkLabel: "All news", linkHref: "/news"),
-                Block("cta", heading: "Get in touch with DIRACO",
-                    body: "For corporate, investment or partnership enquiries, contact the DIRACO corporate office.",
-                    buttonLabel: "Contact us", buttonHref: "/contact"),
+                Block("cta", heading: "Investment and partnership enquiries",
+                    body: "Companies, founders and co-investors looking for a long-term owner or partner are welcome to contact DIRACO.",
+                    buttonLabel: "Contact DIRACO", buttonHref: "/contact"),
             });
 
         yield return Page("about", "About DIRACO", order++,
             kicker: "Who we are",
-            summary: "An international holding and investment group with a long-term view and professional governance.",
+            summary: "An international investment company and holding group that invests its own capital and builds businesses for the long term.",
             sections: new object[]
             {
-                Block("text", heading: "Corporate profile",
-                    body: "DIRACO is an international holding and investment group. As the parent company, it holds interests in businesses across several sectors, sets the group's strategic direction and provides oversight, capital and governance to the companies it owns.\n\nThe group's activities are organised in three areas: holding and corporate management, investments, and insurance."),
-                Block("text", heading: "History and background",
-                    body: "DIRACO was created to bring ownership, investment and insurance activities together under one parent company, so that each can benefit from shared governance, capital and long-term planning."),
+                Block("text", heading: "Our identity",
+                    body: "DIRACO is an international investment company and holding group. We invest in businesses, acquire stakes in and ownership of companies, and build a group of subsidiaries and business interests that we develop over the long term.\n\nDIRACO invests its own capital, on its own account. It does not manage funds for third parties and does not offer financial services to the public."),
+                Block("split", heading: "Investment philosophy",
+                    body: "We invest for the long term. Every opportunity is judged on its fundamentals, the quality of its management, its risks and its fit with the group.\n\nWe prefer clear, well-governed businesses, and we support the companies we own with capital, governance and access to the group's network.",
+                    linkLabel: "Our corporate strategy", linkHref: "/strategy"),
                 Block("cards", heading: "Mission and vision", items: new[]
                 {
-                    Item("Our mission", "To own, build and support businesses responsibly, allocating capital with discipline and governing every company to a high standard.", icon: "compass"),
-                    Item("Our vision", "A diversified international group that creates lasting value for its companies, partners and the communities they serve.", icon: "globe"),
+                    Item("Our mission", "To invest in, own and develop businesses responsibly, allocating our capital with discipline and governing every company to a high standard.", icon: "compass"),
+                    Item("Our vision", "A diversified international group that creates lasting value through business ownership and long-term investment.", icon: "globe"),
                 }),
+                Block("text", heading: "Corporate structure",
+                    body: "DIRACO is the parent company of the group. It holds the group's subsidiaries and business interests, sets the group's strategy and capital allocation, and provides the governance framework under which every company in the group operates.",
+                    linkLabel: "Our Group", linkHref: "/group"),
                 Block("collection", heading: "Leadership and governance", collection: "leadership", layout: "people",
                     intro: "DIRACO is led by a management team overseen by its board. Governance arrangements are described on the governance page.",
                     emptyText: "Leadership profiles will be published here.",
                     linkLabel: "Governance", linkHref: "/corporate/governance"),
                 Block("cards", heading: "Corporate values", items: new[]
                 {
-                    Item("Long-term thinking", "We make decisions for the years ahead, not the next quarter.", icon: "clock"),
-                    Item("Integrity", "We act honestly and transparently with partners, regulators and each other.", icon: "shield"),
-                    Item("Prudence", "We weigh risk carefully and protect the capital entrusted to us.", icon: "scale"),
+                    Item("Long-term thinking", "We invest and decide for the years ahead, not the next quarter.", icon: "clock"),
+                    Item("Integrity", "We act honestly and transparently with partners, authorities and each other.", icon: "check"),
+                    Item("Discipline", "We weigh every investment carefully and protect the value of our capital.", icon: "scale"),
                     Item("Partnership", "We build relationships that last and create value for both sides.", icon: "handshake"),
-                    Item("Accountability", "We take responsibility for our decisions and their consequences.", icon: "check"),
+                    Item("Accountability", "We take responsibility for our decisions and their consequences.", icon: "document"),
                 }),
-                Block("collection", heading: "Group structure", collection: "divisions", layout: "cards",
-                    intro: "DIRACO is the parent company. Its interests are organised in three businesses.",
-                    linkLabel: "View the group structure", linkHref: "/corporate/group-structure"),
             });
 
-        yield return Page("businesses", "Our Businesses", order++,
-            kicker: "The group",
-            summary: "DIRACO's activities are organised in three businesses, each with its own focus and management.",
+        yield return Page("investments", "Our Investments", order++,
+            kicker: "Investments",
+            summary: "DIRACO invests its own capital in businesses and opportunities with long-term potential, as owner, shareholder and partner.",
             sections: new object[]
             {
-                Block("collection", heading: "Three businesses, one group", collection: "divisions", layout: "rows",
-                    intro: "Holding and corporate management, investments and insurance are managed separately, under the governance of the parent company."),
-                Block("notice", heading: "Regulated activities",
-                    body: "Insurance activities are carried out only by group companies that hold the required authorisation. They are kept separate from the holding company's own activities."),
-            });
-
-        yield return Page("investments", "Investments", order++,
-            kicker: "DIRACO Investments",
-            summary: "Patient, disciplined investment in businesses and partnerships with long-term potential.",
-            sections: new object[]
-            {
-                Block("text", heading: "Investment philosophy",
-                    body: "We invest for the long term. Every opportunity is judged on its fundamentals, the quality of its management, its risks and its fit with the group.\n\nWe prefer clear, well-governed businesses, and we support the companies we invest in with capital, governance and access to the group's network."),
-                Block("collection", heading: "Portfolio overview", collection: "portfolio", layout: "cards",
+                Block("text", heading: "How DIRACO invests",
+                    body: "DIRACO invests with its own capital, on its own account. We take stakes in businesses, acquire companies and build new business interests, and we stay involved as an active, long-term owner.\n\nEvery opportunity is assessed on its fundamentals, the quality of its management, its risks and its fit with the group."),
+                Block("collection", heading: "Investment areas", collection: "divisions", layout: "cards",
+                    intro: "The activities through which DIRACO invests in and owns businesses."),
+                Block("collection", heading: "Portfolio companies", collection: "portfolio", layout: "cards",
                     emptyText: "Portfolio companies will be presented here once they are announced."),
-                Block("text", heading: "Strategic investments",
-                    body: "Strategic investments are made where a business strengthens the group as a whole: by adding capabilities, opening markets or complementing existing activities."),
-                Block("text", heading: "Acquisitions",
-                    body: "DIRACO considers acquisitions of businesses that fit its long-term strategy. Each acquisition is assessed carefully and integrated into the group's governance framework."),
-                Block("cta", heading: "Partnership opportunities",
-                    body: "We welcome contact from companies, founders and co-investors who are looking for a long-term partner.",
+                Block("collection", heading: "Subsidiaries and business interests", collection: "subsidiaries", layout: "rows",
+                    emptyText: "The group's subsidiaries and business interests will be listed here."),
+                Block("text", heading: "What we look for",
+                    body: "We look for:\n- Businesses with sound fundamentals and capable management\n- Opportunities where long-term ownership creates value\n- Companies that complement the group's existing interests\n- Partners who share our standards of governance and integrity"),
+                Block("cta", heading: "Investment opportunities",
+                    body: "Companies, founders and co-investors looking for a long-term owner or partner are welcome to contact DIRACO.",
                     buttonLabel: "Make an investment enquiry", buttonHref: "/contact"),
             });
 
-        yield return Page("insurance", "Insurance", order++,
-            kicker: "DIRACO Insurance",
-            summary: "Insurance, risk management and protection solutions, provided by authorised group companies.",
+        yield return Page("group", "Our Group", order++,
+            kicker: "The DIRACO group",
+            summary: "DIRACO is the parent company of a group of subsidiaries and affiliated businesses.",
             sections: new object[]
             {
-                Block("notice", heading: "Licensed operations and holding activities",
-                    body: "DIRACO is the holding company of the group. Insurance products and services are provided only by group companies that hold the required authorisation in the jurisdictions where they operate."),
-                Block("text", heading: "Insurance business overview",
-                    body: "Through its insurance business, DIRACO holds interests in insurance-related activities: insurance companies, risk management and protection solutions. The holding company sets strategy and oversight; the authorised companies serve their customers."),
-                Block("collection", heading: "Insurance subsidiaries", collection: "subsidiaries", filter: "Insurance", layout: "rows",
-                    emptyText: "Authorised insurance companies of the group will be listed here, with their licence details."),
-                Block("text", heading: "Risk and protection solutions",
-                    body: "The group's insurance activities focus on helping individuals and businesses understand, manage and protect themselves against risk."),
-                Block("text", heading: "Corporate insurance activities",
-                    body: "For businesses, insurance-related activities can include cover for corporate risks and support with risk management, provided by the authorised group companies."),
+                Block("text", heading: "The parent company",
+                    body: "DIRACO is the parent company of the group. It owns the group's subsidiaries and business interests, sets group strategy, allocates capital and provides oversight and governance to every company it owns.\n\nEach company in the group keeps its own management and remains responsible for its own operations."),
+                Block("collection", heading: "Our activities", collection: "divisions", layout: "rows",
+                    intro: "What DIRACO does as an investment company and holding group."),
+                Block("collection", heading: "Subsidiaries", collection: "subsidiaries", layout: "rows",
+                    emptyText: "The group's subsidiaries will be listed here."),
+                Block("collection", heading: "Affiliated businesses and partners", collection: "partners", layout: "cards",
+                    emptyText: "Affiliated businesses and strategic partners will be listed here."),
+                Block("text", heading: "Group governance",
+                    body: "Every company in the group operates under the governance framework set by DIRACO. Each company complies with the laws and requirements that apply to its own activities.",
+                    linkLabel: "Governance", linkHref: "/corporate/governance"),
             });
 
-        yield return Page("corporate", "Corporate", order++,
-            kicker: "Corporate information",
+        yield return Page("strategy", "Corporate Strategy", order++,
+            kicker: "Strategy",
+            summary: "How DIRACO allocates capital, develops its businesses and builds sustainable, long-term growth.",
+            sections: new object[]
+            {
+                Block("cards", heading: "Strategic priorities", items: new[]
+                {
+                    Item("Capital allocation", "Investing our own capital with discipline, where it creates lasting value.", icon: "chart"),
+                    Item("Business development", "Helping the companies we own to grow and improve.", icon: "trend"),
+                    Item("Acquisitions", "Acquiring stakes in and ownership of companies that fit the group.", icon: "key"),
+                    Item("Sustainable growth", "Building value steadily, over many years.", icon: "leaf"),
+                }),
+                Block("text", heading: "Capital allocation",
+                    body: "DIRACO allocates its own capital with discipline. Capital goes where it can create lasting value: to strengthen existing companies, to build new business interests and to acquire businesses that fit the group.\n\nEach allocation is weighed against its risks, its expected contribution to the group and the alternatives available."),
+                Block("text", heading: "Business development",
+                    body: "As an active owner, DIRACO helps its companies grow: by setting clear goals, strengthening management and governance, and opening access to the group's network and capital."),
+                Block("text", heading: "Acquisitions",
+                    body: "DIRACO acquires stakes in and ownership of companies that fit its long-term strategy. Every acquisition is assessed carefully, and acquired companies are brought into the group's governance framework."),
+                Block("text", heading: "Sustainable growth",
+                    body: "We prefer steady, lasting growth to short-term gains. Sound governance, responsible conduct and patient ownership are the basis of the value we aim to build over many years."),
+                Block("cta", heading: "Discuss an opportunity",
+                    body: "To discuss an investment, an acquisition or a partnership with DIRACO, contact our corporate office.",
+                    buttonLabel: "Contact DIRACO", buttonHref: "/contact"),
+            });
+
+        yield return Page("corporate", "Corporate information", order++,
+            kicker: "Corporate",
             summary: "Governance, group structure, legal information, corporate responsibility and announcements.",
             sections: new object[]
             {
                 Block("cards", items: new[]
                 {
                     Item("Governance", "How DIRACO is directed and controlled.", href: "/corporate/governance", icon: "scale"),
-                    Item("Group structure", "The parent company and its businesses.", href: "/corporate/group-structure", icon: "building"),
-                    Item("Legal information", "Legal notice and regulatory information.", href: "/corporate/legal", icon: "document"),
-                    Item("Corporate responsibility", "Our commitments as a responsible group.", href: "/corporate/responsibility", icon: "leaf"),
+                    Item("Our Group", "The parent company, its subsidiaries and affiliated businesses.", href: "/group", icon: "building"),
+                    Item("Legal information", "Legal notice and company information.", href: "/corporate/legal", icon: "document"),
+                    Item("Corporate responsibility", "Our commitments as a responsible owner.", href: "/corporate/responsibility", icon: "leaf"),
                     Item("News and announcements", "Corporate updates from DIRACO.", href: "/news", icon: "news"),
                 }),
             });
 
         yield return Page("corporate/governance", "Governance", order++,
-            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate",
+            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate information",
             summary: "How DIRACO is directed, controlled and held accountable.",
             sections: new object[]
             {
                 Block("text", heading: "Governance principles",
-                    body: "DIRACO is governed by clear principles: a clear division of responsibilities, independent oversight, careful risk management and transparent reporting.\n\nThe parent company sets the governance framework for the group. Each business applies it in a way that suits its activities and, where applicable, the requirements of its regulators."),
+                    body: "DIRACO is governed by clear principles: a clear division of responsibilities, independent oversight, careful risk management and transparent reporting.\n\nThe parent company sets the governance framework for the group. Each company applies it in a way that suits its activities and the requirements that apply to it."),
                 Block("collection", heading: "Leadership", collection: "leadership", layout: "people",
                     emptyText: "Leadership profiles will be published here."),
                 Block("text", heading: "Risk management and control",
-                    body: "Risks are identified, assessed and monitored across the group. Regulated companies maintain the controls required by their supervisory authorities."),
-            });
-
-        yield return Page("corporate/group-structure", "Group structure", order++,
-            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate",
-            summary: "DIRACO is the parent company. Its interests are organised in three businesses.",
-            sections: new object[]
-            {
-                Block("collection", heading: "Businesses", collection: "divisions", layout: "rows"),
-                Block("collection", heading: "Subsidiaries", collection: "subsidiaries", layout: "rows",
-                    emptyText: "Group companies will be listed here."),
+                    body: "Investment and business risks are identified, assessed and monitored across the group. Every company maintains the controls required by the laws and authorities that apply to it."),
             });
 
         yield return Page("corporate/legal", "Legal information", order++,
-            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate",
-            summary: "Legal notice and regulatory information for the DIRACO group.",
+            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate information",
+            summary: "Legal notice and company information for DIRACO.",
             sections: new object[]
             {
                 Block("contactDetails", heading: "Company details",
                     emptyText: "Company details will be published here."),
-                Block("notice", heading: "Regulatory information",
-                    body: "Insurance products and services are provided only by group companies that hold the required authorisation in the jurisdictions where they operate. DIRACO as the holding company does not itself provide insurance products."),
+                Block("notice", heading: "Nature of our activities",
+                    body: "DIRACO is an investment company and holding group that invests its own capital. It does not manage third-party funds, operate investment funds, provide investment advice or offer regulated financial services."),
                 Block("text", heading: "Use of this website",
-                    body: "The information on this website is provided for general information about the DIRACO group. It is not an offer or solicitation to buy or sell any investment or insurance product."),
+                    body: "The information on this website is provided for general information about DIRACO and its group. It is not an offer or solicitation to buy or sell any investment, and it is not investment advice."),
             });
 
         yield return Page("corporate/responsibility", "Corporate responsibility", order++,
-            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate",
-            summary: "Our commitments as a responsible, long-term group.",
+            kicker: "Corporate", backHref: "/corporate", backLabel: "Back to Corporate information",
+            summary: "Our commitments as a responsible, long-term owner.",
             sections: new object[]
             {
                 Block("text", heading: "Our approach",
                     body: "As a long-term owner, DIRACO considers the effect of its decisions on employees, customers, partners and society. We expect the companies in the group to act responsibly and to comply with the laws and standards that apply to them."),
                 Block("cards", heading: "Commitments", items: new[]
                 {
-                    Item("Responsible ownership", "Governing our companies with care and integrity.", icon: "shield"),
+                    Item("Responsible ownership", "Governing the companies we own with care and integrity.", icon: "building"),
                     Item("Fair business conduct", "Honest dealings with customers, partners and authorities.", icon: "handshake"),
                     Item("Long-term value", "Decisions that hold up over years, not months.", icon: "clock"),
                 }),
@@ -352,13 +375,13 @@ public static class DiracoSiteSeeder
 
         yield return Page("contact", "Contact", order++,
             kicker: "Get in touch",
-            summary: "Contact the DIRACO corporate office for corporate, investment or partnership enquiries.",
+            summary: "Contact DIRACO for corporate, investment and partnership enquiries.",
             sections: new object[]
             {
                 Block("contacts", heading: "Enquiries", items: new[]
                 {
-                    Item("Corporate enquiries", "Questions about the group, its governance or corporate matters.", icon: "building"),
-                    Item("Investment enquiries", "Investment proposals, acquisitions and co-investment.", icon: "chart"),
+                    Item("Corporate enquiries", "Questions about DIRACO, its group or its governance.", icon: "building"),
+                    Item("Investment enquiries", "Investment proposals, acquisitions and business opportunities.", icon: "chart"),
                     Item("Partnership enquiries", "Strategic partnerships and business development.", icon: "handshake"),
                 }),
                 Block("contactDetails", heading: "General contact information",
@@ -366,27 +389,39 @@ public static class DiracoSiteSeeder
             });
     }
 
-    // ------------------------------------------------------------------ Business divisions
+    // ------------------------------------------------------------------ Business activities (collection "divisions")
 
-    private static IEnumerable<SiteEntry> Divisions()
+    internal static IEnumerable<SiteEntry> Activities()
     {
-        yield return Entry("holdings", "DIRACO Holdings", 0,
-            kicker: "Holding & corporate management",
-            summary: "Group ownership, subsidiaries, corporate structure and strategic management.",
-            body: "DIRACO Holdings is the parent company of the group. It owns the group's interests, sets its strategy and provides the governance and oversight under which every business operates.\n\nActivities\n- Ownership of the group's companies and interests\n- Corporate structure and management of subsidiaries\n- Group strategy and capital allocation\n- Governance, risk oversight and reporting",
-            link: null);
+        yield return Entry("holdings", "Corporate Holdings", 0,
+            kicker: "Business ownership",
+            summary: "Ownership of subsidiaries and business interests, held and governed by DIRACO as parent company.",
+            body: "DIRACO is the parent company of its group. It holds the group's subsidiaries and business interests and provides the governance and oversight under which every company operates.\n\nActivities\n- Ownership of subsidiaries and business interests\n- Corporate structure of the group\n- Governance, oversight and reporting");
 
-        yield return Entry("investments", "DIRACO Investments", 1,
+        yield return Entry("strategic-investments", "Strategic Investments", 1,
             kicker: "Investments",
-            summary: "Investment activities, portfolio companies, acquisitions, strategic partnerships and capital allocation.",
-            body: "DIRACO Investments manages the group's investment activities. It looks for businesses and partnerships with long-term potential and supports them with capital and governance.\n\nActivities\n- Investments in businesses with long-term potential\n- Management of portfolio companies\n- Business acquisitions\n- Strategic partnerships and co-investment",
-            link: "/investments");
+            summary: "Investments in selected businesses and opportunities that strengthen the group.",
+            body: "DIRACO makes strategic investments where a business strengthens the group as a whole: by adding capabilities, opening markets or complementing existing activities.\n\nActivities\n- Investments in selected businesses\n- Minority and majority stakes\n- Long-term strategic opportunities");
 
-        yield return Entry("insurance", "DIRACO Insurance", 2,
-            kicker: "Insurance",
-            summary: "Insurance-related activities, insurance companies, risk management and protection solutions.",
-            body: "DIRACO Insurance brings together the group's insurance-related interests. Insurance products and services are provided only by group companies that hold the required authorisation; the holding company sets strategy and oversight.\n\nActivities\n- Interests in insurance companies\n- Risk management and protection solutions\n- Corporate insurance activities",
-            link: "/insurance");
+        yield return Entry("private-investments", "Private Investments", 2,
+            kicker: "Own capital",
+            summary: "Investments made with DIRACO's own capital, on its own account.",
+            body: "DIRACO invests its own capital, on its own account. It does not raise or manage capital from third parties.\n\nActivities\n- Direct investments in private companies\n- Co-investments alongside partners\n- New business interests");
+
+        yield return Entry("acquisitions", "Business Acquisitions", 3,
+            kicker: "Ownership",
+            summary: "Acquiring stakes in and ownership of companies that fit the group's strategy.",
+            body: "DIRACO acquires stakes in and ownership of companies that fit its long-term strategy. Every acquisition is assessed carefully and brought into the group's governance framework.\n\nActivities\n- Acquisition of stakes in companies\n- Full ownership of businesses\n- Integration into the group");
+
+        yield return Entry("corporate-development", "Corporate Development", 4,
+            kicker: "Growth",
+            summary: "Developing and expanding the companies in the DIRACO portfolio.",
+            body: "As an active owner, DIRACO helps the companies it owns to grow: through clear goals, strong management and governance, and access to the group's network and capital.\n\nActivities\n- Growth and expansion of portfolio companies\n- Management and governance support\n- New markets and business lines");
+
+        yield return Entry("asset-management", "Asset & Investment Management", 5,
+            kicker: "Own portfolio",
+            summary: "Managing DIRACO's own corporate investment portfolio.",
+            body: "DIRACO manages its own corporate investment portfolio. It manages only its own assets and investments, not assets of third parties.\n\nActivities\n- Monitoring of the group's investments\n- Portfolio balance and capital allocation\n- Risk oversight and reporting");
     }
 
     // ------------------------------------------------------------------ Helpers
@@ -407,7 +442,7 @@ public static class DiracoSiteSeeder
         SortOrder = order,
     };
 
-    private static SiteEntry Entry(string slug, string title, int order, string kicker, string summary, string body, string? link) => new()
+    private static SiteEntry Entry(string slug, string title, int order, string kicker, string summary, string body, string? link = null) => new()
     {
         Collection = "divisions",
         Slug = slug,
@@ -471,5 +506,5 @@ public static class DiracoSiteSeeder
         return block;
     }
 
-    private static string Serialize(object value) => JsonSerializer.Serialize(value, Json);
+    internal static string Serialize(object value) => JsonSerializer.Serialize(value, Json);
 }

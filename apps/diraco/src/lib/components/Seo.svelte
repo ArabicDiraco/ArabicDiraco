@@ -8,6 +8,8 @@
   export let description: string | null | undefined = null;
   export let image: string | null | undefined = null;
   export let type = 'website';
+  /** Adds structured data (schema.org) describing DIRACO as an organization; used on the home page. */
+  export let organization = false;
 
   $: fullTitle = title ? (title.includes(site.name) ? title : `${title} | ${site.name}`) : site.defaultSeoTitle || site.name;
   $: desc = description || site.defaultSeoDescription || site.tagline || '';
@@ -18,6 +20,24 @@
   $: englishUrl = `${base}${plainPath === '/' ? '' : plainPath}` || base;
   $: arabicUrl = `${base}${ARABIC_PREFIX}${plainPath === '/' ? '' : plainPath}`;
   $: ogImage = image || site.defaultOgImageUrl || `${base}/brand/diraco-globe-640.png`;
+  $: structuredData = organization ? organizationJsonLd(site, base, desc) : '';
+
+  /** schema.org Organization, built only from the site settings in the CMS. "<" is escaped so the JSON cannot close the script tag. */
+  function organizationJsonLd(site: Site, base: string, description: string): string {
+    const data: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: site.name,
+      url: base,
+      logo: site.logoUrl || `${base}/brand/diraco-globe-640.png`,
+      description: description || undefined,
+      email: site.contactEmail || undefined,
+      telephone: site.contactPhone || undefined,
+      address: site.address || undefined,
+      sameAs: site.socialLinks.length ? site.socialLinks.map((l) => l.href) : undefined
+    };
+    return JSON.stringify(data).replace(/</g, '\\u003c');
+  }
 </script>
 
 <svelte:head>
@@ -35,4 +55,9 @@
   <meta property="og:url" content={canonical} />
   <meta property="og:image" content={ogImage} />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={fullTitle} />
+  {#if desc}<meta name="twitter:description" content={desc} />{/if}
+  {#if structuredData}
+    {@html `<script type="application/ld+json">${structuredData}</script>`}
+  {/if}
 </svelte:head>

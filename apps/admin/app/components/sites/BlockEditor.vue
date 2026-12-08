@@ -16,7 +16,7 @@ const blockTypes: { type: string; label: string; help: string; fields: Field[] }
   { type: 'cta', label: 'Call to action', help: 'Heading, sentence, one button and a text link.', fields: ['heading', 'body', 'button', 'link'] },
   { type: 'contacts', label: 'Enquiry types', help: 'Contact cards. An empty email or phone uses the site\'s general contact details.', fields: ['heading', 'intro', 'contactItems'] },
   { type: 'contactDetails', label: 'Company contact details', help: 'Shows the company name, address, email and phone from the site settings.', fields: ['heading', 'emptyText'] },
-  { type: 'hero', label: 'Homepage hero image', help: 'Image in the homepage hero. The hero text is the page title and summary.', fields: ['imageUrl'] }
+  { type: 'hero', label: 'Homepage header', help: 'Buttons and optional image of the homepage header. Its headline, label and text are the page title, kicker and summary. Without an image the DIRACO globe artwork is shown.', fields: ['imageUrl', 'button', 'link'] }
 ];
 
 const icons = ['building', 'chart', 'shield', 'globe', 'compass', 'clock', 'scale', 'handshake', 'check', 'document', 'leaf', 'news', 'users', 'user', 'mail', 'phone', 'pin'];
@@ -139,7 +139,7 @@ function setLimit(block: SiteBlock, value: string) {
           <div class="site-row">
             <div class="site-field">
               <label class="site-label" :for="`b${index}-filter`">Only items with sector / kicker</label>
-              <input :id="`b${index}-filter`" v-model="block.filter" class="form-input" placeholder="e.g. Insurance (optional)" />
+              <input :id="`b${index}-filter`" v-model="block.filter" class="form-input" placeholder="e.g. Real estate (optional)" />
             </div>
             <div class="site-field">
               <label class="site-label" :for="`b${index}-limit`">Maximum number of items</label>

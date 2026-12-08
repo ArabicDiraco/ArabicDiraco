@@ -329,6 +329,12 @@ try
                 if (DatabaseBootstrap.HasUsersTable(db))
                 {
                     DiracoSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
+                    // DIRACO is an investment company and holding group, not an insurance company:
+                    // report published content that still says otherwise, so editors can correct it.
+                    foreach (var item in DiracoSiteUpgrade.FindOutdatedWording(db).GetAwaiter().GetResult())
+                    {
+                        Log.Warning("DIRACO website: {Item} still mentions insurance. Correct it in the CMS.", item);
+                    }
                 }
             }
             else

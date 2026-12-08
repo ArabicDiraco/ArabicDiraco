@@ -65,16 +65,17 @@
         rel={isExternal(href) ? 'noopener' : undefined}
         target={isExternal(href) ? '_blank' : undefined}
       >
+        <div class="tile-top">
+          <span class="tile-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          {#if !entry.imageUrl}<span class="tile-icon"><Icon name={entryIcon(entry)} /></span>{/if}
+        </div>
+        {#if entry.imageUrl}
+          <div class="tile-art photo"><img src={entry.imageUrl} alt="" loading="lazy" /></div>
+        {/if}
         <div class="tile-text">
           {#if entry.kicker}<p class="tile-kicker">{entry.kicker}</p>{/if}
           <h3 class="tile-title">{entry.title}</h3>
-        </div>
-        <div class="tile-art" class:photo={!!entry.imageUrl}>
-          {#if entry.imageUrl}
-            <img src={entry.imageUrl} alt="" loading="lazy" />
-          {:else}
-            <span class="tile-icon"><Icon name={entryIcon(entry)} /></span>
-          {/if}
+          {#if entry.summary}<p class="tile-summary">{entry.summary}</p>{/if}
         </div>
       </svelte:element>
     {/each}
@@ -118,7 +119,7 @@
 {/if}
 
 <style>
-  /* Showcase: large coloured tiles, title at the top and artwork at the bottom */
+  /* Showcase: numbered navy tiles with a gold line icon, title and short description */
   .showcase {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -129,63 +130,96 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    min-height: 22rem;
-    border-radius: 14px;
+    gap: 1.5rem;
+    min-height: 15rem;
+    padding: 1.625rem;
+    border-radius: 6px;
     overflow: hidden;
+    background: var(--ad-navy);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     text-decoration: none;
     color: #fff;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  a.tile:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(14, 42, 63, 0.16);
+  /* A gold line grows along the top on hover */
+  .tile::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--ad-gold);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s ease;
   }
 
-  .tile--0 {
-    background: var(--ad-palm);
+  a.tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(14, 42, 63, 0.22);
+  }
+
+  a.tile:hover::before,
+  a.tile:focus-visible::before {
+    transform: scaleX(1);
   }
 
   .tile--1 {
-    background: var(--ad-peach);
-    color: var(--ad-navy);
+    background: #12344d;
   }
 
   .tile--2 {
-    background: var(--ad-navy);
+    background: #173d5a;
+  }
+
+  .tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tile-number {
+    font-family: var(--ad-heading-font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--ad-gold-light);
   }
 
   .tile-text {
-    padding: 1.5rem 1.5rem 0;
+    margin-top: auto;
   }
 
   .tile-kicker {
-    margin: 0 0 0.5rem;
-    font-size: 0.8125rem;
+    margin: 0 0 0.375rem;
+    font-size: 0.75rem;
     font-weight: 600;
-    opacity: 0.85;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
   }
 
   .tile-title {
     margin: 0;
     font-family: var(--ad-heading-font);
-    font-size: clamp(1.5rem, 2.4vw, 2rem);
+    font-size: clamp(1.25rem, 1.9vw, 1.5rem);
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 1.2;
     color: inherit;
   }
 
-  .tile-art {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 1.5rem;
+  .tile-summary {
+    margin-top: 0.625rem;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.74);
   }
 
   .tile-art.photo {
-    padding: 0;
-    height: 12rem;
+    height: 9rem;
+    margin: 0 -1.625rem;
   }
 
   .tile-art img {
@@ -197,17 +231,22 @@
   .tile-icon {
     display: grid;
     place-items: center;
-    width: 7rem;
-    height: 7rem;
-    border-radius: 24px;
-    background: rgba(255, 255, 255, 0.92);
-    color: var(--ad-palm);
-    box-shadow: 0 10px 24px rgba(14, 42, 63, 0.18);
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 1px solid rgba(220, 195, 150, 0.45);
+    color: var(--ad-gold-light);
   }
 
   .tile-icon :global(svg) {
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  @media (max-width: 1000px) and (min-width: 761px) {
+    .showcase {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   /* Phones: one sideways-scrolling row of tiles */
@@ -228,7 +267,7 @@
 
     .tile {
       flex: 0 0 78%;
-      min-height: 20rem;
+      min-height: 16rem;
       scroll-snap-align: start;
     }
   }

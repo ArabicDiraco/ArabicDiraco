@@ -15,7 +15,7 @@
 
 <Seo site={data.site} title={entry.seoTitle || entry.title} description={entry.seoDescription || entry.summary} image={entry.imageUrl} />
 
-<DetailFrame {entry} backHref="/businesses" backLabel={$t('backToBusinesses')}>
+<DetailFrame {entry} backHref="/group" backLabel={$t('backToGroup')}>
   <svelte:fragment slot="actions">
     {#if entry.link}
       <a class="ad-btn ad-btn--small" href={$link(entry.link)} rel={isExternal(entry.link) ? 'noopener' : undefined}>{$t('learnMoreAbout', { name: entry.title })}</a>
@@ -46,8 +46,8 @@
   {#if data.others.length}
     <section class="ad-section" use:reveal>
       <div class="ad-section-head">
-        <h2>{$t('otherBusinesses')}</h2>
-        <a class="ad-link" href={$link('/businesses')}>{$t('allBusinesses')}</a>
+        <h2>{$t('otherActivities')}</h2>
+        <a class="ad-link" href={$link('/group')}>{$t('allActivities')}</a>
       </div>
       <EntryList entries={data.others} layout="cards" />
     </section>

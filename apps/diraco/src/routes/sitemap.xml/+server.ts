@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
 
   const items = [
     ...pages.map((p) => ({ loc: p.slug === 'home' ? '/' : `/${p.slug}`, lastmod: p.updatedAtUtc })),
-    ...divisions.map((d) => ({ loc: `/businesses/${d.slug}`, lastmod: d.updatedAtUtc })),
+    ...divisions.map((d) => ({ loc: `/activities/${d.slug}`, lastmod: d.updatedAtUtc })),
     ...news.map((n) => ({ loc: `/news/${n.slug}`, lastmod: n.updatedAtUtc }))
   ];
 

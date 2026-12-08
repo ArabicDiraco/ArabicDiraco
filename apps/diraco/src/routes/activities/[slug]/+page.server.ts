@@ -10,6 +10,6 @@ export const load: PageServerLoad = async ({ fetch, params, locals }) => {
     ]);
     return { entry, others: divisions.filter((d) => d.id !== entry.id) };
   } catch (err) {
-    rethrow(err, 'Business');
+    rethrow(err, 'Activity');
   }
 };

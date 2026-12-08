@@ -8,7 +8,7 @@ const pages = [
 ] as SitePageSummary[];
 
 const entries = [
-  { id: 'a', collection: 'divisions', slug: 'insurance', title: 'DIRACO Insurance', kicker: 'Insurance', summary: 'Licensed insurance activities.', body: '' },
+  { id: 'a', collection: 'divisions', slug: 'acquisitions', title: 'Business Acquisitions', kicker: 'Ownership', summary: 'Acquiring stakes in companies.', body: '' },
   { id: 'b', collection: 'news', slug: 'annual-update', title: 'Annual update', kicker: null, summary: null, body: 'Governance changes this year.' },
   { id: 'c', collection: 'leadership', slug: 'chair', title: 'Chair', kicker: null, summary: null, body: '', link: null }
 ] as unknown as SiteEntry[];
@@ -19,8 +19,8 @@ describe('searchSite', () => {
   });
 
   it('needs every word, case- and accent-insensitive', () => {
-    expect(searchSite('LICENSED insurance', pages, entries).map((r) => r.href)).toEqual(['/businesses/insurance']);
-    expect(searchSite('licensed news', pages, entries)).toEqual([]);
+    expect(searchSite('ACQUIRING stakes', pages, entries).map((r) => r.href)).toEqual(['/activities/acquisitions']);
+    expect(searchSite('acquiring news', pages, entries)).toEqual([]);
     expect(searchSite('gövernance', pages, entries)).toHaveLength(2);
   });
 
@@ -36,8 +36,8 @@ describe('searchSite', () => {
 
   it('limits results to one area when asked, without pages', () => {
     expect(searchSite('governance', pages, entries, 'news').map((r) => r.title)).toEqual(['Annual update']);
-    expect(searchSite('governance', pages, entries, 'businesses')).toEqual([]);
-    expect(searchSite('insurance', pages, entries, 'businesses').map((r) => r.title)).toEqual(['DIRACO Insurance']);
+    expect(searchSite('governance', pages, entries, 'activities')).toEqual([]);
+    expect(searchSite('stakes', pages, entries, 'activities').map((r) => r.title)).toEqual(['Business Acquisitions']);
   });
 
   it('accepts only known areas', () => {

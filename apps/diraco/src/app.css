@@ -1,5 +1,7 @@
-/* DIRACO corporate website: same tokens and page layout as the Arabic Diraco house style
-   (ArabicDiraco.auth, apps/web). Navbar -> grey title band -> white sections -> grey footer. */
+/* DIRACO corporate website: an international investment company and holding group.
+   Arabic Diraco house style tokens (ArabicDiraco.auth, apps/web) with an institutional finish:
+   navy home header and footer, gold used sparingly as an accent.
+   Navbar -> title band -> white sections -> navy footer. */
 
 @font-face {
   font-family: 'Plus Jakarta Sans';
@@ -29,6 +31,10 @@
   --ad-sky: #6295d1;
   --ad-peach: #fbdccc;
   --ad-gold: #b08d57;
+  /* Gold on light backgrounds (kickers, small text): darker for readable contrast */
+  --ad-gold-dark: #8a6a3a;
+  /* Gold on navy */
+  --ad-gold-light: #dcc396;
   --ad-text: #1f2b36;
   --ad-muted: #5b6874;
   --ad-line: #dfe3e8;
@@ -197,9 +203,9 @@ html[lang='ar'] body {
   margin: 0 0 0.375rem;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--ad-muted);
+  color: var(--ad-gold-dark);
 }
 
 .ad-title {
@@ -375,7 +381,7 @@ html[lang='ar'] body {
   padding: 0.75rem 1.5rem;
   border: 0;
   border-radius: 4px;
-  background: var(--ad-palm);
+  background: var(--ad-navy);
   color: #ffffff;
   font-family: var(--ad-heading-font);
   font-size: 1rem;
@@ -387,7 +393,7 @@ html[lang='ar'] body {
 }
 
 .ad-btn:hover {
-  background: var(--ad-palm-hover);
+  background: var(--ad-palm);
 }
 
 .ad-btn--small {

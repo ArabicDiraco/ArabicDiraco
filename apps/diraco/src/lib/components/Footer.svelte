@@ -44,14 +44,15 @@
 <style>
   .footer {
     margin-top: auto;
-    background: var(--ad-band);
-    border-top: 1px solid var(--ad-line);
+    background: var(--ad-navy);
+    border-top: 2px solid var(--ad-gold);
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .footer-inner {
     max-width: var(--ad-wide);
     margin: 0 auto;
-    padding: 1.75rem 1.25rem;
+    padding: 2.5rem 1.25rem 2rem;
   }
 
   .footer-top {
@@ -61,13 +62,13 @@
     gap: 1rem 2rem;
     padding-bottom: 1.25rem;
     margin-bottom: 1.25rem;
-    border-bottom: 1px solid var(--ad-line);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   }
 
   .footer-text {
     max-width: 30rem;
     font-size: 0.875rem;
-    color: var(--ad-muted);
+    color: rgba(255, 255, 255, 0.78);
   }
 
   .footer-links {
@@ -81,13 +82,17 @@
 
   .footer-links a {
     font-size: 0.875rem;
-    color: var(--ad-navy);
+    color: #ffffff;
     text-decoration: none;
   }
 
   .footer-links a:hover {
-    color: var(--ad-palm);
+    color: var(--ad-gold-light);
     text-decoration: underline;
+  }
+
+  .footer-links a:focus-visible {
+    outline-color: var(--ad-gold-light);
   }
 
   .legal {
@@ -95,7 +100,7 @@
     margin-bottom: 0.75rem;
     font-size: 0.8125rem;
     line-height: 1.55;
-    color: var(--ad-muted);
+    color: rgba(255, 255, 255, 0.6);
   }
 
   .footer-bottom {
@@ -108,6 +113,6 @@
 
   .copyright {
     font-size: 0.875rem;
-    color: var(--ad-muted);
+    color: rgba(255, 255, 255, 0.6);
   }
 </style>

@@ -24,7 +24,7 @@ export function queryWords(query: string): string[] {
 
 /** Parts of the site a search can be limited to, with the collection each one covers. */
 export const searchAreas: Record<string, { label: MessageKey; collection: string }> = {
-  businesses: { label: 'ourBusinesses', collection: 'divisions' },
+  activities: { label: 'ourActivities', collection: 'divisions' },
   news: { label: 'news', collection: 'news' }
 };
 

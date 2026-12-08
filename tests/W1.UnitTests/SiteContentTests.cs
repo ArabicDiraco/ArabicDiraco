@@ -23,9 +23,10 @@ public class SiteContentTests
         await DiracoSiteSeeder.SeedAsync(db);
 
         db.Sites.Should().ContainSingle(s => s.Key == "diraco");
-        db.SitePages.Select(p => p.Slug).Should().Contain(new[] { "home", "about", "businesses", "investments", "insurance", "corporate/governance", "contact" });
+        db.SitePages.Select(p => p.Slug).Should().Contain(new[] { "home", "about", "investments", "group", "strategy", "corporate/governance", "contact" });
+        db.SitePages.Select(p => p.Slug).Should().NotContain(new[] { "insurance", "businesses" });
         db.SiteEntries.Select(e => e.Collection).Distinct().Should().BeEquivalentTo(new[] { "divisions" });
-        db.SiteEntries.Select(e => e.Slug).Should().BeEquivalentTo(new[] { "holdings", "investments", "insurance" });
+        db.SiteEntries.Select(e => e.Slug).Should().BeEquivalentTo(new[] { "holdings", "strategic-investments", "private-investments", "acquisitions", "corporate-development", "asset-management" });
     }
 
     [Fact]

@@ -101,7 +101,7 @@ async function remove() {
             <label class="site-label" for="e-slug">Address</label>
             <input id="e-slug" v-model="form.slug" class="form-input" @input="slugTouched = true" />
             <span v-if="collection.hasPage" class="site-hint">
-              Page address: /{{ collection.key === 'divisions' ? 'businesses' : collection.key }}/{{ form.slug || '…' }}
+              Page address: /{{ collection.key === 'divisions' ? 'activities' : collection.key }}/{{ form.slug || '…' }}
             </span>
           </div>
         </div>

@@ -12,7 +12,7 @@ describe('normalizeRole', () => {
 
 describe('site collections', () => {
   it('makes URL slugs from titles', () => {
-    expect(slugify('DIRACO Insurance — Overview!')).toBe('diraco-insurance-overview');
+    expect(slugify('Strategic Investments — Overview!')).toBe('strategic-investments-overview');
     expect(slugify('Café Société')).toBe('cafe-societe');
   });
 

@@ -1,8 +1,8 @@
 import type { SiteEntry } from '@w1/sdk';
 
-/** Where an entry links to: its own page for divisions and news, otherwise its link field. */
+/** Where an entry links to: its own page for business activities (collection "divisions") and news, otherwise its link field. */
 export function entryHref(entry: SiteEntry): string | null {
-  if (entry.collection === 'divisions') return `/businesses/${entry.slug}`;
+  if (entry.collection === 'divisions') return `/activities/${entry.slug}`;
   if (entry.collection === 'news') return `/news/${entry.slug}`;
   return entry.link || null;
 }
@@ -12,13 +12,16 @@ export function isExternal(href: string | null | undefined): boolean {
 }
 
 const divisionIcons: Record<string, string> = {
-  holdings: 'building',
-  investments: 'chart',
-  insurance: 'shield'
+  holdings: 'layers',
+  'strategic-investments': 'target',
+  'private-investments': 'chart',
+  acquisitions: 'key',
+  'corporate-development': 'trend',
+  'asset-management': 'pie'
 };
 
 const collectionIcons: Record<string, string> = {
-  divisions: 'building',
+  divisions: 'chart',
   portfolio: 'chart',
   subsidiaries: 'building',
   leadership: 'user',

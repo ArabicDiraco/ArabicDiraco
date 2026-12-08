@@ -71,17 +71,18 @@ public class SiteTranslationTests
         site.Translations.EnumerateObject().Should().BeEmpty();
 
         var english = (await service.GetPageBySlugAsync("diraco", "home", CancellationToken.None, "en")).Value;
-        english.Title.Should().Be("Your World. Your Protection.");
+        english.Title.Should().Be("Building Value Through Strategic Investments");
         english.Translations.EnumerateObject().Should().BeEmpty();
 
         var home = (await service.GetPageBySlugAsync("diraco", "home", CancellationToken.None, "ar")).Value;
-        home.Title.Should().Be("عالمك. حمايتك.");
-        home.Sections[1].GetProperty("heading").GetString().Should().Be("أعمالنا");
-        home.Sections[1].GetProperty("collection").GetString().Should().Be("divisions");
-        home.Sections[0].GetProperty("imageUrl").GetString().Should().Be("/images/home-hero.jpg");
+        home.Title.Should().Be("نبني القيمة عبر الاستثمارات الاستراتيجية");
+        home.Sections[0].GetProperty("buttonLabel").GetString().Should().Be("استكشف استثماراتنا");
+        home.Sections[0].GetProperty("buttonHref").GetString().Should().Be("/investments");
+        home.Sections[2].GetProperty("heading").GetString().Should().Be("ماذا نفعل");
+        home.Sections[2].GetProperty("collection").GetString().Should().Be("divisions");
 
         var entries = (await service.GetEntriesAsync("diraco", "divisions", false, false, 0, CancellationToken.None, "ar")).Value;
-        entries.Select(e => e.Title).Should().Contain("درعكو للتأمين");
+        entries.Select(e => e.Title).Should().Contain("الاستثمارات الاستراتيجية");
 
         var editor = (await service.GetSiteAsync("diraco", CancellationToken.None)).Value;
         editor.Name.Should().Be("DIRACO");
@@ -123,7 +124,7 @@ public class SiteTranslationTests
         await DiracoSiteSeeder.SeedAsync(db);
 
         db.SitePages.Single(p => p.Slug == "about").TranslationsJson.Should().Be("{}");
-        db.SitePages.Single(p => p.Slug == "home").TranslationsJson.Should().Contain("عالمك");
+        db.SitePages.Single(p => p.Slug == "home").TranslationsJson.Should().Contain("نبني القيمة");
         db.Sites.Single().TranslationsJson.Should().Contain("درعكو");
         db.SiteEntries.Should().OnlyContain(e => e.TranslationsJson.Contains("\"ar\""));
     }

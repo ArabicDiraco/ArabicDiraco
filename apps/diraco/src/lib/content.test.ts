@@ -25,8 +25,8 @@ describe('parseText', () => {
 });
 
 describe('entryHref', () => {
-  it('links divisions and news to their own pages and others to their link', () => {
-    expect(entryHref(entry({ collection: 'divisions', slug: 'holdings' }))).toBe('/businesses/holdings');
+  it('links business activities and news to their own pages and others to their link', () => {
+    expect(entryHref(entry({ collection: 'divisions', slug: 'holdings' }))).toBe('/activities/holdings');
     expect(entryHref(entry({ collection: 'news', slug: 'launch' }))).toBe('/news/launch');
     expect(entryHref(entry({ link: 'https://example.com' }))).toBe('https://example.com');
     expect(entryHref(entry({}))).toBeNull();

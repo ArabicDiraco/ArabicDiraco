@@ -1,6 +1,6 @@
 # DIRACO corporate website (`apps/diraco`)
 
-Public website of DIRACO, an international holding and investment group. It is built on the existing W1 platform:
+Public website of DIRACO, an **international investment company and holding group**: it invests its own capital in businesses, owns subsidiaries, builds corporate groups and develops long-term investment opportunities. DIRACO is not an insurance company, and the site makes no claim to manage third-party funds, give investment advice or offer regulated financial services. It is built on the existing W1 platform:
 
 ```
 W1 .NET API (content)  ->  SvelteKit (structure)  ->  app.css (presentation)
@@ -15,14 +15,16 @@ Every page, text, link and setting on this site comes from the W1 CMS. Nothing e
 | What | Where in the admin | Public route |
 |---|---|---|
 | Global settings: name, logo, contact details, navigation, footer, legal notice, default SEO | Websites > DIRACO Website > Global settings | every page |
-| Pages built from blocks (text, text with image, cards, collection list, notice, call to action, enquiry types, company contact details) | Pages | `/` (slug `home`), `/{slug}` e.g. `/about`, `/corporate/governance` |
-| Business divisions | Collections > Business divisions | `/businesses/{slug}` |
+| Pages built from blocks (homepage header, text, text with image, cards, collection list, notice, call to action, enquiry types, company contact details) | Pages | `/` (slug `home`), `/{slug}`: `/about`, `/investments`, `/group`, `/strategy`, `/contact`, `/corporate/...` |
+| Business activities (Corporate Holdings, Strategic Investments, Private Investments, Business Acquisitions, Corporate Development, Asset & Investment Management) | Collections > Business activities | `/activities/{slug}` |
 | Investment portfolio, subsidiaries, leadership profiles, strategic partners, global presence | Collections | shown through collection blocks on pages |
 | News & announcements | Collections > News & announcements | `/news/{slug}` |
 
 Also: `/sitemap.xml` and `/robots.txt` are generated from the published content.
 
-The API creates the starting content the first time it runs against a database without it (`DiracoSiteSeeder`). It describes the group and its three businesses only: **no portfolio companies, subsidiaries, people, licences, locations, contact details or figures are invented**. Editors add those in the CMS.
+The API creates the starting content the first time it runs against a database without it (`DiracoSiteSeeder`). It describes DIRACO and its six business activities only: **no portfolio companies, subsidiaries, people, licences, locations, contact details, financial figures or performance claims are invented**. Editors add those in the CMS.
+
+Sites created with the earlier starting content (which wrongly presented an insurance business) are corrected at startup by `DiracoSiteUpgrade`: untouched starting pages are replaced, the Insurance page and business are unpublished (not deleted), Our Group and Corporate Strategy are added, and any insurance wording that editors wrote is logged as a warning so it can be fixed in the CMS. Old addresses redirect permanently (`src/lib/redirects.ts`): `/insurance` → `/investments`, `/businesses` and `/corporate/group-structure` → `/group`, `/businesses/{slug}` → `/activities/{slug}`.
 
 On existing PostgreSQL databases the three new tables (`Sites`, `SitePages`, `SiteEntries`) are added at startup by `SiteContentBootstrap` (`CREATE TABLE IF NOT EXISTS`); nothing else is changed.
 
@@ -39,6 +41,6 @@ Or with Docker: `docker compose up diraco`.
 
 ## Style
 
-Same house style as `apps/web` and ArabicDiraco.auth: white navbar with a 3px palm underline, grey title band, white sections separated by 1px lines, grey footer. Plus Jakarta Sans for headings and buttons, Inter for body text. Detail pages use a white framed box inside the title band. On phones, card rows become one swipeable row and the navigation scrolls sideways under the logo.
+Arabic Diraco house style with an institutional, investment-company finish: white navbar, a deep navy homepage header with the headline, supporting text, two calls to action and line artwork of the DIRACO globe (no photography), grey title bands on inner pages, white sections separated by 1px lines, navy footer. Gold (`--ad-gold`) is used sparingly as an accent. Plus Jakarta Sans for headings and buttons, Inter for body text, IBM Plex Sans Arabic in Arabic. The home page carries schema.org `Organization` structured data built from the site settings. On phones, card rows become one swipeable row and the navigation scrolls sideways under the logo.
 
 Screenshots: `docs/screenshots/diraco/`.

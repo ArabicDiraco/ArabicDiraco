@@ -163,13 +163,19 @@ try
     });
 
     // 5. CORS
+    // Only our own websites may call the API from a browser with credentials (App:AllowedOrigins,
+    // App:FrontendUrl, App:AdminUrl). Any other website is refused; nothing configured means none.
+    var allowedOrigins = CorsOrigins.FromConfiguration(builder.Configuration);
+    var allowLoopbackOrigins = builder.Environment.IsDevelopment();
+    if (allowedOrigins.Count == 0 && !allowLoopbackOrigins)
+        Log.Warning("No App:AllowedOrigins configured: browsers on other websites cannot call this API.");
     builder.Services.AddCors(options =>
     {
         options.AddDefaultPolicy(policy =>
         {
             policy.AllowAnyHeader()
                   .AllowAnyMethod()
-                  .SetIsOriginAllowed(_ => true)
+                  .SetIsOriginAllowed(origin => CorsOrigins.IsAllowed(origin, allowedOrigins, allowLoopbackOrigins))
                   .AllowCredentials();
         });
     });

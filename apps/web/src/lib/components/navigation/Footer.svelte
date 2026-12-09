@@ -1,10 +1,8 @@
 <script lang="ts">
-  import { env } from '$env/dynamic/public';
 
   /** Narrow footer for sign-in and form pages (640px), wide elsewhere (1152px). */
   export let narrow = false;
   const year = new Date().getFullYear();
-  const diracoSite = (env.PUBLIC_DIRACO_SITE_URL || 'https://diraco.com').replace(/\/+$/, '');
 
   const columns = [
     {
@@ -30,11 +28,11 @@
     {
       title: 'DIRACO',
       links: [
-        { label: 'About', href: `${diracoSite}/about` },
-        { label: 'Our Investments', href: `${diracoSite}/investments` },
-        { label: 'Our Group', href: `${diracoSite}/group` },
-        { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
-        { label: 'Contact', href: `${diracoSite}/contact` }
+        { label: 'About', href: '/about' },
+        { label: 'Our Investments', href: '/investments' },
+        { label: 'Our Group', href: '/group' },
+        { label: 'Corporate Strategy', href: '/strategy' },
+        { label: 'Contact', href: '/contact' }
       ]
     }
   ];
@@ -63,7 +61,7 @@
       </nav>
     {/if}
 
-    <p class="ad-footer-copy">Arabic Diraco &copy; {year} &middot; Part of <a href={diracoSite}>DIRACO</a></p>
+    <p class="ad-footer-copy">Arabic Diraco &copy; {year} &middot; Part of <a href="/about">DIRACO</a></p>
   </div>
 </footer>
 

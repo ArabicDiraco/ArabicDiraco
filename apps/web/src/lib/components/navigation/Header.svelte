@@ -1,6 +1,5 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { env } from '$env/dynamic/public';
   import { themeStore } from '$lib/stores/theme';
   import type { UserProfile } from '@arabicdiraco/sdk';
   import SmartSearch from './SmartSearch.svelte';
@@ -13,18 +12,17 @@
 
   let isUserMenuOpen = false;
 
-  // Same menu as the DIRACO corporate site. Those pages live on the DIRACO site;
-  // News is this site's own news section.
-  const diracoSite = (env.PUBLIC_DIRACO_SITE_URL || 'https://diraco.com').replace(/\/+$/, '');
+  // The DIRACO corporate pages (About, Our Investments, Our Group, Corporate Strategy, Contact)
+  // are part of this site, with their content from the CMS site "diraco".
   const links = [
-    { label: 'About', href: `${diracoSite}/about` },
-    { label: 'Our Investments', href: `${diracoSite}/investments` },
-    { label: 'Our Group', href: `${diracoSite}/group` },
-    { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
+    { label: 'About', href: '/about' },
+    { label: 'Our Investments', href: '/investments' },
+    { label: 'Our Group', href: '/group' },
+    { label: 'Corporate Strategy', href: '/strategy' },
     { label: 'News', href: '/news' },
     { label: 'Markets', href: '/markets' },
     { label: 'Meetings', href: '/meetings' },
-    { label: 'Contact', href: `${diracoSite}/contact` }
+    { label: 'Contact', href: '/contact' }
   ];
 
   function isActive(href: string) {

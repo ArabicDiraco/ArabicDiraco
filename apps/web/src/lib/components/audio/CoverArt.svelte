@@ -11,6 +11,8 @@
   export let showTitle = true;
   /** fixed colour set (0-4) instead of one picked from the title */
   export let tone: number | undefined = undefined;
+  /** CSS aspect-ratio, e.g. "16 / 10" for news pictures */
+  export let ratio = '1';
 
   const palettes = [
     { bg: '#dfe7dc', a: '#a9bb9d', b: '#7f9a72', ink: '#5a4a1f' },
@@ -34,7 +36,7 @@
   let failed = false;
 </script>
 
-<div class="cover" class:round>
+<div class="cover" class:round style="aspect-ratio: {ratio}">
   {#if image && !failed}
     <img src={image} alt="" loading="lazy" on:error={() => (failed = true)} />
   {:else}

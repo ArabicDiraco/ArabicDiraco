@@ -53,6 +53,27 @@ async function applySchema(): Promise<void> {
       personalized_recommendations INTEGER NOT NULL DEFAULT 1,
       updated_at TEXT
     )`,
+    // Public profile on this website (/p/{username}). The username here is the site
+    // address only; the DIRACO account keeps its own name.
+    `CREATE TABLE IF NOT EXISTS site_profiles (
+      user_id TEXT PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      display_name TEXT NOT NULL,
+      avatar_url TEXT,
+      bio TEXT,
+      location TEXT,
+      website TEXT,
+      interests TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      username_changed_at TEXT
+    )`,
+    // Former usernames, so old /p/ links keep working until someone else takes the name.
+    `CREATE TABLE IF NOT EXISTS site_username_history (
+      username TEXT PRIMARY KEY COLLATE NOCASE,
+      user_id TEXT NOT NULL,
+      changed_at TEXT NOT NULL
+    )`,
     `CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id)`,
     `CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at)`
   ];

@@ -37,6 +37,14 @@ function isoOrNull(raw: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+function coord(lat: unknown, lon: unknown): { latitude: number | null; longitude: number | null } {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (lat === null || lat === undefined || lon === null || lon === undefined) return { latitude: null, longitude: null };
+  if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return { latitude: null, longitude: null };
+  return { latitude: la, longitude: lo };
+}
+
 function offsetOf(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   const m = raw.match(/([+-]\d{2}:\d{2})$/);
@@ -101,6 +109,7 @@ export function parseEventPage(html: string, slug: string): MeetingInput | null 
     country: online ? null : text(addr.addressCountry, 60) || null,
     organizer: organizer || null,
     priceLabel: priceLabel(event.offers),
+    ...(online ? { latitude: null, longitude: null } : coord(loc?.geo?.latitude ?? loc?.latitude, loc?.geo?.longitude ?? loc?.longitude)),
     source: 'link'
   };
 }
@@ -171,6 +180,7 @@ export function fromApiEvent(entry: Record<string, any>): MeetingInput | null {
     country: online ? null : text(geo.country, 60) || null,
     organizer: null,
     priceLabel: priceText,
+    ...(online ? { latitude: null, longitude: null } : coord(e.coordinate?.latitude, e.coordinate?.longitude)),
     source: 'api'
   };
 }
@@ -205,3 +215,135 @@ export async function fetchCalendarEvents(apiKey: string, maxPages = 5): Promise
   return out;
 }
 
+
+// ---------- Luma city listing (luma.com/dubai) ----------
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,79}$/i;
+
+/** The first name that is not in Arabic script (Luma sometimes gives the local spelling). */
+function latinName(...candidates: unknown[]): string | null {
+  for (const c of candidates) {
+    const t = text(c, 80).split(',')[0].trim();
+    if (t && !/[\u0600-\u06ff]/.test(t)) return t;
+  }
+  return null;
+}
+
+/** One entry of Luma's city listing: { event, hosts, ticket_info, … }. */
+export function fromDiscoverEntry(entry: Record<string, any>): MeetingInput | null {
+  const e = entry?.event as Record<string, any> | undefined;
+  if (!e || (e.visibility && e.visibility !== 'public')) return null;
+  const slug = String(e.url || '');
+  const name = text(e.name, 200);
+  const startAt = isoOrNull(e.start_at);
+  if (!SLUG_RE.test(slug) || !name || !startAt) return null;
+  const online = !!e.location_type && e.location_type !== 'offline';
+  const geo = (e.geo_address_info || {}) as Record<string, any>;
+  const ticket = (entry.ticket_info || {}) as Record<string, any>;
+  let price: string | null = null;
+  if (ticket.is_free === true) price = 'Free';
+  else if (ticket.price && typeof ticket.price === 'object') {
+    const cents = Number(ticket.price.cents ?? ticket.price.amount);
+    const cur = String(ticket.price.currency || 'usd').toUpperCase();
+    if (Number.isFinite(cents)) {
+      try {
+        price = 'From ' + new Intl.NumberFormat('en-US', { style: 'currency', currency: cur }).format(cents / 100);
+      } catch {
+        price = null;
+      }
+    }
+  }
+  const hosts = (Array.isArray(entry.hosts) ? entry.hosts : []) as Record<string, unknown>[];
+  const organizer = [...new Set(hosts.map((h) => text(h?.name, 80)).filter(Boolean))].slice(0, 3).join(', ');
+  const id = String(e.api_id || entry.api_id || '');
+  return {
+    slug,
+    lumaEventId: EVENT_ID.test(id) ? id : null,
+    url: lumaUrl(slug),
+    name,
+    description: text(e.description, 4000),
+    startAt,
+    endAt: isoOrNull(e.end_at),
+    timezone: typeof e.timezone === 'string' ? e.timezone : null,
+    coverUrl: lumaImage(e.cover_url),
+    online,
+    venue: online ? null : text(geo.address, 120) || null,
+    city: online ? null : latinName(geo.city, geo.city_state, geo.region),
+    country: online ? null : latinName(geo.country) ?? (geo.country_code === 'AE' ? 'United Arab Emirates' : null),
+    organizer: organizer || null,
+    priceLabel: price,
+    ...(online ? { latitude: null, longitude: null } : coord(e.coordinate?.latitude ?? geo.place_coordinate?.latitude, e.coordinate?.longitude ?? geo.place_coordinate?.longitude)),
+    source: 'api'
+  };
+}
+
+/** The event list embedded in a Luma city page (Next.js data). */
+export function parseCityPage(html: string): { placeId: string | null; entries: Record<string, any>[] } {
+  const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) return { placeId: null, entries: [] };
+  try {
+    const data = JSON.parse(m[1])?.props?.pageProps?.initialData?.data ?? {};
+    const placeId = typeof data.place?.api_id === 'string' && /^discplace-[A-Za-z0-9]+$/.test(data.place.api_id) ? data.place.api_id : null;
+    return { placeId, entries: Array.isArray(data.events) ? data.events : [] };
+  } catch {
+    return { placeId: null, entries: [] };
+  }
+}
+
+export interface CityEvents {
+  events: MeetingInput[];
+  /** false when a page could not be read, so the list may miss events */
+  complete: boolean;
+}
+
+/** Every public event Luma lists for a city, e.g. luma.com/dubai. */
+export async function fetchCityEvents(city = 'dubai', maxPages = 4): Promise<CityEvents> {
+  if (!SLUG_RE.test(city)) throw new LumaError('Unknown Luma city.', 400);
+  let res: Response;
+  try {
+    res = await fetch(lumaUrl(city), {
+      headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (compatible; EventReader/1.0)' },
+      signal: AbortSignal.timeout(12_000)
+    });
+  } catch {
+    throw new LumaError('Luma could not be reached.');
+  }
+  if (!res.ok) throw new LumaError(`Luma answered ${res.status} for ${city}.`);
+  const { placeId, entries } = parseCityPage((await res.text()).slice(0, 5_000_000));
+  if (!placeId) throw new LumaError('The Luma city page has changed and could not be read.');
+
+  const all = [...entries];
+  let complete = true;
+  // the page shows the first events; the rest come from the listing Luma's own site pages through
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page++) {
+    const q = new URLSearchParams({ discover_place_api_id: placeId, pagination_limit: '50' });
+    if (cursor) q.set('pagination_cursor', cursor);
+    try {
+      const r = await fetch(`https://api.lu.ma/discover/get-paginated-events?${q}`, {
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(12_000)
+      });
+      if (!r.ok) throw new Error(String(r.status));
+      const body = (await r.json()) as { entries?: Record<string, any>[]; has_more?: boolean; next_cursor?: string };
+      all.push(...(body.entries ?? []));
+      if (!body.has_more || !body.next_cursor) break;
+      cursor = body.next_cursor;
+      if (page === maxPages - 1) complete = false;
+    } catch {
+      complete = false;
+      break;
+    }
+  }
+
+  const seen = new Set<string>();
+  const events: MeetingInput[] = [];
+  for (const entry of all) {
+    const m = fromDiscoverEntry(entry);
+    if (m && !seen.has(m.slug)) {
+      seen.add(m.slug);
+      events.push(m);
+    }
+  }
+  return { events, complete };
+}

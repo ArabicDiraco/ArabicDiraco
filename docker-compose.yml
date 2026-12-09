@@ -176,6 +176,8 @@ services:
       MASSIVE_API_KEY: ${MASSIVE_API_KEY:-}
       COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
       LUMA_API_KEY: ${LUMA_API_KEY:-}
+      LUMA_CITY: ${LUMA_CITY:-dubai}
+      MEETINGS_RADIUS_KM: ${MEETINGS_RADIUS_KM:-150}
       PUBLIC_LOGODEV_KEY: ${PUBLIC_LOGODEV_KEY:-}
     depends_on:
       api:

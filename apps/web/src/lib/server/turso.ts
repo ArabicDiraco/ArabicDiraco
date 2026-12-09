@@ -123,6 +123,8 @@ async function applySchema(): Promise<void> {
       country TEXT,
       organizer TEXT,
       price_label TEXT,
+      latitude REAL,
+      longitude REAL,
       source TEXT NOT NULL CHECK (source IN ('api', 'link')),
       hidden INTEGER NOT NULL DEFAULT 0,
       added_by TEXT,
@@ -136,5 +138,18 @@ async function applySchema(): Promise<void> {
 
   for (const sql of statements) {
     await db.execute(sql);
+  }
+
+  // Columns added after a table was first created. SQLite has no ADD COLUMN IF NOT EXISTS,
+  // so look at the table first.
+  const added: [table: string, column: string, type: string][] = [
+    ['site_meetings', 'latitude', 'REAL'],
+    ['site_meetings', 'longitude', 'REAL']
+  ];
+  for (const [table, column, type] of added) {
+    const cols = await db.execute(`PRAGMA table_info(${table})`);
+    if (!cols.rows.some((r) => (r as unknown as { name: string }).name === column)) {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    }
   }
 }

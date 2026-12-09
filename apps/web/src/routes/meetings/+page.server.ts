@@ -1,9 +1,10 @@
 import type { PageServerLoad } from './$types';
 import { isUpcoming, canManageMeetings } from '$lib/meetings/types';
-import { listMeetings, meetingsAvailable, syncCalendarIfDue } from '$lib/server/meetings/store';
+import { listMeetings, meetingsAvailable, syncLumaIfDue } from '$lib/server/meetings/store';
 
 export const load: PageServerLoad = async ({ locals, setHeaders }) => {
-  await syncCalendarIfDue();
+  // new Dubai events from Luma come in on their own; wait a little for them, never long
+  await Promise.race([syncLumaIfDue(), new Promise((r) => setTimeout(r, 3000))]);
   const all = await listMeetings().catch(() => []);
   const now = Date.now();
   if (!locals.user) setHeaders({ 'cache-control': 'public, max-age=60' });

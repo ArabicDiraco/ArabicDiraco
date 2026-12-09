@@ -19,6 +19,9 @@ export interface Meeting {
   country: string | null;
   organizer: string | null;
   priceLabel: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** api: found on Luma automatically (Dubai listing or calendar); link: added by an editor */
   source: 'api' | 'link';
   hidden: boolean;
   updatedAt: string;

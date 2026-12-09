@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { canManageMeetings, isUpcoming, lumaSlug } from '$lib/meetings/types';
 import { LumaError, lumaApiKey } from '$lib/server/meetings/luma';
-import { deleteMeeting, getMeeting, importFromLuma, listMeetings, meetingsAvailable, setHidden, syncCalendar } from '$lib/server/meetings/store';
+import { deleteMeeting, getMeeting, importFromLuma, inArea, listMeetings, lumaCity, meetingsAvailable, meetingsRadiusKm, setHidden, syncLuma } from '$lib/server/meetings/store';
 
 function guard(locals: App.Locals) {
   if (!locals.user) throw redirect(303, '/login?redirectTo=/meetings/manage');
@@ -22,11 +22,13 @@ function problem(err: unknown, fallback: string) {
 
 export const load: PageServerLoad = async ({ locals }) => {
   guard(locals);
-  const all = await listMeetings({ includeHidden: true }).catch(() => []);
+  const all = (await listMeetings({ all: true }).catch(() => [])).map((m) => ({ ...m, outside: !inArea(m) }));
   const now = Date.now();
   return {
     available: meetingsAvailable(),
     apiSync: Boolean(lumaApiKey()),
+    city: lumaCity(),
+    radiusKm: meetingsRadiusKm(),
     upcoming: all.filter((m) => isUpcoming(m, now)),
     past: all.filter((m) => !isUpcoming(m, now)).reverse()
   };
@@ -77,12 +79,11 @@ export const actions: Actions = {
   },
   sync: async ({ locals }) => {
     guard(locals);
-    if (!lumaApiKey()) return fail(400, { error: 'Set LUMA_API_KEY to read your Luma calendar.' });
     try {
-      const n = await syncCalendar();
-      return { synced: n };
+      const r = await syncLuma();
+      return { synced: r.found, newCount: r.added, removedCount: r.removed, skippedCount: r.skipped };
     } catch (err) {
-      return problem(err, 'The Luma calendar could not be read.');
+      return problem(err, 'Luma could not be read.');
     }
   }
 };

@@ -148,7 +148,7 @@
     name="q"
     autocomplete="off"
     spellcheck="false"
-    placeholder="Search stocks, crypto, news, meetings…"
+    placeholder="Search stocks, crypto, news…"
     aria-label="Search"
     role="combobox"
     aria-autocomplete="list"

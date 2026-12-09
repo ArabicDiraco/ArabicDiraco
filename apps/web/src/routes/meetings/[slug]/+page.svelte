@@ -32,7 +32,7 @@
   };
 </script>
 
-<SeoHead title="{m.name} — Meetings — Arabic Diraco" description={m.description.slice(0, 160) || `${when.date} · ${meetingPlace(m)}`} image={m.coverUrl ?? undefined} {schema} noIndex={m.hidden} />
+<SeoHead title="{m.name} — Meetings — Arabic Diraco" description={m.description.slice(0, 160) || `${when.date} · ${meetingPlace(m)}`} image={m.coverUrl ?? undefined} {schema} noIndex={m.hidden || data.outside} />
 
 <div class="au-page mt-page">
   <a class="mt-back" href="/meetings">← All meetings</a>
@@ -41,6 +41,7 @@
     <div class="mt-main">
       <div class="mt-cover"><CoverArt title={m.name} image={m.coverUrl} ratio="16 / 9" showTitle={false} /></div>
       {#if m.hidden}<p class="mt-flag">Hidden from the meetings list</p>{/if}
+      {#if data.outside}<p class="mt-flag">Outside the Dubai area: not shown to visitors</p>{/if}
       <h1 class="mt-title">{m.name}</h1>
       {#if m.organizer}<p class="mt-by">Hosted by {m.organizer}</p>{/if}
 

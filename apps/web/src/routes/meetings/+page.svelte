@@ -5,12 +5,12 @@
   export let data;
 </script>
 
-<SeoHead title="Meetings — Arabic Diraco" description="Meetings, talks and events. Register on Luma." />
+<SeoHead title="Meetings — Arabic Diraco" description="Meetings, talks and events in and around Dubai. Register on Luma." />
 
 <div class="au-page">
   <header class="au-hero">
     <div>
-      <p class="au-hero-small">Talks, meetups and events · registration on Luma</p>
+      <p class="au-hero-small">Talks, meetups and events in and around Dubai</p>
       <h1 class="au-hero-big">Meetings</h1>
     </div>
     {#if data.canManage}<a class="au-pill mt-manage" href="/meetings/manage">Manage meetings</a>{/if}
@@ -19,7 +19,7 @@
   {#if data.upcoming.length === 0}
     <div class="mt-empty">
       <strong>No upcoming meetings</strong>
-      {data.available ? 'New meetings will appear here as soon as they are planned.' : 'Meetings are not available right now. Please try again later.'}
+      {data.available ? 'New meetings in and around Dubai appear here as soon as they are on Luma.' : 'Meetings are not available right now. Please try again later.'}
     </div>
   {:else}
     <section class="au-section" aria-labelledby="mt-up">

@@ -37,21 +37,25 @@
 
   <section class="mg-add" aria-labelledby="mg-add-h">
     <h2 id="mg-add-h">Add a meeting from Luma</h2>
-    <p>Create the event on <a href="https://luma.com/create" target="_blank" rel="noopener noreferrer">Luma</a>, then paste its link here. Name, date, place and picture are copied from Luma.</p>
+    <p>
+      Public events on <a href="https://luma.com/{data.city}" target="_blank" rel="noopener noreferrer">luma.com/{data.city}</a> are added automatically every 30 minutes{data.apiSync ? ', with the events of your Luma calendar' : ''}.
+      To add another event, paste its Luma link. Only in-person meetings within {data.radiusKm} km of Dubai are shown.
+    </p>
     <form method="POST" action="?/add" use:enhance={submit} class="mg-form">
       <input type="url" name="url" required placeholder="https://luma.com/…" aria-label="Luma event link" value={form && 'url' in form ? form.url : ''} />
       <button class="au-pill" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add meeting'}</button>
     </form>
-    {#if data.apiSync}
-      <form method="POST" action="?/sync" use:enhance={submit} class="mg-sync">
-        <button class="mg-link" type="submit" disabled={busy}>Sync the Luma calendar now</button>
-        <span>Events of your Luma calendar are also added automatically every 15 minutes.</span>
-      </form>
-    {/if}
+    <form method="POST" action="?/sync" use:enhance={submit} class="mg-sync">
+      <button class="mg-link" type="submit" disabled={busy}>{busy ? 'Working…' : 'Check Luma now'}</button>
+    </form>
     {#if form?.error}<p class="mg-msg err" role="alert">{form.error}</p>{/if}
     {#if form?.added}<p class="mg-msg ok" role="status">Added “{form.added}”.</p>{/if}
     {#if form?.refreshed}<p class="mg-msg ok" role="status">Updated “{form.refreshed}” from Luma.</p>{/if}
-    {#if form?.synced !== undefined}<p class="mg-msg ok" role="status">Read {form.synced} events from the Luma calendar.</p>{/if}
+    {#if form && 'synced' in form && form.synced !== undefined}
+      <p class="mg-msg ok" role="status">
+        Luma lists {form.synced} events: {form.newCount} new{form.removedCount ? `, ${form.removedCount} cancelled removed` : ''}{form.skippedCount ? `, ${form.skippedCount} outside the Dubai area skipped` : ''}.
+      </p>
+    {/if}
   </section>
 
   {#each [{ title: 'Upcoming', list: data.upcoming }, { title: 'Past', list: data.past }] as group}
@@ -60,13 +64,14 @@
         <div class="au-section-head"><h2 class="au-section-title">{group.title}</h2></div>
         <ul class="mg-list">
           {#each group.list as m (m.slug)}
-            <li class:hidden={m.hidden}>
+            <li class:hidden={m.hidden || m.outside}>
               <div class="mg-main">
                 <a href="/meetings/{m.slug}" class="mg-name">{m.name}</a>
                 <p>{sub(m)}</p>
                 <p class="mg-tags">
-                  <span>{m.source === 'api' ? 'Luma calendar' : 'Added by link'}</span>
+                  <span>{m.source === 'api' ? 'Automatic from Luma' : 'Added by link'}</span>
                   {#if m.hidden}<span class="warn">Hidden</span>{/if}
+                  {#if m.outside}<span class="warn">Outside Dubai area · not shown</span>{/if}
                   <a href={m.url} target="_blank" rel="noopener noreferrer">luma.com/{m.slug} ↗</a>
                 </p>
               </div>

@@ -295,18 +295,8 @@
   }
 
 
-  /* ---- Main bar: white rounded card on a navy band; logo + search on top, menu underneath ---- */
-  .ad-topbar:not(.is-secure) {
-    background: var(--ad-navy);
-    border-bottom: none;
-    box-shadow: none;
-    padding-top: 0.875rem;
-  }
-
+  /* ---- Main bar: full-width white bar; logo + search on top, menu underneath ---- */
   .ad-topbar:not(.is-secure) .ad-topbar-inner {
-    background: #ffffff;
-    border-radius: 1.125rem 1.125rem 0 0;
-    box-shadow: 0 -2px 18px rgba(0, 0, 0, 0.12);
     flex-wrap: wrap;
     column-gap: 1.75rem;
     row-gap: 0;
@@ -421,12 +411,7 @@
   }
 
   @media (max-width: 900px) {
-    .ad-topbar:not(.is-secure) {
-      padding-top: 0.625rem;
-    }
-
     .ad-topbar:not(.is-secure) .ad-topbar-inner {
-      border-radius: 0.875rem 0.875rem 0 0;
       padding-top: 0.75rem;
       column-gap: 0.75rem;
     }

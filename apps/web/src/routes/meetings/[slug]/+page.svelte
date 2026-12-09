@@ -262,8 +262,13 @@
   }
 
   @media (max-width: 640px) {
+    /* full width on phones: Luma's own 20px inset then lines its card
+       up with the page text, and there are no rounded corners */
     .mt-reg iframe {
+      width: 100vw;
+      margin-inline: calc(50% - 50vw);
       height: 52rem;
+      border-radius: 0;
     }
   }
 

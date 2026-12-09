@@ -51,7 +51,7 @@
             </svg>
           {:else}
             <svg class="person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5.4 16C5.6 11.4 6 7.6 7 5.6 8 3.6 9.8 2.5 12 2.5s4 1.1 5 3.1c1 2 1.4 5.8 1.6 10.4" /><path d="M7 5.5c3.3-.9 6.7-.9 10 0M6.6 7.3c3.6-.9 7.2-.9 10.8 0" /><path class="face" d="M8.8 7.6v3.2c0 2.6 1.4 4.6 3.2 4.6s3.2-2 3.2-4.6V7.6" /><circle class="eye" cx="10.6" cy="9.9" r=".75" /><circle class="eye" cx="13.4" cy="9.9" r=".75" /><path class="mouth" d="M11 12.6c.6.3 1.4.3 2 0" /><path d="M4.2 21.5c0-3 2-5.1 4.9-5.6L12 18.3l2.9-2.4c2.9.5 4.9 2.6 4.9 5.6" /><path d="M12 20.1v.01M12 21.6v.01" /></svg>
+              <defs><mask id="ad-head-gap-dock"><rect width="24" height="24" fill="#fff" /><circle cx="12" cy="8.4" r="6.4" fill="#000" /></mask></defs><circle class="sil" cx="12" cy="8.4" r="5.3" /><path class="sil" mask="url(#ad-head-gap-dock)" d="M2.6 21.4c0-4.6 3.9-7.6 9.4-7.6s9.4 3 9.4 7.6c0 .6-.5 1.1-1.1 1.1H3.7c-.6 0-1.1-.5-1.1-1.1z" /><path class="agal" d="M6.3 6Q12 4.2 17.7 6M6.2 7.9Q12 6.1 17.8 7.9" /></svg>
           {/if}
         </span>
         <span class="label">{item.label}</span>
@@ -136,27 +136,20 @@
 
   /* the account figure has more detail, so it gets more room and a finer line */
   .icon svg.person {
-    width: 21px;
-    height: 21px;
-    margin: -2.5px 0;
-    stroke-width: 1.5;
+    width: 19px;
+    height: 19px;
+    margin: -1.5px 0;
   }
 
-  .dock-item.active .icon svg {
-    stroke-width: 2.5;
-  }
-
-  .icon svg.person .mouth {
-    stroke-width: 1.1;
-  }
-
-  .icon svg.person .eye {
+  .icon svg.person .sil {
     fill: currentColor;
     stroke: none;
   }
 
-  .dock-item.active .icon svg.person {
-    stroke-width: 1.9;
+  /* the agal stays visible on top of the silhouette in every state */
+  .icon svg.person .agal {
+    stroke: #ffffff;
+    stroke-width: 1.35;
   }
 
   /* small phones: five items must fit without touching the screen edges */
@@ -192,9 +185,9 @@
     }
 
     .icon svg.person {
-      width: 25px;
-      height: 25px;
-      margin: -2.5px 0;
+      width: 23px;
+      height: 23px;
+      margin: -1.5px 0;
     }
   }
 </style>

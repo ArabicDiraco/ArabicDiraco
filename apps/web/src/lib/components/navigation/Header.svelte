@@ -203,7 +203,6 @@
     height: 2rem;
     border-radius: 0.5rem;
     background: var(--ad-band);
-    border: 1px solid var(--ad-line);
   }
 
   .ad-person svg {

@@ -56,64 +56,31 @@
 <header class="site-header">
   <!-- Desktop -->
   <div class="desktop-bar">
-    <div class="container">
-      <div class="nav-card">
-        <div class="card-top">
-          <a href="/" class="brand" aria-label="W1 home">
-            <img src="/w1.svg" alt="W1" class="brand-logo" width="96" height="36" />
-          </a>
-
-          <form class="search-pill" on:submit={handleSearchSubmit} role="search">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-            <input type="search" placeholder="What are you looking for?" bind:value={searchQuery} aria-label="Search" />
-          </form>
-
-          <div class="right">
-            {#if user}
-              <a href="/notifications" class="ghost-btn notice" aria-label="Notifications ({unreadCount} unread)">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
-                {#if unreadCount > 0}<span class="dot"></span>{/if}
-              </a>
-              <div class="menu-wrap">
-                <button type="button" class="avatar-btn" on:click|stopPropagation={() => (isUserMenuOpen = !isUserMenuOpen, isAboutOpen = false)} aria-expanded={isUserMenuOpen} aria-label="Account menu">
-                  {#if user.avatarUrl}
-                    <img src={user.avatarUrl} alt="" />
-                  {:else}
-                    <span>{user.displayName ? user.displayName[0].toUpperCase() : 'U'}</span>
-                  {/if}
-                </button>
-                {#if isUserMenuOpen}
-                  <div class="dropdown dropdown-right" on:mousedown|stopPropagation>
-                    <div class="dropdown-head">
-                      <strong>{user.displayName}</strong>
-                      <span>@{user.username}</span>
-                    </div>
-                    <a href="/profile" class="dropdown-item" on:click={closeMenus}>Profile</a>
-                    <a href="/saved" class="dropdown-item" on:click={closeMenus}>Saved</a>
-                    <a href="/settings" class="dropdown-item" on:click={closeMenus}>Settings</a>
-                    <button type="button" class="dropdown-item" on:click={() => themeStore.toggle()}>Toggle theme</button>
-                    <form action="/api/auth/logout" method="POST">
-                      <button type="submit" class="dropdown-item danger">Sign out</button>
-                    </form>
-                  </div>
-                {/if}
-              </div>
-            {:else}
-              <a href="/login" class="ghost-btn">Login</a>
-              <a href="/register" class="submit-btn">Submit</a>
-            {/if}
-          </div>
-        </div>
-
-        <nav class="channel-nav" aria-label="Main menu">
+    <div class="container header-row">
+      <div class="left">
+        <a href="/" class="brand" aria-label="W1 home">
+          <img src="/w1.svg" alt="W1" class="brand-logo" width="52" height="20" />
+        </a>
+        <nav class="channel-nav" aria-label="Media channels">
           {#each channels as link}
-            <a href={link.href} class="nav-link" class:active={isActive(link.href)}>{link.label}</a>
+            <a href={link.href} class="pill" class:active={isActive(link.href)} class:optional={link.href === '/audio'}>
+              {#if link.icon === 'headphones'}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6" /><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" /></svg>
+              {:else if link.icon === 'news'}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" /><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z" /></svg>
+              {:else if link.icon === 'radio'}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2" /><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" /></svg>
+              {:else}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" /><polyline points="17 2 12 7 7 2" /></svg>
+              {/if}
+              <span>{link.label}</span>
+            </a>
           {/each}
 
           <div class="menu-wrap">
-            <button type="button" class="nav-link" aria-expanded={isAboutOpen} on:click|stopPropagation={() => (isAboutOpen = !isAboutOpen, isUserMenuOpen = false)}>
+            <button type="button" class="pill" aria-expanded={isAboutOpen} on:click|stopPropagation={() => (isAboutOpen = !isAboutOpen, isUserMenuOpen = false)}>
               About
-              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9" /></svg>
+              <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9" /></svg>
             </button>
             {#if isAboutOpen}
               <div class="dropdown" on:mousedown|stopPropagation>
@@ -124,8 +91,49 @@
             {/if}
           </div>
 
-          <a href="/discover" class="nav-link" class:active={isActive('/discover')}>Our Work</a>
+          <a href="/discover" class="pill work-link">Our Work</a>
         </nav>
+      </div>
+
+      <div class="right">
+        <form class="search-pill" on:submit={handleSearchSubmit} role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+          <input type="search" placeholder="Search" bind:value={searchQuery} aria-label="Search" />
+        </form>
+
+        {#if user}
+          <a href="/notifications" class="ghost-btn notice" aria-label="Notifications ({unreadCount} unread)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+            {#if unreadCount > 0}<span class="dot"></span>{/if}
+          </a>
+          <div class="menu-wrap">
+            <button type="button" class="avatar-btn" on:click|stopPropagation={() => (isUserMenuOpen = !isUserMenuOpen, isAboutOpen = false)} aria-expanded={isUserMenuOpen} aria-label="Account menu">
+              {#if user.avatarUrl}
+                <img src={user.avatarUrl} alt="" />
+              {:else}
+                <span>{user.displayName ? user.displayName[0].toUpperCase() : 'U'}</span>
+              {/if}
+            </button>
+            {#if isUserMenuOpen}
+              <div class="dropdown dropdown-right" on:mousedown|stopPropagation>
+                <div class="dropdown-head">
+                  <strong>{user.displayName}</strong>
+                  <span>@{user.username}</span>
+                </div>
+                <a href="/profile" class="dropdown-item" on:click={closeMenus}>Profile</a>
+                <a href="/saved" class="dropdown-item" on:click={closeMenus}>Saved</a>
+                <a href="/settings" class="dropdown-item" on:click={closeMenus}>Settings</a>
+                <button type="button" class="dropdown-item" on:click={() => themeStore.toggle()}>Toggle theme</button>
+                <form action="/api/auth/logout" method="POST">
+                  <button type="submit" class="dropdown-item danger">Sign out</button>
+                </form>
+              </div>
+            {/if}
+          </div>
+        {:else}
+          <a href="/login" class="ghost-btn">Login</a>
+          <a href="/register" class="submit-btn">Submit</a>
+        {/if}
       </div>
     </div>
   </div>
@@ -193,25 +201,18 @@
 {/if}
 
 <style>
-  /* Coloured band with a white rounded card sitting on it */
   .site-header {
-    --nav-band: var(--navy);
-    background: var(--nav-band);
+    background: #fff;
+    border-bottom: 1px solid #f1f5f9;
     position: sticky;
     top: 0;
     z-index: 30;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     width: 100%;
   }
 
-  .nav-card {
-    background: #fff;
-    border-radius: 18px 18px 0 0;
-    margin-top: 14px;
-    padding: 18px 28px 0;
-    box-shadow: 0 -2px 18px rgba(0, 0, 0, 0.12);
-  }
-
-  .card-top,
+  .header-row,
+  .left,
   .right,
   .channel-nav,
   .mobile-top,
@@ -220,21 +221,41 @@
     align-items: center;
   }
 
-  .card-top {
-    gap: 28px;
+  .header-row {
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .left,
+  .channel-nav {
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .channel-nav {
+    overflow: hidden;
   }
 
   .brand {
     display: flex;
     align-items: center;
     flex-shrink: 0;
+    margin-right: 8px;
   }
 
   .brand-logo {
     display: block;
-    height: 36px;
+    height: 20px;
     width: auto;
-    max-width: 120px;
+    max-height: 20px;
+    max-width: 52px;
     object-fit: contain;
   }
 
@@ -244,66 +265,70 @@
     max-width: 56px;
   }
 
-  /* Menu row under the logo */
-  .channel-nav {
-    gap: 30px;
-    margin-top: 14px;
-    flex-wrap: wrap;
-  }
-
-  .nav-link {
-    position: relative;
+  .pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 12px 0 14px;
-    font-size: 15px;
-    font-weight: 500;
-    color: #333c44;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(15, 23, 32, 0.8);
+    border-radius: 9999px;
     white-space: nowrap;
-    background: none;
+    background: transparent;
     border: none;
     cursor: pointer;
     font-family: inherit;
   }
 
-  .nav-link .chev {
-    width: 13px;
-    height: 13px;
-    color: var(--nav-band);
+  .pill svg {
+    width: 14px;
+    height: 14px;
+    color: var(--navy);
+    flex-shrink: 0;
   }
 
-  .nav-link::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
-    background: var(--nav-band);
-    transform: scaleX(0);
-    transition: transform 0.15s ease;
+  .pill .chev {
+    width: 12px;
+    height: 12px;
+    color: inherit;
+    opacity: 0.6;
   }
 
-  .nav-link:hover,
-  .nav-link.active {
-    color: var(--ink);
+  .pill:hover,
+  .pill.active {
+    color: var(--navy);
+    background: #f1f5f9;
   }
 
-  .nav-link:hover::after,
-  .nav-link.active::after {
-    transform: scaleX(1);
-  }
-
-  .nav-link.active {
+  .pill.active {
     font-weight: 700;
+  }
+
+  .optional {
+    display: none;
+  }
+
+  @media (min-width: 1100px) {
+    .optional {
+      display: inline-flex;
+    }
+  }
+
+  .work-link {
+    display: none;
+  }
+
+  @media (min-width: 1200px) {
+    .work-link {
+      display: inline-flex;
+    }
   }
 
   .right {
     gap: 8px;
     flex-shrink: 0;
-    margin-left: auto;
   }
 
   .search-pill,
@@ -314,20 +339,25 @@
   }
 
   .search-pill {
-    flex: 1;
-    max-width: 460px;
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .search-pill {
+      display: flex;
+    }
   }
 
   .search-pill input,
   .mobile-search input {
-    height: 42px;
-    width: 100%;
-    padding: 0 14px 0 38px;
-    border: none;
-    border-radius: 8px;
+    height: 36px;
+    width: 140px;
+    padding: 0 12px 0 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 0;
     background: #f1f3f7;
     color: var(--ink);
-    font-size: 14px;
+    font-size: 12px;
     appearance: none;
     -webkit-appearance: none;
   }
@@ -336,7 +366,7 @@
   .mobile-search input:focus {
     outline: none;
     background: #fff;
-    box-shadow: 0 0 0 2px rgba(23, 58, 99, 0.25);
+    box-shadow: 0 0 0 2px rgba(23, 58, 99, 0.18);
   }
 
   .search-pill input::-webkit-search-decoration,
@@ -346,9 +376,15 @@
     -webkit-appearance: none;
   }
 
+  @media (min-width: 1100px) {
+    .search-pill input {
+      width: 220px;
+    }
+  }
+
   .search-icon {
     position: absolute;
-    left: 13px;
+    left: 10px;
     width: 14px;
     height: 14px;
     color: #94a3b8;
@@ -496,9 +532,6 @@
     display: flex;
     flex-direction: column;
     background: #fff;
-    margin-top: 10px;
-    border-radius: 14px 14px 0 0;
-    padding-bottom: 10px;
   }
 
   @media (min-width: 768px) {

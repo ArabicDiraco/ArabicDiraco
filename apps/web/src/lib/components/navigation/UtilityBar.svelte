@@ -1,13 +1,4 @@
 <script lang="ts">
-  import { page } from '$app/stores';
-
-  // Audience tabs on the left. "For creators" is active on creator pages, "For you" everywhere else.
-  const tabs = [
-    { label: 'For you', href: '/' },
-    { label: 'For creators', href: '/creators' }
-  ];
-  $: activeTab = $page.url.pathname.startsWith('/creators') ? '/creators' : '/';
-
   let openPanel: 'trust' | 'lang' | 'orgs' | null = null;
   let selectedLang = 'en';
 
@@ -27,27 +18,20 @@
 
 <div class="utility-bar">
   <div class="container utility-inner">
-    <nav class="utility-left" aria-label="Audience">
-      {#each tabs as tab}
-        <a href={tab.href} class="tab" class:active={activeTab === tab.href} aria-current={activeTab === tab.href ? 'page' : undefined}>
-          {tab.label}
-        </a>
-      {/each}
-    </nav>
-
-    <div class="utility-right">
+    <div class="utility-left">
+      <svg class="trust-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+      <span class="trust-title">An official website of W1</span>
       <div class="utility-item-wrapper">
         <button
           type="button"
-          class="utility-item"
+          class="how-btn"
           aria-expanded={openPanel === 'trust'}
           on:click|stopPropagation={() => toggle('trust')}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="m9 12 2 2 4-4" />
-          </svg>
-          <span class="item-label">Official W1 website</span>
+          Here's how you know
         </button>
         {#if openPanel === 'trust'}
           <div class="utility-dropdown trust-dropdown" on:mousedown|stopPropagation>
@@ -62,9 +46,9 @@
           </div>
         {/if}
       </div>
+    </div>
 
-      <span class="sep" aria-hidden="true"></span>
-
+    <div class="utility-right">
       <div class="utility-item-wrapper">
         <button
           type="button"
@@ -77,6 +61,7 @@
             <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
           {languages.find((l) => l.code === selectedLang)?.name}
+          <span class="caret" aria-hidden="true">▾</span>
         </button>
         {#if openPanel === 'lang'}
           <div class="utility-dropdown lang-dropdown" on:mousedown|stopPropagation>
@@ -98,8 +83,6 @@
         {/if}
       </div>
 
-      <span class="sep" aria-hidden="true"></span>
-
       <div class="utility-item-wrapper">
         <button
           type="button"
@@ -112,6 +95,7 @@
             <path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01" />
           </svg>
           Channels
+          <span class="caret" aria-hidden="true">▾</span>
         </button>
         {#if openPanel === 'orgs'}
           <div class="utility-dropdown orgs-dropdown" on:mousedown|stopPropagation>
@@ -136,76 +120,71 @@
 
 <style>
   .utility-bar {
-    --tab-accent: #b8650a;
-    background: #f2f2f2;
-    color: #3a3a3a;
-    font-size: 12.5px;
+    background: #ffffff;
+    color: var(--text-body);
+    font-size: 13.5px;
     position: relative;
     z-index: 90;
+    border-bottom: 1px solid var(--line);
   }
 
   .utility-inner {
     display: flex;
     justify-content: space-between;
-    align-items: stretch;
+    align-items: center;
     gap: 1rem;
-    min-height: 42px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    flex-wrap: wrap;
   }
 
-  /* ---- Left: audience tabs ---- */
   .utility-left {
     display: flex;
-    align-items: stretch;
-    gap: 28px;
-    padding-left: 28px;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-body);
   }
 
-  .tab {
-    position: relative;
-    display: flex;
-    align-items: center;
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--tab-accent);
-    text-decoration: none;
+  .trust-badge {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--navy-dark);
+  }
+
+  .trust-title {
     white-space: nowrap;
   }
 
-  .tab:hover {
-    color: var(--ink);
+  @media (max-width: 640px) {
+    .trust-title {
+      display: none;
+    }
   }
 
-  .tab.active {
-    color: #1f1f1f;
+  .how-btn {
+    background: none;
+    border: none;
+    color: var(--link-blue);
+    text-decoration: underline;
+    font-weight: 600;
+    font: inherit;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
   }
 
-  /* small notch under the active tab, in the colour of the bar below it */
-  .tab.active::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    border: 7px solid transparent;
-    border-bottom-color: var(--navy);
-    border-top-width: 0;
+  .how-btn:hover,
+  .how-btn[aria-expanded='true'] {
+    background: #f1f5f9;
   }
 
-  /* ---- Right: icon links with dividers ---- */
   .utility-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     margin-left: auto;
-    padding-right: 20px;
-  }
-
-  .sep {
-    width: 1px;
-    height: 18px;
-    background: #d4d4d4;
   }
 
   .utility-item-wrapper {
@@ -215,12 +194,12 @@
   .utility-item {
     background: none;
     border: none;
-    color: #333;
+    color: var(--ink);
     font: inherit;
     font-weight: 500;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     cursor: pointer;
     padding: 4px 8px;
     border-radius: 4px;
@@ -228,53 +207,20 @@
   }
 
   .utility-item svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
-    color: #9a9a9a;
   }
 
   .utility-item:hover,
   .utility-item[aria-expanded='true'] {
-    color: var(--ink);
-    background: #e7e7e7;
+    background: #f1f5f9;
+    color: var(--link-blue);
   }
 
-  .utility-item:hover svg,
-  .utility-item[aria-expanded='true'] svg {
-    color: var(--tab-accent);
-  }
-
-  /* phones: tabs and icons only */
-  @media (max-width: 640px) {
-    .utility-left {
-      gap: 18px;
-      padding-left: 14px;
-    }
-
-    .utility-right {
-      gap: 0;
-      padding-right: 6px;
-    }
-
-    /* hidden on screen, still read out by screen readers */
-    .item-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
-    }
-
-    .utility-item {
-      font-size: 0;
-      padding: 6px;
-    }
-
-    .sep {
-      display: none;
-    }
+  .caret {
+    font-size: 11px;
+    opacity: 0.7;
   }
 
   .utility-dropdown {
@@ -292,6 +238,8 @@
   }
 
   .trust-dropdown {
+    left: 0;
+    right: auto;
     min-width: 280px;
     display: flex;
     flex-direction: column;

@@ -128,21 +128,17 @@
   .chat-main {
     min-height: 0;
     background: #fff;
-    border: 1px solid var(--ad-line);
   }
 
   .chat-side {
     display: flex;
     flex-direction: column;
-    border-radius: 1rem 0 0 1rem;
-    border-right: 0;
   }
 
   .chat-main {
     position: relative;
     display: flex;
     flex-direction: column;
-    border-radius: 0 1rem 1rem 0;
     overflow: hidden;
   }
 
@@ -150,7 +146,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 1rem 1rem 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0;
   }
 
   h1 {
@@ -183,7 +179,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin: 0.25rem 1rem 0.5rem;
+    margin: 0.25rem 0.5rem 0.5rem 0;
     padding: 0 0.85rem;
     height: 2.5rem;
     border-radius: 999px;
@@ -215,7 +211,7 @@
   .chat-list {
     list-style: none;
     margin: 0;
-    padding: 0.25rem 0.5rem 0.75rem;
+    padding: 0.25rem 0.5rem 0.75rem 0;
     overflow-y: auto;
     flex: 1;
   }
@@ -326,6 +322,18 @@
 
   /* phones and small tablets: one panel at a time, like the Messenger app */
   @media (max-width: 760px) {
+    .side-head {
+      padding: 1rem 1rem 0.5rem;
+    }
+
+    .side-search {
+      margin: 0.25rem 1rem 0.5rem;
+    }
+
+    .chat-list {
+      padding: 0.25rem 0.5rem 0.75rem;
+    }
+
     .chat-shell {
       display: block;
       height: auto;

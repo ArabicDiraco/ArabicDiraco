@@ -288,8 +288,6 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid var(--ad-line);
-    box-shadow: 0 1px 2px rgba(14, 42, 63, 0.04);
     background: #fff;
     z-index: 1;
   }

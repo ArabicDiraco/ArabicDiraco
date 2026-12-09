@@ -96,7 +96,6 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.85rem 1rem;
-    border-bottom: 1px solid var(--ad-line);
   }
 
   .nm-head h2 {
@@ -121,10 +120,12 @@
 
   .to {
     display: flex;
+    margin: 0 1rem;
+    border-radius: 999px;
+    background: #f0f2f5;
     align-items: center;
     gap: 0.6rem;
     padding: 0.7rem 1rem;
-    border-bottom: 1px solid var(--ad-line);
     color: var(--ad-muted);
   }
 

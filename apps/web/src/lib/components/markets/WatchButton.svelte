@@ -48,7 +48,7 @@
     {#if !compact}<span>{watched ? 'In watchlist' : 'Add to watchlist'}</span>{/if}
   </button>
 {:else if !compact}
-  <a class="watch" href={loginHref} data-sveltekit-reload>
+  <a class="watch" href={loginHref} data-sveltekit-reload aria-label="Log in to follow {name}" title="Log in to follow {name}">
     <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
     </svg>

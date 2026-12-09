@@ -97,16 +97,43 @@
 </div>
 
 <style>
+  @media (max-width: 520px) {
+    .head {
+      gap: 0.75rem;
+    }
+
+    .act :global(.watch) {
+      width: 2.75rem;
+      height: 2.75rem;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .act :global(.watch span) {
+      display: none;
+    }
+
+    .act :global(.watch svg) {
+      width: 1.3rem;
+      height: 1.3rem;
+    }
+  }
+
+  /* logo, name and watchlist button stay on one line */
   .head {
     display: flex;
     align-items: center;
     gap: 1rem;
-    flex-wrap: wrap;
   }
 
   .title {
     flex: 1;
-    min-width: 12rem;
+    min-width: 0;
+  }
+
+  .act {
+    flex: none;
   }
 
   .sym {
@@ -271,9 +298,6 @@
       grid-template-columns: 1fr;
     }
 
-    .act {
-      width: 100%;
-    }
 
   }
 </style>

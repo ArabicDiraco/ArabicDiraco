@@ -5,16 +5,6 @@
 
   export let data;
 
-  let dialog: HTMLDialogElement;
-  let showFrame = false;
-
-  /** Register in a Luma window on top of the page; without script the link opens Luma. */
-  function openRegister(e: MouseEvent) {
-    if (!m.lumaEventId || !dialog || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    showFrame = true;
-    dialog.showModal();
-  }
 
   $: m = data.meeting;
   $: when = meetingWhen(m);
@@ -68,6 +58,13 @@
         {/if}
       </ul>
 
+      {#if data.upcoming && m.lumaEventId}
+        <section class="mt-reg" id="register" aria-labelledby="mt-reg-h">
+          <h2 id="mt-reg-h">Register</h2>
+          <iframe src={lumaEmbedUrl(m.lumaEventId)} title="Register for {m.name} on Luma" loading="lazy" allow="fullscreen; payment"></iframe>
+        </section>
+      {/if}
+
       {#if paragraphs.length}
         <section class="mt-about" aria-labelledby="mt-about-h">
           <h2 id="mt-about-h">About this meeting</h2>
@@ -81,7 +78,7 @@
         {#if data.upcoming}
           <h2>Join this meeting</h2>
           {#if m.priceLabel}<p class="mt-price">{m.priceLabel}</p>{/if}
-          <a class="mt-cta" href={m.url} target="_blank" rel="noopener noreferrer" on:click={openRegister}>Register</a>
+          <a class="mt-cta" class:has-inline={!!m.lumaEventId} href={m.lumaEventId ? '#register' : m.url} target={m.lumaEventId ? undefined : '_blank'} rel={m.lumaEventId ? undefined : 'noopener noreferrer'}>Register</a>
           <a class="mt-luma" href={m.url} target="_blank" rel="noopener noreferrer">Open on Luma ↗</a>
           <p class="mt-note">Registration, tickets and reminders are handled by Luma.</p>
         {:else}
@@ -94,18 +91,7 @@
   </div>
 </div>
 
-{#if m.lumaEventId && data.upcoming}
-  <dialog class="mt-dialog" bind:this={dialog} on:click={(e) => e.target === dialog && dialog.close()} on:close={() => (showFrame = false)} aria-label="Register for {m.name}">
-    <div class="mt-dialog-box">
-      <button class="mt-close" type="button" on:click={() => dialog.close()} aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-      </button>
-      {#if showFrame}
-        <iframe src={lumaEmbedUrl(m.lumaEventId)} title="Register for {m.name} on Luma" allow="fullscreen; payment"></iframe>
-      {/if}
-    </div>
-  </dialog>
-{/if}
+
 
 <style>
   .mt-back {
@@ -255,54 +241,30 @@
     text-decoration: none;
   }
 
-  .mt-dialog {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    height: fit-content;
-    width: min(42rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - 2rem);
-    padding: 0;
-    border: 0;
-    border-radius: 1.5rem;
-    background: #fff;
-    overflow: hidden;
+  .mt-reg {
+    margin-top: 2rem;
+    scroll-margin-top: 7rem;
   }
 
-  .mt-dialog::backdrop {
-    background: rgba(14, 42, 63, 0.55);
+  .mt-reg h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+    color: var(--ad-navy);
   }
 
-  .mt-dialog-box {
-    position: relative;
-  }
-
-  .mt-dialog iframe {
+  .mt-reg iframe {
     display: block;
     width: 100%;
-    height: min(46rem, calc(100dvh - 2rem));
+    height: 34rem;
     border: 0;
+    border-radius: 1.5rem;
+    background: var(--ad-surface-2, #f4f5f7);
   }
 
-  .mt-close {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
-    color: var(--ad-navy);
-    cursor: pointer;
-  }
-
-  .mt-close svg {
-    width: 1.25rem;
-    height: 1.25rem;
+  @media (max-width: 640px) {
+    .mt-reg iframe {
+      height: 52rem;
+    }
   }
 
   .mt-note {
@@ -328,6 +290,11 @@
 
     .mt-side {
       position: static;
+    }
+
+    /* the form is right on the page above: no second button needed */
+    .mt-cta.has-inline {
+      display: none;
     }
   }
 </style>

@@ -139,10 +139,12 @@ export function getStockProfile(symbol: string): Promise<StockProfile | null> {
   });
 }
 
-export function searchStocks(query: string): Promise<SearchHit[]> {
+/** `permit` is asked before calling the provider (a cached answer needs none). */
+export function searchStocks(query: string, permit?: () => boolean): Promise<SearchHit[]> {
   const q = query.trim().slice(0, 40);
   if (!q) return Promise.resolve([]);
   return cached(`stocks:search:${q.toLowerCase()}`, 10 * MIN, async () => {
+    if (permit && !permit()) throw new MarketError('Search is busy, try again in a moment.', 429);
     const json = await call(`/v3/reference/tickers?search=${encodeURIComponent(q)}&market=stocks&active=true&limit=12`);
     return (json.results ?? [])
       .filter((r: { type?: string }) => r.type === 'CS' || r.type === 'ETF' || r.type === 'ADRC')

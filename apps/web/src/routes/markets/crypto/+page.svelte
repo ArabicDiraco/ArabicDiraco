@@ -14,12 +14,6 @@
       <p class="au-hero-small">Top 50 by market cap</p>
       <h1 class="au-hero-big">Crypto</h1>
     </div>
-    <form class="au-search" action="/markets/crypto" method="GET" role="search">
-      <input type="search" name="q" placeholder="Search a coin" aria-label="Search coins" value={data.q} />
-      <button class="au-round" type="submit" aria-label="Search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      </button>
-    </form>
   </header>
 
   <MarketTabs />

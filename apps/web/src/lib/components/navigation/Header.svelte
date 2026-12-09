@@ -3,6 +3,7 @@
   import { env } from '$env/dynamic/public';
   import { themeStore } from '$lib/stores/theme';
   import type { UserProfile } from '@arabicdiraco/sdk';
+  import SmartSearch from './SmartSearch.svelte';
 
   export let user: UserProfile | null = null;
   export let unreadCount: number = 0;
@@ -58,10 +59,7 @@
         {/each}
       </nav>
 
-      <form class="ad-search" action="/search" method="GET" role="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
-        <input type="search" name="q" placeholder="What are you looking for?" aria-label="Search" value={$page.url.pathname === '/search' ? ($page.url.searchParams.get('q') ?? '') : ''} />
-      </form>
+      <div class="ad-search"><SmartSearch /></div>
 
       <div class="ad-tools">
 
@@ -403,45 +401,6 @@
     max-width: 30rem;
     display: flex;
     align-items: center;
-  }
-
-  .ad-search svg {
-    position: absolute;
-    left: 0.875rem;
-    width: 1.125rem;
-    height: 1.125rem;
-    color: var(--ad-muted);
-    pointer-events: none;
-  }
-
-  .ad-search input {
-    width: 100%;
-    height: 2.75rem;
-    padding: 0 1rem 0 2.625rem;
-    border: 1px solid transparent;
-    border-radius: 0.375rem;
-    background: var(--ad-band);
-    color: var(--ad-text);
-    font: inherit;
-    font-size: 0.9375rem;
-    appearance: none;
-    -webkit-appearance: none;
-  }
-
-  .ad-search input::placeholder {
-    color: var(--ad-muted);
-  }
-
-  .ad-search input:focus {
-    outline: none;
-    background: #ffffff;
-    border-color: var(--ad-palm);
-    box-shadow: 0 0 0 3px rgba(77, 116, 164, 0.18);
-  }
-
-  .ad-search input::-webkit-search-decoration,
-  .ad-search input::-webkit-search-cancel-button {
-    -webkit-appearance: none;
   }
 
   .ad-topbar:not(.is-secure) .ad-tools {

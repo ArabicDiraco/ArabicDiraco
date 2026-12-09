@@ -81,10 +81,12 @@ export function getCoinChart(id: string, range: CryptoRange): Promise<PricePoint
   });
 }
 
-export function searchCoins(query: string): Promise<SearchHit[]> {
+/** `permit` is asked before calling the provider (a cached answer needs none). */
+export function searchCoins(query: string, permit?: () => boolean): Promise<SearchHit[]> {
   const q = query.trim().slice(0, 40);
   if (!q) return Promise.resolve([]);
   return cached(`crypto:search:${q.toLowerCase()}`, 10 * MIN, async () => {
+    if (permit && !permit()) throw new MarketError('Search is busy, try again in a moment.', 429);
     const json = await call(`/search?query=${encodeURIComponent(q)}`);
     return (json.coins ?? []).slice(0, 12).map((c: any) => ({
       kind: 'crypto' as const,

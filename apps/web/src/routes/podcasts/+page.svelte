@@ -59,13 +59,6 @@
       <h1 class="au-hero-big">PODCASTS</h1>
     </div>
 
-    <form class="au-search" action="/podcasts" method="GET" role="search">
-      {#if data.selectedCategory}<input type="hidden" name="category" value={data.selectedCategory} />{/if}
-      <input type="search" name="q" placeholder="Search podcasts" aria-label="Search podcasts" value={data.searchQuery ?? ''} />
-      <button class="au-round" type="submit" aria-label="Search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      </button>
-    </form>
   </header>
 
   {#if featured}

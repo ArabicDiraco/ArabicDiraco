@@ -3,10 +3,13 @@
   import ArticleCard from '$components/news/ArticleCard.svelte';
   import MediaCard from '$components/media/MediaCard.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
+  import AssetMark from '$components/markets/AssetMark.svelte';
+  import CoverStory from '$components/news/CoverStory.svelte';
+  import MeetingCard from '$components/meetings/MeetingCard.svelte';
+  import { formatPercent, formatPrice, trend } from '$lib/markets/format';
 
   export let data;
 
-  let searchInput = data.query;
 
   const typeTabs = [
     { label: 'All', value: '' },
@@ -27,7 +30,7 @@
     (data.results.books?.length || 0) +
     (data.results.creators?.length || 0) +
     (data.results.radio?.length || 0)
-  ) > 0;
+  ) + data.assets.length + data.feed.length + data.meetings.length > 0;
 </script>
 
 <SeoHead
@@ -38,27 +41,7 @@
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Search</h1>
-    <form action="/search" method="GET" class="main-search-bar">
-      <div class="input-wrapper">
-        <svg class="search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input
-          type="search"
-          name="q"
-          bind:value={searchInput}
-          placeholder="Search articles, podcasts, creators, audio, books..."
-          class="search-text-input"
-          aria-label="Search across Arabic Diraco"
-          required
-        />
-        {#if data.type}
-          <input type="hidden" name="type" value={data.type} />
-        {/if}
-      </div>
-      <button type="submit" class="submit-search-btn">Search</button>
-    </form>
+    {#if data.query}<p class="search-for">Results for “{data.query}”</p>{:else}<p class="search-for">Type in the search bar above to search stocks, crypto, news, meetings, podcasts and more.</p>{/if}
 
     <!-- Type Filters -->
     {#if data.query}
@@ -83,6 +66,43 @@
   {#if data.query}
     {#if hasResults}
       <div class="results-container">
+        {#if data.assets.length > 0}
+          <section class="results-group" aria-labelledby="markets-heading">
+            <h2 id="markets-heading" class="group-title">Markets</h2>
+            <ul class="asset-list">
+              {#each data.assets as a (a.kind + a.id)}
+                <li>
+                  <a href={a.href} class="asset-row">
+                    <AssetMark symbol={a.symbol} kind={a.kind} image={a.image} size={44} />
+                    <span class="asset-text"><strong>{a.name}</strong><span>{a.symbol} · {a.kind === 'crypto' ? 'Crypto' : 'Stock'}</span></span>
+                    {#if a.price !== null}
+                      <span class="asset-price"><strong>{formatPrice(a.price)}</strong>{#if a.changePercent !== null}<span class="mk-{trend(a.changePercent)}">{formatPercent(a.changePercent)}</span>{/if}</span>
+                    {/if}
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+
+        {#if data.meetings.length > 0}
+          <section class="results-group" aria-labelledby="meetings-heading">
+            <h2 id="meetings-heading" class="group-title">Meetings ({data.meetings.length})</h2>
+            <ul class="meeting-list">
+              {#each data.meetings as m (m.slug)}<li><MeetingCard meeting={m} compact /></li>{/each}
+            </ul>
+          </section>
+        {/if}
+
+        {#if data.feed.length > 0}
+          <section class="results-group" aria-labelledby="feed-heading">
+            <h2 id="feed-heading" class="group-title">From the news feeds ({data.feed.length})</h2>
+            <ul class="feed-grid">
+              {#each data.feed as a (a.id)}<li><CoverStory article={a} size="sm" /></li>{/each}
+            </ul>
+          </section>
+        {/if}
+
         <!-- Articles Results -->
         {#if (!data.type || data.type === 'Article') && data.results?.articles && data.results.articles.length > 0}
           <section class="results-group" aria-labelledby="articles-heading">
@@ -216,6 +236,84 @@
 </div>
 
 <style>
+  .search-for {
+    margin: 0.5rem 0 0;
+    font-size: 1.0625rem;
+    color: var(--ad-muted);
+  }
+
+  .asset-list,
+  .meeting-list,
+  .feed-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .asset-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: 0.5rem 1.5rem;
+  }
+
+  .asset-row {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 1rem;
+    color: var(--ad-navy);
+    text-decoration: none;
+  }
+
+  .asset-row:hover {
+    background: var(--ad-band, #f1f3f5);
+  }
+
+  .asset-text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+  }
+
+  .asset-text strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .asset-text span,
+  .asset-price span {
+    font-size: 0.8125rem;
+    color: var(--ad-muted);
+  }
+
+  .asset-price {
+    display: grid;
+    justify-items: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .asset-price .mk-up {
+    color: var(--mk-up);
+  }
+
+  .asset-price .mk-down {
+    color: var(--mk-down);
+  }
+
+  .meeting-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  .feed-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2rem 1.5rem;
+  }
+
   .search-page {
     padding-top: 2rem;
     padding-bottom: 5rem;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Site } from '@w1/sdk';
+  import type { Site } from '@arabicdiraco/sdk';
   import LanguageSwitch from './LanguageSwitch.svelte';
   import { link, t } from '$lib/i18n';
 

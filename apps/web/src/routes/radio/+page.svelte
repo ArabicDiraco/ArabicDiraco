@@ -2,7 +2,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { playbackController, playerStore } from '$lib/stores/player';
-  import type { RadioStation } from '@w1/sdk';
+  import type { RadioStation } from '@arabicdiraco/sdk';
 
   export let data;
 

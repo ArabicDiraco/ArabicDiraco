@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SiteTranslations } from '@w1/sdk';
+import type { SiteTranslations } from '@arabicdiraco/sdk';
 
 /**
  * Arabic texts of a site, page or item. It lists every text the English version has, with the English
@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 const translations = defineModel<SiteTranslations | undefined>({ required: true });
 
-// Must match SiteTranslations.TextKeys / ListKeys in the W1 API.
+// Must match SiteTranslations.TextKeys / ListKeys in the Arabic Diraco API.
 const textKeys = new Set([
   'name', 'tagline', 'address', 'footerText', 'legalNotice', 'defaultSeoTitle', 'defaultSeoDescription',
   'title', 'kicker', 'summary', 'body', 'backLabel', 'seoTitle', 'seoDescription',

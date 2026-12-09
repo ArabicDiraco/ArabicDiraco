@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SiteEntry } from '@w1/sdk';
+import type { SiteEntry } from '@arabicdiraco/sdk';
 import { entryHref, parseText, formatDate } from './content';
 
 const entry = (over: Partial<SiteEntry>): SiteEntry => ({

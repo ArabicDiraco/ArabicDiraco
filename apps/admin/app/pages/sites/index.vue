@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Site } from '@w1/sdk';
+import type { Site } from '@arabicdiraco/sdk';
 
-const client = useW1Client();
+const client = useArabicDiracoClient();
 const sites = ref<Site[]>([]);
 const loading = ref(true);
 const error = ref('');

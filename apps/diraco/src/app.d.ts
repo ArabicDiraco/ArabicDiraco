@@ -1,5 +1,5 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
-import type { UserProfile } from '@w1/sdk';
+import type { UserProfile } from '@arabicdiraco/sdk';
 import type { Language } from '$lib/language';
 
 declare global {

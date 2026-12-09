@@ -267,12 +267,12 @@ input, select, textarea {
   color: var(--text-secondary);
 }
 
-a.w1-link {
+a.arabicdiraco-link {
   color: var(--link-blue);
   font-weight: 600;
 }
 
-a.w1-link:hover {
+a.arabicdiraco-link:hover {
   text-decoration: underline;
 }
 

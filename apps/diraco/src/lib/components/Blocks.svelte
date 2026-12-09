@@ -1,6 +1,6 @@
 <script lang="ts">
   import { link, t } from '$lib/i18n';
-  import type { Site, SiteBlock, SiteEntry } from '@w1/sdk';
+  import type { Site, SiteBlock, SiteEntry } from '@arabicdiraco/sdk';
   import Icon from './Icon.svelte';
   import RichText from './RichText.svelte';
   import EntryList from './EntryList.svelte';

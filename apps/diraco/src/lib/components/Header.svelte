@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import type { Site } from '@w1/sdk';
+  import type { Site } from '@arabicdiraco/sdk';
   import type { Language } from '$lib/language';
   import { link, t } from '$lib/i18n';
   import { stripLanguage } from '$lib/language';

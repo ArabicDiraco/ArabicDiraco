@@ -107,7 +107,7 @@
             />
             <ShareButton
               title={track.title}
-              url="https://w1.com/audio/{track.id}"
+              url="https://diraco.com/audio/{track.id}"
             />
           </div>
         </div>

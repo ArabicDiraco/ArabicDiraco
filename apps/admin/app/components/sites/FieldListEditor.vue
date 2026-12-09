@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SiteEntryField } from '@w1/sdk';
+import type { SiteEntryField } from '@arabicdiraco/sdk';
 
 /** Extra labelled facts of an entry, e.g. "Country: …" or "Supervisory authority: …". */
 const fields = defineModel<SiteEntryField[]>({ required: true });

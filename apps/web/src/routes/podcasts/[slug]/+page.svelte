@@ -3,7 +3,7 @@
   import FollowButton from '$components/social/FollowButton.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { playbackController, playerStore } from '$lib/stores/player';
-  import type { PodcastEpisode } from '@w1/sdk';
+  import type { PodcastEpisode } from '@arabicdiraco/sdk';
 
   export let data;
 
@@ -13,7 +13,7 @@
     '@type': 'PodcastSeries',
     'name': podcast.title,
     'description': podcast.description,
-    'url': `https://w1.com/podcasts/${podcast.slug}`,
+    'url': `https://diraco.com/podcasts/${podcast.slug}`,
     'image': podcast.coverImageUrl,
     'author': {
       '@type': 'Person',

@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { PryselUser } from '@prysel/sso';
-import type { UserProfile, UserRole } from '@w1/sdk';
+import type { UserProfile, UserRole } from '@arabicdiraco/sdk';
 
 /** How long a signed-in user is trusted before the central account is checked again. */
 export const REVALIDATE_AFTER_MS = 5 * 60 * 1000;

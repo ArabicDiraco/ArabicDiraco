@@ -18,10 +18,10 @@ export const normalizeRole = (role: unknown): string => {
 export const useAuth = () => {
   const user = useState<AdminUser | null>('auth_user', () => null);
   const isLoading = useState<boolean>('auth_loading', () => false);
-  const tokenCookie = useCookie<string | null>('w1_admin_token', {
+  const tokenCookie = useCookie<string | null>('arabicdiraco_admin_token', {
     maxAge: 60 * 60 * 24 * 7,
     sameSite: 'lax',
-    secure: String(useRuntimeConfig().public.w1ApiUrl || '').startsWith('https:')
+    secure: String(useRuntimeConfig().public.arabicDiracoApiUrl || '').startsWith('https:')
   });
 
   const isAuthenticated = computed(() => !!user.value);
@@ -42,7 +42,7 @@ export const useAuth = () => {
     }
     try {
       isLoading.value = true;
-      const client = useW1Client();
+      const client = useArabicDiracoClient();
       client.setAccessToken(tokenCookie.value);
       const profile = await client.getMe();
       user.value = {
@@ -66,7 +66,7 @@ export const useAuth = () => {
   const login = async (email: string, password: string) => {
     isLoading.value = true;
     try {
-      const client = useW1Client();
+      const client = useArabicDiracoClient();
       const res = await client.login({ email, password });
       tokenCookie.value = res.accessToken;
       client.setAccessToken(res.accessToken);
@@ -89,7 +89,7 @@ export const useAuth = () => {
 
   const logout = async () => {
     try {
-      const client = useW1Client();
+      const client = useArabicDiracoClient();
       await client.logout();
     } catch {}
     user.value = null;

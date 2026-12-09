@@ -13,7 +13,7 @@ apps/web (diraco.com)  ──SDK──▶  auth API  ──▶  central user dat
 
 The DIRACO corporate website (`apps/diraco`) uses the same flow for the **Log in** link in its navbar, see [below](#diraco-corporate-website-appsdiraco).
 
-The CMS (`apps/admin`) still signs editors in through the W1 API. That is a separate staff login and was not part of this change.
+The CMS (`apps/admin`) still signs editors in through the Arabic Diraco API. That is a separate staff login and was not part of this change.
 
 ## Sign-in flow
 

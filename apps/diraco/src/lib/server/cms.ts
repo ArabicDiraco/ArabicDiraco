@@ -1,13 +1,13 @@
-import { W1Client, W1ApiError, type SiteBlock, type SiteEntry, type SitePage } from '@w1/sdk';
+import { ArabicDiracoClient, ArabicDiracoApiError, type SiteBlock, type SiteEntry, type SitePage } from '@arabicdiraco/sdk';
 import type { Language } from '$lib/language';
 import { error } from '@sveltejs/kit';
 
-/** All content of this website comes from the W1 CMS (Admin > Websites). */
+/** All content of this website comes from the ArabicDiraco CMS (Admin > Websites). */
 export const SITE_KEY = process.env.DIRACO_SITE_KEY || 'diraco';
 
-export function cmsClient(fetchImpl: typeof fetch): W1Client {
-  const baseUrl = process.env.INTERNAL_W1_API_URL || process.env.PUBLIC_W1_API_URL || 'http://localhost:5000';
-  return new W1Client({ baseUrl, customFetch: fetchImpl });
+export function cmsClient(fetchImpl: typeof fetch): ArabicDiracoClient {
+  const baseUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
+  return new ArabicDiracoClient({ baseUrl, customFetch: fetchImpl });
 }
 
 export function siteUrl(): string {
@@ -15,7 +15,7 @@ export function siteUrl(): string {
 }
 
 export function isNotFound(err: unknown): boolean {
-  return err instanceof W1ApiError && err.statusCode === 404;
+  return err instanceof ArabicDiracoApiError && err.statusCode === 404;
 }
 
 /** Throws a SvelteKit 404 for a missing item and a 503 when the CMS cannot be reached. */
@@ -31,7 +31,7 @@ export function collectionKey(block: SiteBlock): string {
 }
 
 /** Loads the entries for every collection block of a page, in parallel. */
-export async function loadCollections(client: W1Client, page: SitePage, lang: Language = 'en'): Promise<Record<string, SiteEntry[]>> {
+export async function loadCollections(client: ArabicDiracoClient, page: SitePage, lang: Language = 'en'): Promise<Record<string, SiteEntry[]>> {
   const blocks = page.sections.filter((b) => b.type === 'collection' && b.collection);
   const keys = [...new Set(blocks.map(collectionKey))];
   const lists = await Promise.all(

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { SitePageSummary } from '@w1/sdk';
+import type { SitePageSummary } from '@arabicdiraco/sdk';
 
 const route = useRoute();
 const key = computed(() => String(route.params.key));
-const client = useW1Client();
+const client = useArabicDiracoClient();
 
 const pages = ref<SitePageSummary[]>([]);
 const loading = ref(true);

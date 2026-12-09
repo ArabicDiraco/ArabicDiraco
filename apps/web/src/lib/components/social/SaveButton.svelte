@@ -1,6 +1,6 @@
 <script lang="ts">
   import { getBrowserClient } from '$lib/api';
-  import type { ContentType } from '@w1/sdk';
+  import type { ContentType } from '@arabicdiraco/sdk';
 
   export let contentId: string;
   export let contentType: ContentType = 'Article';

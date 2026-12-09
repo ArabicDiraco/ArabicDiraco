@@ -1,5 +1,5 @@
 import type { MessageKey } from './i18n';
-import type { SiteEntry, SitePageSummary } from '@w1/sdk';
+import type { SiteEntry, SitePageSummary } from '@arabicdiraco/sdk';
 import { entryHref } from './content';
 
 export interface SearchResult {

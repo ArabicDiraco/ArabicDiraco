@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
 import { PryselSSOError, type PryselUser } from '@prysel/sso';
-import type { UserProfile } from '@w1/sdk';
+import type { UserProfile } from '@arabicdiraco/sdk';
 import { centralAuth, isCentralAuthConfigured, secureCookies } from './centralAuth';
 import { isTooStale, needsRevalidation, toUserProfile } from './authFlow';
 

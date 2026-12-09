@@ -1,16 +1,16 @@
 # DIRACO corporate website (`apps/diraco`)
 
-Public website of DIRACO, an **international investment company and holding group**: it invests its own capital in businesses, owns subsidiaries, builds corporate groups and develops long-term investment opportunities. DIRACO is not an insurance company, and the site makes no claim to manage third-party funds, give investment advice or offer regulated financial services. It is built on the existing W1 platform:
+Public website of DIRACO, an **international investment company and holding group**: it invests its own capital in businesses, owns subsidiaries, builds corporate groups and develops long-term investment opportunities. DIRACO is not an insurance company, and the site makes no claim to manage third-party funds, give investment advice or offer regulated financial services. It is built on the existing Arabic Diraco platform:
 
 ```
-W1 .NET API (content)  ->  SvelteKit (structure)  ->  app.css (presentation)
+Arabic Diraco .NET API (content)  ->  SvelteKit (structure)  ->  app.css (presentation)
         ^
 Nuxt admin (apps/admin) — editors manage the content under Websites > DIRACO Website
 ```
 
-Every page, text, link and setting on this site comes from the W1 CMS. Nothing editorial is hardcoded.
+Every page, text, link and setting on this site comes from the ArabicDiraco CMS. Nothing editorial is hardcoded.
 
-## Content model (W1 API, `api/v1/sites/{key}`)
+## Content model (Arabic Diraco API, `api/v1/sites/{key}`)
 
 | What | Where in the admin | Public route |
 |---|---|---|
@@ -32,8 +32,8 @@ On existing PostgreSQL databases the three new tables (`Sites`, `SitePages`, `Si
 
 ```bash
 pnpm install
-pnpm -C packages/w1-sdk-typescript run build
-cp apps/diraco/.env.example apps/diraco/.env   # point PUBLIC_W1_API_URL at the API
+pnpm -C packages/arabicdiraco-sdk-typescript run build
+cp apps/diraco/.env.example apps/diraco/.env   # point PUBLIC_ARABICDIRACO_API_URL at the API
 pnpm -C apps/diraco dev                        # http://localhost:3002
 ```
 

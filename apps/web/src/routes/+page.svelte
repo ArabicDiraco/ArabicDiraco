@@ -51,10 +51,10 @@
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     'name': 'Arabic Diraco',
-    'url': 'https://w1.com',
+    'url': 'https://diraco.com',
     'potentialAction': {
       '@type': 'SearchAction',
-      'target': 'https://w1.com/search?q={search_term_string}',
+      'target': 'https://diraco.com/search?q={search_term_string}',
       'query-input': 'required name=search_term_string'
     }
   }}

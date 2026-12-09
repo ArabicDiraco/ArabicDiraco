@@ -24,7 +24,7 @@
     'partOfSeries': {
       '@type': 'PodcastSeries',
       'name': podcast.title,
-      'url': `https://w1.com/podcasts/${podcast.slug}`
+      'url': `https://diraco.com/podcasts/${podcast.slug}`
     }
   };
 
@@ -128,7 +128,7 @@
             />
             <ShareButton
               title={episode.title}
-              url="https://w1.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}"
+              url="https://diraco.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}"
             />
           </div>
         </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SiteLink } from '@w1/sdk';
+import type { SiteLink } from '@arabicdiraco/sdk';
 
 /** Editable list of { label, href } links (navigation, footer, social). */
 const links = defineModel<SiteLink[]>({ required: true });

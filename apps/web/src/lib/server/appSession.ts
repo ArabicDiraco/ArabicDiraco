@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { PryselSSOError, type PryselUser } from '@prysel/sso';
-import type { UserProfile } from '@w1/sdk';
+import type { UserProfile } from '@arabicdiraco/sdk';
 import { ensureSiteSchema, getTurso, isTursoConfigured } from './turso';
 import { centralAuth, isCentralAuthConfigured, secureCookies } from './centralAuth';
 import { isTooStale, needsRevalidation, toUserProfile } from './authFlow';

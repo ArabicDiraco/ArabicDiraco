@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SiteBlock, SiteBlockItem } from '@w1/sdk';
+import type { SiteBlock, SiteBlockItem } from '@arabicdiraco/sdk';
 import { siteCollections } from '~/composables/useSiteCollections';
 
 /** Ordered content blocks of a page. Each block type shows only the fields it uses. */

@@ -3,7 +3,7 @@
   import MediaCard from '$components/media/MediaCard.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { playbackController } from '$lib/stores/player';
-  import type { AudioTrack } from '@w1/sdk';
+  import type { AudioTrack } from '@arabicdiraco/sdk';
 
   export let data;
 

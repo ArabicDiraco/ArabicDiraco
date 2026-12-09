@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { SiteEntry, SitePageSummary } from '@w1/sdk';
+import type { SiteEntry, SitePageSummary } from '@arabicdiraco/sdk';
 import { queryWords, searchArea, searchSite } from './search';
 
 const pages = [

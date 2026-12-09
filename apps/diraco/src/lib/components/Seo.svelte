@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import type { Site } from '@w1/sdk';
+  import type { Site } from '@arabicdiraco/sdk';
   import { ARABIC_PREFIX, stripLanguage } from '$lib/language';
 
   export let site: Site;

@@ -97,7 +97,7 @@
             />
             <ShareButton
               title={book.title}
-              url="https://w1.com/books/{book.slug || book.id}"
+              url="https://diraco.com/books/{book.slug || book.id}"
             />
           </div>
         </div>

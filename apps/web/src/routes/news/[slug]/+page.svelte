@@ -20,7 +20,7 @@
     'author': article.author ? {
       '@type': 'Person',
       'name': article.author.displayName,
-      'url': `https://w1.com/creators/${article.author.username}`
+      'url': `https://diraco.com/creators/${article.author.username}`
     } : {
       '@type': 'Organization',
       'name': 'Arabic Diraco Newsroom'
@@ -30,12 +30,12 @@
       'name': 'Arabic Diraco',
       'logo': {
         '@type': 'ImageObject',
-        'url': 'https://w1.com/favicon.svg'
+        'url': 'https://diraco.com/favicon.svg'
       }
     },
     'mainEntityOfPage': {
       '@type': 'WebPage',
-      '@id': `https://w1.com/news/${article.slug}`
+      '@id': `https://diraco.com/news/${article.slug}`
     }
   };
 
@@ -131,7 +131,7 @@
             />
             <ShareButton
               title={article.title}
-              url="https://w1.com/news/{article.slug}"
+              url="https://diraco.com/news/{article.slug}"
             />
           </div>
         </div>

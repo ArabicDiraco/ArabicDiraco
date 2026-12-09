@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { SiteEntry } from '@w1/sdk';
+import type { SiteEntry } from '@arabicdiraco/sdk';
 
 const route = useRoute();
 const key = computed(() => String(route.params.key));
 const collection = computed(() => findSiteCollection(String(route.params.collection)));
-const client = useW1Client();
+const client = useArabicDiracoClient();
 
 const entries = ref<SiteEntry[]>([]);
 const loading = ref(true);

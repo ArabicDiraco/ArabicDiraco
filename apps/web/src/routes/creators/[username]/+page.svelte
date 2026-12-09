@@ -14,7 +14,7 @@
     'alternateName': creator.username,
     'description': creator.bio,
     'image': creator.avatarUrl,
-    'url': `https://w1.com/creators/${creator.username}`,
+    'url': `https://diraco.com/creators/${creator.username}`,
     'sameAs': creator.websiteUrl ? [creator.websiteUrl] : []
   };
 </script>
@@ -78,7 +78,7 @@
             />
             <ShareButton
               title="{creator.displayName} on Arabic Diraco"
-              url="https://w1.com/creators/{creator.username}"
+              url="https://diraco.com/creators/{creator.username}"
             />
           </div>
         </div>

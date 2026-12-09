@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { SiteEntryInput } from '@w1/sdk';
+import type { SiteEntryInput } from '@arabicdiraco/sdk';
 
 const route = useRoute();
 const key = computed(() => String(route.params.key));
 const collection = computed(() => findSiteCollection(String(route.params.collection)));
 const id = computed(() => String(route.params.id));
 const isNew = computed(() => id.value === 'new');
-const client = useW1Client();
+const client = useArabicDiracoClient();
 
 const empty = (): SiteEntryInput => ({
   collection: collection.value.key, slug: '', title: '', kicker: '', summary: '', body: '', imageUrl: '', link: '',

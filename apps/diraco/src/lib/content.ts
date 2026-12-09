@@ -1,4 +1,4 @@
-import type { SiteEntry } from '@w1/sdk';
+import type { SiteEntry } from '@arabicdiraco/sdk';
 
 /** Where an entry links to: its own page for business activities (collection "divisions") and news, otherwise its link field. */
 export function entryHref(entry: SiteEntry): string | null {

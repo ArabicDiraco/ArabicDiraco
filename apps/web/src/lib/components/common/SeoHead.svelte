@@ -1,8 +1,8 @@
 <script lang="ts">
   export let title: string = 'Global Media Platform';
   export let description: string = 'Arabic Diraco is an open, global media platform for news, podcasts, high-fidelity audio, live broadcast radio, and digital literature.';
-  export let canonicalUrl: string = 'https://w1.com';
-  export let ogImage: string = 'https://w1.com/og-default.png';
+  export let canonicalUrl: string = 'https://diraco.com';
+  export let ogImage: string = 'https://diraco.com/og-default.png';
   export let ogType: string = 'website';
   export let jsonLd: Record<string, unknown> | null = null;
   export let schema: Record<string, unknown> | null = null;
@@ -17,8 +17,8 @@
 
   function pageTitle(value: string): string {
     return value
-      .replace(/\s*[|—–-]\s*(?:W1|Arabic Diraco)(?:\s.*)?$/i, '')
-      .replace(/^(?:W1(?:\.com)?|Arabic Diraco)\s*[|—–-]\s*/i, '')
+      .replace(/\s*[|—–-]\s*Arabic Diraco(?:\s.*)?$/i, '')
+      .replace(/^Arabic Diraco(?:\.com)?\s*[|—–-]\s*/i, '')
       .trim();
   }
 

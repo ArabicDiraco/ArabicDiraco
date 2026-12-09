@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { SiteInput } from '@w1/sdk';
+import type { SiteInput } from '@arabicdiraco/sdk';
 
 const route = useRoute();
 const key = computed(() => String(route.params.key));
-const client = useW1Client();
+const client = useArabicDiracoClient();
 
 const form = ref<SiteInput | null>(null);
 const saving = ref(false);

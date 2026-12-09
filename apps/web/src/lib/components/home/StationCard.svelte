@@ -1,6 +1,6 @@
 <script lang="ts">
   import { playbackController } from '$lib/stores/player';
-  import type { RadioStation } from '@w1/sdk';
+  import type { RadioStation } from '@arabicdiraco/sdk';
 
   export let station: RadioStation;
 </script>

@@ -1,5 +1,5 @@
 {
-  "name": "@w1/diraco",
+  "name": "@arabicdiraco/diraco",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
   "dependencies": {
     "@prysel/sso": "workspace:*",
     "@sveltejs/adapter-node": "^5.2.11",
-    "@w1/sdk": "workspace:*"
+    "@arabicdiraco/sdk": "workspace:*"
   },
   "devDependencies": {
     "@sveltejs/kit": "^2.16.1",

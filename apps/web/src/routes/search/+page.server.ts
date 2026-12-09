@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     };
   }
 
-  const results = await locals.w1.search(query, type, page).catch(() => ({
+  const results = await locals.arabicdiraco.search(query, type, page).catch(() => ({
     query,
     articles: [],
     podcasts: [],

@@ -4,15 +4,15 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, params }) => {
   try {
     const [podcast, episode] = await Promise.all([
-      locals.w1.getPodcastBySlugOrId(params.slug),
-      locals.w1.getEpisodeBySlugOrId(params.episodeSlug)
+      locals.arabicdiraco.getPodcastBySlugOrId(params.slug),
+      locals.arabicdiraco.getEpisodeBySlugOrId(params.episodeSlug)
     ]);
 
     if (!episode) {
       throw error(404, { message: 'Episode not found', code: 'NOT_FOUND' } as any);
     }
 
-    const comments = await locals.w1.getComments(episode.id, 'PodcastEpisode').catch(() => []);
+    const comments = await locals.arabicdiraco.getComments(episode.id, 'PodcastEpisode').catch(() => []);
 
     return {
       podcast,

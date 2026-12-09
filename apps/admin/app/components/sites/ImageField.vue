@@ -4,7 +4,7 @@ const url = defineModel<string | null | undefined>({ required: true });
 defineProps<{ label: string; hint?: string; id: string }>();
 
 const route = useRoute();
-const client = useW1Client();
+const client = useArabicDiracoClient();
 const uploading = ref(false);
 const error = ref('');
 const input = ref<HTMLInputElement | null>(null);

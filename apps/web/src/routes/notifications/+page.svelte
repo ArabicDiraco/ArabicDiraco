@@ -4,7 +4,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { createNotificationHub } from '$lib/services/signalr';
-  import type { NotificationItem } from '@w1/sdk';
+  import type { NotificationItem } from '@arabicdiraco/sdk';
 
   export let data;
 

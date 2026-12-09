@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const client = useW1Client();
+const client = useArabicDiracoClient();
 const logs = ref<any[]>([]);
 const totalCount = ref(0);
 const page = ref(1);

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { themeStore } from '$lib/stores/theme';
-  import type { UserProfile } from '@w1/sdk';
+  import type { UserProfile } from '@arabicdiraco/sdk';
 
   export let user: UserProfile | null = null;
   export let unreadCount: number = 0;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { itemHref } from '$lib/home/sectionPresentation';
   import { enhance } from '$app/forms';
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
@@ -50,7 +51,7 @@
           <div class="card-main">
             <span class="type-badge">{item.contentType}</span>
             <h2 class="card-title">
-              <a href="/{item.contentType.toLowerCase()}s/{item.contentId}">{item.title}</a>
+              <a href={itemHref({ type: item.contentType, id: item.slug || item.contentId })}>{item.title}</a>
             </h2>
             {#if item.author}
               <p class="card-author">{item.author}</p>

@@ -1,4 +1,5 @@
 import { redirect, fail } from '@sveltejs/kit';
+import type { DeviceSession } from '@arabicdiraco/sdk';
 import type { Actions, PageServerLoad } from './$types';
 import { getSitePreferences, revokeOtherSessions, updateSitePreferences } from '$lib/server/appSession';
 import { accountUrl } from '$lib/server/centralAuth';
@@ -13,10 +14,12 @@ export const load: PageServerLoad = async ({ locals }) => {
     personalizedRecommendations: true
   }));
 
+  const devices = await locals.arabicdiraco.getDevices().catch(() => [] as DeviceSession[]);
+
   return {
     user: locals.user,
     preferences,
-    devices: [],
+    devices,
     accountUrl: accountUrl()
   };
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import EmptyState from '$components/common/EmptyState.svelte';
+  import { itemHref } from '$lib/home/sectionPresentation';
 
   export let data;
 
@@ -54,7 +54,7 @@
   <section class="profile-section" aria-labelledby="saved-heading">
     <div class="section-title-row">
       <h2 id="saved-heading" class="section-title">Saved Items</h2>
-      <a href="/saved" class="section-more">View All ({data.saved.length}) &rarr;</a>
+      <a href="/saved" class="section-more">View All ({data.savedCount}) &rarr;</a>
     </div>
 
     {#if data.saved && data.saved.length > 0}
@@ -63,10 +63,10 @@
           <div class="saved-card">
             <span class="saved-type">{item.contentType}</span>
             <h3 class="saved-title">
-              <a href="/{item.contentType.toLowerCase()}s/{item.contentId}">{item.title}</a>
+              <a href={itemHref({ type: item.contentType, id: item.slug || item.contentId })}>{item.title ?? 'Untitled'}</a>
             </h3>
-            {#if item.author}
-              <p class="saved-author">{item.author}</p>
+            {#if item.author || item.authorOrCreator}
+              <p class="saved-author">{item.author || item.authorOrCreator}</p>
             {/if}
           </div>
         {/each}
@@ -89,7 +89,7 @@
             <div class="history-main">
               <span class="history-type">{h.type}</span>
               <h3 class="history-title">
-                <a href="/{h.type.toLowerCase()}s/{h.id}">{h.title}</a>
+                <a href={itemHref({ type: h.type, id: h.id })}>{h.title}</a>
               </h3>
               {#if h.creator}
                 <span class="history-creator">{h.creator}</span>

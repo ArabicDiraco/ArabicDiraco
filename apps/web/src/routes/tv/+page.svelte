@@ -87,6 +87,7 @@
 
   .player-wrapper {
     aspect-ratio: 16 / 9;
+    padding: 1.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -114,6 +115,11 @@
     transform: scale(1.08);
   }
 
+  .video-mock {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .video-mock h2 {
     color: #ffffff;
     font-size: 24px;
@@ -125,5 +131,27 @@
     font-size: 15px;
     color: #c9d4df;
     margin: 0;
+  }
+
+  /* phones: the 16:9 box is short, so keep the play button and text inside it */
+  @media (max-width: 600px) {
+    .player-wrapper {
+      aspect-ratio: auto;
+      min-height: 15rem;
+    }
+
+    .mock-play-icon {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 1rem;
+    }
+
+    .video-mock h2 {
+      font-size: 18px;
+    }
+
+    .video-mock p {
+      font-size: 13px;
+    }
   }
 </style>

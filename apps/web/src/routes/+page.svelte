@@ -1,12 +1,11 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import BrandHero from '$components/home/BrandHero.svelte';
+  import EditorialHeader, { type HeaderCard } from '$components/home/EditorialHeader.svelte';
   import FoundationHub from '$components/home/FoundationHub.svelte';
   import ContentHeader from '$components/home/ContentHeader.svelte';
   import StationCard from '$components/home/StationCard.svelte';
   import BreakingTicker from '$components/news/BreakingTicker.svelte';
   import MediaCard from '$components/media/MediaCard.svelte';
-  import { page } from '$app/stores';
   import {
     editorialCopy,
     formatStoryDate,
@@ -39,6 +38,35 @@
   $: hasRadioInFeed = feedSections.some((section) => section.layout === 'radio');
   $: hasTrendingInFeed = feedSections.some((section) => section.title.toLowerCase().includes('trending'));
 
+  // Cards for the header: the newest feed items that have a picture, one per section
+  // in turn, topped up with channel cards so the row is always full.
+  const channelCards: HeaderCard[] = [
+    { label: 'Live Events', title: 'Conversations on stage', href: '/discover', image: '/images/conference.jpg' },
+    { label: 'Podcasts', title: 'Stories worth hearing', href: '/podcasts', tint: '#4d74a4', icon: 'podcast' },
+    { label: 'Foundation', title: 'Children of the Tropics', href: '/discover', image: '/images/hero-children-bg.jpg' },
+    { label: 'Live Radio', title: 'On air around the clock', href: '/radio', tint: '#6295d1', icon: 'radio' },
+    { label: 'Books', title: 'Digital reading room', href: '/books', tint: '#0e2a3f', icon: 'book' },
+    { label: 'Creators', title: 'Voices we publish', href: '/creators', image: '/images/mother-daughter.jpg' },
+    { label: 'Audio', title: 'High-fidelity listening', href: '/audio', tint: '#b08d57', icon: 'audio' }
+  ];
+
+  $: headerCards = (() => {
+    const pools = feedSections.map((section) => ({
+      label: section.kicker || section.title,
+      items: section.items.filter((item: { imageUrl?: string }) => item.imageUrl)
+    }));
+    const picked: HeaderCard[] = [];
+    for (let round = 0; picked.length < 7 && pools.some((p) => p.items.length > round); round++) {
+      for (const pool of pools) {
+        const item = pool.items[round];
+        if (item && picked.length < 7) {
+          picked.push({ label: pool.label, title: item.title, href: itemHref(item), image: item.imageUrl });
+        }
+      }
+    }
+    return [...picked, ...channelCards].slice(0, 7);
+  })();
+
   function trendingHref(type: string, id: string): string {
     return itemHref({ type, id });
   }
@@ -60,7 +88,7 @@
   }}
 />
 
-<BrandHero loggedIn={!!$page.data.user} />
+<EditorialHeader cards={headerCards} />
 
 <FoundationHub />
 

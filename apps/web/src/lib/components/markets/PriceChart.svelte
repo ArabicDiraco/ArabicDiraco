@@ -82,7 +82,6 @@
         </linearGradient>
       </defs>
       {#each ticks as t}
-        <line class="grid" x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} />
         <text class="tick" x={W - PAD.right + 8} y={y(t) + 4}>{axisLabel(t)}</text>
       {/each}
       <path d={area} fill="url(#mk-fill)" />
@@ -155,11 +154,6 @@
   .fill-bottom {
     stop-color: var(--c);
     stop-opacity: 0;
-  }
-
-  .grid {
-    stroke: var(--ad-line);
-    stroke-dasharray: 3 5;
   }
 
   .tick {

@@ -151,10 +151,6 @@
 
   .chart-card {
     margin-top: 2rem;
-    padding: 1.25rem 1.25rem 0.75rem;
-    border-radius: 1rem;
-    background: #fff;
-    border: 1px solid var(--ad-line);
   }
 
   .chart-head {
@@ -279,8 +275,5 @@
       width: 100%;
     }
 
-    .chart-card {
-      padding: 1rem 0.75rem 0.5rem;
-    }
   }
 </style>

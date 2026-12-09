@@ -53,7 +53,7 @@
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="app-shell" class:has-player={!!$playerStore.currentTrack} class:has-dock={!secure}>
+<div class="app-shell" class:has-player={!!$playerStore.currentTrack}>
   <Header user={data.user} unreadCount={data.unreadCount} {secure} />
 
   <main id="main-content" class="app-content">
@@ -93,15 +93,6 @@
 
   .app-shell.has-player {
     padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* room for the floating bottom navigation */
-  .app-shell.has-dock {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .app-shell.has-dock.has-player {
-    padding-bottom: calc(var(--player-height) + 88px + env(safe-area-inset-bottom, 0px));
   }
 
   .app-content {

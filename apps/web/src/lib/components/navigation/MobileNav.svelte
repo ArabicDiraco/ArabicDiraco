@@ -62,18 +62,22 @@
 </nav>
 
 <style>
+  /* Sticky, not fixed: it floats at the bottom of the screen while you scroll,
+     and once the footer comes into view it settles into its own spot at the
+     bottom of the footer instead of covering the footer links. */
   .mini-dock {
-    position: fixed;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
+    position: sticky;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 96;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 0.25rem 0 calc(16px + env(safe-area-inset-bottom, 0px));
     pointer-events: none;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .mini-dock.raised {
-    bottom: calc(var(--player-height) + 12px);
+    bottom: calc(var(--player-height) + 12px + env(safe-area-inset-bottom, 0px));
   }
 
   .mini-dock-inner {
@@ -158,6 +162,7 @@
   @media (min-width: 768px) {
     .mini-dock {
       bottom: 24px;
+      margin-bottom: 24px;
     }
 
     .mini-dock.raised {

@@ -232,7 +232,7 @@
     height: 2.5rem;
     padding: 0 1.125rem;
     margin-left: 0.75rem;
-    border-radius: 999px;
+    border-radius: 0.5rem;
     background: var(--ad-navy);
     color: #ffffff;
     font-family: var(--ad-heading-font);

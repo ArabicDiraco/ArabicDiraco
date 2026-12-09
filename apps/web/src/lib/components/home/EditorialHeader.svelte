@@ -94,10 +94,11 @@
     overflow: hidden;
   }
 
+  /* same content width as the navbar (.ad-topbar-inner) */
   .eh-inner {
-    max-width: 1440px;
+    max-width: 72rem;
     margin: 0 auto;
-    padding: clamp(24px, 4vw, 56px) clamp(12px, 1.5vw, 24px) clamp(40px, 5vw, 72px);
+    padding: clamp(24px, 4vw, 56px) 1.25rem clamp(40px, 5vw, 72px);
     container-type: inline-size;
   }
 
@@ -129,9 +130,9 @@
 
   .intro {
     max-width: 39em;
-    margin: clamp(20px, 3cqi, 40px) 0 0 0.6cqi;
+    margin: clamp(20px, 3cqi, 40px) 0 0;
     font-family: var(--eh-mono);
-    font-size: clamp(11px, 0.95cqi, 14px);
+    font-size: clamp(13px, 1.25cqi, 15px);
     line-height: 1.4;
     color: var(--ad-text, #1f2b36);
   }
@@ -199,12 +200,12 @@
   }
 
   .label {
-    font-size: clamp(9px, 0.75cqi, 11px);
+    font-size: clamp(10px, 0.95cqi, 12px);
     color: var(--ad-muted, #5b6874);
   }
 
   .title {
-    font-size: clamp(10px, 0.85cqi, 13px);
+    font-size: clamp(11px, 1.05cqi, 13px);
     font-weight: 700;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -241,7 +242,7 @@
       scroll-snap-type: x mandatory;
       gap: 12px;
       padding-bottom: 8px;
-      margin-right: calc(-1 * clamp(12px, 1.5vw, 24px));
+      margin-right: -1.25rem;
     }
 
     .item {

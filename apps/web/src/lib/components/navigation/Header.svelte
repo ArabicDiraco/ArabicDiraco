@@ -443,8 +443,10 @@
   .ad-topbar:not(.is-secure) .ad-nav {
     order: 3;
     flex: 0 0 100%;
-    margin: 0.5rem 0 0;
+    margin: 1rem 0 0;
     gap: 2rem;
+    /* thin grey line between the logo/search row and the menu links */
+    border-top: 1px solid var(--ad-line);
   }
 
   .ad-topbar:not(.is-secure) .ad-nav-link {

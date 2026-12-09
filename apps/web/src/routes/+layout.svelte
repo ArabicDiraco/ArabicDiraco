@@ -4,6 +4,7 @@
   import { page } from '$app/stores';
   import Header from '$components/navigation/Header.svelte';
   import Footer from '$components/navigation/Footer.svelte';
+  import MobileNav from '$components/navigation/MobileNav.svelte';
   import AudioPlayer from '$components/media/AudioPlayer.svelte';
   import { themeStore } from '$lib/stores/theme';
   import { createContentHub } from '$lib/services/signalr';
@@ -52,7 +53,7 @@
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="app-shell" class:has-player={!!$playerStore.currentTrack}>
+<div class="app-shell" class:has-player={!!$playerStore.currentTrack} class:has-dock={!secure}>
   <Header user={data.user} unreadCount={data.unreadCount} {secure} />
 
   <main id="main-content" class="app-content">
@@ -60,6 +61,11 @@
   </main>
 
   <Footer narrow={secure} />
+
+  <!-- Floating bottom navigation (not on the sign-in screens) -->
+  {#if !secure}
+    <MobileNav user={data.user} />
+  {/if}
 
   <!-- Persistent Global Audio Player -->
   <AudioPlayer />
@@ -87,6 +93,15 @@
 
   .app-shell.has-player {
     padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* room for the floating bottom navigation */
+  .app-shell.has-dock {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell.has-dock.has-player {
+    padding-bottom: calc(var(--player-height) + 88px + env(safe-area-inset-bottom, 0px));
   }
 
   .app-content {

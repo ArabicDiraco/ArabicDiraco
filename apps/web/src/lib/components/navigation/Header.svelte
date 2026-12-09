@@ -456,6 +456,29 @@
     border-top: 1px solid var(--ad-line);
   }
 
+  /* web: the line runs the full width of the window, like the line under the menu */
+  @media (min-width: 901px) {
+    .ad-topbar:not(.is-secure) {
+      overflow-x: clip;
+    }
+
+    .ad-topbar:not(.is-secure) .ad-nav {
+      position: relative;
+      border-top: 0;
+    }
+
+    .ad-topbar:not(.is-secure) .ad-nav::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 100vw;
+      transform: translateX(-50%);
+      border-top: 1px solid var(--ad-line);
+      pointer-events: none;
+    }
+  }
+
   .ad-topbar:not(.is-secure) .ad-nav-link {
     min-height: 3rem;
     font-size: 1rem;

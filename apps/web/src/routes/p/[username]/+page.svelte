@@ -142,8 +142,6 @@
 
   .pp-cover {
     position: relative;
-    max-width: 56rem;
-    margin: 0 auto;
     height: 13rem;
     border-radius: 1.25rem;
     overflow: hidden;
@@ -218,8 +216,7 @@
   /* white sheet that curves up over the cover */
   .pp-card {
     position: relative;
-    max-width: 56rem;
-    margin: -4rem auto 0;
+    margin: -4rem 0 0;
     padding: 4.25rem 2.5rem 2.5rem;
     border-radius: 2rem 2rem 1.25rem 1.25rem;
     background: #ffffff;
@@ -500,10 +497,6 @@
   }
 
   @media (max-width: 700px) {
-    .pp-cover {
-      max-width: none;
-    }
-
     .pp {
       padding: 0 0 2rem;
     }

@@ -94,7 +94,7 @@
         {:else}
           <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>
             <span class="ad-person" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><defs><mask id="ad-head-gap-nav"><rect width="24" height="24" fill="#fff" /><circle cx="12" cy="8.4" r="6.4" fill="#000" /></mask></defs><circle class="sil" cx="12" cy="8.4" r="5.3" /><path class="sil" mask="url(#ad-head-gap-nav)" d="M2.6 21.4c0-4.6 3.9-7.6 9.4-7.6s9.4 3 9.4 7.6c0 .6-.5 1.1-1.1 1.1H3.7c-.6 0-1.1-.5-1.1-1.1z" /><path class="agal" d="M6.3 6Q12 4.2 17.7 6M6.2 7.9Q12 6.1 17.8 7.9" /></svg>
+              <svg viewBox="0 0 24 24"><defs><mask id="ad-ghutra-gap-nav"><rect width="24" height="24" fill="#fff" /><path d="M4.9 17.4l.7-8.6C5.9 5.2 8.4 2.6 12 2.6s6.1 2.6 6.4 6.2l.7 8.6c-1.5.7-3.1.7-4.6 0l-.3-2.6a4.4 4.4 0 0 1-4.4 0l-.3 2.6c-1.5.7-3.1.7-4.6 0z" fill="#000" stroke="#000" stroke-width="1.6" stroke-linejoin="round" /></mask></defs><path class="sil" mask="url(#ad-ghutra-gap-nav)" d="M2.6 21.4c0-4.6 3.9-7.6 9.4-7.6s9.4 3 9.4 7.6c0 .6-.5 1.1-1.1 1.1H3.7c-.6 0-1.1-.5-1.1-1.1z" /><path class="sil" d="M4.9 17.4l.7-8.6C5.9 5.2 8.4 2.6 12 2.6s6.1 2.6 6.4 6.2l.7 8.6c-1.5.7-3.1.7-4.6 0l-.3-2.6a4.4 4.4 0 0 1-4.4 0l-.3 2.6c-1.5.7-3.1.7-4.6 0z" /><ellipse class="face" cx="12" cy="10.7" rx="3" ry="3.8" /><path class="agal" d="M5.9 6.4Q12 4.6 18.1 6.4M5.8 8.2Q12 6.4 18.2 8.2" /></svg>
             </span>
             <span class="ad-login-text">Log in</span>
           </a>
@@ -223,16 +223,20 @@
     height: 1.875rem;
   }
 
-  /* grey silhouette with a navy agal (the double cord) around the head */
+  /* grey silhouette in a ghutra (head cloth) with a navy agal (double cord) */
   .ad-person svg .sil {
     fill: #8f8f8f;
     transition: fill 0.15s ease;
   }
 
+  .ad-person svg .face {
+    fill: #ffffff;
+  }
+
   .ad-person svg .agal {
     fill: none;
     stroke: var(--ad-navy);
-    stroke-width: 1.35;
+    stroke-width: 1.3;
     stroke-linecap: round;
   }
 

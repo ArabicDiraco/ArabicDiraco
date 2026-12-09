@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { invalidateAll } from '$app/navigation';
+  import { invalidate, invalidateAll } from '$app/navigation';
   import { page } from '$app/stores';
   import Header from '$components/navigation/Header.svelte';
   import Footer from '$components/navigation/Footer.svelte';
@@ -25,6 +25,8 @@
 
   // Sign-in screens get the narrow 640px layout with only a lock in the navbar.
   const secureRoutes = ['/auth'];
+  // the chat has its own message bar at the bottom, so no floating dock there
+  $: inChat = $page.url.pathname === '/messages' || $page.url.pathname.startsWith('/messages/');
   $: secure = secureRoutes.some((r) => $page.url.pathname === r || $page.url.pathname.startsWith(`${r}/`));
 
   onMount(() => {
@@ -44,7 +46,13 @@
       }, 300);
     });
 
+    // new chat messages light up the chat icon without a page reload
+    const chatTimer = setInterval(() => {
+      if (data.user && document.visibilityState === 'visible') invalidate('chat:unread');
+    }, 30000);
+
     return () => {
+      clearInterval(chatTimer);
       clearTimeout(refreshTimer);
       hub?.disconnect();
     };
@@ -54,16 +62,18 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div class="app-shell" class:has-player={!!$playerStore.currentTrack}>
-  <Header user={data.user} unreadCount={data.unreadCount} {secure} />
+  <Header user={data.user} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} />
 
   <main id="main-content" class="app-content">
     <slot />
   </main>
 
-  <Footer narrow={secure} />
+  {#if !inChat}
+    <Footer narrow={secure} />
+  {/if}
 
   <!-- Floating bottom navigation (not on the sign-in screens) -->
-  {#if !secure}
+  {#if !secure && !inChat}
     <MobileNav user={data.user} />
   {/if}
 

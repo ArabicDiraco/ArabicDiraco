@@ -6,6 +6,7 @@
 
   export let user: UserProfile | null = null;
   export let unreadCount: number = 0;
+  export let chatUnread: number = 0;
   /** Sign-in and consent screens: narrow bar with only the lock icon. */
   export let secure = false;
 
@@ -63,8 +64,9 @@
       <div class="ad-tools">
 
         {#if user}
-          <a href="/messages" class="ad-icon-link" class:active={isActive('/messages')} aria-label="Messages">
+          <a href="/messages" class="ad-icon-link" class:active={isActive('/messages')} aria-label={chatUnread > 0 ? `Messages (${chatUnread} unread)` : 'Messages'}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.6l-4.8 3.6a.6.6 0 0 1-1-.5v-3.1A3 3 0 0 1 3 14.5z" /><circle cx="8.5" cy="10.5" r="0.5" fill="currentColor" /><circle cx="12" cy="10.5" r="0.5" fill="currentColor" /><circle cx="15.5" cy="10.5" r="0.5" fill="currentColor" /></svg>
+            {#if chatUnread > 0}<span class="dot"></span>{/if}
           </a>
           <a href="/workspace" class="ad-icon-link" class:active={isActive('/workspace')} aria-label="Workspace">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" /><path d="M3 12.5h7M14 12.5h7" /><rect x="10" y="11" width="4" height="3" rx="0.8" /></svg>

@@ -62,7 +62,17 @@
       </div>
       <div class="pp-actions">
         <ShareButton title="{p.displayName} on Arabic Diraco" url={profileUrl} />
-        {#if data.isOwner}<a class="pp-edit" href="/profile/edit">Edit profile</a>{/if}
+        {#if data.isOwner}
+          <a class="pp-edit" href="/profile/edit">Edit profile</a>
+        {:else if data.canMessage}
+          <form class="pp-msg-form" method="POST" action="/messages/new">
+            <input type="hidden" name="to" value={p.username} />
+            <button class="pp-edit" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.6l-4.8 3.6a.6.6 0 0 1-1-.5v-3.1A3 3 0 0 1 3 14.5z" /></svg>
+              Message
+            </button>
+          </form>
+        {/if}
       </div>
     </div>
 
@@ -317,6 +327,17 @@
     background: var(--ad-navy);
     color: #ffffff;
     text-decoration: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .pp-edit svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .pp-msg-form {
+    display: contents;
   }
 
   .pp-edit:hover {

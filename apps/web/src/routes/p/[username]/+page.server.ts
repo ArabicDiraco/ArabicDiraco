@@ -24,6 +24,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
       interests: p.interests,
       createdAt: p.createdAt
     },
-    isOwner: locals.user?.id === p.userId
+    isOwner: locals.user?.id === p.userId,
+    // signed-in visitors can start a chat from the profile
+    canMessage: !!locals.user && locals.user.id !== p.userId
   };
 };

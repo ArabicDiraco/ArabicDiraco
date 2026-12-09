@@ -182,7 +182,7 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(14, 42, 63, 0.15), rgba(14, 42, 63, 0.35));
+    background: linear-gradient(180deg, rgba(16, 18, 24, 0.15), rgba(16, 18, 24, 0.35));
     pointer-events: none;
   }
 
@@ -226,7 +226,7 @@
     padding: 4.25rem 2.5rem 2.5rem;
     border-radius: 2rem 2rem 1.25rem 1.25rem;
     background: #ffffff;
-    box-shadow: 0 -12px 30px rgba(14, 42, 63, 0.06);
+    box-shadow: 0 -12px 30px rgba(16, 18, 24, 0.06);
   }
 
   .pp-avatar {
@@ -244,7 +244,7 @@
     font-family: var(--ad-heading-font);
     font-size: 2.5rem;
     font-weight: 700;
-    box-shadow: 0 0 0 5px #ffffff, 0 10px 24px rgba(14, 42, 63, 0.15);
+    box-shadow: 0 0 0 5px #ffffff, 0 10px 24px rgba(16, 18, 24, 0.15);
   }
 
   .pp-avatar img {
@@ -320,7 +320,7 @@
   }
 
   .pp-actions :global(.share-btn:hover) {
-    background: #e3e7ec;
+    background: var(--ad-fill-hover);
   }
 
   .pp-edit {

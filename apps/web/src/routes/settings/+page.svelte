@@ -379,7 +379,7 @@
 
   .btn-revoke {
     padding: 0.5rem 1.25rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     background: var(--danger);
     color: #FFFFFF;
     font-weight: 700;

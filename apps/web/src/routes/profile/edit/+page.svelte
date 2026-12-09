@@ -437,7 +437,7 @@
     font-family: var(--ad-heading-font);
     font-size: 1.75rem;
     font-weight: 700;
-    box-shadow: 0 0 0 4px #ffffff, 0 8px 20px rgba(14, 42, 63, 0.12);
+    box-shadow: 0 0 0 4px #ffffff, 0 8px 20px rgba(16, 18, 24, 0.12);
   }
 
   .pv-avatar img {

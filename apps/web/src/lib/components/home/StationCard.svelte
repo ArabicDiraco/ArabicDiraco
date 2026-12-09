@@ -69,7 +69,7 @@
     font-weight: 700;
     font-size: 0.75rem;
     padding: 0.2rem 0.5rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
   }
 
   .pulse-dot {

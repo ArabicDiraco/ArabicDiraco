@@ -183,7 +183,7 @@
       aspect-ratio: 1;
       margin: 0.5rem auto 0;
       border-radius: 12px;
-      box-shadow: 0 12px 32px rgba(14, 42, 63, 0.22), 0 2px 6px rgba(14, 42, 63, 0.12);
+      box-shadow: 0 12px 32px rgba(16, 18, 24, 0.22), 0 2px 6px rgba(16, 18, 24, 0.12);
     }
   }
 
@@ -240,7 +240,7 @@
     color: #FFFFFF;
     font-weight: 700;
     font-size: 0.9375rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     transition: transform 0.15s ease, background 0.15s ease;
   }
 

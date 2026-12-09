@@ -236,7 +236,7 @@
   .cat:hover :global(.cover),
   .cat.active :global(.cover) {
     transform: translateY(-3px);
-    box-shadow: 0 10px 24px rgba(14, 42, 63, 0.14);
+    box-shadow: 0 10px 24px rgba(16, 18, 24, 0.14);
   }
 
   .cat.active :global(.cover) {

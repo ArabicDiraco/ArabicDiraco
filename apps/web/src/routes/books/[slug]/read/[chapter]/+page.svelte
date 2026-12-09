@@ -419,7 +419,7 @@
     display: flex;
     align-items: center;
     border: 1px solid var(--border-color);
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     overflow: hidden;
   }
 

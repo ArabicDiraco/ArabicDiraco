@@ -28,7 +28,7 @@
 
   .thumb:hover :global(.cover) {
     transform: translateY(-2px);
-    box-shadow: 0 10px 22px rgba(14, 42, 63, 0.14);
+    box-shadow: 0 10px 22px rgba(16, 18, 24, 0.14);
   }
 
   .thumb-kicker {

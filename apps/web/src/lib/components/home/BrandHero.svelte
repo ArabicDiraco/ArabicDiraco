@@ -110,7 +110,7 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: rgba(14, 42, 63, 0.55);
+    background: rgba(16, 18, 24, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -145,7 +145,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     color: var(--ad-navy);
   }
 

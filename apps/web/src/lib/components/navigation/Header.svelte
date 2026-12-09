@@ -120,7 +120,7 @@
     z-index: 30;
     background: #ffffff;
     border-bottom: 1px solid var(--ad-line);
-    box-shadow: 0 1px 2px rgba(14, 42, 63, 0.04);
+    box-shadow: 0 1px 2px rgba(16, 18, 24, 0.04);
   }
 
   .ad-topbar-inner {
@@ -286,7 +286,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     color: var(--ad-navy);
   }
 
@@ -343,7 +343,7 @@
     min-width: 13rem;
     background: #ffffff;
     border: 1px solid var(--ad-line);
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     box-shadow: var(--shadow-md);
     padding: 0.375rem 0;
     z-index: 40;

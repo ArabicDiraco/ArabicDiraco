@@ -75,7 +75,7 @@
   }
 
   .watch:hover {
-    background: #e3e7ec;
+    background: var(--ad-fill-hover);
   }
 
   .watch svg {

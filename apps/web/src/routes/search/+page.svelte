@@ -343,7 +343,7 @@
   .search-text-input {
     width: 100%;
     padding: 0.85rem 1rem 0.85rem 3.2rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--ad-input-line);
     background: #ffffff;
     color: var(--ad-text);
@@ -359,7 +359,7 @@
 
   .submit-search-btn {
     padding: 0.85rem 1.75rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     background: var(--accent);
     color: #FFFFFF;
     font-family: var(--ad-heading-font);

@@ -167,8 +167,8 @@
   .nw-tabs a {
     flex: 0 0 auto;
     padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
-    background: var(--ad-band);
+    border-radius: 999px;
+    background: var(--ad-fill);
     font-size: 0.9375rem;
     font-weight: 600;
     color: var(--ad-navy);
@@ -177,7 +177,7 @@
   }
 
   .nw-tabs a:hover {
-    background: #e3e7ec;
+    background: var(--ad-fill-hover);
   }
 
   .nw-tabs a.active {

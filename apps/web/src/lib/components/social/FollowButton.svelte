@@ -60,7 +60,7 @@
     padding: 0.45rem 1.15rem;
     font-size: 0.875rem;
     font-weight: 600;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     background: var(--ad-palm);
     color: #ffffff;
     font-family: var(--ad-heading-font);

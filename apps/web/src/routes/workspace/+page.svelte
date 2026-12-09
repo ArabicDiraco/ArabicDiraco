@@ -80,7 +80,7 @@
 
   .tile:hover {
     border-color: #cfd7df;
-    box-shadow: 0 8px 22px rgba(14, 42, 63, 0.07);
+    box-shadow: 0 8px 22px rgba(16, 18, 24, 0.07);
   }
 
   .tile-icon {

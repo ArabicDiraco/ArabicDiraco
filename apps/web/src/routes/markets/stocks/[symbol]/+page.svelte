@@ -213,7 +213,7 @@
 
   .ranges a[aria-current] {
     background: #fff;
-    box-shadow: 0 1px 3px rgba(14, 42, 63, 0.12);
+    box-shadow: 0 1px 3px rgba(16, 18, 24, 0.12);
   }
 
   .range-chg {

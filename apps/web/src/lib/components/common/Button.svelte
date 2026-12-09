@@ -42,7 +42,7 @@
     gap: 0.5rem;
     font-family: var(--ad-heading-font);
     font-weight: 600;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     transition: all 0.15s ease;
     white-space: nowrap;
     user-select: none;
@@ -69,7 +69,7 @@
     min-height: 3rem;
     padding: 0.75rem 1.5rem;
     font-size: 1rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
   }
 
   .btn-full {

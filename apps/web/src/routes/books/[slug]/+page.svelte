@@ -241,7 +241,7 @@
 
   .progress-bar-track {
     height: 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     background: var(--border-color);
     overflow: hidden;
   }
@@ -249,7 +249,7 @@
   .progress-bar-fill {
     height: 100%;
     background: var(--accent);
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     transition: width 0.3s ease;
   }
 
@@ -270,7 +270,7 @@
     color: #FFFFFF;
     font-weight: 700;
     font-size: 0.9375rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     transition: transform 0.15s ease, background 0.15s ease;
   }
 

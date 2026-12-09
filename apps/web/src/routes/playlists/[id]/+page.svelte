@@ -169,7 +169,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.65rem 1.5rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     background: var(--accent);
     color: #FFFFFF;
     font-weight: 700;

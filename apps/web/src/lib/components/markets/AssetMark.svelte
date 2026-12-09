@@ -56,7 +56,7 @@
 
   .mark.has-img {
     background: #fff;
-    box-shadow: inset 0 0 0 1px rgba(14, 42, 63, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(16, 18, 24, 0.08);
   }
 
   .mark.coin {

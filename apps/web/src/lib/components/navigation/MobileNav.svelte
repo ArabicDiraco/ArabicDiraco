@@ -88,7 +88,7 @@
     background: rgba(255, 255, 255, 0.95);
     border: 1px solid var(--ad-line);
     border-radius: 0.75rem;
-    box-shadow: 0 8px 30px rgba(14, 42, 63, 0.14);
+    box-shadow: 0 8px 30px rgba(16, 18, 24, 0.14);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }

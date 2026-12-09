@@ -71,13 +71,13 @@
     padding: 1.25rem 1.5rem 1.375rem;
     background: #ffffff;
     border-radius: 0.875rem;
-    box-shadow: 0 14px 34px rgba(14, 42, 63, 0.1);
+    box-shadow: 0 14px 34px rgba(16, 18, 24, 0.1);
     transition: box-shadow 0.2s ease, transform 0.2s ease;
   }
 
   .story:hover .story-card {
     transform: translateY(-2px);
-    box-shadow: 0 18px 40px rgba(14, 42, 63, 0.16);
+    box-shadow: 0 18px 40px rgba(16, 18, 24, 0.16);
   }
 
   .story-kicker {

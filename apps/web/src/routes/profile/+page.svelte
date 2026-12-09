@@ -396,7 +396,7 @@
 
   .act:hover {
     border-color: #cfd7df;
-    box-shadow: 0 6px 18px rgba(14, 42, 63, 0.06);
+    box-shadow: 0 6px 18px rgba(16, 18, 24, 0.06);
   }
 
   .act-when {

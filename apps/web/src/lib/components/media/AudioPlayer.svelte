@@ -603,7 +603,7 @@
     font-weight: 700;
     background: var(--accent);
     color: #FFFFFF;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     padding: 0.1rem 0.3rem;
   }
 

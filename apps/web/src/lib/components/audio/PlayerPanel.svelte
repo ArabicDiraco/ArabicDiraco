@@ -311,7 +311,7 @@
     border-radius: 50%;
     background: var(--ad-navy);
     color: #ffffff;
-    box-shadow: 0 10px 24px rgba(14, 42, 63, 0.25);
+    box-shadow: 0 10px 24px rgba(16, 18, 24, 0.25);
     transition: background 0.15s ease, transform 0.15s ease;
   }
 

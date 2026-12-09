@@ -269,7 +269,7 @@
   }
 
   .nw-tag:hover {
-    background: #e3e7ec;
+    background: var(--ad-fill-hover);
   }
 
   .nw-muted {
@@ -385,7 +385,7 @@
     border: 1px solid var(--ad-line);
     border-radius: 0.875rem;
     background: #ffffff;
-    box-shadow: 0 8px 24px rgba(14, 42, 63, 0.06);
+    box-shadow: 0 8px 24px rgba(16, 18, 24, 0.06);
   }
 
   .nw-say {

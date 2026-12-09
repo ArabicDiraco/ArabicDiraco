@@ -383,7 +383,7 @@
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
   }
 
   .hero-title {

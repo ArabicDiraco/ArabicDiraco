@@ -135,7 +135,7 @@
     font-weight: 600;
     color: var(--accent);
     padding: 0.4rem 0.8rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
     background: var(--bg-secondary);
     transition: all 0.15s ease;
   }
@@ -229,7 +229,7 @@
   .btn-mark-read {
     color: var(--text-muted);
     padding: 0.35rem;
-    border-radius: 4px;
+    border-radius: var(--radius-md);
   }
 
   .btn-mark-read:hover {

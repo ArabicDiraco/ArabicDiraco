@@ -190,7 +190,7 @@
     padding: 1.25rem 1.5rem 1.375rem;
     background: #ffffff;
     border-radius: 0.875rem;
-    box-shadow: 0 14px 34px rgba(14, 42, 63, 0.1);
+    box-shadow: 0 14px 34px rgba(16, 18, 24, 0.1);
   }
 
   .tv-kicker {

@@ -316,7 +316,7 @@
     padding: 0.5rem;
     border-radius: 1rem;
     background: #ffffff;
-    box-shadow: 0 18px 48px rgba(14, 42, 63, 0.18), 0 2px 6px rgba(14, 42, 63, 0.08);
+    box-shadow: 0 18px 48px rgba(16, 18, 24, 0.18), 0 2px 6px rgba(16, 18, 24, 0.08);
   }
 
   .ss-head {

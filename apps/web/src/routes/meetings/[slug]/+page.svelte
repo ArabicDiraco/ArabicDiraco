@@ -262,6 +262,20 @@
   }
 
   @media (max-width: 640px) {
+    .mt-cover {
+      margin-inline: -1.25rem;
+    }
+
+    .mt-cover :global(.cover) {
+      border-radius: 0;
+    }
+
+    .mt-register {
+      margin-inline: -1.25rem;
+      padding-inline: 1.25rem;
+      border-radius: 0;
+    }
+
     /* full width on phones: Luma's own 20px inset then lines its card
        up with the page text, and there are no rounded corners */
     .mt-reg iframe {

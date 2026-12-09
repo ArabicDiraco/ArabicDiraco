@@ -393,6 +393,12 @@
       padding: 1.25rem;
     }
 
+    .program {
+      margin-inline: -1.25rem;
+      border-radius: 0;
+      border-inline: 0;
+    }
+
     .connect-field {
       flex: 1 1 100%;
     }

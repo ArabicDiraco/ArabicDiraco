@@ -167,10 +167,29 @@
     padding: 1rem 1.125rem 1.125rem;
   }
 
-  @media (max-width: 600px) {
-    .story-card {
-      margin: -2.5rem 0.75rem 0;
-      padding: 1rem 1.125rem 1.125rem;
+  /* phones: picture edge to edge with square corners, caption under it
+     on the same line as the page text */
+  @media (max-width: 640px) {
+    .story-art {
+      margin-inline: -1.25rem;
+    }
+
+    .story-art :global(.cover) {
+      border-radius: 0;
+    }
+
+    .story-card,
+    .sm .story-card {
+      margin: 0;
+      padding: 1rem 0 0;
+      border-radius: 0;
+      box-shadow: none;
+      background: none;
+    }
+
+    .story:hover .story-card {
+      transform: none;
+      box-shadow: none;
     }
   }
 </style>

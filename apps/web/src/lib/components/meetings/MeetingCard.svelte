@@ -39,6 +39,18 @@
     border-radius: 1.25rem;
   }
 
+  /* phones: picture edge to edge, square corners; text keeps the page line */
+  @media (max-width: 640px) {
+    .mt-card:not(.compact) .mt-art {
+      display: block;
+      margin-inline: -1.25rem;
+    }
+
+    .mt-card:not(.compact) .mt-art :global(.cover) {
+      border-radius: 0;
+    }
+  }
+
   .mt-card:hover .mt-name {
     text-decoration: underline;
     text-underline-offset: 3px;

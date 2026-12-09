@@ -315,6 +315,8 @@
       grid-template-columns: 1fr;
       gap: 1.25rem;
       padding: 1.5rem 1.25rem;
+      margin-inline: -1.25rem;
+      border-radius: 0;
     }
 
     .onair-art {

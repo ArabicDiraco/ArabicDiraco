@@ -353,6 +353,8 @@
       grid-template-columns: minmax(0, 1fr) 7.5rem;
       gap: 1rem;
       padding: 1.25rem;
+      margin-inline: -1.25rem;
+      border-radius: 0;
     }
 
     .feature-desc {

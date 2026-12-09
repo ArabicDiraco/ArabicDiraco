@@ -137,13 +137,12 @@
   .pp {
     max-width: 72rem;
     margin: 0 auto;
-    padding: 1.5rem 1.25rem 3rem;
+    padding: 0 1.25rem 3rem;
   }
 
   .pp-cover {
     position: relative;
     height: 13rem;
-    border-radius: 1.25rem;
     overflow: hidden;
   }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import { env } from '$env/dynamic/public';
   import { themeStore } from '$lib/stores/theme';
   import type { UserProfile } from '@arabicdiraco/sdk';
 
@@ -10,18 +11,20 @@
 
   let isUserMenuOpen = false;
 
+  // Same menu as the DIRACO corporate site. Those pages live on the DIRACO site;
+  // News is this site's own news section.
+  const diracoSite = (env.PUBLIC_DIRACO_SITE_URL || 'https://diraco.com').replace(/\/+$/, '');
   const links = [
+    { label: 'About', href: `${diracoSite}/about` },
+    { label: 'Our Investments', href: `${diracoSite}/investments` },
+    { label: 'Our Group', href: `${diracoSite}/group` },
+    { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
     { label: 'News', href: '/news' },
-    { label: 'Podcasts', href: '/podcasts' },
-    { label: 'Radio', href: '/radio' },
-    { label: 'Audio', href: '/audio' },
-    { label: 'Books', href: '/books' },
-    { label: 'Creators', href: '/creators' },
-    { label: 'TV', href: '/tv' },
-    { label: 'Discover', href: '/discover' }
+    { label: 'Contact', href: `${diracoSite}/contact` }
   ];
 
   function isActive(href: string) {
+    if (!href.startsWith('/')) return false;
     const path = $page.url.pathname;
     return path === href || path.startsWith(`${href}/`);
   }

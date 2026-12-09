@@ -13,7 +13,7 @@ public class CorsOriginsTests
     public void Reads_allowed_origins_frontend_and_admin()
     {
         var origins = CorsOrigins.FromConfiguration(Config(
-            ("App:AllowedOrigins", "https://Arabic Diraco/, https://admin.diraco.com"),
+            ("App:AllowedOrigins", "https://DIRACO.com/, https://admin.diraco.com"),
             ("App:FrontendUrl", "https://diraco.com"),
             ("App:AdminUrl", "https://cms.diraco.com")));
 
@@ -42,7 +42,7 @@ public class CorsOriginsTests
 
     [Theory]
     [InlineData("https://diraco.com", true)]
-    [InlineData("https://Arabic Diraco", true)]
+    [InlineData("https://DIRACO.com", true)]
     [InlineData("http://diraco.com", false)]
     [InlineData("https://diraco.com:8443", false)]
     [InlineData("https://evil.diraco.com", false)]

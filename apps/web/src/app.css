@@ -1,4 +1,7 @@
-/* Arabic Diraco house style — same tokens and page layout as ArabicDiraco.auth */
+/* Arabic Diraco house style. See DESIGN.md in the repository root.
+   This is the current style: near-black ink, grey-filled controls, pill tabs,
+   white cards with soft neutral shadows, 6-18px corners (never 4px).
+   Do not restore the old navy/4px/bordered look. */
 
 @font-face {
   font-family: 'Plus Jakarta Sans';

@@ -93,6 +93,7 @@
           </div>
         {:else}
           <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>Log in</a>
+          <a href="/register?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-join" data-sveltekit-reload>Become a member</a>
         {/if}
       </div>
     {/if}
@@ -187,6 +188,33 @@
 
   .ad-login {
     margin-left: 0.5rem;
+  }
+
+  .ad-join {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    margin-left: 0.75rem;
+    border-radius: 999px;
+    background: var(--ad-navy);
+    color: #ffffff;
+    font-family: var(--ad-heading-font);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background 0.15s ease;
+  }
+
+  .ad-join:hover {
+    background: var(--ad-palm);
+    color: #ffffff;
+  }
+
+  .ad-join:focus-visible {
+    outline: 2px solid var(--ad-palm);
+    outline-offset: 2px;
   }
 
   .ad-icon-link {
@@ -431,8 +459,31 @@
   }
 
   @media (max-width: 480px) {
+    .ad-join {
+      height: 2.125rem;
+      padding: 0 0.75rem;
+      margin-left: 0.25rem;
+      font-size: 0.8125rem;
+    }
+
+    .ad-login {
+      margin-left: 0;
+      font-size: 0.875rem;
+    }
+
+    .ad-topbar:not(.is-secure) .ad-tools {
+      gap: 0.375rem;
+    }
+
     .ad-brand img {
       height: 2.125rem;
+    }
+  }
+
+  /* small phones: a slightly smaller logo keeps Log in and the button on the logo row */
+  @media (max-width: 380px) {
+    .ad-brand img {
+      height: 1.75rem;
     }
   }
 </style>

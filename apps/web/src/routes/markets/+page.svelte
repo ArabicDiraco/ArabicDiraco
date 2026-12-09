@@ -258,8 +258,30 @@
   }
 
   @media (max-width: 900px) {
+    /* phones and tablets: the index funds become a row you swipe through */
     .indices {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 11.5rem;
+      gap: 0.75rem;
+      margin: 0 -1.25rem;
+      padding: 0 1.25rem 0.25rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 1.25rem;
+      scrollbar-width: none;
+    }
+
+    .indices::-webkit-scrollbar {
+      display: none;
+    }
+
+    .indices > li {
+      scroll-snap-align: start;
+    }
+
+    .index-name {
+      white-space: nowrap;
     }
 
     .movers {

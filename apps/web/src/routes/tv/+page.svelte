@@ -9,10 +9,7 @@
 
 <div class="ad-band">
   <div class="ad-band-inner">
-    <div class="live-indicator">
-      <span class="live-pulse"></span>
-      <span class="live-label">LIVE TV & VIDEO</span>
-    </div>
+    <img class="live-badge" src="/badges/live-tv.svg" alt="Live TV &amp; Video" width="216" height="40" />
     <h1 class="ad-title">Global TV</h1>
     <p class="ad-subtitle">Stream verified reporting, investigative documentaries, and global live television.</p>
   </div>
@@ -36,48 +33,20 @@
 </div>
 
 <style>
+  .live-badge {
+    display: block;
+    height: 2rem;
+    width: auto;
+    margin-bottom: 1rem;
+  }
+
   .tv-page {
     padding-top: 1.5rem;
     padding-bottom: 3rem;
   }
 
-  .live-indicator {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--ad-error-bg);
-    color: var(--ad-error);
-    padding: 6px 14px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    margin-bottom: 1rem;
-  }
 
-  .live-pulse {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--ad-error);
-    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
-    animation: pulse 1.8s infinite;
-  }
 
-  @keyframes pulse {
-    0% {
-      transform: scale(0.95);
-      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
-    }
-    70% {
-      transform: scale(1);
-      box-shadow: 0 0 0 8px rgba(220, 38, 38, 0);
-    }
-    100% {
-      transform: scale(0.95);
-      box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
-    }
-  }
 
   .tv-player-card {
     background: var(--ad-navy);

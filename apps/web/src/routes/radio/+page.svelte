@@ -26,10 +26,7 @@
 
 <div class="ad-band">
   <div class="ad-band-inner">
-    <div class="live-indicator">
-      <span class="live-pulse"></span>
-      <span class="live-label">LIVE BROADCASTS</span>
-    </div>
+    <img class="live-badge" src="/badges/live-radio.svg" alt="Live radio" width="180" height="40" />
     <h1 class="ad-title">Global Radio</h1>
     <p class="ad-subtitle">24/7 live audio streams curated by expert programmers and broadcast globally in real time.</p>
   </div>
@@ -134,32 +131,20 @@
 </div>
 
 <style>
+  .live-badge {
+    display: block;
+    height: 2rem;
+    width: auto;
+    margin-bottom: 1rem;
+  }
+
   .radio-page {
     padding-top: 2rem;
     padding-bottom: 5rem;
   }
 
-  .live-indicator {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
 
-  .live-pulse {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--danger);
-    box-shadow: 0 0 8px var(--danger);
-  }
 
-  .live-label {
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--danger);
-  }
 
   .stations-grid {
     display: grid;

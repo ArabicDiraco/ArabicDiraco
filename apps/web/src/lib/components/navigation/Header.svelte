@@ -194,6 +194,8 @@
   .ad-login {
     margin-left: 0.5rem;
     gap: 0.5rem;
+    padding: 0;
+    border: 0;
   }
 
   /* only the person icon is shown; the words stay for screen readers */
@@ -209,15 +211,16 @@
   .ad-person {
     display: inline-grid;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    /* same height as the Become a member button, so both line up */
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 0.5rem;
     background: var(--ad-band);
   }
 
   .ad-person svg {
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
     fill: #8f8f8f;
     transition: fill 0.15s ease;
   }
@@ -505,6 +508,16 @@
     .ad-login {
       margin-left: 0;
       font-size: 0.875rem;
+    }
+
+    .ad-person {
+      width: 2.125rem;
+      height: 2.125rem;
+    }
+
+    .ad-person svg {
+      width: 1.3125rem;
+      height: 1.3125rem;
     }
 
     .ad-topbar:not(.is-secure) .ad-tools {

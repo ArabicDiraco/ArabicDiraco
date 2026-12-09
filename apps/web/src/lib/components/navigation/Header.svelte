@@ -94,7 +94,7 @@
         {:else}
           <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>
             <span class="ad-person" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M7.6 6.1C8.1 3.9 9.9 2.8 12 2.8s3.9 1.1 4.4 3.3" /><rect x="7.2" y="6" width="9.6" height="1.9" rx="0.95" /><path d="M7.4 7.9C6.9 10.4 6.6 12.9 6.3 15.6M16.6 7.9c.5 2.5.8 5 1.1 7.7" /><path d="M9.3 7.9v2.6c0 2 1.2 3.6 2.7 3.6s2.7-1.6 2.7-3.6V7.9" /><path d="M10.4 13.8v1.1c0 .9.7 1.6 1.6 1.6s1.6-.7 1.6-1.6v-1.1" /><path d="M4.5 21.3v-.6c0-2.7 2-4.7 4.6-4.9M19.5 21.3v-.6c0-2.7-2-4.7-4.6-4.9" /><path d="M11.6 18.6h.8M11.6 20.4h.8" /></svg>
+              <svg viewBox="0 0 24 24"><path d="M5.4 16C5.6 11.4 6 7.6 7 5.6 8 3.6 9.8 2.5 12 2.5s4 1.1 5 3.1c1 2 1.4 5.8 1.6 10.4" /><path d="M7 5.5c3.3-.9 6.7-.9 10 0M6.6 7.3c3.6-.9 7.2-.9 10.8 0" /><path class="face" d="M8.8 7.6v3.2c0 2.6 1.4 4.6 3.2 4.6s3.2-2 3.2-4.6V7.6" /><circle class="eye" cx="10.6" cy="9.9" r=".75" /><circle class="eye" cx="13.4" cy="9.9" r=".75" /><path class="mouth" d="M11 12.6c.6.3 1.4.3 2 0" /><path d="M4.2 21.5c0-3 2-5.1 4.9-5.6L12 18.3l2.9-2.4c2.9.5 4.9 2.6 4.9 5.6" /><path d="M12 20.1v.01M12 21.6v.01" /></svg>
             </span>
             <span class="ad-login-text">Log in</span>
           </a>
@@ -219,14 +219,35 @@
   }
 
   .ad-person svg {
-    width: 1.875rem;
-    height: 1.875rem;
+    width: 2rem;
+    height: 2rem;
     fill: none;
-    stroke: #5f5f5f;
+    stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
     transition: stroke 0.15s ease;
+  }
+
+  .ad-person svg .face {
+    fill: #ffffff;
+  }
+
+  .ad-person svg .mouth {
+    stroke-width: 1.1;
+  }
+
+  .ad-person svg .eye {
+    fill: currentColor;
+    stroke: none;
+  }
+
+  .ad-person {
+    color: #5f5f5f;
+  }
+
+  .ad-login:hover .ad-person {
+    color: var(--ad-palm);
   }
 
   .ad-login:hover .ad-person svg {
@@ -520,8 +541,8 @@
     }
 
     .ad-person svg {
-      width: 1.625rem;
-      height: 1.625rem;
+      width: 1.75rem;
+      height: 1.75rem;
     }
 
     .ad-topbar:not(.is-secure) .ad-tools {

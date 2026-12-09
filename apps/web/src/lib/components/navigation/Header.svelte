@@ -390,7 +390,7 @@
     height: 2.75rem;
     padding: 0 1rem 0 2.625rem;
     border: 1px solid transparent;
-    border-radius: 0.5rem;
+    border-radius: 0.375rem;
     background: var(--ad-band);
     color: var(--ad-text);
     font: inherit;

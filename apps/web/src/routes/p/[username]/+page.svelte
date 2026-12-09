@@ -41,11 +41,11 @@
       <CoverArt title={p.username} showTitle={false} ratio="4 / 1" />
     {/if}
     <div class="pp-tools">
-      <a class="tool" href="/" aria-label="Back to Arabic Diraco">
+      <a class="tool back" href="/" aria-label="Back to Arabic Diraco">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
       </a>
       {#if data.isOwner}
-        <a class="tool" href="/profile/edit" aria-label="Edit profile">
+        <a class="tool edit" href="/profile/edit" aria-label="Edit profile">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
         </a>
       {/if}
@@ -142,7 +142,9 @@
 
   .pp-cover {
     position: relative;
-    height: 17rem;
+    max-width: 56rem;
+    margin: 0 auto;
+    height: 13rem;
     border-radius: 1.25rem;
     overflow: hidden;
   }
@@ -198,6 +200,10 @@
     backdrop-filter: blur(6px);
     color: var(--ad-navy);
     transition: background 0.15s ease;
+  }
+
+  .tool.edit {
+    margin-left: auto;
   }
 
   .tool:hover {
@@ -486,7 +492,18 @@
     color: var(--ad-palm);
   }
 
+  /* web: no back arrow, the site header is right above */
+  @media (min-width: 701px) {
+    .tool.back {
+      display: none;
+    }
+  }
+
   @media (max-width: 700px) {
+    .pp-cover {
+      max-width: none;
+    }
+
     .pp {
       padding: 0 0 2rem;
     }

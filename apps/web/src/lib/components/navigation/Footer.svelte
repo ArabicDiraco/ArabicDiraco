@@ -77,7 +77,7 @@
   }
 
   .ad-footer-inner {
-    max-width: 61rem;
+    max-width: 72rem;
     margin: 0 auto;
     padding: 1.25rem 1.25rem 1.5rem;
   }

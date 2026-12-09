@@ -41,9 +41,6 @@
       <CoverArt title={p.username} showTitle={false} ratio="4 / 1" />
     {/if}
     <div class="pp-tools">
-      <a class="tool back" href="/" aria-label="Back to Arabic Diraco">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-      </a>
       {#if data.isOwner}
         <a class="tool edit" href="/profile/edit" aria-label="Edit profile">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
@@ -486,13 +483,6 @@
 
   .pp-about a {
     color: var(--ad-palm);
-  }
-
-  /* web: no back arrow, the site header is right above */
-  @media (min-width: 701px) {
-    .tool.back {
-      display: none;
-    }
   }
 
   @media (max-width: 700px) {

@@ -50,9 +50,8 @@
               <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" />
             </svg>
           {:else}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+            <svg class="person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7.6 6.1C8.1 3.9 9.9 2.8 12 2.8s3.9 1.1 4.4 3.3" /><rect x="7.2" y="6" width="9.6" height="1.9" rx="0.95" /><path d="M7.4 7.9C6.9 10.4 6.6 12.9 6.3 15.6M16.6 7.9c.5 2.5.8 5 1.1 7.7" /><path d="M9.3 7.9v2.6c0 2 1.2 3.6 2.7 3.6s2.7-1.6 2.7-3.6V7.9" /><path d="M10.4 13.8v1.1c0 .9.7 1.6 1.6 1.6s1.6-.7 1.6-1.6v-1.1" /><path d="M4.5 21.3v-.6c0-2.7 2-4.7 4.6-4.9M19.5 21.3v-.6c0-2.7-2-4.7-4.6-4.9" /><path d="M11.6 18.6h.8M11.6 20.4h.8" />
             </svg>
           {/if}
         </span>
@@ -132,8 +131,20 @@
     stroke-width: 2;
   }
 
+  /* the account figure has more detail, so it gets more room and a finer line */
+  .icon svg.person {
+    width: 21px;
+    height: 21px;
+    margin: -2.5px 0;
+    stroke-width: 1.5;
+  }
+
   .dock-item.active .icon svg {
     stroke-width: 2.5;
+  }
+
+  .dock-item.active .icon svg.person {
+    stroke-width: 1.9;
   }
 
   /* small phones: five items must fit without touching the screen edges */
@@ -165,6 +176,12 @@
     .icon svg {
       width: 20px;
       height: 20px;
+    }
+
+    .icon svg.person {
+      width: 25px;
+      height: 25px;
+      margin: -2.5px 0;
     }
   }
 </style>

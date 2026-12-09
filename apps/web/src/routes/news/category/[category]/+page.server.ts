@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { getFeedNews, mixedPage } from '$lib/server/news/rss';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   const category = params.category;
@@ -6,10 +7,10 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
   const query = url.searchParams.get('q')?.trim() || undefined;
   const pageSize = 12;
 
+  const feed = await getFeedNews({ category, query });
+
   const [articlesRes, featured] = await Promise.all([
-    locals.arabicdiraco
-      .getNews({ category, page, pageSize, query })
-      .catch(() => ({ items: [], totalCount: 0, page: 1, pageSize })),
+    mixedPage((count) => locals.arabicdiraco.getNews({ category, page: 1, pageSize: count, query }), feed, page, pageSize),
     locals.arabicdiraco.getNews({ category, featuredOnly: true, pageSize: 8 }).catch(() => ({ items: [] }))
   ]);
 

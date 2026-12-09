@@ -34,11 +34,21 @@
   $: words = (title || '').toUpperCase().split(/\s+/).filter(Boolean);
   $: lines = words.length > 2 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : words;
   let failed = false;
+  let lastImage = image;
+  $: if (image !== lastImage) {
+    lastImage = image;
+    failed = false;
+  }
+
+  /** An image that already failed before the page came alive fires no error event. */
+  function check(img: HTMLImageElement) {
+    if (img.complete && img.naturalWidth === 0) failed = true;
+  }
 </script>
 
 <div class="cover" class:round style="aspect-ratio: {ratio}">
   {#if image && !failed}
-    <img src={image} alt="" loading="lazy" on:error={() => (failed = true)} />
+    <img src={image} alt="" loading="lazy" use:check on:error={() => (failed = true)} />
   {:else}
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="100" height="100" fill={pal.bg} />

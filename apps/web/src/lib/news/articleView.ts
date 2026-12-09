@@ -60,3 +60,24 @@ export function longDate(d: string | undefined): string {
 export function todayLine(now = new Date()): string {
   return now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
+
+/** A story from our newsroom, or one from an outside RSS feed (then it links out). */
+export type NewsItem = Article & { externalUrl?: string; sourceName?: string };
+
+export function isExternal(a: Article): boolean {
+  return Boolean((a as NewsItem).externalUrl);
+}
+
+export function articleHref(a: Article): string {
+  return (a as NewsItem).externalUrl || `/news/${a.slug}`;
+}
+
+/** Extra link attributes for stories that open on the publisher's site. */
+export function linkAttrs(a: Article): Record<string, string> {
+  return isExternal(a) ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {};
+}
+
+/** Small label above a headline: the publisher for outside stories, else the section. */
+export function kicker(a: Article): string {
+  return (a as NewsItem).sourceName || categoryName(a) || 'News';
+}

@@ -2,14 +2,14 @@
   /** Small square tile for the "Recommended" strip. */
   import type { Article } from '@arabicdiraco/sdk';
   import CoverArt from '$components/audio/CoverArt.svelte';
-  import { articleImage, categoryName } from '$lib/news/articleView';
+  import { articleHref, articleImage, kicker, linkAttrs } from '$lib/news/articleView';
 
   export let article: Article;
 </script>
 
-<a class="thumb" href="/news/{article.slug}">
+<a class="thumb" href={articleHref(article)} {...linkAttrs(article)}>
   <CoverArt title={article.title} image={articleImage(article)} showTitle={false} />
-  <span class="thumb-kicker">{categoryName(article) || 'News'}</span>
+  <span class="thumb-kicker">{kicker(article)}</span>
   <span class="thumb-title">{article.title}</span>
 </a>
 

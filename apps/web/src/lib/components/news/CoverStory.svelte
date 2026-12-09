@@ -5,7 +5,7 @@
    */
   import type { Article } from '@arabicdiraco/sdk';
   import CoverArt from '$components/audio/CoverArt.svelte';
-  import { articleImage, authorName, categoryName, shortDate } from '$lib/news/articleView';
+  import { articleHref, articleImage, authorName, isExternal, kicker, linkAttrs, shortDate } from '$lib/news/articleView';
 
   export let article: Article;
   export let size: 'lg' | 'sm' = 'lg';
@@ -15,22 +15,22 @@
 </script>
 
 <article class="story {size}">
-  <a class="story-art" href="/news/{article.slug}" tabindex="-1" aria-hidden="true">
+  <a class="story-art" href={articleHref(article)} {...linkAttrs(article)} tabindex="-1" aria-hidden="true">
     <CoverArt title={article.title} image={articleImage(article)} ratio={size === 'lg' ? '16 / 10' : '4 / 3'} showTitle={size === 'lg'} />
     {#if article.isBreakingNews}<span class="story-flag">Breaking</span>{/if}
   </a>
   <div class="story-card">
     <p class="story-kicker">
-      <span>{categoryName(article) || 'News'}</span>
+      <span class:ext={isExternal(article)}>{kicker(article)}</span>
       <span class="dot"></span>
       <time datetime={article.publishedAtUtc}>{shortDate(article.publishedAtUtc)}</time>
     </p>
     <svelte:element this={'h' + headingLevel} class="story-title">
-      <a href="/news/{article.slug}">{article.title}</a>
+      <a href={articleHref(article)} {...linkAttrs(article)}>{article.title}{#if isExternal(article)}<span class="sr-only"> (opens on {kicker(article)})</span>{/if}</a>
     </svelte:element>
     {#if blurb}<p class="story-blurb">{blurb}</p>{/if}
     {#if size === 'lg'}
-      <p class="story-by">By {authorName(article)}{#if article.readingTimeMinutes} · {article.readingTimeMinutes} min read{/if}</p>
+      <p class="story-by">{isExternal(article) ? 'From' : 'By'} {authorName(article)}{#if article.readingTimeMinutes} · {article.readingTimeMinutes} min read{/if}</p>
     {/if}
   </div>
 </article>
@@ -91,6 +91,19 @@
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ad-muted);
+  }
+
+  .ext::after {
+    content: ' ↗';
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .dot {

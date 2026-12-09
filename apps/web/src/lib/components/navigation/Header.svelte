@@ -92,7 +92,12 @@
             {/if}
           </div>
         {:else}
-          <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>Log in</a>
+          <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>
+            <span class="ad-person" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.2" /><path d="M5.6 14.2h12.8a1.9 1.9 0 0 1 1.9 1.9c0 3.4-3.7 5.9-8.3 5.9s-8.3-2.5-8.3-5.9a1.9 1.9 0 0 1 1.9-1.9z" /></svg>
+            </span>
+            <span class="ad-login-text">Log in</span>
+          </a>
           <a href="/register?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-join" data-sveltekit-reload>Become a member</a>
         {/if}
       </div>
@@ -188,6 +193,28 @@
 
   .ad-login {
     margin-left: 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .ad-person {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    background: var(--ad-band);
+    border: 1px solid var(--ad-line);
+  }
+
+  .ad-person svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: #8f8f8f;
+    transition: fill 0.15s ease;
+  }
+
+  .ad-login:hover .ad-person svg {
+    fill: var(--ad-palm);
   }
 
   .ad-join {
@@ -469,6 +496,16 @@
     .ad-login {
       margin-left: 0;
       font-size: 0.875rem;
+    }
+
+    /* phones: only the person icon; the words stay for screen readers */
+    .ad-login-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
 
     .ad-topbar:not(.is-secure) .ad-tools {

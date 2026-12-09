@@ -290,9 +290,9 @@
     color: var(--ad-navy);
   }
 
+  /* only the icon changes colour: no grey tile behind it */
   .ad-icon-link:hover,
   .ad-icon-link.active {
-    background: var(--ad-band);
     color: var(--ad-palm);
   }
 

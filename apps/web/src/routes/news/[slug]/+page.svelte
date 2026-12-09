@@ -4,6 +4,7 @@
   import SaveButton from '$components/social/SaveButton.svelte';
   import ShareButton from '$components/social/ShareButton.svelte';
   import CommentSection from '$components/social/CommentSection.svelte';
+  import { page } from '$app/stores';
   import CoverArt from '$components/audio/CoverArt.svelte';
   import NewsThumb from '$components/news/NewsThumb.svelte';
   import {
@@ -132,7 +133,11 @@
     {/if}
 
     <div class="nw-react">
-      <button type="button" class="nw-say" on:click={focusComment}>Share your thoughts…</button>
+      {#if $page.data.user}
+        <button type="button" class="nw-say" on:click={focusComment}>Share your thoughts…</button>
+      {:else}
+        <a class="nw-say" href="/login?redirectTo={encodeURIComponent($page.url.pathname + '#comments')}" data-sveltekit-reload>Log in to share your thoughts…</a>
+      {/if}
       <div class="nw-react-buttons">
         <LikeButton contentId={article.id} contentType="Article" count={article.likeCount || 0} isLiked={article.isLiked || false} />
         <SaveButton contentId={article.id} contentType="Article" isSaved={article.isSaved || false} />
@@ -396,6 +401,13 @@
     color: var(--ad-muted);
     text-align: left;
     cursor: text;
+  }
+
+  a.nw-say {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    text-decoration: none;
   }
 
   .nw-say:hover {

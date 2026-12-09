@@ -41,134 +41,86 @@
 </script>
 
 <footer class="ad-footer" class:narrow>
-  {#if !narrow}
-    <div class="ad-footer-main">
-      <div class="ad-footer-brand">
-        <a href="/" aria-label="Arabic Diraco home">
-          <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" />
-        </a>
-        <p>
-          Independent news, podcasts, live radio and books from across the Arab world and beyond.
-        </p>
-      </div>
+  <div class="ad-footer-inner">
+    {#if !narrow}
+      <nav class="ad-footer-primary" aria-label="Media">
+        {#each columns[0].links as link}
+          <a href={link.href}>{link.label}</a>
+        {/each}
+        <span class="ad-footer-ar" lang="ar" dir="rtl">درعكو العربية</span>
+      </nav>
 
-      {#each columns as col}
-        <nav class="ad-footer-col" aria-label={col.title}>
-          <h2>{col.title}</h2>
-          <ul>
-            {#each col.links as link}
-              <li><a href={link.href}>{link.label}</a></li>
-            {/each}
-          </ul>
-        </nav>
-      {/each}
-    </div>
-  {/if}
+      <hr />
 
-  <div class="ad-footer-bottom">
-    <span>&copy; {year} Arabic Diraco. Part of <a href={diracoSite}>DIRACO</a>.</span>
-    <span class="ad-footer-ar" lang="ar" dir="rtl">درعكو العربية</span>
+      <nav class="ad-footer-links" aria-label="More">
+        <a href="/register" data-sveltekit-reload>Become a member</a>
+        <a href="/login" data-sveltekit-reload>Log in</a>
+        {#each columns.slice(1) as col}
+          {#each col.links as link}
+            <a href={link.href}>{link.label}</a>
+          {/each}
+        {/each}
+      </nav>
+    {/if}
+
+    <p class="ad-footer-copy">Arabic Diraco &copy; {year} &middot; Part of <a href={diracoSite}>DIRACO</a></p>
   </div>
 </footer>
 
 <style>
   .ad-footer {
     margin-top: auto;
-    background: var(--ad-band);
+    background: #ffffff;
     border-top: 1px solid var(--ad-line);
-    color: var(--ad-muted);
+    color: #737373;
+    font-size: 0.75rem;
   }
 
-  .ad-footer-main {
-    max-width: 72rem;
+  .ad-footer-inner {
+    max-width: 61rem;
     margin: 0 auto;
-    padding: 3rem 1.25rem 2rem;
-    display: grid;
-    grid-template-columns: 1.6fr repeat(3, 1fr);
-    gap: 2rem;
+    padding: 1.25rem 1.25rem 1.5rem;
   }
 
-  .ad-footer-brand img {
-    height: 2.5rem;
-    width: auto;
-    display: block;
+  .narrow .ad-footer-inner {
+    max-width: 40rem;
   }
 
-  .ad-footer-brand p {
-    margin: 1rem 0 0;
-    max-width: 22rem;
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
-  .ad-footer-col h2 {
-    margin: 0 0 0.875rem;
-    font-family: var(--ad-heading-font);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ad-navy);
-  }
-
-  .ad-footer-col ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.5rem;
+  .ad-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+    row-gap: 0.375rem;
   }
 
   .ad-footer a {
-    color: var(--ad-text);
-    font-size: 0.875rem;
+    color: inherit;
     text-decoration: none;
   }
 
   .ad-footer a:hover {
-    color: var(--ad-palm);
     text-decoration: underline;
   }
 
-  .ad-footer-bottom {
-    width: calc(100% - 2.5rem);
-    max-width: 69.5rem;
-    margin: 0 auto;
-    padding: 1rem 0;
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    font-size: 0.75rem;
+  .ad-footer-primary {
+    font-size: 0.8125rem;
+  }
+
+  .ad-footer-ar {
+    font-size: 0.8125rem;
+  }
+
+  .ad-footer hr {
+    border: 0;
     border-top: 1px solid var(--ad-line);
+    margin: 0.625rem 0;
   }
 
-  .ad-footer-bottom a {
-    font-size: inherit;
-    color: inherit;
-    font-weight: 600;
+  .ad-footer-copy {
+    margin: 1.25rem 0 0;
   }
 
-  .narrow .ad-footer-bottom {
-    max-width: 37.5rem;
-    border-top: none;
-  }
-
-  @media (max-width: 900px) {
-    .ad-footer-main {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    .ad-footer-brand {
-      grid-column: 1 / -1;
-    }
-  }
-
-  @media (max-width: 520px) {
-    .ad-footer-main {
-      grid-template-columns: 1fr 1fr;
-      padding-top: 2rem;
-      gap: 1.5rem;
-    }
+  .narrow .ad-footer-copy {
+    margin-top: 0;
   }
 </style>

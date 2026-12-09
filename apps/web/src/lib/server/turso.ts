@@ -105,6 +105,31 @@ async function applySchema(): Promise<void> {
       created_at TEXT NOT NULL,
       PRIMARY KEY (user_id, kind, symbol)
     )`,
+    // Meetings and events. Each one is a Luma event (luma.com/{slug}); details are copied
+    // from Luma so the pages work without asking Luma on every visit.
+    `CREATE TABLE IF NOT EXISTS site_meetings (
+      slug TEXT PRIMARY KEY COLLATE NOCASE,
+      luma_event_id TEXT,
+      url TEXT NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      start_at TEXT NOT NULL,
+      end_at TEXT,
+      timezone TEXT,
+      cover_url TEXT,
+      online INTEGER NOT NULL DEFAULT 0,
+      venue TEXT,
+      city TEXT,
+      country TEXT,
+      organizer TEXT,
+      price_label TEXT,
+      source TEXT NOT NULL CHECK (source IN ('api', 'link')),
+      hidden INTEGER NOT NULL DEFAULT 0,
+      added_by TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_site_meetings_start ON site_meetings(start_at)`,
     `CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id)`,
     `CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at)`
   ];

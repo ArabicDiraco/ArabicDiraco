@@ -175,6 +175,7 @@ services:
       # Market data for /markets (server-side keys)
       MASSIVE_API_KEY: ${MASSIVE_API_KEY:-}
       COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      LUMA_API_KEY: ${LUMA_API_KEY:-}
       PUBLIC_LOGODEV_KEY: ${PUBLIC_LOGODEV_KEY:-}
     depends_on:
       api:

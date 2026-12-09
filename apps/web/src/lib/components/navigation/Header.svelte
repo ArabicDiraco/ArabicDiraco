@@ -22,6 +22,7 @@
     { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
     { label: 'News', href: '/news' },
     { label: 'Markets', href: '/markets' },
+    { label: 'Meetings', href: '/meetings' },
     { label: 'Contact', href: `${diracoSite}/contact` }
   ];
 

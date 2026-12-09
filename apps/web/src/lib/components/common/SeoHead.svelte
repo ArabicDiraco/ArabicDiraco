@@ -73,6 +73,6 @@
 
   <!-- JSON-LD Structured Data -->
   {#if resolvedSchema}
-    {@html `<script type="application/ld+json">${JSON.stringify(resolvedSchema)}<\/script>`}
+    {@html `<script type="application/ld+json">${JSON.stringify(resolvedSchema).replace(/</g, '\\u003c')}<\/script>`}
   {/if}
 </svelte:head>

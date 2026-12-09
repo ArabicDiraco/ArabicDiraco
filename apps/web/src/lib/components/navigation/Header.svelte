@@ -63,7 +63,13 @@
       <div class="ad-tools">
 
         {#if user}
-          <a href="/notifications" class="ad-icon-link" aria-label="Notifications ({unreadCount} unread)">
+          <a href="/messages" class="ad-icon-link" class:active={isActive('/messages')} aria-label="Messages">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.6l-4.8 3.6a.6.6 0 0 1-1-.5v-3.1A3 3 0 0 1 3 14.5z" /><circle cx="8.5" cy="10.5" r="0.5" fill="currentColor" /><circle cx="12" cy="10.5" r="0.5" fill="currentColor" /><circle cx="15.5" cy="10.5" r="0.5" fill="currentColor" /></svg>
+          </a>
+          <a href="/workspace" class="ad-icon-link" class:active={isActive('/workspace')} aria-label="Workspace">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" /><path d="M3 12.5h7M14 12.5h7" /><rect x="10" y="11" width="4" height="3" rx="0.8" /></svg>
+          </a>
+          <a href="/notifications" class="ad-icon-link" class:active={isActive('/notifications')} aria-label="Notifications ({unreadCount} unread)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
             {#if unreadCount > 0}<span class="dot"></span>{/if}
           </a>
@@ -282,7 +288,8 @@
     color: var(--ad-navy);
   }
 
-  .ad-icon-link:hover {
+  .ad-icon-link:hover,
+  .ad-icon-link.active {
     background: var(--ad-band);
     color: var(--ad-palm);
   }
@@ -541,6 +548,17 @@
       gap: 0.375rem;
     }
 
+    /* signed in: messages, workspace, bell and avatar share the logo row */
+    .ad-icon-link {
+      width: 2.125rem;
+      height: 2.125rem;
+    }
+
+    .ad-icon-link svg {
+      width: 1.1875rem;
+      height: 1.1875rem;
+    }
+
     .ad-brand img {
       height: 2.125rem;
     }
@@ -567,6 +585,10 @@
       padding: 0 0.625rem;
       margin-left: 0;
       font-size: 0.75rem;
+    }
+
+    .ad-topbar:not(.is-secure) .ad-tools {
+      gap: 0.125rem;
     }
   }
 </style>

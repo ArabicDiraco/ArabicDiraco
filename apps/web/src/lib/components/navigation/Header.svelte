@@ -523,4 +523,21 @@
       height: 1.75rem;
     }
   }
+
+  /* smallest phones (320px): tighter button so the row never wraps */
+  @media (max-width: 340px) {
+    .ad-topbar:not(.is-secure) .ad-topbar-inner {
+      column-gap: 0.5rem;
+    }
+
+    .ad-brand img {
+      height: 1.5rem;
+    }
+
+    .ad-join {
+      padding: 0 0.625rem;
+      margin-left: 0;
+      font-size: 0.75rem;
+    }
+  }
 </style>

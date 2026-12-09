@@ -55,10 +55,12 @@
         {/each}
       </nav>
 
+      <form class="ad-search" action="/search" method="GET" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
+        <input type="search" name="q" placeholder="What are you looking for?" aria-label="Search" value={$page.url.pathname === '/search' ? ($page.url.searchParams.get('q') ?? '') : ''} />
+      </form>
+
       <div class="ad-tools">
-        <a href="/search" class="ad-icon-link" class:active={isActive('/search')} aria-label="Search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
-        </a>
 
         {#if user}
           <a href="/notifications" class="ad-icon-link" aria-label="Notifications ({unreadCount} unread)">
@@ -198,8 +200,7 @@
     color: var(--ad-navy);
   }
 
-  .ad-icon-link:hover,
-  .ad-icon-link.active {
+  .ad-icon-link:hover {
     background: var(--ad-band);
     color: var(--ad-palm);
   }
@@ -293,6 +294,92 @@
     color: var(--ad-error);
   }
 
+
+  /* ---- Main bar: white rounded card on a navy band; logo + search on top, menu underneath ---- */
+  .ad-topbar:not(.is-secure) {
+    background: var(--ad-navy);
+    border-bottom: none;
+    box-shadow: none;
+    padding-top: 0.875rem;
+  }
+
+  .ad-topbar:not(.is-secure) .ad-topbar-inner {
+    background: #ffffff;
+    border-radius: 1.125rem 1.125rem 0 0;
+    box-shadow: 0 -2px 18px rgba(0, 0, 0, 0.12);
+    flex-wrap: wrap;
+    column-gap: 1.75rem;
+    row-gap: 0;
+    padding-top: 1.125rem;
+    min-height: 0;
+  }
+
+  .ad-search {
+    position: relative;
+    flex: 1 1 18rem;
+    max-width: 30rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .ad-search svg {
+    position: absolute;
+    left: 0.875rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--ad-muted);
+    pointer-events: none;
+  }
+
+  .ad-search input {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 1rem 0 2.625rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: var(--ad-band);
+    color: var(--ad-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .ad-search input::placeholder {
+    color: var(--ad-muted);
+  }
+
+  .ad-search input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--ad-palm);
+    box-shadow: 0 0 0 3px rgba(77, 116, 164, 0.18);
+  }
+
+  .ad-search input::-webkit-search-decoration,
+  .ad-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  .ad-topbar:not(.is-secure) .ad-tools {
+    margin: 0 0 0 auto;
+    padding-left: 0;
+    border-left: none;
+    align-self: center;
+  }
+
+  .ad-topbar:not(.is-secure) .ad-nav {
+    order: 3;
+    flex: 0 0 100%;
+    margin: 0.5rem 0 0;
+    gap: 2rem;
+  }
+
+  .ad-topbar:not(.is-secure) .ad-nav-link {
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+
   /* Mobile: logo row on top, links become one swipeable row underneath */
   @media (max-width: 900px) {
     .ad-topbar:not(.is-secure) .ad-topbar-inner {
@@ -330,6 +417,31 @@
     .ad-nav .ad-nav-link {
       min-height: 2.75rem;
       scroll-snap-align: start;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .ad-topbar:not(.is-secure) {
+      padding-top: 0.625rem;
+    }
+
+    .ad-topbar:not(.is-secure) .ad-topbar-inner {
+      border-radius: 0.875rem 0.875rem 0 0;
+      padding-top: 0.75rem;
+      column-gap: 0.75rem;
+    }
+
+    .ad-search {
+      order: 2;
+      flex: 0 0 100%;
+      max-width: none;
+      margin-top: 0.75rem;
+    }
+
+    .ad-topbar:not(.is-secure) .ad-nav {
+      flex: 0 0 calc(100% + 2.5rem);
+      margin: 0.625rem -1.25rem 0;
+      gap: 1.25rem;
     }
   }
 

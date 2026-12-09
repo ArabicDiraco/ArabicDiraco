@@ -196,6 +196,16 @@
     gap: 0.5rem;
   }
 
+  /* only the person icon is shown; the words stay for screen readers */
+  .ad-login-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .ad-person {
     display: inline-grid;
     place-items: center;
@@ -495,16 +505,6 @@
     .ad-login {
       margin-left: 0;
       font-size: 0.875rem;
-    }
-
-    /* phones: only the person icon; the words stay for screen readers */
-    .ad-login-text {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip: rect(0 0 0 0);
-      white-space: nowrap;
     }
 
     .ad-topbar:not(.is-secure) .ad-tools {

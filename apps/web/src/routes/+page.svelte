@@ -1,5 +1,6 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
+  import FrameBanner from '$components/home/FrameBanner.svelte';
   import EditorialHeader, { type HeaderCard } from '$components/home/EditorialHeader.svelte';
   import FoundationHub from '$components/home/FoundationHub.svelte';
   import ContentHeader from '$components/home/ContentHeader.svelte';
@@ -89,6 +90,8 @@
 />
 
 <EditorialHeader cards={headerCards} />
+
+<FrameBanner />
 
 <FoundationHub />
 

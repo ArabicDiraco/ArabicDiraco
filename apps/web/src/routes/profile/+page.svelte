@@ -8,8 +8,8 @@
 </script>
 
 <SeoHead
-  title="My Library & Account — W1"
-  description="Manage your W1 library, listening history, and personal preferences."
+  title="My Library & Account — Arabic Diraco"
+  description="Manage your Arabic Diraco library, listening history, and personal preferences."
   noIndex={true}
 />
 
@@ -104,7 +104,7 @@
         {/each}
       </div>
     {:else}
-      <p class="empty-hint">Your playback and reading history will appear here as you stream and read across W1.</p>
+      <p class="empty-hint">Your playback and reading history will appear here as you stream and read across Arabic Diraco.</p>
     {/if}
   </section>
 </div>
@@ -191,7 +191,7 @@
     display: inline-flex;
     align-items: center;
     padding: 0.45rem 1rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);
     color: var(--text-primary);

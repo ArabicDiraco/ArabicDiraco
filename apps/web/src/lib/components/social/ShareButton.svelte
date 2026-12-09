@@ -47,7 +47,7 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.4rem 0.8rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: 0.875rem;

@@ -31,13 +31,13 @@
 </script>
 
 <SeoHead
-  title={data.query ? `Search: "${data.query}" — W1` : 'Search — W1'}
-  description="Search across articles, podcasts, music tracks, audio, digital books, and creators on W1."
+  title={data.query ? `Search: "${data.query}" — Arabic Diraco` : 'Search — Arabic Diraco'}
+  description="Search across articles, podcasts, music tracks, audio, digital books, and creators on Arabic Diraco."
 />
 
-<div class="container search-page">
-  <!-- Search Form Header -->
-  <header class="search-header">
+<div class="ad-band">
+  <div class="ad-band-inner">
+    <h1 class="ad-title">Search</h1>
     <form action="/search" method="GET" class="main-search-bar">
       <div class="input-wrapper">
         <svg class="search-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -50,7 +50,7 @@
           bind:value={searchInput}
           placeholder="Search articles, podcasts, creators, audio, books..."
           class="search-text-input"
-          aria-label="Search across W1"
+          aria-label="Search across Arabic Diraco"
           required
         />
         {#if data.type}
@@ -62,11 +62,11 @@
 
     <!-- Type Filters -->
     {#if data.query}
-      <nav class="type-pills" aria-label="Filter results by media type">
+      <nav class="ad-chips" aria-label="Filter results by media type">
         {#each typeTabs as tab}
           <a
             href="/search?q={encodeURIComponent(data.query)}{tab.value ? `&type=${tab.value}` : ''}"
-            class="pill"
+            class="ad-chip"
             class:active={(!data.type && !tab.value) || (data.type === tab.value)}
           >
             {tab.label}
@@ -74,7 +74,10 @@
         {/each}
       </nav>
     {/if}
-  </header>
+  </div>
+</div>
+
+<div class="container search-page">
 
   <!-- Search Results Content -->
   {#if data.query}
@@ -84,7 +87,7 @@
         {#if (!data.type || data.type === 'Article') && data.results?.articles && data.results.articles.length > 0}
           <section class="results-group" aria-labelledby="articles-heading">
             <h2 id="articles-heading" class="group-title">Articles ({data.results.articles.length})</h2>
-            <div class="articles-grid">
+            <div class="articles-grid ad-swipe">
               {#each data.results.articles as article}
                 <ArticleCard {article} />
               {/each}
@@ -96,12 +99,12 @@
         {#if (!data.type || data.type === 'Podcast') && data.results?.podcasts && data.results.podcasts.length > 0}
           <section class="results-group" aria-labelledby="podcasts-heading">
             <h2 id="podcasts-heading" class="group-title">Podcasts ({data.results.podcasts.length})</h2>
-            <div class="media-grid">
+            <div class="media-grid ad-swipe">
               {#each data.results.podcasts as pod}
                 <MediaCard
                   id={pod.id}
                   title={pod.title}
-                  creator={pod.authorName || 'W1 Podcast'}
+                  creator={pod.authorName || 'Arabic Diraco Podcast'}
                   artworkUrl={pod.coverImageUrl}
                   type="podcast"
                   href="/podcasts/{pod.slug}"
@@ -115,12 +118,12 @@
         {#if (!data.type || data.type === 'Audio') && data.results?.audio && data.results.audio.length > 0}
           <section class="results-group" aria-labelledby="audio-heading">
             <h2 id="audio-heading" class="group-title">Audio & Music ({data.results.audio.length})</h2>
-            <div class="media-grid">
+            <div class="media-grid ad-swipe">
               {#each data.results.audio as track}
                 <MediaCard
                   id={track.id}
                   title={track.title}
-                  creator={track.artist || 'W1 Artist'}
+                  creator={track.artist || 'Arabic Diraco Artist'}
                   artworkUrl={track.coverImageUrl}
                   type="audio"
                   href="/audio/{track.id}"
@@ -136,12 +139,12 @@
         {#if (!data.type || data.type === 'Book') && data.results?.books && data.results.books.length > 0}
           <section class="results-group" aria-labelledby="books-heading">
             <h2 id="books-heading" class="group-title">Books ({data.results.books.length})</h2>
-            <div class="media-grid">
+            <div class="media-grid ad-swipe">
               {#each data.results.books as book}
                 <MediaCard
                   id={book.id}
                   title={book.title}
-                  creator={book.author || 'W1 Author'}
+                  creator={book.author || 'Arabic Diraco Author'}
                   artworkUrl={book.coverImageUrl}
                   type="book"
                   href="/books/{book.slug || book.id}"
@@ -155,7 +158,7 @@
         {#if (!data.type || data.type === 'Creator') && data.results?.creators && data.results.creators.length > 0}
           <section class="results-group" aria-labelledby="creators-heading">
             <h2 id="creators-heading" class="group-title">Creators ({data.results.creators.length})</h2>
-            <div class="creators-grid">
+            <div class="creators-grid ad-swipe">
               {#each data.results.creators as creator}
                 <a href="/creators/{creator.username}" class="creator-card">
                   <div class="creator-avatar">
@@ -182,7 +185,7 @@
         {#if (!data.type || data.type === 'Radio') && data.results?.radio && data.results.radio.length > 0}
           <section class="results-group" aria-labelledby="radio-heading">
             <h2 id="radio-heading" class="group-title">Radio Stations ({data.results.radio.length})</h2>
-            <div class="media-grid">
+            <div class="media-grid ad-swipe">
               {#each data.results.radio as station}
                 <MediaCard
                   id={station.id}
@@ -218,15 +221,11 @@
     padding-bottom: 5rem;
   }
 
-  .search-header {
-    margin-bottom: 3rem;
-  }
-
   .main-search-bar {
     display: flex;
     gap: 0.75rem;
     max-width: 720px;
-    margin-bottom: 1.5rem;
+    margin-top: 1rem;
   }
 
   .input-wrapper {
@@ -246,65 +245,34 @@
   .search-text-input {
     width: 100%;
     padding: 0.85rem 1rem 0.85rem 3.2rem;
-    border-radius: var(--radius-full);
-    border: 1px solid var(--border-color);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    font-size: 1.0625rem;
-    box-shadow: var(--shadow-sm);
+    border-radius: 4px;
+    border: 1px solid var(--ad-input-line);
+    background: #ffffff;
+    color: var(--ad-text);
+    font-size: 1rem;
+    min-height: 3rem;
   }
 
   .search-text-input:focus {
     outline: none;
     border-color: var(--border-focus);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    box-shadow: 0 0 0 3px rgba(77, 116, 164, 0.2);
   }
 
   .submit-search-btn {
     padding: 0.85rem 1.75rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--accent);
     color: #FFFFFF;
-    font-weight: 700;
-    font-size: 0.9375rem;
+    font-family: var(--ad-heading-font);
+    font-weight: 600;
+    font-size: 1rem;
+    min-height: 3rem;
     transition: background 0.15s ease;
   }
 
   .submit-search-btn:hover {
     background: var(--accent-hover);
-  }
-
-  .type-pills {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    padding-bottom: 0.5rem;
-    scrollbar-width: none;
-  }
-
-  .type-pills::-webkit-scrollbar {
-    display: none;
-  }
-
-  .pill {
-    padding: 0.4rem 1rem;
-    border-radius: var(--radius-full);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    background: var(--bg-secondary);
-    white-space: nowrap;
-    transition: all 0.15s ease;
-  }
-
-  .pill:hover {
-    color: var(--text-primary);
-    background: var(--bg-tertiary);
-  }
-
-  .pill.active {
-    background: var(--text-primary);
-    color: var(--bg-primary);
   }
 
   .results-group {

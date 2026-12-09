@@ -1,11 +1,7 @@
 import { redirect, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import {
-  getSitePreferences,
-  revokeOtherSessions,
-  updateSitePreferences,
-  updateSiteProfile
-} from '$lib/server/siteAuth';
+import { getSitePreferences, revokeOtherSessions, updateSitePreferences } from '$lib/server/appSession';
+import { accountUrl } from '$lib/server/centralAuth';
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.user) {
@@ -20,27 +16,12 @@ export const load: PageServerLoad = async ({ locals }) => {
   return {
     user: locals.user,
     preferences,
-    devices: []
+    devices: [],
+    accountUrl: accountUrl()
   };
 };
 
 export const actions: Actions = {
-  updateProfile: async ({ request, locals }) => {
-    if (!locals.user) return fail(401, { error: 'Unauthorized' });
-
-    const formData = await request.formData();
-    const displayName = formData.get('displayName')?.toString()?.trim();
-    const bio = formData.get('bio')?.toString()?.trim();
-    const avatarUrl = formData.get('avatarUrl')?.toString()?.trim();
-
-    try {
-      const updated = await updateSiteProfile(locals.user.id, { displayName, bio, avatarUrl });
-      return { profileSuccess: true, updated };
-    } catch {
-      return fail(500, { error: 'Failed to update profile.' });
-    }
-  },
-
   updatePreferences: async ({ request, locals }) => {
     if (!locals.user) return fail(401, { error: 'Unauthorized' });
 

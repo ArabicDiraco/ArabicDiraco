@@ -50,11 +50,11 @@
   schema={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    'name': 'W1',
-    'url': 'https://w1.com',
+    'name': 'Arabic Diraco',
+    'url': 'https://diraco.com',
     'potentialAction': {
       '@type': 'SearchAction',
-      'target': 'https://w1.com/search?q={search_term_string}',
+      'target': 'https://diraco.com/search?q={search_term_string}',
       'query-input': 'required name=search_term_string'
     }
   }}
@@ -226,19 +226,19 @@
             {/each}
           </div>
         {:else if section.layout === 'radio' && data.radioStations?.length}
-          <div class="radio-grid">
+          <div class="radio-grid ad-swipe">
             {#each data.radioStations.slice(0, 4) as station}
               <StationCard {station} />
             {/each}
           </div>
         {:else if section.items.length}
-          <div class="briefing-rail">
+          <div class="briefing-rail ad-swipe">
             {#each section.items.slice(0, 8) as item}
               <MediaCard
                 variant="bare"
                 id={item.id}
                 title={item.title}
-                creator={item.creator?.displayName || item.creator?.username || 'W1 Creator'}
+                creator={item.creator?.displayName || item.creator?.username || 'Arabic Diraco Creator'}
                 artworkUrl={item.imageUrl}
                 type={mediaCardType(item.type || section.contentType)}
                 href={itemHref(item)}
@@ -253,7 +253,7 @@
   {#if !hasRadioInFeed && data.radioStations && data.radioStations.length > 0}
     <section class="home-section" aria-labelledby="radio-heading">
       <ContentHeader kicker="On air" title="Live radio" href="/radio" headingId="radio-heading" />
-      <div class="radio-grid">
+      <div class="radio-grid ad-swipe">
         {#each data.radioStations.slice(0, 4) as station}
           <StationCard {station} />
         {/each}
@@ -355,7 +355,7 @@
     font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
   }
 
   .hero-title {
@@ -462,12 +462,6 @@
   .home-section {
     margin-bottom: 3.75rem;
     scroll-margin-top: 88px;
-  }
-
-  .section-empty {
-    margin: 0;
-    font-size: 0.95rem;
-    color: var(--text-muted);
   }
 
   .stories-week {

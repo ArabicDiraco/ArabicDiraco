@@ -24,7 +24,7 @@
     'partOfSeries': {
       '@type': 'PodcastSeries',
       'name': podcast.title,
-      'url': `https://w1.com/podcasts/${podcast.slug}`
+      'url': `https://diraco.com/podcasts/${podcast.slug}`
     }
   };
 
@@ -55,7 +55,7 @@
 </script>
 
 <SeoHead
-  title="{episode.title} — {podcast.title} | W1"
+  title="{episode.title} — {podcast.title} | Arabic Diraco"
   description={episode.description || episode.title}
   image={episode.coverImageUrl || podcast.coverImageUrl}
   type="article"
@@ -63,86 +63,81 @@
   {schema}
 />
 
-<div class="container episode-page">
-  <!-- Breadcrumbs -->
-  <nav class="breadcrumbs" aria-label="Breadcrumb">
-    <a href="/">Home</a>
-    <span class="sep">/</span>
-    <a href="/podcasts">Podcasts</a>
-    <span class="sep">/</span>
-    <a href="/podcasts/{podcast.slug}">{podcast.title}</a>
-  </nav>
-
-  <!-- Hero Player Banner -->
-  <header class="episode-hero">
-    <div class="episode-art-box">
-      <img
-        src={episode.coverImageUrl || podcast.coverImageUrl || '/favicon.svg'}
-        alt={episode.title}
-        class="episode-art"
-      />
-    </div>
-
-    <div class="hero-details">
-      <div class="podcast-tag">
-        <a href="/podcasts/{podcast.slug}">{podcast.title}</a>
-        {#if episode.episodeNumber}
-          <span>• Episode {episode.episodeNumber}</span>
-        {/if}
+<div class="ad-band ad-band--detail">
+  <div class="ad-band-inner">
+    <a href="/podcasts/{podcast.slug}" class="ad-back">Back to {podcast.title}</a>
+    <header class="episode-hero">
+      <div class="episode-art-box">
+        <img
+          src={episode.coverImageUrl || podcast.coverImageUrl || '/favicon.svg'}
+          alt={episode.title}
+          class="episode-art"
+        />
       </div>
 
-      <h1 class="episode-title">{episode.title}</h1>
-
-      <div class="episode-stats">
-        <time datetime={episode.publishedAtUtc}>
-          {new Date(episode.publishedAtUtc).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-        </time>
-        <span>•</span>
-        <span>{formatDuration(episode.durationSeconds)} duration</span>
-      </div>
-
-      <div class="hero-action-row">
-        <button
-          type="button"
-          class="hero-play-btn"
-          on:click={handlePlay}
-          aria-label={isPlaying ? 'Pause episode' : 'Play episode'}
-        >
-          {#if isPlaying}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="6" y="4" width="4" height="16" />
-              <rect x="14" y="4" width="4" height="16" />
-            </svg>
-            <span>Pause Episode</span>
-          {:else}
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3" />
-            </svg>
-            <span>Play Episode</span>
+      <div class="hero-details">
+        <div class="podcast-tag">
+          <a href="/podcasts/{podcast.slug}">{podcast.title}</a>
+          {#if episode.episodeNumber}
+            <span>• Episode {episode.episodeNumber}</span>
           {/if}
-        </button>
+        </div>
 
-        <div class="social-actions">
-          <LikeButton
-            contentId={episode.id}
-            contentType="PodcastEpisode"
-            count={episode.likeCount || 0}
-            isLiked={episode.isLiked || false}
-          />
-          <SaveButton
-            contentId={episode.id}
-            contentType="PodcastEpisode"
-            isSaved={episode.isSaved || false}
-          />
-          <ShareButton
-            title={episode.title}
-            url="https://w1.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}"
-          />
+        <h1 class="episode-title">{episode.title}</h1>
+
+        <div class="episode-stats">
+          <time datetime={episode.publishedAtUtc}>
+            {new Date(episode.publishedAtUtc).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+          </time>
+          <span>•</span>
+          <span>{formatDuration(episode.durationSeconds)} duration</span>
+        </div>
+
+        <div class="hero-action-row">
+          <button
+            type="button"
+            class="hero-play-btn"
+            on:click={handlePlay}
+            aria-label={isPlaying ? 'Pause episode' : 'Play episode'}
+          >
+            {#if isPlaying}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+              <span>Pause Episode</span>
+            {:else}
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <span>Play Episode</span>
+            {/if}
+          </button>
+
+          <div class="social-actions">
+            <LikeButton
+              contentId={episode.id}
+              contentType="PodcastEpisode"
+              count={episode.likeCount || 0}
+              isLiked={episode.isLiked || false}
+            />
+            <SaveButton
+              contentId={episode.id}
+              contentType="PodcastEpisode"
+              isSaved={episode.isSaved || false}
+            />
+            <ShareButton
+              title={episode.title}
+              url="https://diraco.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}"
+            />
+          </div>
         </div>
       </div>
-    </div>
-  </header>
+    </header>
+  </div>
+</div>
 
+<div class="container episode-page">
   <!-- Navigation Tabs: Show Notes vs Transcript -->
   <div class="tabs-nav" role="tablist">
     <button
@@ -199,23 +194,6 @@
     max-width: 860px;
     padding-top: 1.5rem;
     padding-bottom: 5rem;
-  }
-
-  .breadcrumbs {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-    margin-bottom: 1.5rem;
-  }
-
-  .breadcrumbs a:hover {
-    color: var(--accent);
-  }
-
-  .sep {
-    color: var(--border-color);
   }
 
   .episode-hero {
@@ -303,7 +281,7 @@
     color: #FFFFFF;
     font-weight: 700;
     font-size: 1rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     transition: transform 0.15s ease, background 0.15s ease;
   }
 

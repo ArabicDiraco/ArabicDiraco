@@ -60,14 +60,15 @@
     padding: 0.45rem 1.15rem;
     font-size: 0.875rem;
     font-weight: 600;
-    border-radius: var(--radius-full);
-    background: var(--text-primary);
-    color: var(--bg-primary);
+    border-radius: 4px;
+    background: var(--ad-palm);
+    color: #ffffff;
+    font-family: var(--ad-heading-font);
     transition: all 0.15s ease;
   }
 
   .follow-btn:hover {
-    opacity: 0.9;
+    background: var(--ad-palm-hover);
   }
 
   .follow-btn.following {

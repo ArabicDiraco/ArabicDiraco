@@ -3,7 +3,7 @@
   import FollowButton from '$components/social/FollowButton.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { playbackController, playerStore } from '$lib/stores/player';
-  import type { PodcastEpisode } from '@w1/sdk';
+  import type { PodcastEpisode } from '@arabicdiraco/sdk';
 
   export let data;
 
@@ -13,11 +13,11 @@
     '@type': 'PodcastSeries',
     'name': podcast.title,
     'description': podcast.description,
-    'url': `https://w1.com/podcasts/${podcast.slug}`,
+    'url': `https://diraco.com/podcasts/${podcast.slug}`,
     'image': podcast.coverImageUrl,
     'author': {
       '@type': 'Person',
-      'name': podcast.authorName || podcast.creator?.displayName || 'W1 Creator'
+      'name': podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Creator'
     }
   };
 
@@ -65,53 +65,57 @@
 </script>
 
 <SeoHead
-  title="{podcast.title} — W1 Podcasts"
-  description={podcast.description || `Listen to ${podcast.title} on W1.`}
+  title="{podcast.title} — Arabic Diraco Podcasts"
+  description={podcast.description || `Listen to ${podcast.title} on Arabic Diraco.`}
   image={podcast.coverImageUrl}
   type="website"
   {schema}
 />
 
-<div class="container podcast-show-page">
-  <!-- Show Banner & Metadata -->
-  <header class="show-header">
-    <div class="show-cover-wrapper">
-      {#if podcast.coverImageUrl}
-        <img src={podcast.coverImageUrl} alt={podcast.title} class="show-cover-img" />
-      {:else}
-        <div class="show-cover-placeholder"></div>
-      {/if}
-    </div>
-
-    <div class="show-info">
-      {#if podcast.category}
-        <span class="show-category">{podcast.category}</span>
-      {/if}
-      <h1 class="show-title">{podcast.title}</h1>
-      <p class="show-host">Hosted by <strong>{podcast.authorName || podcast.creator?.displayName || 'W1 Creator'}</strong></p>
-
-      {#if podcast.description}
-        <p class="show-description">{podcast.description}</p>
-      {/if}
-
-      <div class="show-actions">
-        {#if podcast.creatorId}
-          <FollowButton creatorId={podcast.creatorId} />
-        {/if}
-        {#if podcast.rssFeedUrl}
-          <a href={podcast.rssFeedUrl} target="_blank" rel="noopener noreferrer" class="rss-link" aria-label="RSS Feed">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M4 11a9 9 0 0 1 9 9" />
-              <path d="M4 4a16 16 0 0 1 16 16" />
-              <circle cx="5" cy="19" r="1" />
-            </svg>
-            <span>RSS Feed</span>
-          </a>
+<div class="ad-band">
+  <div class="ad-band-inner">
+    <a href="/podcasts" class="ad-back">Back to Podcasts</a>
+    <header class="show-header">
+      <div class="show-cover-wrapper">
+        {#if podcast.coverImageUrl}
+          <img src={podcast.coverImageUrl} alt={podcast.title} class="show-cover-img" />
+        {:else}
+          <div class="show-cover-placeholder"></div>
         {/if}
       </div>
-    </div>
-  </header>
 
+      <div class="show-info">
+        {#if podcast.category}
+          <span class="show-category">{podcast.category}</span>
+        {/if}
+        <h1 class="show-title">{podcast.title}</h1>
+        <p class="show-host">Hosted by <strong>{podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Creator'}</strong></p>
+
+        {#if podcast.description}
+          <p class="show-description">{podcast.description}</p>
+        {/if}
+
+        <div class="show-actions">
+          {#if podcast.creatorId}
+            <FollowButton creatorId={podcast.creatorId} />
+          {/if}
+          {#if podcast.rssFeedUrl}
+            <a href={podcast.rssFeedUrl} target="_blank" rel="noopener noreferrer" class="rss-link" aria-label="RSS Feed">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 11a9 9 0 0 1 9 9" />
+                <path d="M4 4a16 16 0 0 1 16 16" />
+                <circle cx="5" cy="19" r="1" />
+              </svg>
+              <span>RSS Feed</span>
+            </a>
+          {/if}
+        </div>
+      </div>
+    </header>
+  </div>
+</div>
+
+<div class="container podcast-show-page">
   <!-- Episodes List -->
   <section class="episodes-section" aria-labelledby="episodes-heading">
     <div class="episodes-header">
@@ -263,7 +267,7 @@
     font-weight: 600;
     color: var(--text-secondary);
     padding: 0.45rem 1rem;
-    border-radius: var(--radius-full);
+    border-radius: 4px;
     background: var(--bg-secondary);
     transition: all 0.15s ease;
   }

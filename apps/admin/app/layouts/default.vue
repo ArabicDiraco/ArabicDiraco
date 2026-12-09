@@ -23,6 +23,14 @@ const navGroups = computed(() => [
     ]
   },
   {
+    title: 'Websites',
+    visible: isEditor.value,
+    items: [
+      { label: 'DIRACO Website', path: '/sites/diraco' },
+      { label: 'All Websites', path: '/sites', exact: true },
+    ]
+  },
+  {
     title: 'Media & Operations',
     items: [
       { label: 'Media Library', path: '/media' },
@@ -64,8 +72,8 @@ const navGroups = computed(() => [
   }
 ]);
 
-const isActive = (path: string) => {
-  if (path === '/') return route.path === '/';
+const isActive = (path: string, exact = false) => {
+  if (path === '/' || exact) return route.path === path;
   return route.path.startsWith(path);
 };
 
@@ -86,8 +94,8 @@ useHead({
     <aside :class="['sidebar', { collapsed: !isSidebarOpen }]">
       <div class="sidebar-brand">
         <NuxtLink to="/" class="brand-link">
-          <span class="brand-badge">W1</span>
-          <span v-if="isSidebarOpen" class="brand-name">CMS Platform</span>
+          <span class="brand-badge">AD</span>
+          <span v-if="isSidebarOpen" class="brand-name">ArabicDiraco CMS</span>
         </NuxtLink>
       </div>
 
@@ -100,7 +108,7 @@ useHead({
                 <li v-if="item.visible !== false">
                   <NuxtLink
                     :to="item.path"
-                    :class="['nav-link', { active: isActive(item.path) }]"
+                    :class="['nav-link', { active: isActive(item.path, 'exact' in item && item.exact) }]"
                   >
                     <span class="nav-label">{{ item.label }}</span>
                   </NuxtLink>
@@ -131,7 +139,7 @@ useHead({
             ☰
           </button>
           <div class="breadcrumbs">
-            <span class="crumb-root">W1 Administration</span>
+            <span class="crumb-root">Arabic Diraco Administration</span>
             <span class="crumb-separator">/</span>
             <span class="crumb-active">{{ route.name || route.path }}</span>
           </div>

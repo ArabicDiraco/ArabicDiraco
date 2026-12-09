@@ -83,8 +83,8 @@ jobs:
           file: ./Dockerfile
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
-            ${{ env.DOCKERHUB_NAMESPACE }}/w1.com:latest
-            ${{ env.DOCKERHUB_NAMESPACE }}/w1.com:${{ github.sha }}
+            ${{ env.DOCKERHUB_NAMESPACE }}/arabicdiraco-api:latest
+            ${{ env.DOCKERHUB_NAMESPACE }}/arabicdiraco-api:${{ github.sha }}
 
       - name: Build and push web
         uses: docker/build-push-action@v6
@@ -93,8 +93,8 @@ jobs:
           file: ./apps/web/Dockerfile
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
-            ${{ env.DOCKERHUB_NAMESPACE }}/w1-web:latest
-            ${{ env.DOCKERHUB_NAMESPACE }}/w1-web:${{ github.sha }}
+            ${{ env.DOCKERHUB_NAMESPACE }}/arabicdiraco-web:latest
+            ${{ env.DOCKERHUB_NAMESPACE }}/arabicdiraco-web:${{ github.sha }}
 
       - name: Build and push admin
         uses: docker/build-push-action@v6
@@ -103,5 +103,5 @@ jobs:
           file: ./apps/admin/Dockerfile
           push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           tags: |
-            ${{ env.DOCKERHUB_NAMESPACE }}/w1-admin:latest
-            ${{ env.DOCKERHUB_NAMESPACE }}/w1-admin:${{ github.sha }}
+            ${{ env.DOCKERHUB_NAMESPACE }}/arabicdiraco-admin:latest
+            ${{ env.DOCKERHUB_NAMESPACE }}/arabicdiraco-admin:${{ github.sha }}

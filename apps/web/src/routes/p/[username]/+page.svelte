@@ -281,18 +281,40 @@
     color: var(--ad-muted);
   }
 
+  /* Share and Edit: same height, corners and baseline, centred on the name line */
   .pp-actions {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+
+  .pp-actions :global(.share-btn),
+  .pp-edit {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .pp-actions :global(.share-btn) {
+    background: var(--ad-band);
+    color: var(--ad-navy);
+  }
+
+  .pp-actions :global(.share-btn:hover) {
+    background: #e3e7ec;
   }
 
   .pp-edit {
-    padding: 0.5rem 1rem;
-    border-radius: 0.5rem;
     background: var(--ad-navy);
-    font-size: 0.875rem;
-    font-weight: 700;
     color: #ffffff;
     text-decoration: none;
   }

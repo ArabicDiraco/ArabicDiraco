@@ -103,7 +103,7 @@
           <li>
             <a class="coin" href={c.href}>
               <span class="coin-top">
-                <AssetMark symbol={c.ticker} image={c.image} size={32} />
+                <AssetMark kind="crypto" symbol={c.ticker} image={c.image} size={32} />
                 <span class="coin-name"><strong>{c.name}</strong><span>{c.ticker}</span></span>
               </span>
               <span class="coin-price">{formatPrice(c.price)}</span>

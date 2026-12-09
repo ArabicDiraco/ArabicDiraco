@@ -21,7 +21,7 @@
   <MarketTabs />
 
   <header class="head">
-    <AssetMark symbol={c.symbol} image={c.image} size={56} />
+    <AssetMark kind="crypto" symbol={c.symbol} image={c.image} size={56} />
     <div class="title">
       <p class="sym">{c.symbol}{c.rank ? ` · Rank #${c.rank}` : ''}</p>
       <h1>{c.name}</h1>

@@ -22,7 +22,7 @@
   <MarketTabs />
 
   <header class="head">
-    <AssetMark symbol={data.symbol} size={56} />
+    <AssetMark kind="stock" symbol={data.symbol} size={56} />
     <div class="title">
       <p class="sym">{data.symbol}{p?.exchange ? ` · ${p.exchange.replace(/^X/, '')}` : ''}</p>
       <h1>{data.name}</h1>

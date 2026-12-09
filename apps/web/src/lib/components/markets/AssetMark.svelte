@@ -1,23 +1,38 @@
 <script lang="ts">
-  /** Coin logo, or a ticker tile for stocks (the free stock data has no logos). */
+  import { logoUrl } from '$lib/markets/logos';
+  import type { AssetKind } from '$lib/markets/types';
+
+  /** Logo of a stock or coin: logo.dev first, then the provider's image, then a ticker tile. */
   export let symbol: string;
+  export let kind: AssetKind = 'stock';
   export let image: string | null | undefined = null;
   export let size = 40;
 
-  let broken = false;
+  $: sources = [logoUrl(kind, symbol, size), image].filter((s): s is string => !!s);
+  let failed = 0;
+  // start again when the asset changes
+  $: symbol, kind, image, (failed = 0);
+  $: src = sources[failed] ?? null;
+
+  function next() {
+    failed += 1;
+  }
 
   /** catches images that failed before the page became interactive */
   function check(img: HTMLImageElement) {
-    if (img.complete && img.naturalWidth === 0) broken = true;
+    if (img.complete && img.naturalWidth === 0) next();
   }
+
   $: label = symbol.replace(/[^A-Z0-9]/gi, '').slice(0, symbol.length > 4 ? 3 : 4).toUpperCase();
   const tints = ['#0e2a3f', '#4d74a4', '#6295d1', '#2f7d6d', '#a2603a', '#7b5ea7'];
   $: tint = tints[[...symbol].reduce((n, c) => n + c.charCodeAt(0), 0) % tints.length];
 </script>
 
-<span class="mark" style="--s:{size}px; --t:{tint}; --f:{label.length > 3 ? 0.26 : 0.32}" aria-hidden="true">
-  {#if image && !broken}
-    <img src={image} alt="" loading="lazy" use:check on:error={() => (broken = true)} />
+<span class="mark" class:has-img={!!src} class:coin={kind === 'crypto'} style="--s:{size}px; --t:{tint}; --f:{label.length > 3 ? 0.26 : 0.32}" aria-hidden="true">
+  {#if src}
+    {#key src}
+      <img {src} alt="" loading="lazy" width={size} height={size} use:check on:error={next} />
+    {/key}
   {:else}
     {label}
   {/if}
@@ -39,8 +54,12 @@
     overflow: hidden;
   }
 
-  .mark:has(img) {
+  .mark.has-img {
     background: #fff;
+    box-shadow: inset 0 0 0 1px rgba(14, 42, 63, 0.08);
+  }
+
+  .mark.coin {
     border-radius: 50%;
   }
 

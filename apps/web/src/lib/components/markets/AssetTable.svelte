@@ -35,7 +35,7 @@
           <td>
             <a class="mk-asset" href={r.href}>
               {#if ranked}<span class="rank">{i + 1}</span>{/if}
-              <AssetMark symbol={r.ticker} image={r.image} size={36} />
+              <AssetMark kind={r.kind} symbol={r.ticker} image={r.image} size={36} />
               <span class="mk-asset-text">
                 <strong>{r.kind === 'stock' ? r.ticker : r.name}</strong>
                 <span>{r.kind === 'stock' ? r.name : r.ticker}</span>

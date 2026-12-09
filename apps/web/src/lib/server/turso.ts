@@ -97,6 +97,14 @@ async function applySchema(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS idx_chat_members_user ON chat_members(user_id)`,
     `CREATE INDEX IF NOT EXISTS idx_chat_messages_conv ON chat_messages(conversation_id, created_at)`,
     `CREATE INDEX IF NOT EXISTS idx_chat_messages_sender ON chat_messages(sender_id, created_at)`,
+    `CREATE TABLE IF NOT EXISTS site_watchlist (
+      user_id TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('stock', 'crypto')),
+      symbol TEXT NOT NULL,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (user_id, kind, symbol)
+    )`,
     `CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id)`,
     `CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at)`
   ];

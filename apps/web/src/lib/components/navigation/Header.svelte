@@ -21,6 +21,7 @@
     { label: 'Our Group', href: `${diracoSite}/group` },
     { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
     { label: 'News', href: '/news' },
+    { label: 'Markets', href: '/markets' },
     { label: 'Contact', href: `${diracoSite}/contact` }
   ];
 

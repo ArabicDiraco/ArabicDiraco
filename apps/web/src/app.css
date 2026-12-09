@@ -1119,3 +1119,170 @@ a.ad-card:hover {
     gap: 0.875rem;
   }
 }
+
+/* ---------- Markets (stocks, crypto, watchlist) ---------- */
+:root {
+  --mk-up: #138a4b;
+  --mk-down: #c8372d;
+}
+
+.mk-up {
+  color: var(--mk-up);
+}
+
+.mk-down {
+  color: var(--mk-down);
+}
+
+.mk-flat {
+  color: var(--ad-muted);
+}
+
+/* sub navigation shared by the market pages */
+.mk-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 2rem;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mk-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mk-tabs a {
+  display: inline-flex;
+  align-items: center;
+  height: 2.5rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: var(--ad-band);
+  color: var(--ad-navy);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mk-tabs a:hover {
+  background: #e3e7ec;
+}
+
+.mk-tabs a[aria-current='page'] {
+  background: var(--ad-navy);
+  color: #fff;
+}
+
+/* asset table: one row per stock or coin */
+.mk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-table th {
+  padding: 0 0.75rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ad-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mk-table th:first-child,
+.mk-table td:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.mk-table td {
+  padding: 0.85rem 0.75rem;
+  border-top: 1px solid var(--ad-line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mk-table tbody tr {
+  position: relative;
+}
+
+.mk-table tbody tr:hover td {
+  background: #f7f9fb;
+}
+
+.mk-asset {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  color: var(--ad-text);
+  text-decoration: none;
+}
+
+.mk-asset-text {
+  display: grid;
+  min-width: 0;
+}
+
+.mk-asset-text strong {
+  font-size: 0.97rem;
+  color: var(--ad-navy);
+}
+
+.mk-asset-text span {
+  font-size: 0.8125rem;
+  color: var(--ad-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16rem;
+}
+
+.mk-num-strong {
+  font-weight: 700;
+  color: var(--ad-text);
+}
+
+.mk-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--ad-muted);
+}
+
+.mk-empty {
+  padding: 2.5rem 1rem;
+  border-radius: 1rem;
+  background: var(--ad-band);
+  text-align: center;
+  color: var(--ad-muted);
+}
+
+.mk-empty strong {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--ad-navy);
+}
+
+.mk-empty a {
+  color: var(--ad-palm);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .mk-hide-sm {
+    display: none;
+  }
+
+  .mk-table td,
+  .mk-table th {
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+  }
+
+  .mk-asset-text span {
+    max-width: 9rem;
+  }
+}

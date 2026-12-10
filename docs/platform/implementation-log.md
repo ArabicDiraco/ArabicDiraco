@@ -121,3 +121,8 @@ Second browser run of the ledger and legal pages (FX entry, statement, approval 
 an editor without rights): all work. Found and fixed: locking a month had no confirmation window, so it couldn't be
 done; the statement showed a foreign amount without its currency; the original amount in an entry was cut off; "ALIAS"
 broke over two lines in the product DNS table on a phone. See `docs/enterprise/progress.md`.
+
+Shared menu bar and footer for every DIRACO website: one document in the API (table `SharedNavigations`), edited in
+the admin under Websites → Menu & footer, with per-link and per-group visibility per site. The main website and the
+product portal read it through a public endpoint with a 30-second cache; the portal's header and footer now match the
+main website's. Only `site.navigation` update may save; every save is audited. See `docs/products/progress.md`.

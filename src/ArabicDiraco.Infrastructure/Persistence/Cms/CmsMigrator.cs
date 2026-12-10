@@ -54,6 +54,10 @@ public static class CmsMigrator
         new("20261210_06_ledger_core",
             "Enterprise E2: currencies, chart of accounts, accounting periods, journal entries and lines in minor units; database guards that freeze posted entries and locked periods",
             db => LedgerStatements(db)),
+
+        new("20261210_07_shared_navigation",
+            "One menu bar and footer for every DIRACO website, with per-link visibility per site",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "SharedNavigations" })),
     };
 
     private static IReadOnlyList<string> LedgerStatements(ArabicDiracoDbContext db)

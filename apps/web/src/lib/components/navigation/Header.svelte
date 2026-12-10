@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { themeStore } from '$lib/stores/theme';
+  import type { PublicNavigation, PublicNavigationLink } from '@arabicdiraco/sdk';
   import type { UserProfile } from '@arabicdiraco/sdk';
   import SmartSearch from './SmartSearch.svelte';
 
@@ -9,21 +10,26 @@
   export let chatUnread: number = 0;
   /** Sign-in and consent screens: narrow bar with only the lock icon. */
   export let secure = false;
+  /** Links shared by every DIRACO website (admin: Menu & footer); null until the API has answered. */
+  export let navigation: PublicNavigation | null = null;
 
   let isUserMenuOpen = false;
 
   // The DIRACO corporate pages (About, Our Investments, Our Group, Corporate Strategy, Contact)
   // are part of this site, with their content from the CMS site "diraco".
-  const links = [
-    { label: 'About', href: '/about' },
-    { label: 'Our Investments', href: '/investments' },
-    { label: 'Our Group', href: '/group' },
-    { label: 'Corporate Strategy', href: '/strategy' },
-    { label: 'News', href: '/news' },
-    { label: 'Markets', href: '/markets' },
-    { label: 'Meetings', href: '/meetings' },
-    { label: 'Contact', href: '/contact' }
+  // Used until the shared navigation has loaded; they match the links the API starts with.
+  const defaultLinks: PublicNavigationLink[] = [
+    { label: 'About', href: '/about', external: false },
+    { label: 'Our Investments', href: '/investments', external: false },
+    { label: 'Our Group', href: '/group', external: false },
+    { label: 'Corporate Strategy', href: '/strategy', external: false },
+    { label: 'News', href: '/news', external: false },
+    { label: 'Markets', href: '/markets', external: false },
+    { label: 'Meetings', href: '/meetings', external: false },
+    { label: 'Contact', href: '/contact', external: false }
   ];
+
+  $: links = navigation?.header ?? defaultLinks;
 
   function isActive(href: string) {
     if (!href.startsWith('/')) return false;
@@ -53,7 +59,13 @@
     {:else}
       <nav class="ad-nav" aria-label="Main">
         {#each links as link}
-          <a href={link.href} class="ad-nav-link" class:active={isActive(link.href)} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
+          <a
+            href={link.href}
+            class="ad-nav-link"
+            class:active={isActive(link.href)}
+            aria-current={isActive(link.href) ? 'page' : undefined}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}
       </nav>
 

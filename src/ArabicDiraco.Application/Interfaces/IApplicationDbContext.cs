@@ -102,6 +102,7 @@ public interface IApplicationDbContext
     DbSet<Product> Products { get; }
     DbSet<ProductDomain> ProductDomains { get; }
     DbSet<LegalEntity> LegalEntities { get; }
+    DbSet<SharedNavigation> SharedNavigations { get; }
     DbSet<RegulatoryRequirement> RegulatoryRequirements { get; }
     DbSet<LedgerCurrency> LedgerCurrencies { get; }
     DbSet<LedgerAccount> LedgerAccounts { get; }

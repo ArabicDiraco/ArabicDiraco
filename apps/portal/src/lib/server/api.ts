@@ -1,11 +1,15 @@
 import { env } from '$env/dynamic/private';
 import type { Site, SiteBlock, SiteEntry, SitePage } from '@arabicdiraco/sdk';
+import { createNavigation } from './navigation';
 import { createResolver } from './products';
 
 /** The API, reached server to server. Browsers never call it from the portal. */
 export const apiUrl = (env.ARABICDIRACO_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 export const products = createResolver({ apiUrl });
+
+/** Menu bar and footer shared by every DIRACO website, as the API gives them for one product. */
+export const navigation = createNavigation({ apiUrl });
 
 async function get<T>(path: string, fetchImpl: typeof fetch): Promise<T | null> {
   const res = await fetchImpl(`${apiUrl}${path}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) });

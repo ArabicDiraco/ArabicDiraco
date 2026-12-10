@@ -2,6 +2,7 @@ import { ArabicDiracoApiError, ArabicDiracoApiErrorPayload } from "./errors.js";
 import { CmsApi } from "./cms.js";
 import { ProductsApi } from "./products.js";
 import { LedgerApi, LegalEntitiesApi, RegulatoryApi } from "./enterprise.js";
+import { NavigationApi } from "./navigation.js";
 import {
   Site,
   SiteInput,
@@ -89,6 +90,8 @@ export class ArabicDiracoClient {
   public readonly regulatory: RegulatoryApi = new RegulatoryApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   /** The general ledger per legal entity. */
   public readonly ledger: LedgerApi = new LedgerApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** The menu bar and footer shared by every DIRACO website. */
+  public readonly navigation: NavigationApi = new NavigationApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
 
   constructor(options?: ArabicDiracoClientOptions) {
     this.baseUrl = (options?.baseUrl || "http://localhost:5000").replace(/\/$/, "");

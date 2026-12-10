@@ -79,6 +79,8 @@ public static class DependencyInjection
         services.AddSingleton<ICmsApprovalOperation, ProductDeleteApprovalOperation>();
 
         // Enterprise E1–E2: legal entities, regulatory register, general ledger.
+        services.AddSingleton<ICmsModule, Navigation.NavigationPlatformModule>();
+        services.AddScoped<Navigation.NavigationService>();
         services.AddSingleton<ICmsModule, Legal.LegalPlatformModule>();
         services.AddScoped<Legal.LegalEntityService>();
         services.AddScoped<Legal.RegulatoryService>();

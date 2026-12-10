@@ -16,6 +16,67 @@ PostgreSQL 16, run in a browser, and committed to the pull request.
 | 9. AI product generator | Not started |
 | 10. Security, testing and production readiness | Not started |
 
+## Shared menu bar and footer (10 Dec 2026)
+
+Every DIRACO website shows the same menu bar and footer: the main website (`apps/web`) and every product site served
+by the portal (`apps/portal`). Administrators edit one set of links in the admin under **Websites → Menu & footer**
+and choose per link, and per footer group, which sites show it. So the links are not exactly the same everywhere.
+
+### What works
+
+- **One document, per-site visibility:** each link has a label (with an optional Arabic label), an address and the
+  sites it is hidden on ("main" or a product key). Footer groups can be hidden per site too. Nothing is hidden by
+  default, and until an administrator saves, every website gets the links the main website already had.
+- **Links to the main website from product sites:** a path such as `/news` is a page of the main website. On a product
+  site it becomes `{main website address}/news`; without that address the link is left out of product sites rather
+  than pointing at a page the product doesn't have. A link marked "page of the site itself" stays on the product's
+  own domain. Full addresses to other hosts open in a new tab; addresses on DIRACO product domains don't.
+- **Admin page:** preview per site, reorder, add and remove links and groups, the main website address, "Default
+  links", unsaved-changes bar and leave warning. Two administrators can't overwrite each other: a save based on an
+  older version is refused with a reload button.
+- **Websites:** both ask the API (`GET /api/v1/navigation/public?site=…&lang=…`) and keep the answer for 30 seconds,
+  so a saved change shows within that time. If the API can't be reached they keep the last answer; the main website
+  falls back to its built-in links.
+- **Product sites look like the main website:** the portal's header and footer now use the main website's layout (logo
+  row, menu row with a line across the window, one row to swipe sideways on phones; footer with a top row, a line,
+  the other links and the copyright "… · Part of DIRACO" linking to the main website's About page). The product's
+  name or logo, contact details and legal notice stay.
+- **Permissions and audit:** only roles with `site.navigation` update (administrators) can save; editors get a 403 and
+  don't see the page. Every save is in the audit trail with before and after. The public endpoint needs no sign-in
+  and only returns what a site shows.
+
+### Changed
+
+- The portal no longer shows a product website's own menu and footer links (`navigation` and `footerLinks` of the
+  website content); the shared menu replaces them. The product's contact details and legal notice are still shown.
+- Main website: "Become a member", "Log in", the Arabic name and the bottom dock on phones are unchanged.
+
+### Database, API and SDK
+
+- Table `SharedNavigations` (migration `20261210_07_shared_navigation`): one row, the document as `jsonb`, and a
+  revision number used as concurrency token.
+- `GET /api/v1/navigation` and `PUT /api/v1/navigation` (signed in; `site.navigation` read and update).
+- `GET /api/v1/navigation/public?site=main|{product key}&lang=en|ar` (anonymous, rate limit `resolve`, cached 30 s).
+  Unknown sites get 404.
+- SDK: `client.navigation.get()`, `.update(document, revision)`, `.forSite(site, lang)`.
+
+### Tests
+
+- Unit: link and address rules, normalizing, per-site output, translations, main-site paths without an address.
+- Integration (in-memory and PostgreSQL): defaults, editor refused, anonymous admin read refused, per-site output,
+  external links, translations, stale revision refused, audit row with before and after; unsafe addresses refused.
+- Portal: navigation cache (one request per period, shared between visitors, keeps the last answer on failure).
+- Browser: an administrator hid Markets, Meetings, TV and the Explore group on DIRACO Insurance and Our Investments on
+  DIRACO Car Finance, and set the main website address. The main website kept all links; the insurance site showed
+  the rest, linking to the main website; clicking About opened the main website. After showing Meetings again, the
+  first visit 31 seconds later showed it. No sideways scrolling on phones.
+
+### Known limits
+
+- **auth.diraco.com** (separate Angular app) doesn't use the shared menu yet.
+- **Sign-in buttons on product sites** come with central sign-in (phase 3).
+- **The main website address** must be set in the admin before product sites show main-website links.
+
 ## Phases 1–2: domain engine and product registry
 
 ### What works

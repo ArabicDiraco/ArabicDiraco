@@ -108,6 +108,7 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductDomain> ProductDomains => Set<ProductDomain>();
     public DbSet<LegalEntity> LegalEntities => Set<LegalEntity>();
+    public DbSet<SharedNavigation> SharedNavigations => Set<SharedNavigation>();
     public DbSet<RegulatoryRequirement> RegulatoryRequirements => Set<RegulatoryRequirement>();
     public DbSet<LedgerCurrency> LedgerCurrencies => Set<LedgerCurrency>();
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
@@ -861,6 +862,15 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         // Legal entities and the regulatory register. Products.LegalEntityId has no modelled foreign key on purpose:
         // the constraint is added by migration 20261210_05, so older migrations that create Products still run.
         modelBuilder.Entity<Product>(b => b.HasIndex(p => p.LegalEntityId));
+
+        // The menu bar and footer shared by all DIRACO websites (one row).
+        modelBuilder.Entity<SharedNavigation>(b =>
+        {
+            b.HasIndex(n => n.Key).IsUnique();
+            b.Property(n => n.Key).HasMaxLength(32).IsRequired();
+            b.Property(n => n.DocumentJson).HasColumnType("jsonb").IsRequired();
+            b.Property(n => n.Revision).IsConcurrencyToken();
+        });
 
         modelBuilder.Entity<LegalEntity>(b =>
         {

@@ -321,7 +321,7 @@
 <style>
   .home-layout {
     padding-top: 2.5rem;
-    padding-bottom: 5rem;
+    padding-bottom: 2.5rem;
   }
 
   .hero-section {
@@ -490,6 +490,11 @@
   .home-section {
     margin-bottom: 3.75rem;
     scroll-margin-top: 88px;
+  }
+
+  /* the last section sits close to the footer */
+  .home-section:last-child {
+    margin-bottom: 0;
   }
 
   .stories-week {

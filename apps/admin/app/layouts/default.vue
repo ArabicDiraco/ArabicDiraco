@@ -24,6 +24,7 @@ const route = useRoute();
 const config = useRuntimeConfig();
 const { visibleGroups, quickActions, isActive, currentItem } = useAdminNav();
 const { compact, drawerOpen, paletteOpen, closedGroups, counts, restore, toggleCompact, toggleGroup, loadCounts } = useAdminUi();
+const { load: loadRegistry } = useCmsRegistry();
 
 // ---- menus in the top bar (one open at a time) ----
 type MenuName = 'new' | 'alerts' | 'account' | null;
@@ -58,6 +59,7 @@ onMounted(() => {
   document.addEventListener('click', onDocClick);
   window.addEventListener('keydown', onKey);
   loadCounts();
+  loadRegistry();
 });
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick);

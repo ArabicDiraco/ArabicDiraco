@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Image address with a preview. "Upload image" stores the picture with the website and fills in its address. */
 const url = defineModel<string | null | undefined>({ required: true });
-defineProps<{ label: string; hint?: string; id: string }>();
+const props = defineProps<{ label: string; hint?: string; id: string; /** website that stores the upload; defaults to the page's website */ siteKey?: string }>();
 
 const route = useRoute();
 const client = useArabicDiracoClient();
@@ -19,7 +19,7 @@ async function upload(event: Event) {
   }
   uploading.value = true;
   try {
-    const result = await client.uploadSiteImage(String(route.params.key), file, file.name);
+    const result = await client.uploadSiteImage(props.siteKey ?? String(route.params.key), file, file.name);
     url.value = result.url;
   } catch (err) {
     error.value = errorMessage(err);

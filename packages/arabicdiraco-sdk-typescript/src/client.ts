@@ -1,4 +1,5 @@
 import { ArabicDiracoApiError, ArabicDiracoApiErrorPayload } from "./errors.js";
+import { CmsApi } from "./cms.js";
 import {
   Site,
   SiteInput,
@@ -71,6 +72,9 @@ export class ArabicDiracoClient {
   private apiKey?: string;
   private accessToken?: string;
   private readonly fetchImpl: typeof fetch;
+
+  /** Website operating system: collections, records, roles and modules. */
+  public readonly cms: CmsApi = new CmsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
 
   constructor(options?: ArabicDiracoClientOptions) {
     this.baseUrl = (options?.baseUrl || "http://localhost:5000").replace(/\/$/, "");

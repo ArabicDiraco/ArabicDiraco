@@ -155,6 +155,21 @@ try
             opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
             opt.QueueLimit = 100;
         });
+        // The website operating system (CMS) makes many small calls while someone edits: each signed-in user
+        // gets their own budget instead of sharing the "admin" one; anonymous callers are counted per address.
+        options.AddPolicy("cms", context =>
+        {
+            var user = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? context.User.FindFirst("sub")?.Value;
+            var key = user is not null ? $"user:{user}" : $"ip:{context.Connection.RemoteIpAddress}";
+            return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 600 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+        });
         options.AddFixedWindowLimiter("global", opt =>
         {
             opt.PermitLimit = 100 * factor;
@@ -375,12 +390,13 @@ try
     app.UseRouting();
 
     app.UseCors();
-    app.UseRateLimiter();
 
     app.UseMiddleware<DeveloperAuthenticationMiddleware>();
     app.UseMiddleware<DeveloperRateLimitingMiddleware>();
 
     app.UseAuthentication();
+    // After authentication, so the "cms" policy can give each signed-in user their own budget.
+    app.UseRateLimiter();
     app.UseAuthorization();
 
     app.MapControllers();

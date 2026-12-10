@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Search, CornerDownLeft, Newspaper, Mic, Music, Radio, BookOpen, BadgeCheck, FileText } from 'lucide-vue-next';
 import type { Component } from 'vue';
+import type { CmsSearchHit } from '@arabicdiraco/sdk';
 
 /**
  * Search popup (Ctrl+K / ⌘K): jump to any admin page or quick action, and
@@ -14,6 +15,8 @@ const query = ref('');
 const active = ref(0);
 const input = ref<HTMLInputElement | null>(null);
 const contentResults = ref<{ type: string; id: string; title: string; description?: string }[]>([]);
+const recordResults = ref<CmsSearchHit[]>([]);
+const { registry } = useCmsRegistry();
 const searching = ref(false);
 
 interface Row {
@@ -60,7 +63,16 @@ const rows = computed<Row[]>(() => {
     };
   });
 
-  return [...actions, ...pages.slice(0, q ? 8 : 30), ...content];
+  const records = recordResults.value.map((r) => ({
+    key: 'r' + r.collection + r.id,
+    section: 'Records',
+    label: r.title,
+    hint: `${r.collectionName} · ${cmsStatusLabel[r.status] ?? r.status}`,
+    icon: cmsIcon(registry.value?.collections.find((c) => c.slug === r.collection)?.icon),
+    to: `/data/${r.collection}/${r.id}`,
+  }));
+
+  return [...actions, ...pages.slice(0, q ? 8 : 30), ...records, ...content];
 });
 
 const sections = computed(() => {
@@ -82,6 +94,7 @@ watch(query, (q) => {
   const term = q.trim();
   if (term.length < 2) {
     contentResults.value = [];
+    recordResults.value = [];
     searching.value = false;
     return;
   }
@@ -89,11 +102,14 @@ watch(query, (q) => {
   timer = setTimeout(async () => {
     const mine = ++seq;
     try {
-      const res: any = await client.search(term);
+      // published content and the records of the user's collections, side by side; either may fail alone
+      const [res, records] = await Promise.allSettled([
+        client.search(term) as Promise<any>,
+        registry.value?.collections.length ? client.cms.search(term, 3) : Promise.resolve([] as CmsSearchHit[]),
+      ]);
       if (mine !== seq) return;
-      contentResults.value = (res?.results ?? []).slice(0, 8);
-    } catch {
-      if (mine === seq) contentResults.value = [];
+      contentResults.value = res.status === 'fulfilled' ? (res.value?.results ?? []).slice(0, 8) : [];
+      recordResults.value = records.status === 'fulfilled' ? records.value.slice(0, 10) : [];
     } finally {
       if (mine === seq) searching.value = false;
     }
@@ -132,6 +148,7 @@ watch(paletteOpen, (open) => {
   if (open) {
     query.value = '';
     contentResults.value = [];
+    recordResults.value = [];
     active.value = 0;
   }
 });
@@ -147,7 +164,7 @@ watch(paletteOpen, (open) => {
           v-model="query"
           autofocus
           type="search"
-          placeholder="Search pages, actions and content…"
+          placeholder="Search pages, actions, records and content…"
           aria-label="Search"
           aria-controls="cp-list"
           :aria-activedescendant="rows[active] ? 'cp-' + rows[active].key : undefined"

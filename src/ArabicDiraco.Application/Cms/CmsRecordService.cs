@@ -288,6 +288,28 @@ public sealed class CmsRecordService
             new() { Kind = "cond", Condition = new CmsResolvedCondition { System = field, Op = op, Value = JsonValue.Create(value) } };
     }
 
+    /// <summary>
+    /// Searches the records of every collection the user may read (for the admin's search popup). Each collection is
+    /// searched with the same permission filters as its list, so hidden records and fields never match.
+    /// </summary>
+    public async Task<List<CmsSearchHitDto>> SearchAsync(string? q, int perCollection, CancellationToken ct)
+    {
+        _access.RequireUserId();
+        var term = q?.Trim() ?? string.Empty;
+        if (term.Length < 2 || !await _modules.IsEnabledAsync("data", ct)) return new List<CmsSearchHitDto>();
+        var take = Math.Clamp(perCollection, 1, 10);
+        var hits = new List<CmsSearchHitDto>();
+        var collections = await _db.CmsCollections.AsNoTracking().OrderBy(c => c.PluralName).Select(c => new { c.Slug, c.PluralName }).ToListAsync(ct);
+        foreach (var c in collections.Take(50))
+        {
+            if (!await _access.CanAsync(CmsResources.Collection(c.Slug), CmsActions.Read, ct)) continue;
+            var list = await ListAsync(c.Slug, new CmsRecordListQuery { Q = term, PageSize = take }, ct);
+            hits.AddRange(list.Items.Select(r => new CmsSearchHitDto(c.Slug, c.PluralName, r.Id, r.Title, r.Status, r.UpdatedAtUtc ?? r.CreatedAtUtc)));
+            if (hits.Count >= 40) break;
+        }
+        return hits;
+    }
+
     public async Task<CmsRecordDto> GetAsync(string slug, Guid id, CancellationToken ct)
     {
         var (record, collection) = await LoadRecordAsync(slug, id, false, ct);

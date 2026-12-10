@@ -31,18 +31,20 @@ public sealed class CmsExceptionFilter : IExceptionFilter
 [ApiController]
 [Route("api/v1/cms")]
 [Authorize]
-[EnableRateLimiting("admin")]
+[EnableRateLimiting("cms")]
 [TypeFilter(typeof(CmsExceptionFilter))]
 [Produces("application/json")]
 public sealed class CmsPlatformController : ControllerBase
 {
     private readonly CmsRegistryService _registry;
     private readonly CmsModuleService _modules;
+    private readonly CmsRecordService _records;
 
-    public CmsPlatformController(CmsRegistryService registry, CmsModuleService modules)
+    public CmsPlatformController(CmsRegistryService registry, CmsModuleService modules, CmsRecordService records)
     {
         _registry = registry;
         _modules = modules;
+        _records = records;
     }
 
     /// <summary>Menu entries, resources, collections and roles of the signed-in user.</summary>
@@ -58,6 +60,11 @@ public sealed class CmsPlatformController : ControllerBase
     public async Task<ActionResult<CmsModuleDto>> UpdateModule(string key, [FromBody] CmsModuleUpdateRequest request, CancellationToken ct) =>
         ToDto(await _modules.UpdateAsync(key, request.Enabled, request.Config, ct));
 
+    /// <summary>Searches every collection the user may read; at most <c>perCollection</c> hits each.</summary>
+    [HttpGet("search")]
+    public async Task<ActionResult<List<CmsSearchHitDto>>> Search([FromQuery] string? q, [FromQuery] int perCollection = 3, CancellationToken ct = default) =>
+        await _records.SearchAsync(q, perCollection, ct);
+
     [HttpGet("migrations")]
     public async Task<ActionResult<List<CmsMigrationDto>>> Migrations(CancellationToken ct) => await _registry.MigrationsAsync(ct);
 
@@ -71,7 +78,7 @@ public sealed class CmsPlatformController : ControllerBase
 [ApiController]
 [Route("api/v1/cms")]
 [Authorize]
-[EnableRateLimiting("admin")]
+[EnableRateLimiting("cms")]
 [TypeFilter(typeof(CmsExceptionFilter))]
 [Produces("application/json")]
 public sealed class CmsSecurityController : ControllerBase
@@ -111,7 +118,7 @@ public sealed class CmsSecurityController : ControllerBase
 [ApiController]
 [Route("api/v1/cms/collections")]
 [Authorize]
-[EnableRateLimiting("admin")]
+[EnableRateLimiting("cms")]
 [TypeFilter(typeof(CmsExceptionFilter))]
 [Produces("application/json")]
 public sealed class CmsCollectionsController : ControllerBase
@@ -154,7 +161,7 @@ public sealed class CmsCollectionsController : ControllerBase
 [ApiController]
 [Route("api/v1/cms/collections/{slug}/records")]
 [Authorize]
-[EnableRateLimiting("admin")]
+[EnableRateLimiting("cms")]
 [TypeFilter(typeof(CmsExceptionFilter))]
 [Produces("application/json")]
 public sealed class CmsRecordsController : ControllerBase

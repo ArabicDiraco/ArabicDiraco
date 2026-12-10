@@ -24,6 +24,7 @@ import {
   HeartPulse,
   ScrollText,
   Settings,
+  Database,
 } from 'lucide-vue-next';
 
 export type BadgeKey = 'reports' | 'deadLetter';
@@ -58,8 +59,9 @@ export interface QuickAction {
 /** One list of admin pages for the sidebar, the search popup and breadcrumbs. */
 export const useAdminNav = () => {
   const { isEditor, isModerator } = useAuth();
+  const { registry, can } = useCmsRegistry();
 
-  const groups = computed<NavGroup[]>(() => [
+  const baseGroups = computed<NavGroup[]>(() => [
     {
       id: 'overview',
       title: 'Overview',
@@ -87,6 +89,7 @@ export const useAdminNav = () => {
         { label: 'All Websites', path: '/sites', icon: Layers, exact: true, keywords: 'sites' },
       ],
     },
+    { id: 'data', title: 'Data', items: [] },
     {
       id: 'media',
       title: 'Media',
@@ -132,6 +135,34 @@ export const useAdminNav = () => {
     },
   ]);
 
+  /**
+   * The fixed pages plus what the platform registry adds for this user: module pages (Collections, Roles,
+   * Modules) and one entry per collection they may read. The API decides what is in the registry.
+   */
+  const groups = computed<NavGroup[]>(() => {
+    const out = baseGroups.value.map((g) => ({ ...g, items: [...g.items] }));
+    const reg = registry.value;
+    if (!reg) return out;
+    const groupFor = (id: string) => {
+      let g = out.find((x) => x.id === id);
+      if (!g) {
+        g = { id, title: id.charAt(0).toUpperCase() + id.slice(1), items: [] };
+        out.splice(out.length - 1, 0, g);
+      }
+      return g;
+    };
+    for (const n of reg.navigation) {
+      const g = groupFor(n.group);
+      if (!g.items.some((i) => i.path === n.path))
+        g.items.push({ label: n.label, path: n.path, icon: cmsIcon(n.icon), exact: n.path === '/data', keywords: n.keywords ?? undefined });
+    }
+    const data = groupFor('data');
+    data.visible = true;
+    for (const c of reg.collections)
+      data.items.push({ label: c.pluralName, path: `/data/${c.slug}`, icon: cmsIcon(c.icon), keywords: `${c.slug} ${c.group ?? ''} ${c.name} records collection` });
+    return out;
+  });
+
   /** groups and items the signed-in role may see */
   const visibleGroups = computed(() =>
     groups.value
@@ -148,6 +179,7 @@ export const useAdminNav = () => {
       { label: 'Breaking news', hint: 'Add a story to the ticker', icon: Zap, to: '/news/breaking?new=1', visible: isEditor.value },
       { label: 'Website page', hint: 'Edit the DIRACO website', icon: Globe, to: '/sites/diraco', visible: isEditor.value },
       { label: 'Upload media', hint: 'Open the media library', icon: Image, to: '/media' },
+      { label: 'New collection', hint: 'A new kind of content with its own fields', icon: Database, to: '/data?new=1', visible: can('data.schema', 'create') },
     ].filter((a) => a.visible !== false),
   );
 

@@ -460,6 +460,50 @@ public class CmsPlatformIntegrationTests : IClassFixture<CustomWebApplicationFac
     // ------------------------------------------------------------------ Modules and migrations
 
     [Fact]
+    public async Task Search_across_collections_finds_only_records_the_user_may_read()
+    {
+        var admin = await As("superadmin@diraco.com");
+        var (_, plans) = await CreateInsuranceCollections(admin, "search");
+        await CreatePlan(admin, plans, "Zephyr Open", 20, available: true);
+        await CreatePlan(admin, plans, "Zephyr Closed", 30, available: false);
+
+        var all = (await Get(admin, "/api/v1/cms/search?q=zephyr")).Json.AsArray();
+        all.Where(h => h!["collection"]!.GetValue<string>() == plans).Select(h => h!["title"]!.GetValue<string>())
+            .Should().BeEquivalentTo("Zephyr Open", "Zephyr Closed");
+        all.First()!["collectionName"]!.GetValue<string>().Should().Be("Insurance plans");
+        (await Get(admin, "/api/v1/cms/search?q=z")).Json.AsArray().Should().BeEmpty("one letter is too short to search");
+
+        // Without a role nothing matches; the call itself is allowed for any signed-in user.
+        var listener = await As("listener@diraco.com");
+        var none = await Get(listener, "/api/v1/cms/search?q=zephyr");
+        none.Status.Should().Be(HttpStatusCode.OK);
+        none.Json.AsArray().Should().BeEmpty();
+        (await Get(_factory.CreateClient(), "/api/v1/cms/search?q=zephyr")).Status.Should().Be(HttpStatusCode.Unauthorized);
+
+        // A role that may read available plans only finds just those.
+        var role = await Post(admin, "/api/v1/cms/roles", new
+        {
+            name = $"Open plans {plans}",
+            permissions = new
+            {
+                rules = new object[]
+                {
+                    new { resource = $"collection:{plans}", actions = new[] { "read" }, conditions = new[] { new { field = "available", op = "equals", value = true } } }
+                }
+            }
+        });
+        role.Status.Should().Be(HttpStatusCode.Created, role.Body?.ToJsonString());
+        var listenerId = (await Get(admin, "/api/v1/cms/access/users?q=listener@diraco.com")).Json.AsArray().Single()!["userId"]!.GetValue<string>();
+        (await Put(admin, $"/api/v1/cms/access/users/{listenerId}", new { roles = new[] { role.Json["key"]!.GetValue<string>() } }))
+            .Status.Should().Be(HttpStatusCode.OK);
+
+        var found = (await Get(listener, "/api/v1/cms/search?q=zephyr")).Json.AsArray();
+        found.Select(h => h!["title"]!.GetValue<string>()).Should().Equal("Zephyr Open");
+
+        (await Put(admin, $"/api/v1/cms/access/users/{listenerId}", new { roles = Array.Empty<string>() })).Status.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Modules_can_be_configured_and_disabled_but_required_modules_stay_on()
     {
         var admin = await As("superadmin@diraco.com");

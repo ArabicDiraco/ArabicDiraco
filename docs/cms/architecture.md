@@ -1,6 +1,6 @@
 # Arabic Diraco CMS — architecture and implementation plan
 
-Status: **Phase 1 (analysis and architecture), for approval.** No code has been changed for the CMS yet.
+Status: **the P0 foundations are built** (migrations, module registry, permissions, data engine, content operations and their admin screens). What is done, tested and still open is tracked in [progress.md](progress.md); the wider operating-system scope and build order are in [gap-analysis.md](gap-analysis.md).
 
 This plan turns the admin panel (`apps/admin`) into a full content management system for the website (`apps/web`), built inside the existing .NET API and PostgreSQL database. Payload CMS is used only as a reference for concepts (collections, fields, access functions, hooks, globals, drafts and versions, live preview). Payload is **not** installed, is not a dependency, and no Payload code is copied. Everything below is an independent implementation.
 
@@ -154,8 +154,8 @@ Versioning, locking, permissions, audit, webhooks and validation sit **above** t
 - **Built-in roles** (cannot be deleted, can be copied): Super Administrator, Administrator, Editor, Content Manager, Marketing Manager, Viewer. **Custom roles** are created in the admin.
 - **Document-level rules** per resource and action: `all`, `own` (created by the user), `published only`, or a condition on a field (for example `site = diraco`). They become query filters, so a list never contains documents the user may not read.
 - **Field-level rules:** a role can be denied read or update on specific fields; the API removes unreadable fields from responses and rejects writes to fields that may not be changed.
-- **Assignment:** `CmsUserRoles`. Without an explicit assignment the role follows the existing enum (SuperAdmin → Super Administrator, Admin → Administrator, Editor and Journalist → Editor, others → no CMS access), so everyone keeps today's access.
-- **Enforcement:** every CMS endpoint calls the engine in the Application layer. Existing endpoints and policies (`Editorial` etc.) are untouched. Permission sets are cached per user for a short time and invalidated on role changes.
+- **Assignment:** `CmsUserRoles`. Without an explicit assignment the role follows the existing enum (SuperAdmin → Super Administrator, Admin → Administrator, Editor → Editor, others → no CMS access), so staff keep today's access and nobody else gains any. Journalists and other accounts get CMS access only through an assigned role.
+- **Enforcement:** every CMS endpoint calls the engine in the Application layer. Existing endpoints and policies (`Editorial` etc.) are untouched. A user's roles are read once per request; a role change applies from the next request.
 - **Admin sign-in:** users whose only CMS access comes from a custom role can sign in to the admin. The JWT and the existing sign-in flow stay the same; the admin asks `GET /api/v1/cms/me/permissions` and builds its menu from the answer.
 - **Super Administrator safety:** the last Super Administrator cannot be demoted or deleted.
 

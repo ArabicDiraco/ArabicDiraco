@@ -60,6 +60,8 @@ public sealed record CmsRecordDto(
     DateTime? ExpiresAtUtc, DateTime? ArchivedAtUtc, int SortOrder, bool IsExpired,
     CmsRecordAccessDto? Access, CmsLockDto? Lock, Dictionary<string, CmsRelationDto>? Relations);
 
+public sealed record CmsSearchHitDto(string Collection, string CollectionName, Guid Id, string Title, string Status, DateTime ChangedAtUtc);
+
 public sealed record CmsRecordListDto(List<CmsRecordDto> Items, int Total, int Page, int PageSize, Dictionary<string, CmsRelationDto> Relations);
 
 public sealed class CmsRecordListQuery

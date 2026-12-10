@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Lock, Plus, RotateCcw, Search, Trash2, X } from 'lucide-vue-next';
 import type {
-  CmsData, LedgerAccount, LedgerAccountInput, LedgerAccountStatement, LedgerAccountType, LedgerCurrency, LedgerEntitySummary, LedgerEntry, LedgerEntryList,
+  CmsData, LedgerAccount, LedgerAccountInput, LedgerAccountStatement, LedgerAccountType, LedgerCurrency, LedgerEntitySummary, LedgerEntry, LedgerEntryList, LedgerLine,
   LedgerPeriod, LedgerTrialBalance,
 } from '@arabicdiraco/sdk';
 
@@ -97,6 +97,12 @@ watch(() => entryFilter.search, () => {
 // ---- entry detail ----
 const entry = ref<LedgerEntry | null>(null);
 const entryHasForeign = computed(() => !!entry.value?.lines.some((l) => l.currency !== entry.value?.functionalCurrency));
+/** "1,000.00 USD at 0.9215 (source, date)" for a line in another currency; empty otherwise. */
+function originalText(l: LedgerLine, functional: string): string {
+  if (l.currency === functional) return '';
+  const source = l.rateSource ? ` (${l.rateSource}${l.rateDate ? `, ${l.rateDate}` : ''})` : '';
+  return `${money(l.debitMinor > 0 ? l.debit : l.credit)} ${l.currency} at ${l.exchangeRate}${source}`;
+}
 const entryBusy = ref(false);
 const entryError = ref('');
 
@@ -474,7 +480,8 @@ onMounted(load);
               <option value="posted">Posted</option>
             </select>
           </div>
-          <div class="cms-table-wrap">
+          <p v-if="entriesBusy && !entries" class="cms-muted">Loading entries…</p>
+          <div class="cms-table-wrap" :aria-busy="entriesBusy">
             <table class="cms-table lg-table">
               <thead><tr><th>No.</th><th>Date</th><th>Description</th><th>Reference</th><th class="lg-num">Total ({{ fc }})</th><th>Status</th></tr></thead>
               <tbody>
@@ -622,17 +629,13 @@ onMounted(load);
         </div>
         <div class="cms-table-wrap">
           <table class="cms-table lg-table">
-            <thead><tr><th>Account</th><th class="lg-num">Debit</th><th class="lg-num">Credit</th><th v-if="entryHasForeign">Original amount</th></tr></thead>
+            <thead><tr><th>Account</th><th class="lg-num">Debit</th><th class="lg-num">Credit</th><th v-if="entryHasForeign" class="lg-orig">Original amount</th></tr></thead>
             <tbody>
               <tr v-for="l in entry.lines" :key="l.lineNumber">
-                <td class="lg-desc"><span class="cms-mono">{{ l.accountCode }}</span> {{ l.accountName }}<span v-if="l.description" class="cms-hint lg-block">{{ l.description }}</span></td>
+                <td class="lg-desc"><span class="cms-mono">{{ l.accountCode }}</span> {{ l.accountName }}<span v-if="l.description" class="cms-hint lg-block">{{ l.description }}</span><span v-if="originalText(l, entry.functionalCurrency)" class="cms-hint lg-orig-inline">{{ originalText(l, entry.functionalCurrency) }}</span></td>
                 <td class="lg-num cms-mono">{{ money(l.functionalDebit) }}</td>
                 <td class="lg-num cms-mono">{{ money(l.functionalCredit) }}</td>
-                <td v-if="entryHasForeign" class="cms-hint">
-                  <template v-if="l.currency !== entry.functionalCurrency">
-                    {{ money(l.debit || l.credit) }} {{ l.currency }} at {{ l.exchangeRate }}<template v-if="l.rateSource"> ({{ l.rateSource }}<template v-if="l.rateDate">, {{ l.rateDate }}</template>)</template>
-                  </template>
-                </td>
+                <td v-if="entryHasForeign" class="cms-hint lg-orig">{{ originalText(l, entry.functionalCurrency) }}</td>
               </tr>
             </tbody>
             <tfoot>
@@ -640,7 +643,7 @@ onMounted(load);
                 <td><strong>Total ({{ entry.functionalCurrency }})</strong></td>
                 <td class="lg-num cms-mono"><strong>{{ money(entry.totals.debit) }}</strong></td>
                 <td class="lg-num cms-mono"><strong>{{ money(entry.totals.credit) }}</strong></td>
-                <td v-if="entryHasForeign" />
+                <td v-if="entryHasForeign" class="lg-orig" />
               </tr>
             </tfoot>
           </table>
@@ -787,6 +790,18 @@ onMounted(load);
       </template>
     </AppModal>
 
+    <!-- Lock period -->
+    <AppModal :open="!!lockConfirm" :title="lockConfirm ? `Lock ${periodLabel(lockConfirm.year, lockConfirm.month)}?` : ''"
+              description="A locked month can never be opened again. Nothing can be posted into it, not even a reversal; corrections go into a later open month."
+              size="sm" :busy="!!periodBusy" @close="lockConfirm = null">
+      <template #footer>
+        <button type="button" class="btn btn-secondary" :disabled="!!periodBusy" @click="lockConfirm = null">Cancel</button>
+        <button type="button" class="btn btn-danger" :disabled="!!periodBusy" @click="lockConfirm && setPeriod(lockConfirm, 'locked')">
+          {{ periodBusy ? 'Locking…' : 'Lock for good' }}
+        </button>
+      </template>
+    </AppModal>
+
     <!-- Account -->
     <AppModal :open="accountOpen" :title="editingAccount ? `Edit ${editingAccount.code}` : 'Add account'" size="sm" :busy="accountBusy" @close="accountOpen = false">
       <form id="lg-account" class="cms-form" @submit.prevent="saveAccount">
@@ -850,7 +865,7 @@ onMounted(load);
               <tr v-for="l in statement.lines" :key="`${l.entryId}-${l.balanceMinor}-${l.debit}-${l.credit}`">
                 <td>{{ l.entryDate }}</td>
                 <td class="cms-mono">{{ l.number }}</td>
-                <td class="lg-desc">{{ l.lineDescription || l.description }}<span v-if="l.currency !== statement.functionalCurrency" class="cms-hint lg-block">{{ l.originalAmount }}</span></td>
+                <td class="lg-desc">{{ l.lineDescription || l.description }}<span v-if="l.currency !== statement.functionalCurrency" class="cms-hint lg-block">Original: {{ money(l.originalAmount) }} {{ l.currency }}</span></td>
                 <td class="lg-num cms-mono">{{ money(l.debit) }}</td>
                 <td class="lg-num cms-mono">{{ money(l.credit) }}</td>
                 <td class="lg-num cms-mono">{{ money(l.balance) }}</td>
@@ -872,6 +887,8 @@ onMounted(load);
 .lg-table td.lg-num, .lg-table th.lg-num, input.lg-num { text-align: right; }
 .lg-right { text-align: right; white-space: nowrap; }
 .lg-desc { white-space: normal; max-width: 28rem; min-width: 11rem; overflow-wrap: break-word; }
+.lg-orig-inline { display: none; }
+.lg-table td.lg-orig { white-space: normal; overflow: visible; text-overflow: clip; min-width: 14rem; max-width: 22rem; overflow-wrap: break-word; }
 .lg-entry-foot { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .lg-block { display: block; }
 .lg-click { cursor: pointer; }
@@ -903,5 +920,8 @@ onMounted(load);
   .lg-line-cur { grid-column: 1 / span 2; }
   .lg-line-rate, .lg-line-source { grid-column: 1 / -1; }
   .lg-search { max-width: none; }
+  /* Phones: the original amount moves under the account instead of a fourth column. */
+  .lg-table .lg-orig { display: none; }
+  .lg-orig-inline { display: block; margin-top: 0.25rem; white-space: normal; }
 }
 </style>

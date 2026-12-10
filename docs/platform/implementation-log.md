@@ -116,3 +116,8 @@ the general ledger. Details, database and API changes, tests and limits:
 Tests: 308 unit, 115 integration on the in-memory database and 115 on PostgreSQL 16, 36 portal, 6 admin; browser run
 on desktop and iPhone size. Existing product integration tests now give each test product a legal entity before it
 goes live, because going live requires one.
+
+Second browser run of the ledger and legal pages (FX entry, statement, approval to post, closing and locking a month,
+an editor without rights): all work. Found and fixed: locking a month had no confirmation window, so it couldn't be
+done; the statement showed a foreign amount without its currency; the original amount in an entry was cut off; "ALIAS"
+broke over two lines in the product DNS table on a phone. See `docs/enterprise/progress.md`.

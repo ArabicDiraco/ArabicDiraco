@@ -454,10 +454,10 @@ onMounted(load);
               <thead><tr><th>Type</th><th>Name</th><th>Value</th></tr></thead>
               <tbody>
                 <tr>
-                  <td class="cms-mono">{{ dns(d).type }}</td>
-                  <td class="cms-mono">{{ dns(d).name }}</td>
+                  <td class="cms-mono pd-dns-type">{{ dns(d).type }}</td>
+                  <td class="cms-mono"><WrapText :text="dns(d).name" /></td>
                   <td class="cms-mono">
-                    {{ dns(d).value }}
+                    <WrapText :text="dns(d).value" after=".:" />
                     <button type="button" class="cms-icon-btn" :aria-label="`Copy ${dns(d).value}`" @click="copy(dns(d).value)">
                       <CheckCircle2 v-if="copied === dns(d).value" :size="14" /><Copy v-else :size="14" />
                     </button>
@@ -678,6 +678,7 @@ onMounted(load);
 .pd-dns-table { font-size: 0.8125rem; border-collapse: collapse; width: 100%; }
 .pd-dns-table th { text-align: left; font-weight: 500; color: var(--muted-foreground); font-size: 0.75rem; padding: 0.25rem 0.5rem 0.25rem 0; }
 .pd-dns-table td { padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: middle; overflow-wrap: anywhere; }
+.pd-dns-table .pd-dns-type { white-space: nowrap; }
 .pd-dns-table td .cms-icon-btn { width: 1.75rem; height: 1.75rem; vertical-align: middle; }
 .pd-domain-actions { flex-wrap: wrap; align-items: center; }
 .pd-small { font-size: 0.8125rem; }

@@ -84,6 +84,19 @@ All under `/api/v1`, checked by the platform permission engine, every change aud
 | Portal tests | 36 passed |
 | Admin type check (`vue-tsc`) | no new errors; the 12 older errors in four untouched files remain |
 | Browser run on PostgreSQL, desktop and iPhone size | Created DIRACO Netherlands; product checklist showed the missing entity, chose one; added a launch requirement, the creator was refused, a second person approved it; starter chart; entry with three lines saved, posted as no. 1, reversed as no. 2; trial balance balanced; no sideways scrolling on any new page on a phone |
+| Second browser run on PostgreSQL, desktop and iPhone size | Entry in USD with a typed rate (EUR per 1 USD), posted; a line in USD without a rate is refused. Account statement: running balance correct, foreign lines show the original amount and currency. A bookkeeper role that needs approval to post: the editor asked, a super admin approved in Approvals, the entry was posted. Periods: closing a month with a draft in it is refused; a month opened ahead was closed and locked; a draft dated in the locked month is refused. Editor without ledger or legal rights: another entity's ledger, the legal pages and a product they may not see all answer "not found" or "no permission", and no manage buttons show. No sideways scrolling on any ledger tab, legal page or product page on a phone |
+
+### Fixed after the second browser run
+
+- **Locking a month was impossible:** the "Lock…" button asked for a confirmation window that didn't exist. The
+  window is there now and says a locked month can never be opened again.
+- **Account statement:** a foreign line showed its original amount as a bare number ("1000.00"); it now reads
+  "Original: 1,000.00 USD".
+- **Entry detail:** the original-amount text (rate, source, date) was cut off; it now wraps. On a phone it shows under
+  the account instead of in a fourth column.
+- **Journal list:** shows "Loading entries…" while it loads.
+- **Product DNS table on a phone:** a record type such as "ALIAS" broke over two lines; types no longer break, and host
+  names and values only wrap after a dot. The time zone on the legal entity page wraps after "/" the same way.
 
 ## Known issues and limits
 

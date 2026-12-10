@@ -144,7 +144,7 @@ onMounted(async () => {
             <div><dt>Country</dt><dd>{{ countries.find((c) => c.code === e.countryCode)?.name ?? e.countryCode }}</dd></div>
             <div><dt>Currency</dt><dd class="cms-mono">{{ e.functionalCurrency }}</dd></div>
             <div><dt>Fiscal year starts</dt><dd>{{ monthNames[e.fiscalYearStartMonth - 1] }}</dd></div>
-            <div><dt>Time zone</dt><dd>{{ e.timeZone.replaceAll('/', '/\u200b') }}</dd></div>
+            <div><dt>Time zone</dt><dd><WrapText :text="e.timeZone" after="/" /></dd></div>
             <div v-if="e.registrationNumber"><dt>Registration</dt><dd class="cms-mono">{{ e.registrationNumber }}</dd></div>
             <div v-if="e.taxNumber"><dt>Tax number</dt><dd class="cms-mono">{{ e.taxNumber }}</dd></div>
           </dl>

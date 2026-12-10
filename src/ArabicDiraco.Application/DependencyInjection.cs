@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using ArabicDiraco.Application.Cms;
+using ArabicDiraco.Application.Products;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Application.Services;
 using ArabicDiraco.Application.Validators;
@@ -67,6 +68,15 @@ public static class DependencyInjection
             services.AddSingleton<ICmsApprovalOperation>(operation);
         services.AddSingleton<ICmsApprovalOperation, CmsCollectionDeleteApprovalOperation>();
         services.AddSingleton<ICmsApprovalOperation, CmsRoleRequestApprovalOperation>();
+
+        // Multi-product platform: product and domain registry (ProductOptions and IProductDomainProbe come from the host).
+        services.AddSingleton<ICmsModule, ProductsPlatformModule>();
+        services.AddSingleton<IProductModule, ContentProductModule>();
+        services.AddSingleton<ProductResolveCache>();
+        services.AddScoped<ProductService>();
+        services.AddScoped<ProductResolver>();
+        services.AddSingleton<ICmsApprovalOperation, ProductStatusApprovalOperation>();
+        services.AddSingleton<ICmsApprovalOperation, ProductDeleteApprovalOperation>();
 
         return services;
     }

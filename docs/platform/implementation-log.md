@@ -94,3 +94,13 @@ The TypeScript SDK has all of these as `client.cms.*`, including `exportAudit()`
 Phase 2, user control center: invitations, suspension and reactivation, sessions and devices with revoke, sign-in
 history, MFA, lockout policy, organizations and teams, data export and retention, and the older admin pages moved onto
 the permission engine.
+
+## 10 Dec 2026: multi-product phases 1–2 (domain engine and product registry)
+
+The DIRACO multi-product brief now leads the roadmap (see `docs/products/architecture.md` §7). Its first two phases
+are done: a product and domain registry in the API, domain verification with TLS monitoring, host-based resolution,
+the Product Management Center in the admin, and `apps/portal`, one app that serves every product on its own domains.
+Details, database and API changes, tests and limits: [`docs/products/progress.md`](../products/progress.md).
+
+Tests: 213 unit, 108 integration on the in-memory database and 108 on PostgreSQL 16, 36 portal, 6 admin; browser run
+on desktop and iPhone size. No existing test or feature was changed.

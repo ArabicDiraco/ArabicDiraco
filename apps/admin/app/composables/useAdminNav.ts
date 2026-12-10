@@ -25,6 +25,7 @@ import {
   ScrollText,
   Settings,
   Database,
+  Boxes,
 } from 'lucide-vue-next';
 
 export type BadgeKey = 'reports' | 'deadLetter' | 'approvals';
@@ -83,10 +84,10 @@ export const useAdminNav = () => {
     {
       id: 'websites',
       title: 'Websites',
-      visible: isEditor.value,
+      // Per item: product managers who are not editors still see Products here (added from the registry).
       items: [
-        { label: 'DIRACO Website', path: '/sites/diraco', icon: Globe, keywords: 'corporate pages about' },
-        { label: 'All Websites', path: '/sites', icon: Layers, exact: true, keywords: 'sites' },
+        { label: 'DIRACO Website', path: '/sites/diraco', icon: Globe, keywords: 'corporate pages about', visible: isEditor.value },
+        { label: 'All Websites', path: '/sites', icon: Layers, exact: true, keywords: 'sites', visible: isEditor.value },
       ],
     },
     { id: 'data', title: 'Data', items: [] },
@@ -187,6 +188,7 @@ export const useAdminNav = () => {
       { label: 'Website page', hint: 'Edit the DIRACO website', icon: Globe, to: '/sites/diraco', visible: isEditor.value },
       { label: 'Upload media', hint: 'Open the media library', icon: Image, to: '/media', visible: isAdmin.value },
       { label: 'New collection', hint: 'A new kind of content with its own fields', icon: Database, to: '/data?new=1', visible: can('data.schema', 'create') },
+      { label: 'New product', hint: 'A DIRACO product with its own domains', icon: Boxes, to: '/products?new=1', visible: can('products', 'create') },
     ].filter((a) => a.visible !== false),
   );
 

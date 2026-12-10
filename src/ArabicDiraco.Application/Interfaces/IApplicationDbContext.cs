@@ -99,6 +99,8 @@ public interface IApplicationDbContext
     DbSet<CmsSchemaMigration> CmsSchemaMigrations { get; }
     DbSet<CmsAccessGrant> CmsAccessGrants { get; }
     DbSet<CmsApprovalRequest> CmsApprovalRequests { get; }
+    DbSet<Product> Products { get; }
+    DbSet<ProductDomain> ProductDomains { get; }
     DbSet<AuditChainEntry> AuditChainEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -237,6 +237,7 @@ public sealed class CmsRegistryService
     }
 
     private static readonly string[] CollectionActions = { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Delete, CmsActions.Publish };
+    private static readonly string[] ProductActions = { CmsActions.Read, CmsActions.Update, CmsActions.Publish, CmsActions.Delete };
 
     public async Task<CmsRegistryDto> GetAsync(CancellationToken ct)
     {
@@ -273,6 +274,27 @@ public sealed class CmsRegistryService
                 collections.Add(new CmsRegistryCollectionDto(c.Slug, c.Name, c.PluralName, c.Icon, c.Group, allowed));
                 resources.Add(new CmsResourceDto(CmsResources.Collection(c.Slug), c.PluralName, "Data", "data", CollectionActions, allowed));
             }
+        }
+
+        if (enabled.Any(s => s.Definition.Key == Products.ProductService.ModuleKey))
+        {
+            // One resource per product, so roles can be limited to a single product; and the menu entry for anyone who
+            // may create a product or read at least one.
+            var canCreate = await _access.CanAsync(Products.ProductResources.Products, CmsActions.Create, ct);
+            var readable = 0;
+            foreach (var p in await _db.Products.AsNoTracking().OrderBy(p => p.Name).Select(p => new { p.Key, p.Name }).ToListAsync(ct))
+            {
+                var resource = Products.ProductResources.Product(p.Key);
+                var allowed = new List<string>();
+                foreach (var action in ProductActions)
+                    if (await _access.CanRequestAsync(resource, action, ct)) allowed.Add(action);
+                if (!allowed.Contains(CmsActions.Read)) continue;
+                readable++;
+                resources.Add(new CmsResourceDto(resource, p.Name, "Products", Products.ProductService.ModuleKey, ProductActions, allowed));
+            }
+            if (canCreate || readable > 0)
+                navigation.Add(new CmsNavItemDto("Products", "/products", "boxes", "websites", Products.ProductService.ModuleKey,
+                    "products domains brands portals insure car invest finance subdomain ssl"));
         }
 
         var roles = (await _access.GetRolesAsync(ct)).Select(r => r.Key).ToList();

@@ -49,6 +49,14 @@ try
     builder.Services.Configure<FeatureFlagOptions>(builder.Configuration.GetSection(FeatureFlagOptions.SectionName));
     builder.Services.Configure<MaintenanceModeOptions>(builder.Configuration.GetSection(MaintenanceModeOptions.SectionName));
     builder.Services.Configure<WorkerOptions>(builder.Configuration.GetSection(WorkerOptions.SectionName));
+    // Multi-product platform: platform domains, reserved hosts and domain-check settings (Products section).
+    var productOptions = builder.Configuration.GetSection("Products").Get<ArabicDiraco.Application.Products.ProductOptions>()
+                         ?? new ArabicDiraco.Application.Products.ProductOptions();
+    if (builder.Environment.IsProduction() &&
+        (productOptions.AllowLocalHosts || !string.Equals(productOptions.CheckScheme, "https", StringComparison.OrdinalIgnoreCase)))
+        throw new InvalidOperationException("Products:AllowLocalHosts and an http domain check are for development only.");
+    builder.Services.AddSingleton(productOptions);
+    builder.Services.AddSingleton<ArabicDiraco.Application.Products.IProductDomainProbe, ArabicDiraco.Infrastructure.Services.ProductDomainProbe>();
 
     // 2. Add Layer Dependencies
     builder.Services.AddApplication();
@@ -170,6 +178,15 @@ try
                 QueueLimit = 0
             });
         });
+        // Product websites resolve their host on page views they can't answer from their own cache: per address.
+        options.AddPolicy("resolve", context =>
+            RateLimitPartition.GetFixedWindowLimiter($"ip:{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1200 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
         options.AddFixedWindowLimiter("global", opt =>
         {
             opt.PermitLimit = 100 * factor;
@@ -209,6 +226,7 @@ try
     builder.Services.AddHostedService<WebhookDeliveryBackgroundWorker>();
     builder.Services.AddHostedService<CmsSchedulerWorker>();
     builder.Services.AddHostedService<AuditChainWorker>();
+    builder.Services.AddHostedService<ProductDomainCheckWorker>();
     // Requests refused by the role policies are recorded as security events in the audit trail.
     builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ArabicDiraco.Api.Controllers.v1.AuditingAuthorizationResultHandler>();
 

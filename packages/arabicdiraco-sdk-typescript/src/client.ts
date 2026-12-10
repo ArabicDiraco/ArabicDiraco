@@ -1,5 +1,6 @@
 import { ArabicDiracoApiError, ArabicDiracoApiErrorPayload } from "./errors.js";
 import { CmsApi } from "./cms.js";
+import { ProductsApi } from "./products.js";
 import {
   Site,
   SiteInput,
@@ -78,6 +79,9 @@ export class ArabicDiracoClient {
     <T>(path: string, init?: RequestInit) => this.request<T>(path, init),
     (path: string) => this.download(path)
   );
+
+  /** Multi-product platform: products, their domains and host resolution. */
+  public readonly products: ProductsApi = new ProductsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
 
   constructor(options?: ArabicDiracoClientOptions) {
     this.baseUrl = (options?.baseUrl || "http://localhost:5000").replace(/\/$/, "");

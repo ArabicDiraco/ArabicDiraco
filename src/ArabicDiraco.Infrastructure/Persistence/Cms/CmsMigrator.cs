@@ -42,6 +42,10 @@ public static class CmsMigrator
         new("20261210_03_platform_authorization_audit",
             "Central authorization and audit: actor, outcome, before/after and approval on audit rows; a hash-chained audit ledger guarded by the database; temporary role assignments; delegations; approval requests",
             db => AuthorizationAndAuditStatements(db)),
+
+        new("20261210_04_products_registry",
+            "Multi-product platform: product registry and the domain registry that maps host names to products",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "Products", "ProductDomains" })),
     };
 
     private static IReadOnlyList<string> AuthorizationAndAuditStatements(ArabicDiracoDbContext db)

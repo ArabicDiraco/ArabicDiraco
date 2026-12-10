@@ -105,6 +105,8 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<CmsSchemaMigration> CmsSchemaMigrations => Set<CmsSchemaMigration>();
     public DbSet<CmsAccessGrant> CmsAccessGrants => Set<CmsAccessGrant>();
     public DbSet<CmsApprovalRequest> CmsApprovalRequests => Set<CmsApprovalRequest>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductDomain> ProductDomains => Set<ProductDomain>();
     public DbSet<AuditChainEntry> AuditChainEntries => Set<AuditChainEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -821,6 +823,32 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(m => m.Key).HasMaxLength(64).IsRequired();
             b.Property(m => m.Version).HasMaxLength(32).IsRequired();
             b.Property(m => m.ConfigJson).HasColumnType("jsonb").IsRequired();
+        });
+
+        modelBuilder.Entity<Product>(b =>
+        {
+            b.HasIndex(p => p.Key).IsUnique();
+            b.Property(p => p.Key).HasMaxLength(32).IsRequired();
+            b.Property(p => p.Name).HasMaxLength(80).IsRequired();
+            b.Property(p => p.Description).HasMaxLength(500);
+            b.Property(p => p.Status).HasMaxLength(16).IsRequired();
+            b.Property(p => p.MaintenanceMessage).HasMaxLength(500);
+            b.Property(p => p.ModulesJson).HasColumnType("jsonb").IsRequired();
+            b.Property(p => p.SettingsJson).HasColumnType("jsonb").IsRequired();
+            b.HasMany(p => p.Domains).WithOne(d => d.Product).HasForeignKey(d => d.ProductId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProductDomain>(b =>
+        {
+            b.HasIndex(d => d.Host).IsUnique();
+            b.HasIndex(d => new { d.ProductId, d.IsPrimary });
+            b.Property(d => d.Host).HasMaxLength(253).IsRequired();
+            b.Property(d => d.Kind).HasMaxLength(16).IsRequired();
+            b.Property(d => d.Status).HasMaxLength(16).IsRequired();
+            b.Property(d => d.CheckStatus).HasMaxLength(16).IsRequired();
+            b.Property(d => d.CheckError).HasMaxLength(500);
+            b.Property(d => d.SslStatus).HasMaxLength(16).IsRequired();
+            b.Property(d => d.SslIssuer).HasMaxLength(300);
         });
 
         modelBuilder.Entity<CmsSchemaMigration>(b =>

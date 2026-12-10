@@ -821,11 +821,36 @@ export interface SiteBlockItem {
   icon?: string;
   email?: string;
   phone?: string;
+  /** Picture of a tile, card, photo card, portrait or the hero's floating card. */
+  imageUrl?: string;
+  /** Highlighted tile or plan. */
+  featured?: boolean;
+  /** Amount shown as text, e.g. a plan's monthly price ("AED 29") or the hero card's amount. */
+  value?: string;
+  /** A plan's price when paying yearly, shown when visitors choose "Yearly". */
+  valueAlt?: string;
+  /** Small line under a value or name, e.g. "per user / month" or a person's role. */
+  note?: string;
+  /** A plan's line under the yearly price, e.g. "per year"; under a yearly price the monthly note is not shown. */
+  noteAlt?: string;
+  /** Lines of a list, e.g. what a plan includes. */
+  list?: string[];
+  /** Text of the item's button; the button goes to href. */
+  buttonLabel?: string;
 }
 
 /** One content block of a page. Which fields are used depends on `type`. */
 export interface SiteBlock {
-  type: "hero" | "text" | "split" | "cards" | "collection" | "notice" | "cta" | "contacts" | "contactDetails" | string;
+  type:
+    | "hero" | "text" | "split" | "cards" | "collection" | "notice" | "cta" | "contacts" | "contactDetails"
+    | "showcase" | "tabs" | "features" | "band" | "pricing" | "testimonials" | "faq"
+    | string;
+  /** Hero: "cover" puts the headline on a large image (the block's or the page's), with an optional floating card. */
+  variant?: string;
+  /** Pricing: names of the two price choices and a note on the yearly one ("Save 20%"). */
+  monthlyLabel?: string;
+  yearlyLabel?: string;
+  yearlyNote?: string;
   heading?: string;
   intro?: string;
   body?: string;

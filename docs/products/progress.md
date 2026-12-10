@@ -16,6 +16,70 @@ PostgreSQL 16, run in a browser, and committed to the pull request.
 | 9. AI product generator | Not started |
 | 10. Security, testing and production readiness | Not started |
 
+## Payment landing page sections (10 Dec 2026)
+
+Product sites can now have a full landing page for a payment or finance product, built in the admin from page blocks.
+The structure follows the reference design the owner sent (a payments app landing page); the texts, drawings and
+look are DIRACO's own, in the house style of `DESIGN.md`. No texts, photos, logos or brand of the reference are used.
+
+### What works
+
+- **Seven new block types**, rendered by the portal (`apps/portal/src/lib/components/blocks/`):
+  - **Picture tiles** (`showcase`): large picture tiles with a label bar; a highlighted tile gets a dark bar.
+  - **Benefits with tabs** (`tabs`): titles on the left, picture in the middle, the chosen benefit on the right. Real
+    tabs: arrow keys, Home and End work, and screen readers hear a tab list.
+  - **Feature banner and cards** (`features`): the first item is a wide coloured banner, the rest are cards.
+  - **Dark band with photo cards** (`band`): a dark band with photo cards, a closing line and one button. Cards
+    without a photo get faint rings.
+  - **Plans and prices** (`pricing`): plans side by side, with a Monthly/Yearly switch when a plan has a yearly price.
+    Prices and the lines under them are shown exactly as typed; the website never calculates an amount. Under a yearly
+    price only the yearly line is shown. Prices, buttons and lists line up across plans.
+  - **Customer quotes** (`testimonials`): a quote without a name is not shown, and the section stays hidden until it
+    has one.
+  - **Questions and answers** (`faq`): questions that open to show the answer, then a line with a button.
+- **Large picture header** (`hero` with style "Large picture with the headline on it"): the headline on a dark picture,
+  with an optional floating card (e.g. "Coffee House · Payment completed · AED 36.17"). Without a picture it shows a
+  drawn card.
+- **Admin:**
+  - The block editor has the new types. Each item field now has a visible label.
+  - An image field whose preview can't load says so instead of showing a broken image.
+  - "Add a set of sections… → Payment app landing page" adds all eight sections at once. The note under it asks the
+    editor to check every claim, type real prices, add only real quotes, and check the licence in the regulatory
+    register.
+- **The template leaves prices and quotes empty** and its benefit and question texts say what to write. So nothing
+  invented is published.
+- **Drawings:** five original illustrations in `apps/portal/static/illustrations/` (card, two phones, QR code, receipt).
+  The QR code is decorative and can't be scanned.
+- **Phones:** every row of tiles, cards, plans and quotes is one row to swipe sideways; the page itself never scrolls
+  sideways.
+
+### Changed
+
+- The block editor's items editor is shared by all block types that have items; old Cards and Enquiry types blocks
+  edit as before, now with labels.
+- No API or database change: a page's sections are stored as JSON, so the new block types only needed the SDK types,
+  the portal and the admin.
+
+### Tests
+
+- Portal: `svelte-check` 0 errors, 0 warnings; 40/40 unit tests. Admin: 6/6 unit tests; type check shows only the 12
+  old errors in untouched files. Builds of the SDK, portal and admin pass.
+- **Browser run** (local, PostgreSQL), desktop 1440 px and iPhone 13:
+  - Created a local product "DIRACO Pay" on `pay.localhost` with its own website, then made its homepage in the admin
+    with the "Payment app landing page" set, typed example prices and three example quotes, and saved.
+  - All eight sections render. Tabs change on click and with the arrow keys, Home and End. The Monthly/Yearly switch
+    changes every price and the line under it. Questions open and close.
+  - No page scrolls sideways on the phone. No errors in the browser console.
+  - The DIRACO homepage and the insurance product site still render as before; the old Cards and Enquiry types blocks
+    still edit in the admin.
+
+### Known limits
+
+- **Pictures in the admin:** the drawings live on the portal, so the admin can't preview `/illustrations/...`. It says
+  "No preview here" instead of showing a broken image; the product site shows them.
+- **Payment services may need a licence** in each country; the product's regulatory register and legal review decide
+  before it goes live.
+
 ## Shared menu bar and footer (10 Dec 2026)
 
 Every DIRACO website shows the same menu bar and footer: the main website (`apps/web`) and every product site served

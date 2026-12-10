@@ -1,6 +1,14 @@
 <script lang="ts">
   import type { Site, SiteBlock, SiteEntry, SitePage } from '@arabicdiraco/sdk';
   import Prose from './Prose.svelte';
+  import Band from './blocks/Band.svelte';
+  import CoverHero from './blocks/CoverHero.svelte';
+  import Faq from './blocks/Faq.svelte';
+  import Features from './blocks/Features.svelte';
+  import Pricing from './blocks/Pricing.svelte';
+  import Showcase from './blocks/Showcase.svelte';
+  import Tabs from './blocks/Tabs.svelte';
+  import Testimonials from './blocks/Testimonials.svelte';
   import { collectionKey } from '$lib/collections';
   import { isExternal, safeHref, telHref } from '$lib/text';
 
@@ -11,6 +19,9 @@
   }: { page: SitePage; site: Site | null; collections?: Record<string, SiteEntry[]> } = $props();
 
   const KNOWN = new Set(['hero', 'text', 'split', 'cards', 'collection', 'notice', 'cta', 'contacts', 'contactDetails']);
+  /** Landing-page sections with their own layout (and their own width: the band runs across the window). */
+  const SECTIONS = new Set(['showcase', 'tabs', 'features', 'band', 'pricing', 'testimonials', 'faq']);
+  const hasItems = (block: SiteBlock, check: (i: NonNullable<SiteBlock['items']>[number]) => unknown) => (block.items ?? []).some(check);
 
   function entriesFor(block: SiteBlock): SiteEntry[] {
     const list = collections[collectionKey(block)] ?? [];
@@ -21,6 +32,15 @@
 
   /** Blocks this portal doesn't know, and collections with nothing to show, are left out rather than shown broken. */
   function visible(block: SiteBlock) {
+    if (SECTIONS.has(block.type)) {
+      switch (block.type) {
+        case 'band': return hasItems(block, (i) => i.title || i.imageUrl) || !!block.body || !!block.buttonLabel;
+        case 'testimonials': return hasItems(block, (i) => i.text && i.title);
+        case 'features': return hasItems(block, (i) => i.title || i.text);
+        case 'showcase': return hasItems(block, (i) => i.title || i.imageUrl);
+        default: return hasItems(block, (i) => i.title);
+      }
+    }
     if (!KNOWN.has(block.type) || block.type === 'hero') return false;
     if (block.type === 'collection') return entriesFor(block).length > 0 || !!block.intro || !!block.emptyText;
     if (block.type === 'contactDetails') return !!(site?.address || site?.contactEmail || site?.contactPhone || block.emptyText);
@@ -31,6 +51,9 @@
   const blocks = $derived((page.sections ?? []).filter(visible));
 </script>
 
+{#if hero?.variant === 'cover'}
+  <CoverHero {page} block={hero} />
+{:else}
 <header class="hero">
   <div class="p-wrap hero-inner" class:has-image={!!page.heroImageUrl}>
     <div>
@@ -47,8 +70,24 @@
     {#if page.heroImageUrl}<img class="hero-image" src={page.heroImageUrl} alt="" />{/if}
   </div>
 </header>
+{/if}
 
-{#each blocks as block}
+{#each blocks as block, index}
+  {#if block.type === 'showcase'}
+    <Showcase {block} />
+  {:else if block.type === 'tabs'}
+    <Tabs {block} {index} />
+  {:else if block.type === 'features'}
+    <Features {block} />
+  {:else if block.type === 'band'}
+    <Band {block} />
+  {:else if block.type === 'pricing'}
+    <Pricing {block} />
+  {:else if block.type === 'testimonials'}
+    <Testimonials {block} />
+  {:else if block.type === 'faq'}
+    <Faq {block} />
+  {:else}
   <section class="block p-wrap" class:cta={block.type === 'cta'}>
     {#if block.type === 'notice'}
       <div class="notice" role="note">
@@ -155,7 +194,9 @@
       {/if}
     {/if}
   </section>
+  {/if}
 {/each}
+{#if blocks.length && SECTIONS.has(blocks[blocks.length - 1].type)}<div class="end"></div>{/if}
 
 <style>
   .hero {
@@ -197,6 +238,9 @@
   }
   .block:last-child {
     padding-bottom: clamp(2.5rem, 6vw, 4rem);
+  }
+  .end {
+    height: clamp(1rem, 3vw, 2rem);
   }
   .block-head {
     display: flex;

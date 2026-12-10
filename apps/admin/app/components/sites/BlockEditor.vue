@@ -1,22 +1,57 @@
 <script setup lang="ts">
 import type { SiteBlock, SiteBlockItem } from '@arabicdiraco/sdk';
 import { siteCollections } from '~/composables/useSiteCollections';
+import { blockTemplates } from '~/composables/useBlockTemplates';
 
 /** Ordered content blocks of a page. Each block type shows only the fields it uses. */
 const blocks = defineModel<SiteBlock[]>({ required: true });
 
-type Field = 'heading' | 'intro' | 'body' | 'imageUrl' | 'button' | 'link' | 'collection' | 'emptyText' | 'items' | 'contactItems';
+type Field =
+  | 'heading' | 'intro' | 'body' | 'imageUrl' | 'button' | 'link' | 'collection' | 'emptyText' | 'items'
+  | 'variant' | 'priceLabels';
+type ItemField = 'title' | 'icon' | 'text' | 'href' | 'email' | 'phone' | 'imageUrl' | 'featured' | 'value' | 'valueAlt' | 'note' | 'noteAlt' | 'list' | 'buttonLabel';
 
-const blockTypes: { type: string; label: string; help: string; fields: Field[] }[] = [
+interface BlockType {
+  type: string;
+  label: string;
+  help: string;
+  fields: Field[];
+  /** Labels that differ from the usual ones, e.g. the band's text is its closing line. */
+  labels?: Partial<Record<Field, string>>;
+  /** What one item is called and which of its fields are edited (label or placeholder per field). */
+  items?: { noun: string; max?: number; fields: Partial<Record<ItemField, string>> };
+}
+
+const blockTypes: BlockType[] = [
   { type: 'text', label: 'Text', help: 'A heading with paragraphs. Leave a blank line between paragraphs; start lines with "- " for a list.', fields: ['heading', 'body'] },
   { type: 'split', label: 'Text with image', help: 'Text on the left, optional image on the right, with a text link.', fields: ['heading', 'body', 'imageUrl', 'link'] },
-  { type: 'cards', label: 'Cards', help: 'A row of cards with an icon, title, text and optional link.', fields: ['heading', 'intro', 'items'] },
+  { type: 'cards', label: 'Cards', help: 'A row of cards with an icon, title, text and optional link.', fields: ['heading', 'intro', 'items'],
+    items: { noun: 'card', fields: { title: 'Title', icon: 'Icon', text: 'Text', href: 'Link (optional), e.g. /corporate/governance' } } },
   { type: 'collection', label: 'Collection list', help: 'Shows items from a collection (divisions, portfolio, leadership, news …). Hidden when empty, unless an intro or empty text is set.', fields: ['heading', 'intro', 'collection', 'emptyText', 'link'] },
   { type: 'notice', label: 'Notice', help: 'Highlighted statement, e.g. regulatory information.', fields: ['heading', 'body'] },
   { type: 'cta', label: 'Call to action', help: 'Heading, sentence, one button and a text link.', fields: ['heading', 'body', 'button', 'link'] },
-  { type: 'contacts', label: 'Enquiry types', help: 'Contact cards. An empty email or phone uses the site\'s general contact details.', fields: ['heading', 'intro', 'contactItems'] },
+  { type: 'contacts', label: 'Enquiry types', help: 'Contact cards. An empty email or phone uses the site\'s general contact details.', fields: ['heading', 'intro', 'items'],
+    items: { noun: 'enquiry type', fields: { title: 'Title', icon: 'Icon', text: 'Text', email: 'Email (optional)', phone: 'Phone (optional)' } } },
   { type: 'contactDetails', label: 'Company contact details', help: 'Shows the company name, address, email and phone from the site settings.', fields: ['heading', 'emptyText'] },
-  { type: 'hero', label: 'Homepage header', help: 'Buttons and optional image of the homepage header. Its headline, label and text are the page title, kicker and summary. Without an image the DIRACO globe artwork is shown.', fields: ['imageUrl', 'button', 'link'] }
+  { type: 'hero', label: 'Homepage header', help: 'Buttons and optional image of the homepage header. Its headline, label and text are the page title, kicker and summary. Standard: without an image the DIRACO globe artwork is shown. Large picture (product sites): the headline sits on the image, with an optional small floating card.', fields: ['variant', 'imageUrl', 'button', 'link', 'items'],
+    items: { noun: 'floating card', max: 1, fields: { title: 'Card title, e.g. Coffee House', text: 'Card line, e.g. Payment completed', value: 'Amount as shown, e.g. AED 36.17' } } },
+  { type: 'showcase', label: 'Picture tiles', help: 'Large picture tiles with a label underneath, e.g. ways to pay. A highlighted tile gets a dark label. On phones the tiles are one row to swipe.', fields: ['heading', 'intro', 'items'],
+    items: { noun: 'tile', fields: { title: 'Label', imageUrl: 'Picture', href: 'Link (optional)', featured: 'Dark label' } } },
+  { type: 'tabs', label: 'Benefits with tabs', help: 'Titles on the left, the picture in the middle and the chosen benefit\'s text on the right.', fields: ['heading', 'intro', 'imageUrl', 'items'],
+    labels: { imageUrl: 'Picture in the middle (optional)' },
+    items: { noun: 'benefit', fields: { title: 'Title', text: 'Text', buttonLabel: 'Button text (default: Learn more)', href: 'Button link (optional)' } } },
+  { type: 'features', label: 'Feature banner and cards', help: 'The first item is a wide coloured banner; the others are cards with a title, text and picture.', fields: ['heading', 'intro', 'items'],
+    items: { noun: 'feature', fields: { title: 'Title', text: 'Text', imageUrl: 'Picture (optional)', href: 'Link (optional)' } } },
+  { type: 'band', label: 'Dark band with photo cards', help: 'A dark band across the page: heading, photo cards with a name, then a closing line and one button.', fields: ['heading', 'intro', 'items', 'body', 'button'],
+    labels: { body: 'Closing line' },
+    items: { noun: 'photo card', fields: { title: 'Name', text: 'Line under the name (optional)', imageUrl: 'Photo (optional)', href: 'Link (optional)' } } },
+  { type: 'pricing', label: 'Plans and prices', help: 'Plans side by side. Type each price exactly as it should appear; the website never calculates amounts. When a plan has a yearly price, visitors can switch between monthly and yearly.', fields: ['heading', 'intro', 'priceLabels', 'items'],
+    items: { noun: 'plan', fields: { title: 'Plan name', text: 'Description', value: 'Monthly price as shown, e.g. AED 29', valueAlt: 'Yearly price as shown (optional)', note: 'Under the monthly price, e.g. per month', noteAlt: 'Under the yearly price, e.g. per year', list: 'What is included, one per line', buttonLabel: 'Button text', href: 'Button link', featured: 'Highlight this plan' } } },
+  { type: 'testimonials', label: 'Customer quotes', help: 'Only real quotes from real customers who agreed to be named. A quote without a name is not shown, and the section stays hidden until it has one.', fields: ['heading', 'intro', 'items'],
+    items: { noun: 'quote', fields: { text: 'Quote', title: 'Name', note: 'Role or company', imageUrl: 'Portrait (optional)', featured: 'Highlight' } } },
+  { type: 'faq', label: 'Questions and answers', help: 'Questions that open to show the answer, then a line with a button for other questions.', fields: ['heading', 'intro', 'items', 'body', 'button'],
+    labels: { body: 'Line before the button, e.g. Have a different question?' },
+    items: { noun: 'question', fields: { title: 'Question', text: 'Answer' } } }
 ];
 
 const icons = ['building', 'chart', 'shield', 'globe', 'compass', 'clock', 'scale', 'handshake', 'check', 'document', 'leaf', 'news', 'users', 'user', 'mail', 'phone', 'pin'];
@@ -31,8 +66,23 @@ const layouts = [
 
 const openIndex = ref<number | null>(null);
 
-function info(type: string) {
-  return blockTypes.find((b) => b.type === type) ?? { type, label: type, help: '', fields: ['heading', 'body'] as Field[] };
+function info(type: string): BlockType {
+  return blockTypes.find((b) => b.type === type) ?? { type, label: type, help: '', fields: ['heading', 'body'] };
+}
+
+const label = (block: SiteBlock, field: Field, fallback: string) => info(block.type).labels?.[field] ?? fallback;
+const itemInfo = (block: SiteBlock) => info(block.type).items;
+const hasItem = (block: SiteBlock, field: ItemField) => !!itemInfo(block)?.fields[field];
+const itemLabel = (block: SiteBlock, field: ItemField) => itemInfo(block)?.fields[field] ?? '';
+const canAddItem = (block: SiteBlock) => {
+  const max = itemInfo(block)?.max;
+  return !max || (block.items?.length ?? 0) < max;
+};
+const listText = (item: SiteBlockItem) => (item.list ?? []).join('\n');
+function setList(item: SiteBlockItem, value: string) {
+  const lines = value.split('\n');
+  if (lines.some((l) => l.trim())) item.list = lines;
+  else delete item.list;
 }
 
 function has(block: SiteBlock, field: Field) {
@@ -47,7 +97,7 @@ function add() {
     block.collection = 'divisions';
     block.layout = 'cards';
   }
-  if (newType.value === 'cards' || newType.value === 'contacts') block.items = [];
+  if (info(newType.value).items) block.items = [];
   blocks.value = [...blocks.value, block];
   openIndex.value = blocks.value.length - 1;
 }
@@ -67,7 +117,23 @@ function remove(index: number) {
 }
 
 function addItem(block: SiteBlock) {
-  block.items = [...(block.items ?? []), { title: '', text: '', icon: block.type === 'contacts' ? 'mail' : 'globe' } as SiteBlockItem];
+  const item: SiteBlockItem = { title: '', text: '' };
+  if (hasItem(block, 'icon')) item.icon = block.type === 'contacts' ? 'mail' : 'globe';
+  block.items = [...(block.items ?? []), item];
+}
+
+// ---- ready-made sets of sections ----
+const templateKey = ref('');
+const chosenTemplate = computed(() => blockTemplates.find((t) => t.key === templateKey.value));
+function addTemplate() {
+  const template = chosenTemplate.value;
+  if (!template) return;
+  if (blocks.value.length && !confirm(`Add the sections of "${template.label}" below the blocks this page already has?`)) return;
+  // A page has one header: the template's is left out when the page already has one.
+  const hasHero = blocks.value.some((b) => b.type === 'hero');
+  blocks.value = [...blocks.value, ...template.blocks().filter((b) => !(hasHero && b.type === 'hero'))];
+  templateKey.value = '';
+  openIndex.value = null;
 }
 
 function removeItem(block: SiteBlock, index: number) {
@@ -115,11 +181,32 @@ function setLimit(block: SiteBlock, value: string) {
           <label class="site-label" :for="`b${index}-intro`">Intro sentence</label>
           <input :id="`b${index}-intro`" v-model="block.intro" class="form-input" />
         </div>
-        <div v-if="has(block, 'body')" class="site-field">
+        <div v-if="has(block, 'variant')" class="site-field">
+          <label class="site-label" :for="`b${index}-variant`">Style</label>
+          <select :id="`b${index}-variant`" v-model="block.variant" class="form-input">
+            <option :value="undefined">Standard</option>
+            <option value="cover">Large picture with the headline on it</option>
+          </select>
+        </div>
+        <div v-if="has(block, 'body') && !has(block, 'items')" class="site-field">
           <label class="site-label" :for="`b${index}-body`">Text</label>
           <textarea :id="`b${index}-body`" v-model="block.body" class="form-input" rows="6"></textarea>
         </div>
-        <SitesImageField v-if="has(block, 'imageUrl')" :id="`b${index}-image`" v-model="block.imageUrl" label="Image (optional)" />
+        <SitesImageField v-if="has(block, 'imageUrl')" :id="`b${index}-image`" v-model="block.imageUrl" :label="label(block, 'imageUrl', 'Image (optional)')" />
+        <div v-if="has(block, 'priceLabels')" class="site-row">
+          <div class="site-field">
+            <label class="site-label" :for="`b${index}-monthly`">Monthly choice</label>
+            <input :id="`b${index}-monthly`" v-model="block.monthlyLabel" class="form-input" placeholder="Monthly" />
+          </div>
+          <div class="site-field">
+            <label class="site-label" :for="`b${index}-yearly`">Yearly choice</label>
+            <input :id="`b${index}-yearly`" v-model="block.yearlyLabel" class="form-input" placeholder="Yearly" />
+          </div>
+          <div class="site-field">
+            <label class="site-label" :for="`b${index}-yearnote`">Note on yearly (optional)</label>
+            <input :id="`b${index}-yearnote`" v-model="block.yearlyNote" class="form-input" placeholder="e.g. 2 months free" />
+          </div>
+        </div>
 
         <template v-if="has(block, 'collection')">
           <div class="site-row">
@@ -175,30 +262,47 @@ function setLimit(block: SiteBlock, value: string) {
           </div>
         </div>
 
-        <div v-if="has(block, 'items') || has(block, 'contactItems')" class="site-field">
-          <span class="site-label">{{ has(block, 'items') ? 'Cards' : 'Enquiry types' }}</span>
+        <div v-if="has(block, 'items') && itemInfo(block)" class="site-field">
+          <span class="site-label">{{ itemInfo(block)!.noun.charAt(0).toUpperCase() + itemInfo(block)!.noun.slice(1) }}s</span>
           <div v-for="(item, i) in block.items ?? []" :key="i" class="site-sub">
-            <div class="site-row">
-              <input v-model="item.title" class="form-input" placeholder="Title" :aria-label="`Item ${i + 1} title`" />
-              <select v-model="item.icon" class="form-input" :aria-label="`Item ${i + 1} icon`">
-                <option v-for="icon in icons" :key="icon" :value="icon">Icon: {{ icon }}</option>
-              </select>
+            <div v-if="hasItem(block, 'title') || hasItem(block, 'icon')" class="site-row">
+              <label v-if="hasItem(block, 'title')" class="site-item-field"><span>{{ itemLabel(block, 'title') }}</span><input v-model="item.title" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'title')}`" /></label>
+              <label v-if="hasItem(block, 'icon')" class="site-item-field"><span>Icon</span><select v-model="item.icon" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1} icon`">
+                <option v-for="icon in icons" :key="icon" :value="icon">{{ icon }}</option>
+              </select></label>
             </div>
-            <textarea v-model="item.text" class="form-input" rows="2" placeholder="Text" :aria-label="`Item ${i + 1} text`"></textarea>
-            <div v-if="has(block, 'items')" class="site-row">
-              <input v-model="item.href" class="form-input" placeholder="Link (optional), e.g. /corporate/governance" :aria-label="`Item ${i + 1} link`" />
+            <label v-if="hasItem(block, 'text')" class="site-item-field"><span>{{ itemLabel(block, 'text') }}</span><textarea v-model="item.text" class="form-input" rows="2" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'text')}`"></textarea></label>
+            <div v-if="hasItem(block, 'value') || hasItem(block, 'valueAlt')" class="site-row">
+              <label v-if="hasItem(block, 'value')" class="site-item-field"><span>{{ itemLabel(block, 'value') }}</span><input v-model="item.value" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'value')}`" /></label>
+              <label v-if="hasItem(block, 'valueAlt')" class="site-item-field"><span>{{ itemLabel(block, 'valueAlt') }}</span><input v-model="item.valueAlt" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'valueAlt')}`" /></label>
             </div>
-            <div v-else class="site-row">
-              <input v-model="item.email" type="email" class="form-input" placeholder="Email (optional)" :aria-label="`Item ${i + 1} email`" />
-              <input v-model="item.phone" class="form-input" placeholder="Phone (optional)" :aria-label="`Item ${i + 1} phone`" />
+            <div v-if="hasItem(block, 'note') || hasItem(block, 'noteAlt')" class="site-row">
+              <label v-if="hasItem(block, 'note')" class="site-item-field"><span>{{ itemLabel(block, 'note') }}</span><input v-model="item.note" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'note')}`" /></label>
+              <label v-if="hasItem(block, 'noteAlt')" class="site-item-field"><span>{{ itemLabel(block, 'noteAlt') }}</span><input v-model="item.noteAlt" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'noteAlt')}`" /></label>
             </div>
+            <label v-if="hasItem(block, 'list')" class="site-item-field"><span>{{ itemLabel(block, 'list') }}</span><textarea :value="listText(item)" class="form-input" rows="4" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'list')}`" @input="setList(item, ($event.target as HTMLTextAreaElement).value)"></textarea></label>
+            <SitesImageField v-if="hasItem(block, 'imageUrl')" :id="`b${index}-i${i}-image`" v-model="item.imageUrl" :label="itemLabel(block, 'imageUrl')" />
+            <div v-if="hasItem(block, 'buttonLabel') || hasItem(block, 'href')" class="site-row">
+              <label v-if="hasItem(block, 'buttonLabel')" class="site-item-field"><span>{{ itemLabel(block, 'buttonLabel') }}</span><input v-model="item.buttonLabel" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'buttonLabel')}`" /></label>
+              <label v-if="hasItem(block, 'href')" class="site-item-field"><span>{{ itemLabel(block, 'href') }}</span><input v-model="item.href" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'href')}`" /></label>
+            </div>
+            <div v-if="hasItem(block, 'email') || hasItem(block, 'phone')" class="site-row">
+              <label v-if="hasItem(block, 'email')" class="site-item-field"><span>{{ itemLabel(block, 'email') }}</span><input v-model="item.email" type="email" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'email')}`" /></label>
+              <label v-if="hasItem(block, 'phone')" class="site-item-field"><span>{{ itemLabel(block, 'phone') }}</span><input v-model="item.phone" class="form-input" :aria-label="`${itemInfo(block)!.noun} ${i + 1}: ${itemLabel(block, 'phone')}`" /></label>
+            </div>
+            <label v-if="hasItem(block, 'featured')" class="site-check"><input v-model="item.featured" type="checkbox" /> {{ itemLabel(block, 'featured') }}</label>
             <div class="site-actions">
               <button type="button" class="site-icon-btn" :disabled="i === 0" title="Move up" @click="moveItem(block, i, -1)">↑</button>
               <button type="button" class="site-icon-btn" :disabled="i === (block.items?.length ?? 0) - 1" title="Move down" @click="moveItem(block, i, 1)">↓</button>
               <button type="button" class="btn btn-secondary" @click="removeItem(block, i)">Remove</button>
             </div>
           </div>
-          <div><button type="button" class="btn btn-secondary" @click="addItem(block)">Add {{ has(block, 'items') ? 'card' : 'enquiry type' }}</button></div>
+          <div v-if="canAddItem(block)"><button type="button" class="btn btn-secondary" @click="addItem(block)">Add {{ itemInfo(block)!.noun }}</button></div>
+        </div>
+
+        <div v-if="has(block, 'body') && has(block, 'items')" class="site-field">
+          <label class="site-label" :for="`b${index}-body`">{{ label(block, 'body', 'Text') }}</label>
+          <input :id="`b${index}-body`" v-model="block.body" class="form-input" />
         </div>
       </div>
     </div>
@@ -209,5 +313,13 @@ function setLimit(block: SiteBlock, value: string) {
       </select>
       <button type="button" class="btn btn-secondary" @click="add">Add block</button>
     </div>
+    <div class="site-actions" style="align-items: center">
+      <select v-model="templateKey" class="form-input" style="width: auto" aria-label="Set of sections">
+        <option value="">Add a set of sections…</option>
+        <option v-for="t in blockTemplates" :key="t.key" :value="t.key">{{ t.label }}</option>
+      </select>
+      <button type="button" class="btn btn-secondary" :disabled="!chosenTemplate" @click="addTemplate">Add sections</button>
+    </div>
+    <p v-if="chosenTemplate" class="site-hint">{{ chosenTemplate.help }}</p>
   </div>
 </template>

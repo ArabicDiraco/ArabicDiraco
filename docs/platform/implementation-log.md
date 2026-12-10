@@ -126,3 +126,9 @@ Shared menu bar and footer for every DIRACO website: one document in the API (ta
 the admin under Websites → Menu & footer, with per-link and per-group visibility per site. The main website and the
 product portal read it through a public endpoint with a 30-second cache; the portal's header and footer now match the
 main website's. Only `site.navigation` update may save; every save is audited. See `docs/products/progress.md`.
+
+Payment landing page sections for product sites: seven new page block types (picture tiles, benefits with tabs,
+feature banner and cards, dark band, plans and prices, customer quotes, questions and answers) plus a large-picture
+header style, rendered by the portal and edited in the admin's block editor. A "Payment app landing page" set adds all
+eight sections at once, leaving prices and quotes empty. Prices are shown exactly as typed; nothing is calculated.
+No API or database change. See `docs/products/progress.md`.

@@ -4,7 +4,7 @@ export const useAdminUi = () => {
   const drawerOpen = useState('ui_drawer_open', () => false);
   const paletteOpen = useState('ui_palette_open', () => false);
   const closedGroups = useState<string[]>('ui_closed_groups', () => []);
-  const counts = useState('ui_counts', () => ({ reports: 0, deadLetter: 0, outboxPending: 0, loaded: false }));
+  const counts = useState('ui_counts', () => ({ reports: 0, deadLetter: 0, outboxPending: 0, approvals: 0, loaded: false }));
 
   const STORAGE_KEY = 'arabicdiraco_admin_ui';
 
@@ -38,11 +38,20 @@ export const useAdminUi = () => {
 
   const loadCounts = async () => {
     const client = useArabicDiracoClient();
-    const [stats, jobs] = await Promise.allSettled([client.getPlatformStats(), client.getJobStats()]);
+    // The platform counters are for administrators only; asking without the right is refused and logged as a security event.
+    const { isAdmin } = useAuth();
+    const skip = Promise.reject(new Error('not an administrator'));
+    skip.catch(() => {});
+    const [stats, jobs, approvals] = await Promise.allSettled([
+      isAdmin.value ? client.getPlatformStats() : skip,
+      isAdmin.value ? client.getJobStats() : skip,
+      client.cms.approvalCount(),
+    ]);
     counts.value = {
       reports: stats.status === 'fulfilled' ? Number(stats.value.pendingReportsCount) || 0 : 0,
       deadLetter: jobs.status === 'fulfilled' ? Number(jobs.value.mediaJobs?.deadLetter) || 0 : 0,
       outboxPending: jobs.status === 'fulfilled' ? Number(jobs.value.outbox?.pending) || 0 : 0,
+      approvals: approvals.status === 'fulfilled' ? Number(approvals.value.inbox) || 0 : 0,
       loaded: true,
     };
   };

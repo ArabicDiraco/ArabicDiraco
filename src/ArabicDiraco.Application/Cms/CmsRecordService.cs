@@ -353,14 +353,16 @@ public sealed class CmsRecordService
         var update = await _access.DecideAsync(collection.Resource, CmsActions.Update, ct);
         var canUpdate = await AllowsAsync(collection, record, data, CmsActions.Update, ct);
         var readOnly = canUpdate ? update.DeniedFields.Except(read.DeniedFields).ToList() : collection.Fields.Select(f => f.Name).ToList();
+        // Actions behind an approval rule are not "can do": the admin offers to ask for approval instead.
+        var needsApproval = await ApprovalActionsAsync(collection, ct);
         var access = new CmsRecordAccessDto(
             canUpdate && record.Status != CmsRecordStatus.Archived,
-            await AllowsAsync(collection, record, data, CmsActions.Delete, ct),
-            await AllowsAsync(collection, record, data, CmsActions.Publish, ct),
+            !needsApproval.Contains(CmsActions.Delete) && await AllowsAsync(collection, record, data, CmsActions.Delete, ct),
+            !needsApproval.Contains(CmsActions.Publish) && await AllowsAsync(collection, record, data, CmsActions.Publish, ct),
             await _access.CanAsync(collection.Resource, CmsActions.Create, ct),
             readOnly,
             read.DeniedFields.ToList(),
-            await ApprovalActionsAsync(collection, ct));
+            needsApproval);
 
         var active = await ActiveLockAsync(record.Id, ct);
         var lockDto = active is null ? null : new CmsLockDto(active.UserId, active.UserEmail, active.ExpiresAtUtc, active.UserId == _access.Context.UserId);

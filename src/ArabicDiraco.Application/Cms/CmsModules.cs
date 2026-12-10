@@ -130,7 +130,8 @@ public sealed class CmsSecurityModule : ICmsModule
         {
             new CmsNavItem { Label = "Roles & permissions", Path = "/security/roles", Icon = "shield", Group = "people", Resource = CmsResources.SecurityRoles, Keywords = "security roles permissions access rbac delegations temporary" },
             // No resource: every signed-in staff member sees their own requests and those they may decide.
-            new CmsNavItem { Label = "Approvals", Path = "/security/approvals", Icon = "stamp", Group = "people", Resource = "", Keywords = "approve reject requests four eyes sign-off" }
+            new CmsNavItem { Label = "Approvals", Path = "/security/approvals", Icon = "stamp", Group = "people", Resource = "", Keywords = "approve reject requests four eyes sign-off" },
+            new CmsNavItem { Label = "Delegations", Path = "/security/delegations", Icon = "handshake", Group = "people", Resource = CmsResources.SecurityDelegations, Action = CmsActions.Create, Keywords = "lend access holiday cover delegate" }
         }
     };
 }

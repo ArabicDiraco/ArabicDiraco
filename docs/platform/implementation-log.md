@@ -1,0 +1,96 @@
+# Enterprise operating system: implementation log
+
+Newest phase first. Read with [architecture.md](architecture.md) (design and roadmap) and
+[research.md](research.md) (technology selection). The CMS foundation (P0) is logged in
+[../cms/progress.md](../cms/progress.md).
+
+A phase is marked **done** only when its API, database work, permission checks, admin screens and tests exist and
+pass. Every entry lists what was not built.
+
+---
+
+## Phase 1: central authorization and tamper-evident audit — done (10 December 2026)
+
+### What was built
+
+| Part | What works | Where |
+|---|---|---|
+| Actors | Every request runs as an actor: `user`, `ai`, `automation` or `system`, with an optional "on behalf of" user. Background work and approved operations run in an actor scope, through the same services and checks | `Application/Cms/CmsCore.cs` (`ICmsRequestContext`, `ICmsActorScope`), `Api/Services/CmsRequestContext.cs` |
+| Temporary roles | A role assignment can end on a date (at most 365 days; super-admin can't be temporary) and has a reason. Expired assignments are ignored by the engine. Temporary roles add to a person's account role | `CmsSecurityServices.cs`, `CmsUserRole` |
+| Delegations | A person lends some of their own access (one collection or resource, chosen actions) to someone else until a date, at most 90 days, with a reason. The engine only honours it while the lender still has that access; conditions on both sides apply together; lending access you have only for your own records is refused | `Application/Cms/CmsDelegations.cs` |
+| Approval rules | A role rule can mark delete and publish as needing approval. If every rule that allows an action requires approval, the API answers `APPROVAL_REQUIRED` and the admin offers "Ask to delete" / "Ask to publish" | `CmsPermissions.cs` (`RequireApproval`), `CmsAccessService` |
+| Approval requests | Operations are registered in code: record delete, publish, unpublish, archive and unarchive; collection delete; temporary role request. A request stores the input, a summary, a before/after preview, who asked and as which actor, expiry (7 days) and the decision with a note. On approval the operation runs as the requester with the approval attached, so its own checks still apply. Nobody approves their own request; the approver needs the action without approval or `security.approvals: manage`. Expired requests are closed by the scheduler | `Application/Cms/CmsApprovals.cs`, `Api/BackgroundServices/CmsSchedulerWorker.cs` |
+| One check for every endpoint | `[RequirePermission(resource, action)]` runs the same engine as the CMS services; legacy role-policy refusals go through `AuditingAuthorizationResultHandler` | `Api/Authorization/PlatformAuthorization.cs` |
+| Security events | Every refusal, by the engine or by a legacy role policy, is written to the audit trail as `security.access_denied`, at most one row per actor, resource and action per minute | `CmsAccessService`, `AuditingAuthorizationResultHandler` |
+| Tamper-evident audit | Audit rows carry actor type and id, on-behalf-of, outcome, approval id and before/after values. A sealer appends one entry per audit row to `AuditChainEntries`: `HMAC-SHA-256(key, row \| previous hash)`, key from `Audit:ChainKey`, every 10 seconds plus a full pass hourly, under an advisory lock. PostgreSQL triggers refuse delete, truncate and content updates on audit rows and any change to chain entries; only personal fields (e-mail, IP, browser) may be cleared for erasure and they are outside the hash. Verification reports the first broken, missing or rewritten entry | `CmsAuditChainService.cs`, `Api/BackgroundServices/AuditChainWorker.cs`, migration `20261210_03` |
+| Audit search and export | Filters by actor, actor type, action or action group, resource, record, approval, outcome, dates and free text; detail with before/after; CSV and JSON export (itself audited, needs `system.audit: read`) | `CmsAuditTrail.cs`, `CmsGovernanceController` |
+| Admin: audit trail | Chain status with "Check chain", search, filters kept in the address, table with links to approvals, detail popup with seal and changes, CSV/JSON download | `apps/admin/app/pages/system/audit.vue` |
+| Admin: approvals | Tabs "Waiting for me", "My requests", "All"; cards with what would change; approve or reject with a note; cancel; "Ask for access" popup for a temporary role; badge and alert in the top bar | `apps/admin/app/pages/security/approvals.vue` |
+| Admin: roles | "Needs someone's approval for" per rule; temporary assignment with end date and reason; "until" shown per person; Delegations tab with "Lend access" popup and revoke | `apps/admin/app/pages/security/roles.vue` |
+| Admin: record editor | Buttons follow what the API allows: "Ask to publish" and "Ask to delete" when approval is needed; a refused action with `APPROVAL_REQUIRED` opens the request popup | `apps/admin/app/pages/data/[slug]/[id].vue` |
+
+### Fixes made along the way
+
+- **Demo data on PostgreSQL:** the demo seeder created a playback session for a media file that doesn't exist, so the
+  foreign key stopped the seed halfway. The session is now only created with real media, and progress for unknown
+  media returns 400 instead of 500. This was the known issue from P0.
+- **Record access flags:** `canDelete` and `canPublish` were true when the action needed approval; they now mean
+  "can do it directly", and `needsApproval` lists the actions that need a request. Bulk delete/publish follows the same
+  rule.
+- **Admin menu and dashboard:** ten menu pages (media library, processing jobs, users, creator verification,
+  subscriptions, payments, payouts, analytics, developers, background jobs) were shown to editors although the API
+  only opens them for administrators. They are now hidden for non-administrators, as is "Upload media" in the New
+  menu. The dashboard loaded administrator counters for everyone; non-administrators now see shortcuts to what they
+  may open and their approval requests. Signed in as the editor and as the super admin, no menu page gets a 403.
+
+### Database changes
+
+Migration `20261210_03_platform_authorization_audit` (additive, PostgreSQL and in-memory):
+- `AuditLogs`: nullable `ActorType`, `ActorId`, `OnBehalfOfUserId`, `Outcome`, `BeforeJson`, `AfterJson`, `ApprovalId`,
+  plus the guard triggers `TR_AuditLogs_guard` and `TR_AuditLogs_no_truncate`.
+- New `AuditChainEntries` (append-only; triggers `TR_AuditChainEntries_append_only`,
+  `TR_AuditChainEntries_no_truncate`).
+- `CmsUserRoles`: `ExpiresAtUtc`, `Reason`, `ApprovalId` (the request that granted it).
+- New `CmsAccessGrants` (delegations) and `CmsApprovalRequests`.
+
+No existing column was renamed or removed.
+
+### API changes (new, under `/api/v1/cms`)
+
+- `GET access/check?resource=&action=`
+- `GET audit`, `GET audit/{id}`, `GET audit/export?format=csv|json`, `GET audit/chain`, `POST audit/chain/verify`
+- `GET approvals?scope=inbox|mine|all&status=`, `GET approvals/count`, `GET approvals/operations`, `POST approvals`,
+  `GET approvals/{id}`, `POST approvals/{id}/approve|reject|cancel`
+- `GET delegations?scope=`, `POST delegations`, `POST delegations/{id}/revoke`
+- Changed: `PUT access/users/{userId}` takes `expiresAt` and `reason` per role; record `access` adds `needsApproval`;
+  rules add `requireApproval`.
+
+The TypeScript SDK has all of these as `client.cms.*`, including `exportAudit()` returning a file.
+
+### Tests
+
+| Suite | Result (10 Dec 2026) |
+|---|---|
+| Unit tests (adds 9 for approval rules, access union and intersection, and the audit chain: tampering, deleted rows, gaps, rewritten links, erasure, forged and changed keys) | 152 passed |
+| Integration tests, in-memory database (adds the approval flow, temporary roles, delegations, audit trail and export) | 102 passed |
+| Integration tests on PostgreSQL 16 (adds the database guard: delete, truncate and content updates refused; a bypass with disabled triggers is caught by the chain) | 102 passed |
+| Admin unit tests (`vitest`) | 6 passed |
+| Browser run against the API on PostgreSQL, desktop and iPhone size | Editor asks to delete and to publish, asks for a temporary role; super admin sees the badge, approves; the delete runs and is linked to the approval in the audit trail; chain check "none was changed or removed"; temporary role shown with end date; delegation lent and listed; no sideways scrolling on the phone; no 403s on any menu page for the editor or the super admin |
+
+### Known issues and limits
+
+- **Chain key:** without `Audit:ChainKey` the chain uses plain SHA-256, which someone with write access to the database
+  could recompute. The audit screen says so. Set the key as an environment variable in production.
+- **What the guard can't stop:** the triggers exist only on PostgreSQL, and a database superuser can disable them. The
+  chain detects changes made that way (tested), but cannot prevent them. Copying the chain head to an outside store
+  would close that gap; not built.
+- **Legacy pages:** the older admin pages (news, podcasts, users, payments, …) still use role policies rather than the
+  permission engine. Their refusals are logged as security events. Moving them onto the engine belongs to Phase 2.
+- **Type checking:** a temporary `vue-tsc` run reports 12 older errors in four files this phase didn't touch
+  (`CommandPalette.vue`, `useAuth.ts`, `server/api/setup/install.post.ts`, `tests/unit/admin.spec.ts`).
+
+### Next
+
+Phase 2, user control center: invitations, suspension and reactivation, sessions and devices with revoke, sign-in
+history, MFA, lockout policy, organizations and teams, data export and retention, and the older admin pages moved onto
+the permission engine.

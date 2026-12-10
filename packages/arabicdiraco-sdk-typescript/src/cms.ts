@@ -131,6 +131,8 @@ export interface CmsRecordAccess {
   canCreate: boolean;
   readOnlyFields: string[];
   hiddenFields: string[];
+  /** Actions allowed only through an approval request (delete, publish). */
+  needsApproval?: string[] | null;
 }
 
 export interface CmsLock { userId: string; userEmail?: string | null; expiresAtUtc: string; isMine: boolean }
@@ -244,6 +246,8 @@ export interface CmsPermissionRule {
   denyRead?: string[] | null;
   denyUpdate?: string[] | null;
   environments?: string[] | null;
+  /** Actions (delete, publish) this rule allows only through an approved request. */
+  requireApproval?: string[] | null;
 }
 
 export interface CmsPermissionDocument { all?: boolean; rules: CmsPermissionRule[] }
@@ -261,14 +265,151 @@ export interface CmsRole {
 
 export interface CmsRoleInput { key?: string; name: string; description?: string | null; permissions: CmsPermissionDocument }
 
+export interface CmsRoleAssignment { role: string; expiresAtUtc?: string | null; reason?: string | null; approvalId?: string | null }
+
 export interface CmsUserAccess {
   userId: string;
   email: string;
   displayName: string;
   accountRole: string;
+  /** Roles in effect now. */
   roles: string[];
   explicit: boolean;
   defaultRole?: string | null;
+  /** Explicit roles that haven't ended, with their end date if temporary. */
+  assignments?: CmsRoleAssignment[] | null;
+}
+
+// ---------------------------------------------------------------- Approvals, delegations, audit
+
+export type CmsApprovalStatus = "pending" | "approved" | "rejected" | "cancelled" | "expired" | "executed" | "failed";
+export type CmsApprovalKind = "policy" | "access" | "proposal";
+
+export interface CmsApproval {
+  id: string;
+  operation: string;
+  kind: CmsApprovalKind;
+  resource: string;
+  action: string;
+  title: string;
+  summary?: string | null;
+  reason?: string | null;
+  before?: unknown;
+  after?: unknown;
+  input: Record<string, unknown>;
+  requestedById: string;
+  requestedByEmail?: string | null;
+  requestedByActorType: string;
+  requestedByActorId?: string | null;
+  status: CmsApprovalStatus;
+  decidedById?: string | null;
+  decidedByEmail?: string | null;
+  decidedAtUtc?: string | null;
+  decisionNote?: string | null;
+  executedAtUtc?: string | null;
+  result?: unknown;
+  error?: string | null;
+  createdAtUtc: string;
+  expiresAtUtc: string;
+  canDecide: boolean;
+  canCancel: boolean;
+  isMine: boolean;
+}
+
+export interface CmsApprovalCount { inbox: number; mine: number }
+
+export interface CmsApprovalInput { operation: string; input: Record<string, unknown>; reason?: string | null }
+
+export interface CmsDelegation {
+  id: string;
+  userId: string;
+  userEmail?: string | null;
+  grantedById: string;
+  grantedByEmail?: string | null;
+  rules: CmsPermissionRule[];
+  reason: string;
+  startsAtUtc: string;
+  expiresAtUtc: string;
+  revokedAtUtc?: string | null;
+  status: "active" | "scheduled" | "expired" | "revoked";
+  canRevoke: boolean;
+  /** False when the delegator no longer holds what was lent; the engine then counts nothing of it. */
+  backedByDelegator: boolean;
+}
+
+export interface CmsDelegationInput { userId: string; rules: CmsPermissionRule[]; startsAt?: string | null; expiresAt: string; reason: string }
+
+export interface CmsAuditQuery {
+  q?: string;
+  actorType?: string;
+  userId?: string;
+  /** Matches actions starting with this, e.g. "cms.record". */
+  action?: string;
+  entity?: string;
+  entityId?: string;
+  outcome?: string;
+  approvalId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CmsAuditItem {
+  id: string;
+  timestampUtc: string;
+  actorType: string;
+  actorId?: string | null;
+  userId?: string | null;
+  userEmail?: string | null;
+  onBehalfOfUserId?: string | null;
+  action: string;
+  entityName: string;
+  entityId?: string | null;
+  outcome: "success" | "denied" | "failed" | string;
+  approvalId?: string | null;
+  ipAddress?: string | null;
+  sequence?: number | null;
+  hasChanges: boolean;
+}
+
+export interface CmsAuditChainStatus {
+  keyed: boolean;
+  keyId: string;
+  sealedCount: number;
+  unsealedCount: number;
+  headSequence?: number | null;
+  headHash?: string | null;
+  lastSealedAtUtc?: string | null;
+  /** The database itself refuses changes to audit records (PostgreSQL triggers). */
+  databaseGuard: boolean;
+}
+
+export interface CmsAuditChainCheck {
+  intact: boolean;
+  checked: number;
+  sealedWithOtherKey: number;
+  lastSequence: number;
+  lastHash: string;
+  brokenAtSequence?: number | null;
+  brokenAuditLogId?: string | null;
+  problem?: string | null;
+}
+
+export interface CmsAuditChainReport { status: CmsAuditChainStatus; check: CmsAuditChainCheck; verifiedAtUtc: string }
+
+export interface CmsAuditPage { items: CmsAuditItem[]; total: number; page: number; pageSize: number; chain: CmsAuditChainStatus }
+
+export interface CmsAuditDetail {
+  item: CmsAuditItem;
+  details?: unknown;
+  before?: unknown;
+  after?: unknown;
+  changes: CmsDiffEntry[];
+  userAgent?: string | null;
+  hash?: string | null;
+  previousHash?: string | null;
+  approval?: { id: string; title: string; status: string; requestedByEmail?: string | null; decidedByEmail?: string | null; decidedAtUtc?: string | null } | null;
 }
 
 export interface CmsNavItem { label: string; path: string; icon: string; group: string; module: string; keywords?: string | null }
@@ -312,6 +453,15 @@ export interface CmsPublicRecord { id: string; slug?: string | null; title: stri
 export interface CmsPublicList { items: CmsPublicRecord[]; total: number; page: number; pageSize: number; relations: Record<string, CmsRelation> }
 
 type Requester = <T>(path: string, init?: RequestInit) => Promise<T>;
+type Downloader = (path: string) => Promise<{ blob: Blob; fileName: string | null }>;
+
+function auditQuery(q: CmsAuditQuery, extra: Record<string, string> = {}): string {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== "") qs.set(k, String(v));
+  for (const [k, v] of Object.entries(extra)) qs.set(k, v);
+  const s = qs.toString();
+  return s ? `?${s}` : "";
+}
 
 const enc = encodeURIComponent;
 
@@ -331,7 +481,7 @@ const json = (method: string, body?: unknown): RequestInit => ({ method, body: J
 
 /** Calls of the website operating system, available as <c>client.cms</c>. */
 export class CmsApi {
-  constructor(private readonly request: Requester) {}
+  constructor(private readonly request: Requester, private readonly download?: Downloader) {}
 
   // Platform
   registry() { return this.request<CmsRegistry>("/api/v1/cms/registry"); }
@@ -351,8 +501,44 @@ export class CmsApi {
   updateRole(id: string, body: CmsRoleInput) { return this.request<CmsRole>(`/api/v1/cms/roles/${enc(id)}`, json("PUT", body)); }
   deleteRole(id: string) { return this.request<void>(`/api/v1/cms/roles/${enc(id)}`, { method: "DELETE" }); }
   accessUsers(q?: string) { return this.request<CmsUserAccess[]>(`/api/v1/cms/access/users${q ? `?q=${enc(q)}` : ""}`); }
-  setUserRoles(userId: string, roles: string[]) {
-    return this.request<CmsUserAccess>(`/api/v1/cms/access/users/${enc(userId)}`, json("PUT", { roles }));
+  /** expiresAt: an end time per role key for temporary roles; roles not listed are permanent. */
+  setUserRoles(userId: string, roles: string[], options: { expiresAt?: Record<string, string | null>; reason?: string | null } = {}) {
+    return this.request<CmsUserAccess>(`/api/v1/cms/access/users/${enc(userId)}`, json("PUT", { roles, ...options }));
+  }
+  /** Whether the signed-in user may do an action, and whether it needs approval (the API checks again on every call). */
+  checkAccess(resource: string, action: string) {
+    return this.request<{ resource: string; action: string; allowed: boolean; requiresApproval: boolean }>(
+      `/api/v1/cms/access/check?resource=${enc(resource)}&action=${enc(action)}`);
+  }
+
+  // Approvals
+  /** scope: inbox (waiting for me), mine (asked by me) or all */
+  approvals(scope: "inbox" | "mine" | "all" = "inbox", status?: string) {
+    return this.request<CmsApproval[]>(`/api/v1/cms/approvals?scope=${scope}${status ? `&status=${enc(status)}` : ""}`);
+  }
+  approvalCount() { return this.request<CmsApprovalCount>("/api/v1/cms/approvals/count"); }
+  approvalOperations() { return this.request<string[]>("/api/v1/cms/approvals/operations"); }
+  approval(id: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}`); }
+  requestApproval(body: CmsApprovalInput) { return this.request<CmsApproval>("/api/v1/cms/approvals", json("POST", body)); }
+  approve(id: string, note?: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}/approve`, json("POST", { note })); }
+  reject(id: string, note?: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}/reject`, json("POST", { note })); }
+  cancelApproval(id: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}/cancel`, json("POST")); }
+
+  // Delegations
+  delegations(scope: "mine" | "all" = "mine") { return this.request<CmsDelegation[]>(`/api/v1/cms/delegations?scope=${scope}`); }
+  delegate(body: CmsDelegationInput) { return this.request<CmsDelegation>("/api/v1/cms/delegations", json("POST", body)); }
+  revokeDelegation(id: string) { return this.request<CmsDelegation>(`/api/v1/cms/delegations/${enc(id)}/revoke`, json("POST")); }
+
+  // Audit trail
+  audit(q: CmsAuditQuery = {}) { return this.request<CmsAuditPage>(`/api/v1/cms/audit${auditQuery(q)}`); }
+  auditRecord(id: string) { return this.request<CmsAuditDetail>(`/api/v1/cms/audit/${enc(id)}`); }
+  auditChain() { return this.request<CmsAuditChainStatus>("/api/v1/cms/audit/chain"); }
+  /** Seals pending records and checks the whole chain. */
+  verifyAuditChain() { return this.request<CmsAuditChainReport>("/api/v1/cms/audit/chain/verify", json("POST")); }
+  /** The matching records as a CSV or JSON file (at most 50,000). The export is itself recorded. */
+  exportAudit(q: CmsAuditQuery = {}, format: "csv" | "json" = "csv") {
+    if (!this.download) throw new Error("Downloads are not available in this client.");
+    return this.download(`/api/v1/cms/audit/export${auditQuery({ ...q, page: undefined, pageSize: undefined }, { format })}`);
   }
 
   // Collections

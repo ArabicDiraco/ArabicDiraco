@@ -127,6 +127,8 @@ public class PlatformGovernanceIntegrationTests : PlatformApiTestBase
         var listener = await As("listener@diraco.com");
         var record = await Get(listener, $"/api/v1/cms/collections/{notes}/records/{recordId}");
         record.Json["access"]!["needsApproval"]!.AsArray().Select(a => a!.GetValue<string>()).Should().Contain("delete");
+        record.Json["access"]!["canDelete"]!.GetValue<bool>().Should().BeFalse("deleting needs approval first");
+        record.Json["access"]!["canUpdate"]!.GetValue<bool>().Should().BeTrue();
         (await Get(listener, $"/api/v1/cms/access/check?resource=collection:{notes}&action=delete")).Json["requiresApproval"]!.GetValue<bool>().Should().BeTrue();
 
         // Deleting directly is refused with a code the admin uses to offer a request instead.

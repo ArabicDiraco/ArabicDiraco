@@ -27,7 +27,7 @@ import {
   Database,
 } from 'lucide-vue-next';
 
-export type BadgeKey = 'reports' | 'deadLetter';
+export type BadgeKey = 'reports' | 'deadLetter' | 'approvals';
 
 export interface NavItem {
   label: string;
@@ -58,7 +58,7 @@ export interface QuickAction {
 
 /** One list of admin pages for the sidebar, the search popup and breadcrumbs. */
 export const useAdminNav = () => {
-  const { isEditor, isModerator } = useAuth();
+  const { isEditor, isModerator, isAdmin } = useAuth();
   const { registry, can } = useCmsRegistry();
 
   const baseGroups = computed<NavGroup[]>(() => [
@@ -94,16 +94,16 @@ export const useAdminNav = () => {
       id: 'media',
       title: 'Media',
       items: [
-        { label: 'Media Library', path: '/media', icon: Image, exact: true, keywords: 'images files uploads assets' },
-        { label: 'Processing Jobs', path: '/media/jobs', icon: Cog, badge: 'deadLetter', keywords: 'queue transcoding failed' },
+        { label: 'Media Library', path: '/media', icon: Image, exact: true, keywords: 'images files uploads assets', visible: isAdmin.value },
+        { label: 'Processing Jobs', path: '/media/jobs', icon: Cog, badge: 'deadLetter', keywords: 'queue transcoding failed', visible: isAdmin.value },
       ],
     },
     {
       id: 'people',
       title: 'People',
       items: [
-        { label: 'Users', path: '/users', icon: Users, keywords: 'accounts roles members' },
-        { label: 'Creator Verification', path: '/creators', icon: BadgeCheck, keywords: 'creators verify badge' },
+        { label: 'Users', path: '/users', icon: Users, keywords: 'accounts roles members', visible: isAdmin.value },
+        { label: 'Creator Verification', path: '/creators', icon: BadgeCheck, keywords: 'creators verify badge', visible: isAdmin.value },
         { label: 'Moderation Reports', path: '/moderation', icon: Flag, visible: isModerator.value, badge: 'reports', keywords: 'reports abuse flagged' },
         { label: 'Comments', path: '/comments', icon: MessageSquare, visible: isModerator.value, keywords: 'moderation replies' },
       ],
@@ -112,22 +112,22 @@ export const useAdminNav = () => {
       id: 'business',
       title: 'Business',
       items: [
-        { label: 'Subscriptions', path: '/subscriptions', icon: Repeat, keywords: 'members plans' },
-        { label: 'Payments', path: '/payments', icon: CreditCard, keywords: 'transactions ledger' },
-        { label: 'Creator Payouts', path: '/payouts', icon: Wallet, keywords: 'disbursements' },
-        { label: 'Analytics', path: '/analytics', icon: BarChart3, keywords: 'traffic charts reports' },
+        { label: 'Subscriptions', path: '/subscriptions', icon: Repeat, keywords: 'members plans', visible: isAdmin.value },
+        { label: 'Payments', path: '/payments', icon: CreditCard, keywords: 'transactions ledger', visible: isAdmin.value },
+        { label: 'Creator Payouts', path: '/payouts', icon: Wallet, keywords: 'disbursements', visible: isAdmin.value },
+        { label: 'Analytics', path: '/analytics', icon: BarChart3, keywords: 'traffic charts reports', visible: isAdmin.value },
       ],
     },
     {
       id: 'developers',
       title: 'Developers',
-      items: [{ label: 'Apps & API keys', path: '/developers', icon: Code, keywords: 'applications client keys partners' }],
+      items: [{ label: 'Apps & API keys', path: '/developers', icon: Code, keywords: 'applications client keys partners', visible: isAdmin.value }],
     },
     {
       id: 'system',
       title: 'System',
       items: [
-        { label: 'Background Jobs', path: '/system/jobs', icon: ListChecks, keywords: 'outbox queue' },
+        { label: 'Background Jobs', path: '/system/jobs', icon: ListChecks, keywords: 'outbox queue', visible: isAdmin.value },
         { label: 'System Health', path: '/system/health', icon: HeartPulse, keywords: 'status api database redis' },
         { label: 'Audit Trail', path: '/system/audit', icon: ScrollText, keywords: 'log history' },
         { label: 'Settings', path: '/settings', icon: Settings, keywords: 'configuration environment' },
@@ -154,7 +154,14 @@ export const useAdminNav = () => {
     for (const n of reg.navigation) {
       const g = groupFor(n.group);
       if (!g.items.some((i) => i.path === n.path))
-        g.items.push({ label: n.label, path: n.path, icon: cmsIcon(n.icon), exact: n.path === '/data', keywords: n.keywords ?? undefined });
+        g.items.push({
+          label: n.label,
+          path: n.path,
+          icon: cmsIcon(n.icon),
+          exact: n.path === '/data',
+          keywords: n.keywords ?? undefined,
+          badge: n.path === '/security/approvals' ? 'approvals' : undefined,
+        });
     }
     const data = groupFor('data');
     data.visible = true;
@@ -178,7 +185,7 @@ export const useAdminNav = () => {
       { label: 'New article', hint: 'Write a news story', icon: Newspaper, to: '/news/new', visible: isEditor.value },
       { label: 'Breaking news', hint: 'Add a story to the ticker', icon: Zap, to: '/news/breaking?new=1', visible: isEditor.value },
       { label: 'Website page', hint: 'Edit the DIRACO website', icon: Globe, to: '/sites/diraco', visible: isEditor.value },
-      { label: 'Upload media', hint: 'Open the media library', icon: Image, to: '/media' },
+      { label: 'Upload media', hint: 'Open the media library', icon: Image, to: '/media', visible: isAdmin.value },
       { label: 'New collection', hint: 'A new kind of content with its own fields', icon: Database, to: '/data?new=1', visible: can('data.schema', 'create') },
     ].filter((a) => a.visible !== false),
   );

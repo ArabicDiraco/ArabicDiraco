@@ -1,7 +1,9 @@
 # Website operating system — progress
 
 Last updated: 10 December 2026. Read with [architecture.md](architecture.md) (the plan) and
-[gap-analysis.md](gap-analysis.md) (what was missing and in which order it is built).
+[gap-analysis.md](gap-analysis.md) (what was missing and in which order it is built). The platform phases built on
+this foundation (authorization, audit, approvals and what follows) are logged in
+[../platform/implementation-log.md](../platform/implementation-log.md).
 
 A module is listed as **done** only when its API, database work, permission checks, admin screens and tests exist
 and pass. Everything else is listed as not started; nothing below is a placeholder screen.
@@ -30,12 +32,12 @@ and pass. Everything else is listed as not started; nothing below is a placehold
 |---|---|
 | P1 | Media library upgrade (folders, replace, usage, image variants), visual page studio with live preview, component registry, website globals (header, footer, theme, design tokens), forms and submissions, SEO and redirects |
 | P1 | Workflow engine (triggers, conditions, actions, retries, history, visual editor) |
-| P2 | Business rules, security dashboard (sessions, login history, security events), observability dashboards, database explorer, customisable dashboard widgets, dark-mode switch |
+| P2 | Business rules, security dashboard (sessions, login history), observability dashboards, database explorer, customisable dashboard widgets, dark-mode switch. Security events, approvals, temporary and delegated access and the tamper-evident audit trail are done in platform phase 1 |
 | P3 | AI assistant (proposals with approval, before/after and rollback; needs an AI provider key), environment and deployment manager |
 
 ## 3. Known issues
 
-- **Demo data on PostgreSQL (existed before this work):** the demo seeder stops at `DbInitializer.cs` around line 820 with a foreign-key error (`PlaybackSessions` → `Media`). Users and most demo content are created before that point; the in-memory database is not affected.
+- ~~Demo data on PostgreSQL~~: fixed in platform phase 1 (the seeder created a playback session for media that doesn't exist).
 - **Start-up warning (existed before this work):** on a brand-new database a background worker reads `Users` before the tables exist and logs one error. Harmless.
 - **Rate limiting order:** `UseRateLimiter` now runs after authentication so the new `cms` policy can count per signed-in user (600 calls a minute each; anonymous callers per address). The existing limiters are global and behave as before. The CMS endpoints moved from the shared `admin` limiter (30 calls a minute for everyone together), which a single editor used up within a few clicks.
 - **Type checking of the admin:** the admin has no `vue-tsc` dependency. A temporary run (`npx -p vue-tsc@2 vue-tsc --noEmit`) shows no errors in the new files; one older line in `CommandPalette.vue` (`rows[active].key` without `?.`) is reported.

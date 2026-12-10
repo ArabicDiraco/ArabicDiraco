@@ -1,6 +1,6 @@
 import type { Component } from 'vue';
 import {
-  Blocks, Box, Building2, Database, FileText, Folder, Image, LayoutGrid, MapPin, Package, Shield, ShoppingBag, Star, Tag, Users,
+  Blocks, Box, Building2, Database, FileText, Folder, Handshake, Image, LayoutGrid, MapPin, Package, Shield, ShoppingBag, Stamp, Star, Tag, Users,
 } from 'lucide-vue-next';
 import type { CmsField, CmsRegistry } from '@arabicdiraco/sdk';
 
@@ -8,6 +8,7 @@ import type { CmsField, CmsRegistry } from '@arabicdiraco/sdk';
 export const cmsIcons: Record<string, Component> = {
   database: Database, blocks: Blocks, shield: Shield, box: Box, building: Building2, file: FileText, folder: Folder,
   image: Image, grid: LayoutGrid, pin: MapPin, package: Package, bag: ShoppingBag, star: Star, tag: Tag, users: Users,
+  stamp: Stamp, handshake: Handshake,
 };
 
 export const cmsIcon = (name?: string | null): Component => (name && cmsIcons[name]) || Database;
@@ -132,4 +133,43 @@ export function cmsFieldVisible(field: CmsField, siblings: Record<string, unknow
   if (c.notEmpty) return !(other === null || other === undefined || other === '' || (Array.isArray(other) && other.length === 0));
   if (c.equalsValue !== undefined) return JSON.stringify(other) === JSON.stringify(c.equalsValue);
   return true;
+}
+
+/** A stored value as readable text, for diffs and details. */
+export const cmsPretty = (v: unknown): string => (v === undefined || v === null ? '—' : typeof v === 'string' ? v : JSON.stringify(v, null, 2));
+
+/** Saves a downloaded file in the browser. */
+export function cmsSaveFile(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export const cmsActorLabels: Record<string, string> = { user: 'Person', ai: 'AI agent', automation: 'Automation', system: 'System' };
+
+/** The built-in roles, for screens that may not list roles (asking for access). */
+export const cmsBuiltInRoles: { key: string; name: string; description: string }[] = [
+  { key: 'viewer', name: 'Viewer', description: 'Read content only.' },
+  { key: 'marketing-manager', name: 'Marketing Manager', description: 'Edit and publish existing content.' },
+  { key: 'editor', name: 'Editor', description: 'Create, edit, publish and delete content.' },
+  { key: 'content-manager', name: 'Content Manager', description: 'All content, and designing collections.' },
+  { key: 'administrator', name: 'Administrator', description: 'Everything except changing Super Administrators.' },
+];
+
+/** Local date input value (yyyy-mm-dd) a number of days from today. */
+export function cmsDateInput(daysFromNow: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** The end of a local day (from a date input) as an ISO time. */
+export function cmsEndOfDay(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y!, (m ?? 1) - 1, d ?? 1, 23, 59, 0).toISOString();
 }

@@ -6,6 +6,7 @@ import {
   Search,
   Plus,
   Bell,
+  Stamp,
   ChevronDown,
   ChevronRight,
   ExternalLink,
@@ -83,12 +84,15 @@ const alerts = computed(() => {
     list.push({ label: `${counts.value.reports} report${counts.value.reports === 1 ? '' : 's'} waiting`, detail: 'Moderation queue', to: '/moderation', icon: Flag, tone: 'danger' });
   if (counts.value.deadLetter > 0)
     list.push({ label: `${counts.value.deadLetter} failed media job${counts.value.deadLetter === 1 ? '' : 's'}`, detail: 'Retry them in Processing Jobs', to: '/media/jobs', icon: Cog, tone: 'danger' });
+  if (counts.value.approvals > 0)
+    list.push({ label: `${counts.value.approvals} request${counts.value.approvals === 1 ? '' : 's'} to approve`, detail: 'Approvals', to: '/security/approvals', icon: Stamp, tone: 'warning' });
   if (counts.value.outboxPending > 0)
     list.push({ label: `${counts.value.outboxPending} outbox message${counts.value.outboxPending === 1 ? '' : 's'} pending`, detail: 'Background jobs', to: '/system/jobs', icon: ListChecks, tone: 'warning' });
   return list;
 });
 
-const badgeFor = (key?: string) => (key === 'reports' ? counts.value.reports : key === 'deadLetter' ? counts.value.deadLetter : 0);
+const badgeFor = (key?: string) =>
+  key === 'reports' ? counts.value.reports : key === 'deadLetter' ? counts.value.deadLetter : key === 'approvals' ? counts.value.approvals : 0;
 
 const publicSiteUrl = computed(() => {
   const api = String(config.public.arabicDiracoApiUrl || '');

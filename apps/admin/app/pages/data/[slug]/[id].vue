@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, ArchiveRestore, Copy, EyeOff, GitCompare, History, Lock, RotateCcw, Trash2 } from 'lucide-vue-next';
+import { Archive, ArchiveRestore, Copy, EyeOff, GitCompare, History, Lock, RotateCcw, Send, Trash2 } from 'lucide-vue-next';
 import type { CmsActivity, CmsCollection, CmsCompare, CmsData, CmsRecord, CmsVersion } from '@arabicdiraco/sdk';
 
 const client = useArabicDiracoClient();
@@ -65,10 +65,48 @@ async function load() {
 }
 
 // ---- saving ----
-function fail(err: unknown) {
+function fail(err: unknown, attempted?: ApprovalAction) {
   errors.value = cmsFieldErrors(err);
   errorCode.value = cmsErrorCode(err) ?? '';
   error.value = errorMessage(err);
+  // A role allows this only after someone approves it: offer to ask instead.
+  if (errorCode.value === 'APPROVAL_REQUIRED' && attempted) openAsk(attempted);
+}
+
+// ---- asking for approval (where a role needs someone's yes for deleting or publishing) ----
+type ApprovalAction = 'delete' | 'publish' | 'unpublish' | 'archive' | 'unarchive';
+const approvalLabels: Record<ApprovalAction, string> = {
+  delete: 'Ask to delete', publish: 'Ask to publish', unpublish: 'Ask to unpublish', archive: 'Ask to archive', unarchive: 'Ask to restore',
+};
+const needsApproval = (action: string) => !!access.value?.needsApproval?.includes(action);
+const asking = ref<ApprovalAction | null>(null);
+const askReason = ref('');
+const askError = ref('');
+function openAsk(action: ApprovalAction) {
+  asking.value = action;
+  askReason.value = '';
+  askError.value = '';
+}
+async function sendAsk() {
+  if (!asking.value) return;
+  busy.value = true;
+  askError.value = '';
+  try {
+    await client.cms.requestApproval({
+      operation: `cms.record.${asking.value}`,
+      input: { collection: slug.value, id: id.value },
+      reason: askReason.value.trim() || null,
+    });
+    asking.value = null;
+    error.value = '';
+    errorCode.value = '';
+    notice.value = 'Sent for approval. It is carried out as soon as someone approves it.';
+    await loadActivity();
+  } catch (err) {
+    askError.value = errorMessage(err);
+  } finally {
+    busy.value = false;
+  }
 }
 
 async function save(publish = false) {
@@ -96,7 +134,7 @@ async function save(publish = false) {
   }
 }
 
-async function act(fn: () => Promise<CmsRecord>, message: string) {
+async function act(fn: () => Promise<CmsRecord>, message: string, attempted?: ApprovalAction) {
   busy.value = true;
   error.value = '';
   notice.value = '';
@@ -105,15 +143,15 @@ async function act(fn: () => Promise<CmsRecord>, message: string) {
     notice.value = message;
     await Promise.all([loadVersions(), loadActivity()]);
   } catch (err) {
-    fail(err);
+    fail(err, attempted);
   } finally {
     busy.value = false;
   }
 }
-const publishNow = () => (dirty.value ? save(true) : act(() => client.cms.publishRecord(slug.value, id.value), 'Published.'));
-const unpublish = () => act(() => client.cms.unpublishRecord(slug.value, id.value), 'Taken off the website. It is a draft again.');
-const archive = () => act(() => client.cms.archiveRecord(slug.value, id.value), 'Archived and taken off the website.');
-const unarchive = () => act(() => client.cms.unarchiveRecord(slug.value, id.value), 'Restored as a draft.');
+const publishNow = () => (dirty.value ? save(true) : act(() => client.cms.publishRecord(slug.value, id.value), 'Published.', 'publish'));
+const unpublish = () => act(() => client.cms.unpublishRecord(slug.value, id.value), 'Taken off the website. It is a draft again.', 'unpublish');
+const archive = () => act(() => client.cms.archiveRecord(slug.value, id.value), 'Archived and taken off the website.', 'archive');
+const unarchive = () => act(() => client.cms.unarchiveRecord(slug.value, id.value), 'Restored as a draft.', 'unarchive');
 
 async function duplicate() {
   busy.value = true;
@@ -136,7 +174,7 @@ async function remove() {
     saved.value = JSON.stringify(form.value);
     await router.push(`/data/${slug.value}`);
   } catch (err) {
-    fail(err);
+    fail(err, 'delete');
   } finally {
     busy.value = false;
   }
@@ -259,7 +297,9 @@ onBeforeUnmount(() => {
         <button v-if="canPublish && record.publishedAtUtc && record.status !== 'archived' && record.status !== 'draft'" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="unpublish"><EyeOff :size="15" /> Unpublish</button>
         <button v-if="access?.canUpdate && record.status !== 'archived'" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="archive"><Archive :size="15" /> Archive</button>
         <button v-if="access?.canUpdate && record.status === 'archived'" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="unarchive"><ArchiveRestore :size="15" /> Restore</button>
+        <button v-if="needsApproval('publish') && record.status !== 'published'" type="button" class="btn btn-secondary btn-sm" :disabled="busy || dirty" :title="dirty ? 'Save your draft first' : undefined" @click="openAsk('publish')"><Send :size="15" /> Ask to publish</button>
         <button v-if="access?.canDelete" type="button" class="btn btn-ghost btn-sm" :disabled="busy" aria-label="Delete" @click="confirmDelete = true"><Trash2 :size="15" /></button>
+        <button v-else-if="needsApproval('delete')" type="button" class="btn btn-ghost btn-sm" :disabled="busy" @click="openAsk('delete')"><Trash2 :size="15" /> Ask to delete</button>
       </div>
     </div>
 
@@ -386,6 +426,26 @@ onBeforeUnmount(() => {
       @confirm="restore"
       @cancel="confirmRestore = null"
     />
+    <AppModal
+      :open="!!asking"
+      :title="asking ? approvalLabels[asking] : ''"
+      description="Your role needs someone's approval for this. They see the request in Approvals; it is carried out as soon as they approve."
+      :busy="busy"
+      @close="asking = null"
+    >
+      <form id="ask-approval" class="cms-form" @submit.prevent="sendAsk">
+        <div class="cms-field w-full">
+          <label class="cms-label" for="ask-why">Why <span class="cms-muted">(optional)</span></label>
+          <textarea id="ask-why" v-model="askReason" class="form-input" rows="3" maxlength="1000" />
+        </div>
+        <p v-if="asking === 'publish'" class="cms-hint w-full">The saved draft is what gets published.</p>
+        <p v-if="askError" class="cms-error w-full">{{ askError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-secondary" :disabled="busy" @click="asking = null">Cancel</button>
+        <button type="submit" form="ask-approval" class="btn btn-primary" :disabled="busy"><Send :size="15" /> {{ busy ? 'Sending…' : 'Send request' }}</button>
+      </template>
+    </AppModal>
     <ConfirmDialog
       :is-open="confirmDelete"
       title="Delete record"

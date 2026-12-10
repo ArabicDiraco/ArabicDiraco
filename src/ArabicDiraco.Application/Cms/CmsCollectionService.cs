@@ -44,8 +44,9 @@ public sealed class CmsCollectionService
     private async Task<List<string>> AllowedActionsAsync(string slug, CancellationToken ct)
     {
         var actions = new List<string>();
+        // Only what can be done directly: actions behind an approval rule are asked for one record at a time.
         foreach (var action in new[] { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Delete, CmsActions.Publish })
-            if (await _access.CanRequestAsync(CmsResources.Collection(slug), action, ct)) actions.Add(action);
+            if (await _access.CanAsync(CmsResources.Collection(slug), action, ct)) actions.Add(action);
         return actions;
     }
 

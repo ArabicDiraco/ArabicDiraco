@@ -74,7 +74,10 @@ export class ArabicDiracoClient {
   private readonly fetchImpl: typeof fetch;
 
   /** Website operating system: collections, records, roles and modules. */
-  public readonly cms: CmsApi = new CmsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  public readonly cms: CmsApi = new CmsApi(
+    <T>(path: string, init?: RequestInit) => this.request<T>(path, init),
+    (path: string) => this.download(path)
+  );
 
   constructor(options?: ArabicDiracoClientOptions) {
     this.baseUrl = (options?.baseUrl || "http://localhost:5000").replace(/\/$/, "");
@@ -100,7 +103,15 @@ export class ArabicDiracoClient {
     return this.baseUrl;
   }
 
-  private async request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  /** A file from the API (for example an export), with the name the server gave it. */
+  private async download(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+    const response = await this.request<Response>(path, { headers: { Accept: "*/*" } }, true);
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), fileName: match ? decodeURIComponent(match[1]) : null };
+  }
+
+  private async request<T>(path: string, options: RequestInit = {}, raw = false): Promise<T> {
     const headers: Record<string, string> = {
       "Accept": "application/json",
       ...(options.headers as Record<string, string> || {})
@@ -156,6 +167,10 @@ export class ArabicDiracoClient {
         // use default fallback
       }
       throw new ArabicDiracoApiError(response.status, errPayload);
+    }
+
+    if (raw) {
+      return response as unknown as T;
     }
 
     if (response.status === 204) {

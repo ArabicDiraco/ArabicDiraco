@@ -314,9 +314,46 @@ export interface CmsApproval {
   canDecide: boolean;
   canCancel: boolean;
   isMine: boolean;
+  /** Impact class when the request was made. */
+  impact: CmsImpact;
+  /** Different people who must approve before it runs (dual authorization when 2 or more). */
+  requiredApprovals: number;
+  approvalCount: number;
+  votes: CmsApprovalVote[];
+  /** The signed-in user already decided on it. */
+  hasMyVote: boolean;
 }
 
+export interface CmsApprovalVote { userId: string; userEmail?: string | null; decision: "approve" | "reject"; note?: string | null; createdAtUtc: string }
+
 export interface CmsApprovalCount { inbox: number; mine: number }
+
+/** Execution governance (DIRACO 3.0 §20). */
+export type CmsImpact = "low" | "medium" | "high" | "critical";
+
+export interface CmsGovernanceRule {
+  impact: CmsImpact;
+  requiredApprovers: number;
+  /** Fewest approvers the policy may ask for. */
+  floor: number;
+  max: number;
+  description: string;
+  updatedAtUtc?: string | null;
+}
+
+export interface CmsGovernanceOperation { key: string; label: string; kind: CmsApprovalKind; impact: CmsImpact; requiredApprovers: number }
+
+export interface CmsGovernancePolicy {
+  rules: CmsGovernanceRule[];
+  operations: CmsGovernanceOperation[];
+  actions: { action: string; impact: CmsImpact }[];
+  canManage: boolean;
+}
+
+export interface CmsGovernanceUpdate { impact: CmsImpact; requiredApprovers: number; reason?: string | null }
+
+/** applied = false: fewer approvers became a critical approval request. */
+export interface CmsGovernanceUpdateResult { applied: boolean; policy: CmsGovernancePolicy; approval?: CmsApproval | null }
 
 export interface CmsApprovalInput { operation: string; input: Record<string, unknown>; reason?: string | null }
 
@@ -523,6 +560,10 @@ export class CmsApi {
   approve(id: string, note?: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}/approve`, json("POST", { note })); }
   reject(id: string, note?: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}/reject`, json("POST", { note })); }
   cancelApproval(id: string) { return this.request<CmsApproval>(`/api/v1/cms/approvals/${enc(id)}/cancel`, json("POST")); }
+
+  // Execution governance
+  governance() { return this.request<CmsGovernancePolicy>("/api/v1/cms/governance"); }
+  updateGovernance(body: CmsGovernanceUpdate) { return this.request<CmsGovernanceUpdateResult>("/api/v1/cms/governance", json("PUT", body)); }
 
   // Delegations
   delegations(scope: "mine" | "all" = "mine") { return this.request<CmsDelegation[]>(`/api/v1/cms/delegations?scope=${scope}`); }

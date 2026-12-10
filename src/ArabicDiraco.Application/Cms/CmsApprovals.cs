@@ -20,6 +20,10 @@ public sealed record CmsApprovalPlan(string Resource, string Action, string Titl
 public interface ICmsApprovalOperation
 {
     string Key { get; }
+    /// <summary>A short name for the governance catalog.</summary>
+    string Label => Key;
+    /// <summary>Impact class (low, medium, high or critical); the governance policy says how many people must approve it.</summary>
+    string Impact => CmsImpact.Medium;
     /// <summary>policy (a rule needs approval) or access (asks for a role).</summary>
     string Kind => CmsApprovalKinds.Policy;
     /// <summary>
@@ -88,6 +92,8 @@ public sealed class CmsRecordApprovalOperation : ICmsApprovalOperation
     public static readonly IReadOnlyList<CmsRecordApprovalOperation> All = new[] { Delete, Publish, Unpublish, Archive, Unarchive };
 
     public string Key => $"cms.record.{_verb}";
+    public string Label => $"{char.ToUpperInvariant(_verb[0])}{_verb[1..]} a record";
+    public string Impact => _verb == "delete" ? CmsImpact.High : CmsImpact.Medium;
 
     public async Task<CmsApprovalPlan> PrepareAsync(IServiceProvider services, JsonObject input, CancellationToken ct)
     {
@@ -132,6 +138,8 @@ public sealed class CmsRecordApprovalOperation : ICmsApprovalOperation
 public sealed class CmsCollectionDeleteApprovalOperation : ICmsApprovalOperation
 {
     public string Key => "cms.collection.delete";
+    public string Label => "Delete a collection and all its records";
+    public string Impact => CmsImpact.Critical;
 
     public async Task<CmsApprovalPlan> PrepareAsync(IServiceProvider services, JsonObject input, CancellationToken ct)
     {
@@ -159,6 +167,8 @@ public sealed class CmsRoleRequestApprovalOperation : ICmsApprovalOperation
     private static readonly HashSet<string> Privileged = new(StringComparer.Ordinal) { CmsBuiltInRoles.SuperAdmin, CmsBuiltInRoles.Administrator };
 
     public string Key => "security.role.request";
+    public string Label => "Give a role for a limited time";
+    public string Impact => CmsImpact.High;
     public string Kind => CmsApprovalKinds.Access;
     public bool RunsAsApprover => true;
 
@@ -235,7 +245,11 @@ public sealed record CmsApprovalDto(
     Guid RequestedById, string? RequestedByEmail, string RequestedByActorType, string? RequestedByActorId,
     string Status, Guid? DecidedById, string? DecidedByEmail, DateTime? DecidedAtUtc, string? DecisionNote,
     DateTime? ExecutedAtUtc, JsonNode? Result, string? Error, DateTime CreatedAtUtc, DateTime ExpiresAtUtc,
-    bool CanDecide, bool CanCancel, bool IsMine);
+    bool CanDecide, bool CanCancel, bool IsMine,
+    string Impact, int RequiredApprovals, int ApprovalCount, List<CmsApprovalVoteDto> Votes, bool HasMyVote);
+
+/// <summary>One person's decision on a request.</summary>
+public sealed record CmsApprovalVoteDto(Guid UserId, string? UserEmail, string Decision, string? Note, DateTime CreatedAtUtc);
 
 public sealed record CmsApprovalCountDto(int Inbox, int Mine);
 
@@ -304,11 +318,14 @@ public sealed class CmsApprovalService
             RequestedByEmail = ctx.Email,
             RequestedByActorType = ctx.ActorType,
             RequestedByActorId = ctx.ActorId,
-            ExpiresAtUtc = DateTime.UtcNow.Add(DefaultLifetime)
+            ExpiresAtUtc = DateTime.UtcNow.Add(DefaultLifetime),
+            Impact = CmsImpact.IsValid(op.Impact) ? op.Impact : CmsImpact.Medium,
+            RequiredApprovals = await CmsImpact.RequiredApproversAsync(_db, op.Impact, ct)
         };
         _db.CmsApprovalRequests.Add(entity);
         CmsAudit.Add(_db, ctx, "approval.request", "approval", entity.Id.ToString(),
-            new { operation = op.Key, resource = plan.Resource, action = plan.Action, title = entity.Title, reason = entity.Reason });
+            new { operation = op.Key, resource = plan.Resource, action = plan.Action, title = entity.Title, reason = entity.Reason,
+                impact = entity.Impact, requiredApprovals = entity.RequiredApprovals });
         await _db.SaveChangesAsync(ct);
         return await ToDtoAsync(entity, ct);
     }
@@ -341,10 +358,13 @@ public sealed class CmsApprovalService
         }
         if (!string.IsNullOrWhiteSpace(status) && scope != "inbox") query = query.Where(a => a.Status == status);
         var items = await query.OrderByDescending(a => a.CreatedAtUtc).Take(200).ToListAsync(ct);
+        var ids = items.Select(i => i.Id).ToList();
+        var votes = (await _db.CmsApprovalVotes.AsNoTracking().Where(v => ids.Contains(v.ApprovalId)).ToListAsync(ct))
+            .ToLookup(v => v.ApprovalId);
         var result = new List<CmsApprovalDto>();
         foreach (var item in items)
         {
-            var dto = await ToDtoAsync(item, ct);
+            var dto = await ToDtoAsync(item, votes[item.Id].ToList(), ct);
             if (scope == "inbox" && !dto.CanDecide) continue;
             result.Add(dto);
         }
@@ -364,30 +384,45 @@ public sealed class CmsApprovalService
         _access.RequireUserId();
         var item = await _db.CmsApprovalRequests.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw CmsException.NotFound("The request");
         var dto = await ToDtoAsync(item, ct);
-        if (!dto.IsMine && !dto.CanDecide && !await _access.CanAsync(CmsResources.SecurityApprovals, CmsActions.Read, ct))
+        if (!dto.IsMine && !dto.CanDecide && !dto.HasMyVote && !await _access.CanAsync(CmsResources.SecurityApprovals, CmsActions.Read, ct))
             throw CmsException.NotFound("The request");
         return dto;
     }
 
     /// <summary>The current user may decide: not their own request (unless an AI or automation proposed it for them), and allowed by the operation.</summary>
-    private async Task<bool> CanDecideAsync(CmsApprovalRequest item, CancellationToken ct)
+    /// <summary>
+    /// The current user may decide: not their own request (unless an AI or automation proposed it for them), not one
+    /// they already decided on (dual authorization needs different people), and allowed by the operation.
+    /// </summary>
+    private async Task<bool> CanDecideAsync(CmsApprovalRequest item, IReadOnlyCollection<CmsApprovalVote> votes, CancellationToken ct)
     {
         if (item.Status != CmsApprovalStatuses.Pending || item.ExpiresAtUtc <= DateTime.UtcNow) return false;
+        if (_access.Context.ActorType != CmsActorTypes.User) return false;
         if (!_operations.TryGetValue(item.Operation, out var op)) return false;
         var own = item.RequestedById == _access.Context.UserId;
         if (own && item.Kind != CmsApprovalKinds.Proposal) return false;
+        if (votes.Any(v => v.UserId == _access.Context.UserId)) return false;
         return await op.CanApproveAsync(_services, item, ct);
     }
 
-    private async Task<CmsApprovalDto> ToDtoAsync(CmsApprovalRequest a, CancellationToken ct)
+    private async Task<CmsApprovalDto> ToDtoAsync(CmsApprovalRequest a, CancellationToken ct) =>
+        await ToDtoAsync(a, await _db.CmsApprovalVotes.AsNoTracking().Where(v => v.ApprovalId == a.Id).ToListAsync(ct), ct);
+
+    private async Task<CmsApprovalDto> ToDtoAsync(CmsApprovalRequest a, List<CmsApprovalVote> votes, CancellationToken ct)
     {
         var mine = a.RequestedById == _access.Context.UserId;
+        var ordered = votes.OrderBy(v => v.CreatedAtUtc)
+            .Select(v => new CmsApprovalVoteDto(v.UserId, v.UserEmail, v.Decision, v.Note, v.CreatedAtUtc)).ToList();
         return new CmsApprovalDto(a.Id, a.Operation, a.Kind, a.Resource, a.Action, a.Title, a.Summary, a.Reason,
             Parse(a.BeforeJson), Parse(a.AfterJson), CmsJson.ParseObject(a.InputJson),
             a.RequestedById, a.RequestedByEmail, a.RequestedByActorType, a.RequestedByActorId,
             Effective(a), a.DecidedById, a.DecidedByEmail, a.DecidedAtUtc, a.DecisionNote, a.ExecutedAtUtc, Parse(a.ResultJson), a.Error,
-            a.CreatedAtUtc, a.ExpiresAtUtc, await CanDecideAsync(a, ct), mine && Effective(a) == CmsApprovalStatuses.Pending, mine);
+            a.CreatedAtUtc, a.ExpiresAtUtc, await CanDecideAsync(a, votes, ct), mine && Effective(a) == CmsApprovalStatuses.Pending, mine,
+            a.Impact, Math.Max(1, a.RequiredApprovals), votes.Count(v => v.Decision == VoteApprove), ordered,
+            votes.Any(v => v.UserId == _access.Context.UserId));
     }
+
+    private const string VoteApprove = "approve", VoteReject = "reject";
 
     private static string Effective(CmsApprovalRequest a) =>
         a.Status == CmsApprovalStatuses.Pending && a.ExpiresAtUtc <= DateTime.UtcNow ? CmsApprovalStatuses.Expired : a.Status;
@@ -406,17 +441,26 @@ public sealed class CmsApprovalService
         if (item.RequestedById != userId) throw CmsException.Forbidden("Only the person who asked can cancel a request.");
         if (Effective(item) != CmsApprovalStatuses.Pending) throw CmsException.Conflict("NOT_PENDING", "This request is no longer waiting.");
         item.Status = CmsApprovalStatuses.Cancelled;
+        item.Revision++;
         item.DecidedById = userId;
         item.DecidedByEmail = _access.Context.Email;
         item.DecidedAtUtc = DateTime.UtcNow;
         CmsAudit.Add(_db, _access.Context, "approval.cancel", "approval", item.Id.ToString(), new { operation = item.Operation, title = item.Title });
-        await _db.SaveChangesAsync(ct);
+        await SaveDecisionAsync(ct);
         return await ToDtoAsync(item, ct);
     }
 
     public async Task<CmsApprovalDto> DecideAsync(Guid id, bool approve, string? note, CancellationToken ct)
     {
         var approverId = _access.RequireUserId();
+        // Only a person decides: an AI agent, automation or the system may propose, never approve or reject.
+        if (_access.Context.ActorType != CmsActorTypes.User)
+        {
+            CmsAudit.Add(_db, _access.Context, "approval.decision_by_non_person", "approval", id.ToString(), new { actorType = _access.Context.ActorType },
+                outcome: CmsAuditOutcomes.Denied);
+            await _db.SaveChangesAsync(ct);
+            throw CmsException.Forbidden("Only a person can approve or reject a request.");
+        }
         if (note is { Length: > 1000 }) throw CmsException.Invalid("The note can have at most 1000 characters.");
         var item = await _db.CmsApprovalRequests.FirstOrDefaultAsync(a => a.Id == id, ct) ?? throw CmsException.NotFound("The request");
         if (Effective(item) != CmsApprovalStatuses.Pending) throw CmsException.Conflict("NOT_PENDING", "This request is no longer waiting.");
@@ -428,19 +472,57 @@ public sealed class CmsApprovalService
         }
         var op = Operation(item.Operation);
         if (!await op.CanApproveAsync(_services, item, ct)) throw CmsException.Forbidden("You can't decide on this request.");
+        var votes = await _db.CmsApprovalVotes.AsNoTracking().Where(v => v.ApprovalId == item.Id).ToListAsync(ct);
+        if (votes.Any(v => v.UserId == approverId))
+            throw CmsException.Conflict("ALREADY_DECIDED", "You already decided on this request. Someone else has to give the next approval.");
 
-        item.DecidedById = approverId;
-        item.DecidedByEmail = _access.Context.Email;
-        item.DecidedAtUtc = DateTime.UtcNow;
-        item.DecisionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
-        item.Status = approve ? CmsApprovalStatuses.Approved : CmsApprovalStatuses.Rejected;
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        _db.CmsApprovalVotes.Add(new CmsApprovalVote
+        {
+            ApprovalId = item.Id, UserId = approverId, UserEmail = _access.Context.Email,
+            Decision = approve ? VoteApprove : VoteReject, Note = trimmed
+        });
+        var required = Math.Max(1, item.RequiredApprovals);
+        var approvals = votes.Count(v => v.Decision == VoteApprove) + (approve ? 1 : 0);
+        // One rejection ends the request; it runs once enough different people approved it (dual authorization).
+        var final = !approve || approvals >= required;
+        item.Revision++;
+        if (final)
+        {
+            item.DecidedById = approverId;
+            item.DecidedByEmail = _access.Context.Email;
+            item.DecidedAtUtc = DateTime.UtcNow;
+            item.DecisionNote = trimmed;
+            item.Status = approve ? CmsApprovalStatuses.Approved : CmsApprovalStatuses.Rejected;
+        }
         CmsAudit.Add(_db, _access.Context, approve ? "approval.approve" : "approval.reject", "approval", item.Id.ToString(),
-            new { operation = item.Operation, title = item.Title, requestedBy = item.RequestedByEmail, note = item.DecisionNote },
+            new
+            {
+                operation = item.Operation, title = item.Title, requestedBy = item.RequestedByEmail, note = trimmed,
+                impact = item.Impact, approvals, requiredApprovals = required
+            },
             new { status = CmsApprovalStatuses.Pending }, new { status = item.Status });
-        await _db.SaveChangesAsync(ct);
+        await SaveDecisionAsync(ct);
 
-        if (approve) await ExecuteAsync(item, op, ct);
+        if (approve && final) await ExecuteAsync(item, op, ct);
         return await ToDtoAsync(item, ct);
+    }
+
+    /// <summary>Saves a change to a request. If someone else changed it at the same moment, nothing is saved and they are asked to look again.</summary>
+    private async Task SaveDecisionAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw CmsException.Conflict("CHANGED", "Someone else decided on this request at the same moment. Reload it and try again.");
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_CmsApprovalVotes_ApprovalId_UserId", StringComparison.Ordinal) == true)
+        {
+            throw CmsException.Conflict("ALREADY_DECIDED", "You already decided on this request. Someone else has to give the next approval.");
+        }
     }
 
     /// <summary>Carries out an approved request in its own scope, as the requester (or the approver), with the approval attached.</summary>
@@ -484,6 +566,7 @@ public sealed class CmsApprovalService
     private async Task FinishAsync(CmsApprovalRequest item, string status, object? result, string? error, CancellationToken ct)
     {
         item.Status = status;
+        item.Revision++;
         item.ExecutedAtUtc = DateTime.UtcNow;
         item.ResultJson = result is null ? null : Json(result);
         item.Error = error is null ? null : CmsText.Truncate(error, 2000);
@@ -499,6 +582,7 @@ public sealed class CmsApprovalService
         foreach (var item in due)
         {
             item.Status = CmsApprovalStatuses.Expired;
+            item.Revision++;
             db.AuditLogs.Add(new AuditLog
             {
                 UserEmail = "system", Action = "approval.expire", EntityName = "approval", EntityId = item.Id.ToString(),
@@ -506,7 +590,16 @@ public sealed class CmsApprovalService
                 ActorType = CmsActorTypes.System, Outcome = CmsAuditOutcomes.Success, TimestampUtc = nowUtc
             });
         }
-        if (due.Count > 0) await db.SaveChangesAsync(ct);
+        if (due.Count == 0) return 0;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Someone decided on one of them at the same moment; the next run expires what is still due.
+            return 0;
+        }
         return due.Count;
     }
 }

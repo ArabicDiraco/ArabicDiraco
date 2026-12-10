@@ -33,6 +33,8 @@ public sealed class ProductsPlatformModule : ICmsModule
 public sealed class ProductStatusApprovalOperation : ICmsApprovalOperation
 {
     public string Key => "products.status";
+    public string Label => "Change a product's status (live, maintenance, retired)";
+    public string Impact => CmsImpact.High;
 
     public Task<CmsApprovalPlan> PrepareAsync(IServiceProvider services, JsonObject input, CancellationToken ct) =>
         services.GetRequiredService<ProductService>().PlanStatusAsync(
@@ -50,6 +52,8 @@ public sealed class ProductStatusApprovalOperation : ICmsApprovalOperation
 public sealed class ProductDeleteApprovalOperation : ICmsApprovalOperation
 {
     public string Key => "products.delete";
+    public string Label => "Delete a draft product";
+    public string Impact => CmsImpact.High;
 
     public Task<CmsApprovalPlan> PrepareAsync(IServiceProvider services, JsonObject input, CancellationToken ct) =>
         services.GetRequiredService<ProductService>().PlanDeleteAsync(CmsApprovalOperations.RequiredString(input, "product", 32), ct);

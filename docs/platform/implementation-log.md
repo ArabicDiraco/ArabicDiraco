@@ -9,6 +9,27 @@ pass. Every entry lists what was not built.
 
 ---
 
+## 10 Dec 2026: DIRACO 3.0 audit and phase G1 (execution governance) — done
+
+The DIRACO 3.0 and open-source integration briefs start with an audit, a technology evaluation of 18 projects not
+covered before, an implementation register and a roadmap: [`docs/diraco3/audit.md`](../diraco3/audit.md).
+
+Phase G1 implements §20 of DIRACO 3.0:
+- **Impact classes:** every approval operation has a fixed class (low, medium, high, critical).
+- **Approvers per class:** 1–3 different people, at least 2 for critical; dual authorization from 2.
+- **Policy changes:** stricter applies at once; looser becomes a critical request with a reason.
+- **Votes:** one row per decision, one rejection ends a request, no double votes or double execution, votes guarded
+  by PostgreSQL triggers; only a person can decide.
+- **Admin:** new Security → Governance page; approvals show the class, "x of y approvals" and every vote.
+
+Database: migration `20261210_08_execution_governance` (columns `Impact`, `RequiredApprovals`, `Revision` on
+`CmsApprovalRequests`; tables `CmsApprovalVotes` and `CmsGovernanceRules`; vote guard triggers; backfill of the class
+for older requests). API: `GET` and `PUT /api/v1/cms/governance`; approval responses gain `impact`,
+`requiredApprovals`, `approvalCount`, `votes` and `hasMyVote`. New permission resource `security.governance`.
+
+Tests: 349 unit, 121 integration on the in-memory database and 121 on PostgreSQL 16, 6 admin; browser run on desktop
+and iPhone size with three people. Limits are listed in the audit, §6.
+
 ## Phase 1: central authorization and tamper-evident audit — done (10 December 2026)
 
 ### What was built

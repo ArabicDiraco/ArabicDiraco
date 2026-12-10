@@ -58,6 +58,43 @@ public static class CmsMigrator
         new("20261210_07_shared_navigation",
             "One menu bar and footer for every DIRACO website, with per-link visibility per site",
             db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "SharedNavigations" })),
+
+        new("20261210_08_execution_governance",
+            "DIRACO 3.0 G1: impact class and required number of approvers on approval requests, one row per person's decision (append-only), and the approvers policy per impact class",
+            db => GovernanceStatements(db)),
+    };
+
+    private static IReadOnlyList<string> GovernanceStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>
+        {
+            "ALTER TABLE \"CmsApprovalRequests\" ADD COLUMN IF NOT EXISTS \"Impact\" character varying(16) NOT NULL DEFAULT 'medium';",
+            "ALTER TABLE \"CmsApprovalRequests\" ADD COLUMN IF NOT EXISTS \"RequiredApprovals\" integer NOT NULL DEFAULT 1;",
+            "ALTER TABLE \"CmsApprovalRequests\" ADD COLUMN IF NOT EXISTS \"Revision\" integer NOT NULL DEFAULT 0;",
+            // Requests made before this migration get the impact class their operation had when it was added. They keep
+            // RequiredApprovals = 1: they were asked for under the one-approver rule.
+            "UPDATE \"CmsApprovalRequests\" SET \"Impact\" = 'critical' WHERE \"Impact\" = 'medium' AND \"Operation\" = 'cms.collection.delete';",
+            "UPDATE \"CmsApprovalRequests\" SET \"Impact\" = 'high' WHERE \"Impact\" = 'medium' AND \"Operation\" IN " +
+            "('cms.record.delete', 'security.role.request', 'ledger.post', 'ledger.reverse', 'products.status', 'products.delete');",
+        };
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "CmsApprovalVotes", "CmsGovernanceRules" }));
+        statements.AddRange(ApprovalVoteGuardStatements);
+        return statements;
+    }
+
+    /// <summary>A decision on an approval request is final: rows in CmsApprovalVotes can't be changed or deleted.</summary>
+    public static readonly IReadOnlyList<string> ApprovalVoteGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION cms_approval_votes_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'Approval decisions are final and can''t be changed or deleted.' USING ERRCODE = '42501';
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS cms_approval_votes_no_change ON \"CmsApprovalVotes\";",
+        "CREATE TRIGGER cms_approval_votes_no_change BEFORE UPDATE OR DELETE ON \"CmsApprovalVotes\" FOR EACH ROW EXECUTE FUNCTION cms_approval_votes_guard();",
+        "DROP TRIGGER IF EXISTS cms_approval_votes_no_truncate ON \"CmsApprovalVotes\";",
+        "CREATE TRIGGER cms_approval_votes_no_truncate BEFORE TRUNCATE ON \"CmsApprovalVotes\" FOR EACH STATEMENT EXECUTE FUNCTION cms_approval_votes_guard();",
     };
 
     private static IReadOnlyList<string> LedgerStatements(ArabicDiracoDbContext db)

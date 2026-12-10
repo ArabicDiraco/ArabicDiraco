@@ -21,6 +21,7 @@ public static class CmsResources
     public const string SystemMigrations = "system.migrations";
     public const string SecurityApprovals = "security.approvals";
     public const string SecurityDelegations = "security.delegations";
+    public const string SecurityGovernance = "security.governance";
     public static string Collection(string slug) => $"collection:{slug}";
 }
 

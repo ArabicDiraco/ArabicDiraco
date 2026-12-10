@@ -31,7 +31,8 @@ public sealed class CmsDelegationService
     /// <summary>Access that can never be lent: managing people's access, approvals, modules and everything at once.</summary>
     private static readonly string[] NeverDelegated =
     {
-        CmsResources.SecurityRoles, CmsResources.SecurityApprovals, CmsResources.SecurityDelegations, CmsResources.SystemModules
+        CmsResources.SecurityRoles, CmsResources.SecurityApprovals, CmsResources.SecurityDelegations, CmsResources.SystemModules,
+        CmsResources.SecurityGovernance
     };
 
     private readonly IApplicationDbContext _db;

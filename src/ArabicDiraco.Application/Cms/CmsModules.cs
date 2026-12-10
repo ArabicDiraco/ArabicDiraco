@@ -116,22 +116,24 @@ public sealed class CmsSecurityModule : ICmsModule
     {
         Key = "security",
         Name = "Security center",
-        Description = "Roles, permissions per resource, collection, field and record, temporary roles, delegations and approvals.",
-        Version = "1.1.0",
+        Description = "Roles, permissions per resource, collection, field and record, temporary roles, delegations, approvals, and the execution governance policy (impact classes and dual authorization).",
+        Version = "1.2.0",
         Dependencies = new Dictionary<string, string> { ["core"] = "1.0.0" },
         CanDisable = false,
         Resources = new[]
         {
             new CmsResourceDefinition { Key = CmsResources.SecurityRoles, Label = "Roles and permissions", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Manage } },
             new CmsResourceDefinition { Key = CmsResources.SecurityApprovals, Label = "All approval requests", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Manage } },
-            new CmsResourceDefinition { Key = CmsResources.SecurityDelegations, Label = "Delegations", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Create, CmsActions.Manage } }
+            new CmsResourceDefinition { Key = CmsResources.SecurityDelegations, Label = "Delegations", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Create, CmsActions.Manage } },
+            new CmsResourceDefinition { Key = CmsResources.SecurityGovernance, Label = "Execution governance policy", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Manage } }
         },
         Navigation = new[]
         {
             new CmsNavItem { Label = "Roles & permissions", Path = "/security/roles", Icon = "shield", Group = "people", Resource = CmsResources.SecurityRoles, Keywords = "security roles permissions access rbac delegations temporary" },
             // No resource: every signed-in staff member sees their own requests and those they may decide.
             new CmsNavItem { Label = "Approvals", Path = "/security/approvals", Icon = "stamp", Group = "people", Resource = "", Keywords = "approve reject requests four eyes sign-off" },
-            new CmsNavItem { Label = "Delegations", Path = "/security/delegations", Icon = "handshake", Group = "people", Resource = CmsResources.SecurityDelegations, Action = CmsActions.Create, Keywords = "lend access holiday cover delegate" }
+            new CmsNavItem { Label = "Delegations", Path = "/security/delegations", Icon = "handshake", Group = "people", Resource = CmsResources.SecurityDelegations, Action = CmsActions.Create, Keywords = "lend access holiday cover delegate" },
+            new CmsNavItem { Label = "Governance", Path = "/security/governance", Icon = "scale", Group = "people", Resource = CmsResources.SecurityGovernance, Keywords = "impact low medium high critical dual authorization four eyes two approvers policy" }
         }
     };
 }

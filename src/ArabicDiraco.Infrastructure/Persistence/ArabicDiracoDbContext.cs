@@ -105,6 +105,8 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<CmsSchemaMigration> CmsSchemaMigrations => Set<CmsSchemaMigration>();
     public DbSet<CmsAccessGrant> CmsAccessGrants => Set<CmsAccessGrant>();
     public DbSet<CmsApprovalRequest> CmsApprovalRequests => Set<CmsApprovalRequest>();
+    public DbSet<CmsApprovalVote> CmsApprovalVotes => Set<CmsApprovalVote>();
+    public DbSet<CmsGovernanceRule> CmsGovernanceRules => Set<CmsGovernanceRule>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductDomain> ProductDomains => Set<ProductDomain>();
     public DbSet<LegalEntity> LegalEntities => Set<LegalEntity>();
@@ -813,6 +815,23 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(a => a.DecidedByEmail).HasMaxLength(256);
             b.Property(a => a.DecisionNote).HasMaxLength(1000);
             b.Property(a => a.Error).HasMaxLength(2000);
+            b.Property(a => a.Impact).HasMaxLength(16).IsRequired().HasDefaultValue("medium");
+            b.Property(a => a.RequiredApprovals).HasDefaultValue(1);
+            b.Property(a => a.Revision).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<CmsApprovalVote>(b =>
+        {
+            b.HasIndex(v => new { v.ApprovalId, v.UserId }).IsUnique();
+            b.Property(v => v.UserEmail).HasMaxLength(256);
+            b.Property(v => v.Decision).HasMaxLength(16).IsRequired();
+            b.Property(v => v.Note).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<CmsGovernanceRule>(b =>
+        {
+            b.HasIndex(r => r.Impact).IsUnique();
+            b.Property(r => r.Impact).HasMaxLength(16).IsRequired();
         });
 
         modelBuilder.Entity<AuditChainEntry>(b =>

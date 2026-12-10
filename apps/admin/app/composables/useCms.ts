@@ -1,6 +1,6 @@
 import type { Component } from 'vue';
 import {
-  Blocks, Box, Boxes, Building2, Database, FileText, Folder, Handshake, Image, Landmark, LayoutGrid, MapPin, Menu, Package, Shield, ShoppingBag, Stamp, Star, Tag, Users,
+  Blocks, Box, Boxes, Building2, Database, FileText, Folder, Handshake, Image, Landmark, LayoutGrid, MapPin, Menu, Package, Scale, Shield, ShoppingBag, Stamp, Star, Tag, Users,
 } from 'lucide-vue-next';
 import type { CmsField, CmsRegistry } from '@arabicdiraco/sdk';
 
@@ -8,7 +8,7 @@ import type { CmsField, CmsRegistry } from '@arabicdiraco/sdk';
 export const cmsIcons: Record<string, Component> = {
   database: Database, blocks: Blocks, shield: Shield, box: Box, building: Building2, file: FileText, folder: Folder,
   image: Image, grid: LayoutGrid, pin: MapPin, package: Package, bag: ShoppingBag, star: Star, tag: Tag, users: Users,
-  stamp: Stamp, handshake: Handshake, boxes: Boxes, landmark: Landmark, menu: Menu,
+  stamp: Stamp, handshake: Handshake, boxes: Boxes, landmark: Landmark, menu: Menu, scale: Scale,
 };
 
 export const cmsIcon = (name?: string | null): Component => (name && cmsIcons[name]) || Database;

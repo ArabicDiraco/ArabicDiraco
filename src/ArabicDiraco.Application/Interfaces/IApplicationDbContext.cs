@@ -99,6 +99,8 @@ public interface IApplicationDbContext
     DbSet<CmsSchemaMigration> CmsSchemaMigrations { get; }
     DbSet<CmsAccessGrant> CmsAccessGrants { get; }
     DbSet<CmsApprovalRequest> CmsApprovalRequests { get; }
+    DbSet<CmsApprovalVote> CmsApprovalVotes { get; }
+    DbSet<CmsGovernanceRule> CmsGovernanceRules { get; }
     DbSet<Product> Products { get; }
     DbSet<ProductDomain> ProductDomains { get; }
     DbSet<LegalEntity> LegalEntities { get; }

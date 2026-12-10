@@ -68,6 +68,8 @@ public static class DependencyInjection
             services.AddSingleton<ICmsApprovalOperation>(operation);
         services.AddSingleton<ICmsApprovalOperation, CmsCollectionDeleteApprovalOperation>();
         services.AddSingleton<ICmsApprovalOperation, CmsRoleRequestApprovalOperation>();
+        services.AddScoped<CmsGovernanceService>();
+        services.AddSingleton<ICmsApprovalOperation, CmsGovernanceLowerApprovalOperation>();
 
         // Multi-product platform: product and domain registry (ProductOptions and IProductDomainProbe come from the host).
         services.AddSingleton<ICmsModule, ProductsPlatformModule>();

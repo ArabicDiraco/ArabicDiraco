@@ -40,6 +40,8 @@ public sealed class LedgerPlatformModule : ICmsModule
 public sealed class LedgerPostApprovalOperation : ICmsApprovalOperation
 {
     public string Key => "ledger.post";
+    public string Label => "Post a journal entry";
+    public string Impact => CmsImpact.High;
 
     public Task<CmsApprovalPlan> PrepareAsync(IServiceProvider services, JsonObject input, CancellationToken ct) =>
         services.GetRequiredService<LedgerService>().PlanPostAsync(
@@ -60,6 +62,8 @@ public sealed class LedgerPostApprovalOperation : ICmsApprovalOperation
 public sealed class LedgerReverseApprovalOperation : ICmsApprovalOperation
 {
     public string Key => "ledger.reverse";
+    public string Label => "Reverse a posted journal entry";
+    public string Impact => CmsImpact.High;
 
     public Task<CmsApprovalPlan> PrepareAsync(IServiceProvider services, JsonObject input, CancellationToken ct) =>
         services.GetRequiredService<LedgerService>().PlanReverseAsync(

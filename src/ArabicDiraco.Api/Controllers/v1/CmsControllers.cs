@@ -294,14 +294,28 @@ public sealed class CmsGovernanceController : ControllerBase
     private readonly CmsApprovalService _approvals;
     private readonly CmsDelegationService _delegations;
     private readonly CmsAccessService _access;
+    private readonly CmsGovernanceService _governance;
 
-    public CmsGovernanceController(CmsAuditService audit, CmsApprovalService approvals, CmsDelegationService delegations, CmsAccessService access)
+    public CmsGovernanceController(CmsAuditService audit, CmsApprovalService approvals, CmsDelegationService delegations, CmsAccessService access,
+        CmsGovernanceService governance)
     {
         _audit = audit;
         _approvals = approvals;
         _delegations = delegations;
         _access = access;
+        _governance = governance;
     }
+
+    // ---------------------------------------------------------------- Execution governance
+
+    /// <summary>The impact classes with the approvers each needs, the operations that can wait for approval, and the class of each direct action.</summary>
+    [HttpGet("governance")]
+    public async Task<ActionResult<CmsGovernancePolicyDto>> Governance(CancellationToken ct) => await _governance.GetAsync(ct);
+
+    /// <summary>More approvers apply at once; fewer approvers become a critical approval request (Applied = false).</summary>
+    [HttpPut("governance")]
+    public async Task<ActionResult<CmsGovernanceUpdateResult>> UpdateGovernance([FromBody] CmsGovernanceUpdateRequest request, CancellationToken ct) =>
+        await _governance.UpdateAsync(request, ct);
 
     // ---------------------------------------------------------------- Access check
 

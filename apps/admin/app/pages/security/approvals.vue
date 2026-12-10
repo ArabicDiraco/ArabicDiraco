@@ -78,7 +78,10 @@ async function decide() {
   try {
     const { item, approve } = deciding.value;
     const result = approve ? await client.cms.approve(item.id, note.value.trim() || undefined) : await client.cms.reject(item.id, note.value.trim() || undefined);
-    done.value = result.status === 'executed' ? `Approved and done: ${result.title}` : result.status === 'failed' ? `Approved, but it failed: ${result.error}` : `Rejected: ${result.title}`;
+    done.value = result.status === 'executed' ? `Approved and done: ${result.title}`
+      : result.status === 'failed' ? `Approved, but it failed: ${result.error}`
+      : result.status === 'pending' ? `Approved (${result.approvalCount} of ${result.requiredApprovals}). It now waits for ${cmsPeople(result.requiredApprovals - result.approvalCount)} more: ${result.title}`
+      : `Rejected: ${result.title}`;
     deciding.value = null;
     await Promise.all([load(), loadCounts()]);
   } catch (err) {
@@ -179,6 +182,7 @@ onMounted(async () => {
             <strong>{{ a.title }}</strong>
             <span class="cms-badge" :class="statusClass(a.status)">{{ statusLabel[a.status] ?? a.status }}</span>
             <span class="cms-badge">{{ kindLabel[a.kind] ?? a.kind }}</span>
+            <span class="cms-badge" :class="cmsImpactClass(a.impact)" :title="`Impact class of this operation`">{{ cmsImpactLabels[a.impact] ?? a.impact }}</span>
           </div>
           <div class="cms-actions">
             <template v-if="a.status === 'pending' && a.canDecide">
@@ -195,8 +199,20 @@ onMounted(async () => {
           <template v-if="a.status === 'pending'"> · {{ timeLeft(a.expiresAtUtc) }}</template>
           <template v-if="a.decidedAtUtc"> · {{ statusLabel[a.status] === 'Rejected' ? 'rejected' : 'decided' }} by {{ a.decidedByEmail ?? '—' }} {{ cmsDate(a.decidedAtUtc) }}</template>
         </p>
+        <p v-if="a.requiredApprovals > 1 || a.votes.length" class="ap-progress">
+          <span class="ap-count" :class="{ full: a.approvalCount >= a.requiredApprovals }">{{ a.approvalCount }} of {{ a.requiredApprovals }} approvals</span>
+          <template v-if="a.requiredApprovals > 1"> · needs {{ cmsPeople(a.requiredApprovals) }} other than the one who asked</template>
+          <template v-if="a.status === 'pending' && a.hasMyVote"> · you approved; it waits for {{ cmsPeople(Math.max(1, a.requiredApprovals - a.approvalCount)) }} more</template>
+        </p>
+        <ul v-if="a.votes.length" class="ap-votes">
+          <li v-for="v in a.votes" :key="v.userId">
+            <component :is="v.decision === 'approve' ? Check : X" :size="14" :class="v.decision === 'approve' ? 'ap-yes' : 'ap-no'" />
+            <span>{{ v.decision === 'approve' ? 'Approved' : 'Rejected' }} by {{ v.userEmail ?? 'someone' }} · {{ cmsDate(v.createdAtUtc) }}</span>
+            <span v-if="v.note" class="cms-muted">“{{ v.note }}”</span>
+          </li>
+        </ul>
         <p v-if="a.reason" class="ap-reason"><span class="cms-muted">Why:</span> {{ a.reason }}</p>
-        <p v-if="a.decisionNote" class="ap-reason"><span class="cms-muted">Note:</span> {{ a.decisionNote }}</p>
+        <p v-if="a.decisionNote && a.votes.length <= 1" class="ap-reason"><span class="cms-muted">Note:</span> {{ a.decisionNote }}</p>
         <p v-if="a.error" class="cms-error">{{ a.error }}</p>
         <details v-if="changes(a).length" class="ap-changes">
           <summary>What would change</summary>
@@ -215,9 +231,14 @@ onMounted(async () => {
       @close="deciding = null"
     >
       <div class="cms-form">
-        <p v-if="deciding?.approve" class="cms-field w-full">
+        <p v-if="deciding?.approve && deciding.item.approvalCount + 1 < deciding.item.requiredApprovals" class="cms-field w-full">
+          Your approval is {{ deciding.item.approvalCount + 1 }} of {{ deciding.item.requiredApprovals }}. It is carried out once
+          {{ cmsPeople(deciding.item.requiredApprovals - deciding.item.approvalCount - 1) }} more approve{{ deciding.item.requiredApprovals - deciding.item.approvalCount - 1 === 1 ? 's' : '' }}.
+        </p>
+        <p v-else-if="deciding?.approve" class="cms-field w-full">
           It is carried out straight away, as {{ deciding.item.requestedByEmail ?? 'the person who asked' }}, and recorded with your approval.
         </p>
+        <p v-else-if="deciding && deciding.item.requiredApprovals > 1" class="cms-field w-full">One rejection ends the request, whatever others decided.</p>
         <div class="cms-field w-full">
           <label class="cms-label" for="ap-note">Note <span class="cms-muted">(optional)</span></label>
           <textarea id="ap-note" v-model="note" class="form-input" rows="3" maxlength="1000" />
@@ -279,5 +300,11 @@ onMounted(async () => {
 .ap-meta { font-size: 0.8125rem; }
 .ap-changes summary { cursor: pointer; font-size: 0.8125rem; color: var(--muted-foreground); margin-bottom: 0.5rem; }
 .ap-audit { font-size: 0.8125rem; color: var(--muted-foreground); align-self: flex-start; }
+.ap-progress { margin: 0; font-size: 0.8125rem; color: var(--muted-foreground); }
+.ap-count { font-weight: 600; color: var(--foreground); }
+.ap-votes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; }
+.ap-votes li { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; overflow-wrap: anywhere; }
+.ap-yes { color: var(--success); }
+.ap-no { color: var(--destructive); }
 .ap-audit:hover { color: var(--foreground); }
 </style>

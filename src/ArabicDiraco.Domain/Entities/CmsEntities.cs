@@ -174,6 +174,31 @@ public class CmsApprovalRequest : BaseEntity
     public string? ResultJson { get; set; }
     public string? Error { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
+    /// <summary>Impact class of the operation when it was asked for: low, medium, high or critical.</summary>
+    public string Impact { get; set; } = "medium";
+    /// <summary>How many different people must approve before it runs, fixed when the request is made.</summary>
+    public int RequiredApprovals { get; set; } = 1;
+    /// <summary>Raised on every change, so two people deciding at the same moment can't both carry it out.</summary>
+    public int Revision { get; set; }
+}
+
+/// <summary>One person's decision on an approval request. Requests with dual authorization collect several. Never changed or deleted.</summary>
+public class CmsApprovalVote : BaseEntity
+{
+    public Guid ApprovalId { get; set; }
+    public Guid UserId { get; set; }
+    public string? UserEmail { get; set; }
+    /// <summary>approve or reject.</summary>
+    public string Decision { get; set; } = "approve";
+    public string? Note { get; set; }
+}
+
+/// <summary>How many different people must approve operations of one impact class (execution governance policy).</summary>
+public class CmsGovernanceRule : BaseEntity
+{
+    public string Impact { get; set; } = string.Empty;
+    public int RequiredApprovers { get; set; } = 1;
+    public Guid? UpdatedById { get; set; }
 }
 
 /// <summary>Stored state of a module from the module registry: enabled or not, and its configuration.</summary>

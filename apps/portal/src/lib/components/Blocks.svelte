@@ -3,6 +3,7 @@
   import Prose from './Prose.svelte';
   import Band from './blocks/Band.svelte';
   import CoverHero from './blocks/CoverHero.svelte';
+  import SplitHero from './blocks/SplitHero.svelte';
   import Faq from './blocks/Faq.svelte';
   import Features from './blocks/Features.svelte';
   import Pricing from './blocks/Pricing.svelte';
@@ -53,6 +54,8 @@
 
 {#if hero?.variant === 'cover'}
   <CoverHero {page} block={hero} />
+{:else if hero?.variant === 'split'}
+  <SplitHero {page} block={hero} />
 {:else}
 <header class="hero">
   <div class="p-wrap hero-inner" class:has-image={!!page.heroImageUrl}>

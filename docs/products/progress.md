@@ -16,6 +16,42 @@ PostgreSQL 16, run in a browser, and committed to the pull request.
 | 9. AI product generator | Not started |
 | 10. Security, testing and production readiness | Not started |
 
+## Split header style for product sites (10 Dec 2026)
+
+The owner asked for this header on DIRACO Insurance, with the same menu bar and footer as the main website. The
+reference was a financial-services landing page; only its layout is used, with DIRACO's own text, drawing and style.
+
+### What works
+
+- **New header style "Split"** (`hero` block, variant `split`, portal `SplitHero.svelte`):
+  - Left: a dark panel with the page title, summary and button, and a small line with a link at the bottom.
+  - Right: the block's picture, or without one a soft relief drawing (`/illustrations/relief.svg`, original). On it,
+    a white card with a title line and status lines (the last one is the current step, with an optional tag and a
+    right-side value), and small cards of their own for lines marked "featured".
+  - The headline starts on the same line as the page content and the menu. On screens up to 900 px the text comes
+    first and the picture below, both edge to edge.
+  - The cards only illustrate; screen readers skip them. The admin help says not to put real customer data in them.
+- **The menu bar and footer are the shared ones** of every DIRACO website (see below); the header doesn't change them.
+- **Admin:**
+  - Style "Split: dark text panel and a picture with status cards" in the header block. Each style now shows only its
+    own fields: the standard header no longer shows a floating-card list it never used.
+  - "Add a set of sections… → Insurance header (split)" adds the header with example claim steps. When the page
+    already has a header, the admin asks before replacing it; sets with other sections still ask before adding them.
+  - Fixed: a newly added block now opens for editing. Before, nothing opened on an empty page and the wrong block
+    opened on others.
+
+### Tests
+
+- Portal `svelte-check` 0 errors, 0 warnings, 40/40 tests; admin 6/6 tests, type check only the 12 old errors; both
+  builds pass.
+- **Browser run** (local, PostgreSQL): gave the local DIRACO Insurance product its own website, made its homepage in
+  the admin (a standard header replaced by the set after the question, plus a cards block) and saved.
+  - Desktop 1440 px, tablet 820 px and iPhone 13: the split header shows with both cards; the headline lines up with
+    the menu and the content (160 px on desktop, 20 px on tablet and phone); no sideways scrolling; no console errors.
+  - The shared menu bar and footer show on the insurance site with its hidden links left out.
+  - The payment page's large-picture header and the DIRACO homepage's standard header still render and edit as
+    before.
+
 ## Payment landing page sections (10 Dec 2026)
 
 Product sites can now have a full landing page for a payment or finance product, built in the admin from page blocks.

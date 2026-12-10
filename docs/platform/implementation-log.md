@@ -132,3 +132,8 @@ feature banner and cards, dark band, plans and prices, customer quotes, question
 header style, rendered by the portal and edited in the admin's block editor. A "Payment app landing page" set adds all
 eight sections at once, leaving prices and quotes empty. Prices are shown exactly as typed; nothing is calculated.
 No API or database change. See `docs/products/progress.md`.
+
+Split header style for product sites (asked for DIRACO Insurance): a dark text panel with a picture and illustrative
+status cards, edge to edge under the shared menu bar. The admin's header block now shows each style's own fields, an
+"Insurance header (split)" set replaces a page's header after asking, and a newly added block opens for editing. No API
+or database change. See `docs/products/progress.md`.

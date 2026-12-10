@@ -14,6 +14,32 @@ export interface BlockTemplate {
 
 export const blockTemplates: BlockTemplate[] = [
   {
+    key: 'insurance-header',
+    label: 'Insurance header (split)',
+    help:
+      'Split header: the page title, label and summary on a dark panel, and a picture with small status cards showing ' +
+      'how a claim moves along. The card lines only illustrate the steps: rewrite them, and never use real customer ' +
+      'names. Without a picture a soft relief drawing is shown. Replaces the page\'s header if you agree.',
+    blocks: () => [
+      {
+        type: 'hero',
+        variant: 'split',
+        buttonLabel: 'Get a quote',
+        buttonHref: '/contact',
+        body: 'Questions about your cover?',
+        linkLabel: 'Talk to us',
+        linkHref: '/contact',
+        items: [
+          { title: 'Water damage claim', text: 'Home insurance' },
+          { title: 'Claim received', value: '09:12' },
+          { title: 'Photos checked', note: 'Complete', value: '09:20' },
+          { title: 'Repair visit booked', value: 'Today' },
+          { title: 'Sending an update to the policyholder', featured: true }
+        ]
+      }
+    ]
+  },
+  {
     key: 'payments',
     label: 'Payment app landing page',
     help:

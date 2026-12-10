@@ -20,6 +20,8 @@ interface BlockType {
   labels?: Partial<Record<Field, string>>;
   /** What one item is called and which of its fields are edited (label or placeholder per field). */
   items?: { noun: string; max?: number; fields: Partial<Record<ItemField, string>> };
+  /** Per style (the block's variant; "standard" when it has none): fields, labels, items or help that differ. */
+  variants?: Record<string, Partial<Pick<BlockType, 'help' | 'fields' | 'labels' | 'items'>>>;
 }
 
 const blockTypes: BlockType[] = [
@@ -33,8 +35,16 @@ const blockTypes: BlockType[] = [
   { type: 'contacts', label: 'Enquiry types', help: 'Contact cards. An empty email or phone uses the site\'s general contact details.', fields: ['heading', 'intro', 'items'],
     items: { noun: 'enquiry type', fields: { title: 'Title', icon: 'Icon', text: 'Text', email: 'Email (optional)', phone: 'Phone (optional)' } } },
   { type: 'contactDetails', label: 'Company contact details', help: 'Shows the company name, address, email and phone from the site settings.', fields: ['heading', 'emptyText'] },
-  { type: 'hero', label: 'Homepage header', help: 'Buttons and optional image of the homepage header. Its headline, label and text are the page title, kicker and summary. Standard: without an image the DIRACO globe artwork is shown. Large picture (product sites): the headline sits on the image, with an optional small floating card.', fields: ['variant', 'imageUrl', 'button', 'link', 'items'],
-    items: { noun: 'floating card', max: 1, fields: { title: 'Card title, e.g. Coffee House', text: 'Card line, e.g. Payment completed', value: 'Amount as shown, e.g. AED 36.17' } } },
+  { type: 'hero', label: 'Homepage header', help: 'Buttons and optional image of the homepage header. Its headline, label and text are the page title, kicker and summary.', fields: ['variant', 'imageUrl', 'button', 'link'],
+    variants: {
+      standard: { help: 'Buttons and optional image of the homepage header. Its headline, label and text are the page title, kicker and summary. Without an image the DIRACO globe artwork is shown.' },
+      cover: { help: 'The headline sits on a large picture, with an optional small floating card. Its headline, label and text are the page title, kicker and summary.', fields: ['variant', 'imageUrl', 'button', 'link', 'items'],
+        items: { noun: 'floating card', max: 1, fields: { title: 'Card title, e.g. Coffee House', text: 'Card line, e.g. Payment completed', value: 'Amount as shown, e.g. AED 36.17' } } },
+      split: { help: 'Dark panel with the headline (page title), summary and button on the left; a picture on the right with small status cards on it. Without a picture a soft relief drawing is shown. The first card line is the card\'s title; the next are status lines, the last one shown as the current step. The cards only illustrate; don\'t put real customer data in them.',
+        fields: ['variant', 'imageUrl', 'button', 'body', 'link', 'items'],
+        labels: { imageUrl: 'Picture on the right (optional)', body: 'Small line at the bottom left (optional), e.g. Questions about your cover?' },
+        items: { noun: 'card line', max: 6, fields: { title: 'Line, e.g. Claim received', text: 'Small line under the card title (first line only)', note: 'Small tag (optional), e.g. Done', value: 'Right side (optional), e.g. Today', imageUrl: 'Small picture next to the card title (first line only, optional)', featured: 'Show as a small card of its own below' } } }
+    } },
   { type: 'showcase', label: 'Picture tiles', help: 'Large picture tiles with a label underneath, e.g. ways to pay. A highlighted tile gets a dark label. On phones the tiles are one row to swipe.', fields: ['heading', 'intro', 'items'],
     items: { noun: 'tile', fields: { title: 'Label', imageUrl: 'Picture', href: 'Link (optional)', featured: 'Dark label' } } },
   { type: 'tabs', label: 'Benefits with tabs', help: 'Titles on the left, the picture in the middle and the chosen benefit\'s text on the right.', fields: ['heading', 'intro', 'imageUrl', 'items'],
@@ -70,8 +80,16 @@ function info(type: string): BlockType {
   return blockTypes.find((b) => b.type === type) ?? { type, label: type, help: '', fields: ['heading', 'body'] };
 }
 
-const label = (block: SiteBlock, field: Field, fallback: string) => info(block.type).labels?.[field] ?? fallback;
-const itemInfo = (block: SiteBlock) => info(block.type).items;
+/** The block type's settings for this block's style: a style can change the fields, labels, items and help. */
+function cfg(block: SiteBlock): BlockType {
+  const base = info(block.type);
+  const style = base.variants?.[block.variant || 'standard'];
+  if (!style) return base;
+  return { ...base, ...style, labels: { ...base.labels, ...style.labels } };
+}
+
+const label = (block: SiteBlock, field: Field, fallback: string) => cfg(block).labels?.[field] ?? fallback;
+const itemInfo = (block: SiteBlock) => cfg(block).items;
 const hasItem = (block: SiteBlock, field: ItemField) => !!itemInfo(block)?.fields[field];
 const itemLabel = (block: SiteBlock, field: ItemField) => itemInfo(block)?.fields[field] ?? '';
 const canAddItem = (block: SiteBlock) => {
@@ -86,7 +104,7 @@ function setList(item: SiteBlockItem, value: string) {
 }
 
 function has(block: SiteBlock, field: Field) {
-  return info(block.type).fields.includes(field);
+  return cfg(block).fields.includes(field);
 }
 
 const newType = ref('text');
@@ -97,9 +115,11 @@ function add() {
     block.collection = 'divisions';
     block.layout = 'cards';
   }
-  if (info(newType.value).items) block.items = [];
-  blocks.value = [...blocks.value, block];
-  openIndex.value = blocks.value.length - 1;
+  if (cfg(block).items) block.items = [];
+  // The model only changes once the page has taken the new list, so count the new list itself.
+  const next = [...blocks.value, block];
+  blocks.value = next;
+  openIndex.value = next.length - 1;
 }
 
 function move(index: number, delta: number) {
@@ -128,10 +148,18 @@ const chosenTemplate = computed(() => blockTemplates.find((t) => t.key === templ
 function addTemplate() {
   const template = chosenTemplate.value;
   if (!template) return;
-  if (blocks.value.length && !confirm(`Add the sections of "${template.label}" below the blocks this page already has?`)) return;
-  // A page has one header: the template's is left out when the page already has one.
-  const hasHero = blocks.value.some((b) => b.type === 'hero');
-  blocks.value = [...blocks.value, ...template.blocks().filter((b) => !(hasHero && b.type === 'hero'))];
+  const incoming = template.blocks();
+  const header = incoming.find((b) => b.type === 'hero');
+  const rest = incoming.filter((b) => b.type !== 'hero');
+  if (blocks.value.length && rest.length && !confirm(`Add the sections of "${template.label}" below the blocks this page already has?`)) return;
+  // A page has one header: the set's header goes first, or replaces the page's header when the editor agrees.
+  const next = [...blocks.value];
+  const current = next.findIndex((b) => b.type === 'hero');
+  if (header) {
+    if (current === -1) next.unshift(header);
+    else if (confirm('This page already has a header. Replace it with the one from this set?')) next[current] = header;
+  }
+  blocks.value = [...next, ...rest];
   templateKey.value = '';
   openIndex.value = null;
 }
@@ -171,7 +199,7 @@ function setLimit(block: SiteBlock, value: string) {
       </div>
 
       <div v-if="openIndex === index" class="site-block-body">
-        <p class="site-hint">{{ info(block.type).help }}</p>
+        <p class="site-hint">{{ cfg(block).help }}</p>
 
         <div v-if="has(block, 'heading')" class="site-field">
           <label class="site-label" :for="`b${index}-heading`">Heading</label>
@@ -186,6 +214,7 @@ function setLimit(block: SiteBlock, value: string) {
           <select :id="`b${index}-variant`" v-model="block.variant" class="form-input">
             <option :value="undefined">Standard</option>
             <option value="cover">Large picture with the headline on it</option>
+            <option value="split">Split: dark text panel and a picture with status cards</option>
           </select>
         </div>
         <div v-if="has(block, 'body') && !has(block, 'items')" class="site-field">

@@ -1296,3 +1296,14 @@ a.ad-card:hover {
     max-width: 9rem;
   }
 }
+
+/* Phones zoom in on a focused field whose text is under 16px (iOS Safari).
+   Fields are 16px on phones so tapping the search bar or a form never zooms
+   the page; pinch-zoom stays available. */
+@media (max-width: 760px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

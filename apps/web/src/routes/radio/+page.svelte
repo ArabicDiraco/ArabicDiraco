@@ -312,7 +312,7 @@
 
   @media (max-width: 640px) {
     .onair {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 1.25rem;
       padding: 1.5rem 1.25rem;
       margin-inline: -1.25rem;

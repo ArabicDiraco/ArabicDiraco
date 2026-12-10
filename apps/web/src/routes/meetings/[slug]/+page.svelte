@@ -303,7 +303,7 @@
 
   @media (max-width: 900px) {
     .mt-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 2rem;
     }
 

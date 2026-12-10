@@ -321,7 +321,7 @@
 
   @media (max-width: 640px) {
     .co-split.has-image {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     /* Big pictures and panels run edge to edge with square corners; text stays on the 20px line */
@@ -372,7 +372,7 @@
     }
 
     .co-facts {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0.25rem;
     }
 

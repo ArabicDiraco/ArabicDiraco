@@ -167,7 +167,7 @@
     }
 
     .act-facts {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 0.25rem;
       padding-inline: 1.25rem;
     }

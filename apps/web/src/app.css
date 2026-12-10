@@ -1072,7 +1072,7 @@ a.ad-card:hover {
 
 @media (max-width: 760px) {
   .au-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .au-hero {

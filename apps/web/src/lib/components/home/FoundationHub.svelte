@@ -252,7 +252,7 @@
   }
 
   .hub-cards {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .card-kicker {
@@ -366,12 +366,12 @@
 
   @media (max-width: 900px) {
     .hub-cards {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .program,
     .stories {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .program-img {

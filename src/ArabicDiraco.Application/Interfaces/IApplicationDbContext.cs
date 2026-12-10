@@ -101,6 +101,13 @@ public interface IApplicationDbContext
     DbSet<CmsApprovalRequest> CmsApprovalRequests { get; }
     DbSet<Product> Products { get; }
     DbSet<ProductDomain> ProductDomains { get; }
+    DbSet<LegalEntity> LegalEntities { get; }
+    DbSet<RegulatoryRequirement> RegulatoryRequirements { get; }
+    DbSet<LedgerCurrency> LedgerCurrencies { get; }
+    DbSet<LedgerAccount> LedgerAccounts { get; }
+    DbSet<LedgerPeriod> LedgerPeriods { get; }
+    DbSet<LedgerJournalEntry> LedgerJournalEntries { get; }
+    DbSet<LedgerJournalLine> LedgerJournalLines { get; }
     DbSet<AuditChainEntry> AuditChainEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -283,7 +283,11 @@ public class Step6UnitTests
 
         var auditService = CreateMockAuditService();
         var emailService = new Mock<IEmailService>();
-        var paymentService = new PaymentService(db, auditService, emailService.Object);
+        var options = Microsoft.Extensions.Options.Options.Create(new ArabicDiraco.Application.Common.PaymentOptions());
+        var environment = new Mock<Microsoft.Extensions.Hosting.IHostEnvironment>();
+        environment.SetupGet(e => e.EnvironmentName).Returns("Testing");
+        var paymentService = new PaymentService(db, auditService, emailService.Object, options, environment.Object,
+            new PaymentAvailability(options, environment.Object));
 
         var idempotencyKey = "unique-charge-key-12345";
         var request = new CreatePaymentRequest(

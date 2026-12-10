@@ -107,6 +107,13 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<CmsApprovalRequest> CmsApprovalRequests => Set<CmsApprovalRequest>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductDomain> ProductDomains => Set<ProductDomain>();
+    public DbSet<LegalEntity> LegalEntities => Set<LegalEntity>();
+    public DbSet<RegulatoryRequirement> RegulatoryRequirements => Set<RegulatoryRequirement>();
+    public DbSet<LedgerCurrency> LedgerCurrencies => Set<LedgerCurrency>();
+    public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
+    public DbSet<LedgerPeriod> LedgerPeriods => Set<LedgerPeriod>();
+    public DbSet<LedgerJournalEntry> LedgerJournalEntries => Set<LedgerJournalEntry>();
+    public DbSet<LedgerJournalLine> LedgerJournalLines => Set<LedgerJournalLine>();
     public DbSet<AuditChainEntry> AuditChainEntries => Set<AuditChainEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -849,6 +856,96 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(d => d.CheckError).HasMaxLength(500);
             b.Property(d => d.SslStatus).HasMaxLength(16).IsRequired();
             b.Property(d => d.SslIssuer).HasMaxLength(300);
+        });
+
+        // Legal entities and the regulatory register. Products.LegalEntityId has no modelled foreign key on purpose:
+        // the constraint is added by migration 20261210_05, so older migrations that create Products still run.
+        modelBuilder.Entity<Product>(b => b.HasIndex(p => p.LegalEntityId));
+
+        modelBuilder.Entity<LegalEntity>(b =>
+        {
+            b.HasIndex(e => e.Key).IsUnique();
+            b.Property(e => e.Key).HasMaxLength(32).IsRequired();
+            b.Property(e => e.Name).HasMaxLength(80).IsRequired();
+            b.Property(e => e.LegalName).HasMaxLength(200).IsRequired();
+            b.Property(e => e.CountryCode).HasMaxLength(2).IsFixedLength().IsRequired();
+            b.Property(e => e.RegistrationNumber).HasMaxLength(64);
+            b.Property(e => e.TaxNumber).HasMaxLength(64);
+            b.Property(e => e.Address).HasMaxLength(500);
+            b.Property(e => e.FunctionalCurrency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(e => e.TimeZone).HasMaxLength(64).IsRequired();
+            b.Property(e => e.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<RegulatoryRequirement>(b =>
+        {
+            b.HasIndex(r => new { r.ProductId, r.Jurisdiction });
+            b.HasOne(r => r.Product).WithMany().HasForeignKey(r => r.ProductId).OnDelete(DeleteBehavior.Cascade);
+            b.Property(r => r.Jurisdiction).HasMaxLength(12).IsRequired();
+            b.Property(r => r.Category).HasMaxLength(24).IsRequired();
+            b.Property(r => r.Title).HasMaxLength(200).IsRequired();
+            b.Property(r => r.Description).HasMaxLength(2000);
+            b.Property(r => r.Regulator).HasMaxLength(200);
+            b.Property(r => r.Reference).HasMaxLength(200);
+            b.Property(r => r.EvidenceReference).HasMaxLength(500);
+            b.Property(r => r.Status).HasMaxLength(16).IsRequired();
+            b.Property(r => r.ReviewedByEmail).HasMaxLength(256);
+            b.Property(r => r.ReviewNote).HasMaxLength(2000);
+        });
+
+        // Financial core. Amounts are bigint minor units; rates numeric(28,10). Posted entries are guarded by triggers
+        // (migration 20261210_06) as well as by the ledger service.
+        modelBuilder.Entity<LedgerCurrency>(b =>
+        {
+            b.HasIndex(c => c.Code).IsUnique();
+            b.Property(c => c.Code).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(c => c.Name).HasMaxLength(80).IsRequired();
+        });
+
+        modelBuilder.Entity<LedgerAccount>(b =>
+        {
+            b.HasIndex(a => new { a.LegalEntityId, a.Code }).IsUnique();
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(a => a.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(a => a.Code).HasMaxLength(20).IsRequired();
+            b.Property(a => a.Name).HasMaxLength(120).IsRequired();
+            b.Property(a => a.Type).HasMaxLength(16).IsRequired();
+            b.Property(a => a.Currency).HasMaxLength(3).IsFixedLength();
+            b.Property(a => a.Description).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<LedgerPeriod>(b =>
+        {
+            b.HasIndex(p => new { p.LegalEntityId, p.Year, p.Month }).IsUnique();
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(p => p.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(p => p.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<LedgerJournalEntry>(b =>
+        {
+            b.HasIndex(e => new { e.LegalEntityId, e.Number }).IsUnique().HasFilter("\"Number\" IS NOT NULL");
+            b.HasIndex(e => new { e.LegalEntityId, e.EntryDate });
+            b.HasIndex(e => new { e.SourceType, e.SourceId });
+            b.HasIndex(e => e.ReversalOfId).IsUnique().HasFilter("\"ReversalOfId\" IS NOT NULL AND \"Status\" = 'posted'");
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(e => e.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<LedgerPeriod>().WithMany().HasForeignKey(e => e.PeriodId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<LedgerJournalEntry>().WithMany().HasForeignKey(e => e.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
+            b.HasMany(e => e.Lines).WithOne(l => l.Entry).HasForeignKey(l => l.EntryId).OnDelete(DeleteBehavior.Cascade);
+            b.Property(e => e.Description).HasMaxLength(500).IsRequired();
+            b.Property(e => e.Reference).HasMaxLength(100);
+            b.Property(e => e.SourceType).HasMaxLength(32).IsRequired();
+            b.Property(e => e.SourceId).HasMaxLength(100);
+            b.Property(e => e.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<LedgerJournalLine>(b =>
+        {
+            b.HasIndex(l => new { l.EntryId, l.LineNumber }).IsUnique();
+            b.HasIndex(l => l.AccountId);
+            b.HasOne<LedgerAccount>().WithMany().HasForeignKey(l => l.AccountId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(l => l.Description).HasMaxLength(300);
+            b.Property(l => l.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(l => l.ExchangeRate).HasPrecision(28, 10);
+            b.Property(l => l.RateSource).HasMaxLength(100);
         });
 
         modelBuilder.Entity<CmsSchemaMigration>(b =>

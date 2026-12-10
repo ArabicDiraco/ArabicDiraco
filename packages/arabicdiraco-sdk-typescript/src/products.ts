@@ -54,8 +54,15 @@ export interface Product {
   createdAtUtc: string;
   updatedAtUtc?: string | null;
   launchedAtUtc?: string | null;
+  /** The company that operates the product; needed to go live. */
+  legalEntity?: { key: string; name: string; countryCode: string; status: string } | null;
+  /** The launch checklist, computed by the server: domain, legal entity, regulatory register, legal review. */
+  readiness: ProductReadiness;
   access: ProductAccess;
 }
+
+export interface ProductReadinessItem { key: "domain" | "legalEntity" | "register" | "legalReview" | string; label: string; ok: boolean; detail?: string | null }
+export interface ProductReadiness { ready: boolean; items: ProductReadinessItem[] }
 
 export interface ProductSummary {
   id: string;
@@ -75,7 +82,14 @@ export interface ProductSummary {
 
 export interface ProductList { items: ProductSummary[]; canCreate: boolean }
 
-export interface ProductModuleCatalogItem { key: string; name: string; description: string; settingsFields: CmsField[] }
+export interface ProductModuleCatalogItem {
+  key: string;
+  name: string;
+  description: string;
+  settingsFields: CmsField[];
+  /** Offers a regulated service: going live needs an approved legal review in the register. */
+  regulated: boolean;
+}
 
 export interface ProductCatalog {
   modules: ProductModuleCatalogItem[];
@@ -97,6 +111,8 @@ export interface ProductUpdateInput {
   settings?: CmsData;
   /** The full list of enabled modules; left out keeps them as they are. */
   modules?: { key: string; settings?: CmsData }[];
+  /** The operating legal entity's key; empty string clears it (not while live). */
+  legalEntityKey?: string;
 }
 
 export interface ProductDomainInput { host: string; isPrimary?: boolean; redirectToPrimary?: boolean }

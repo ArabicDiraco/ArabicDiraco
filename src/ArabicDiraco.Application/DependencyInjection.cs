@@ -78,6 +78,15 @@ public static class DependencyInjection
         services.AddSingleton<ICmsApprovalOperation, ProductStatusApprovalOperation>();
         services.AddSingleton<ICmsApprovalOperation, ProductDeleteApprovalOperation>();
 
+        // Enterprise E1–E2: legal entities, regulatory register, general ledger.
+        services.AddSingleton<ICmsModule, Legal.LegalPlatformModule>();
+        services.AddScoped<Legal.LegalEntityService>();
+        services.AddScoped<Legal.RegulatoryService>();
+        services.AddSingleton<ICmsModule, Ledger.LedgerPlatformModule>();
+        services.AddScoped<Ledger.LedgerService>();
+        services.AddSingleton<ICmsApprovalOperation, Ledger.LedgerPostApprovalOperation>();
+        services.AddSingleton<ICmsApprovalOperation, Ledger.LedgerReverseApprovalOperation>();
+
         return services;
     }
 }

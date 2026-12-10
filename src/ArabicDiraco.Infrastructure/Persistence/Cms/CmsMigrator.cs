@@ -46,7 +46,134 @@ public static class CmsMigrator
         new("20261210_04_products_registry",
             "Multi-product platform: product registry and the domain registry that maps host names to products",
             db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "Products", "ProductDomains" })),
+
+        new("20261210_05_legal_entities_regulatory",
+            "Enterprise E1: legal entities, the operating entity of each product, and the regulatory register per product and jurisdiction",
+            db => LegalStatements(db)),
+
+        new("20261210_06_ledger_core",
+            "Enterprise E2: currencies, chart of accounts, accounting periods, journal entries and lines in minor units; database guards that freeze posted entries and locked periods",
+            db => LedgerStatements(db)),
     };
+
+    private static IReadOnlyList<string> LedgerStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(),
+            new[] { "LedgerCurrencies", "LedgerAccounts", "LedgerPeriods", "LedgerJournalEntries", "LedgerJournalLines" }));
+        statements.AddRange(LedgerGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// The ledger's rules in the database itself, so a direct write can't break them either:
+    /// a posted entry and its lines can't be changed or deleted, no line can be added to a posted entry, an entry can
+    /// only be posted with a number, into an open period, with at least two lines that balance in the functional
+    /// currency, and a locked period can't change.
+    /// </summary>
+    public static readonly IReadOnlyList<string> LedgerGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION ledger_entry_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  debit bigint;
+  credit bigint;
+  line_count integer;
+  period_status text;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD."Status" = 'posted' THEN
+      RAISE EXCEPTION 'Posted journal entries can''t be deleted; post a reversing entry' USING ERRCODE = '42501';
+    END IF;
+    RETURN OLD;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD."Status" = 'posted' THEN
+    RAISE EXCEPTION 'Posted journal entries can''t be changed; post a reversing entry' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."Status" = 'posted' THEN
+    IF TG_OP = 'INSERT' THEN
+      RAISE EXCEPTION 'A journal entry is posted after its lines are saved' USING ERRCODE = '42501';
+    END IF;
+    IF NEW."Number" IS NULL OR NEW."PeriodId" IS NULL OR NEW."PostedAtUtc" IS NULL THEN
+      RAISE EXCEPTION 'A posted journal entry needs a number, a period and a posting time' USING ERRCODE = '23514';
+    END IF;
+    SELECT "Status" INTO period_status FROM "LedgerPeriods" WHERE "Id" = NEW."PeriodId";
+    IF period_status IS DISTINCT FROM 'open' THEN
+      RAISE EXCEPTION 'Journal entries post only into an open period' USING ERRCODE = '23514';
+    END IF;
+    SELECT COALESCE(SUM("FunctionalDebitMinor"), 0), COALESCE(SUM("FunctionalCreditMinor"), 0), COUNT(*)
+      INTO debit, credit, line_count FROM "LedgerJournalLines" WHERE "EntryId" = NEW."Id";
+    IF line_count < 2 OR debit <> credit OR debit <> NEW."TotalMinor" OR debit <= 0 THEN
+      RAISE EXCEPTION 'A posted journal entry must have at least two lines that balance' USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION ledger_line_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  entry_status text;
+BEGIN
+  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+    SELECT "Status" INTO entry_status FROM "LedgerJournalEntries" WHERE "Id" = OLD."EntryId";
+    IF entry_status = 'posted' THEN
+      RAISE EXCEPTION 'Lines of a posted journal entry can''t be changed' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    SELECT "Status" INTO entry_status FROM "LedgerJournalEntries" WHERE "Id" = NEW."EntryId";
+    IF entry_status = 'posted' THEN
+      RAISE EXCEPTION 'Lines can''t be added to a posted journal entry' USING ERRCODE = '42501';
+    END IF;
+    IF (NEW."DebitMinor" < 0 OR NEW."CreditMinor" < 0 OR NEW."FunctionalDebitMinor" < 0 OR NEW."FunctionalCreditMinor" < 0)
+       OR ((NEW."DebitMinor" > 0) = (NEW."CreditMinor" > 0)) OR NEW."ExchangeRate" <= 0 THEN
+      RAISE EXCEPTION 'A journal line has either a debit or a credit, both positive, and a positive rate' USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+  END IF;
+  RETURN OLD;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION ledger_period_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD."Status" = 'locked' THEN
+    RAISE EXCEPTION 'A locked accounting period is final' USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_LedgerJournalEntries_guard\" ON \"LedgerJournalEntries\";",
+        "CREATE TRIGGER \"TR_LedgerJournalEntries_guard\" BEFORE INSERT OR UPDATE OR DELETE ON \"LedgerJournalEntries\" FOR EACH ROW EXECUTE FUNCTION ledger_entry_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_LedgerJournalLines_guard\" ON \"LedgerJournalLines\";",
+        "CREATE TRIGGER \"TR_LedgerJournalLines_guard\" BEFORE INSERT OR UPDATE OR DELETE ON \"LedgerJournalLines\" FOR EACH ROW EXECUTE FUNCTION ledger_line_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_LedgerPeriods_guard\" ON \"LedgerPeriods\";",
+        "CREATE TRIGGER \"TR_LedgerPeriods_guard\" BEFORE UPDATE OR DELETE ON \"LedgerPeriods\" FOR EACH ROW EXECUTE FUNCTION ledger_period_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_LedgerJournalEntries_no_truncate\" ON \"LedgerJournalEntries\";",
+        "CREATE TRIGGER \"TR_LedgerJournalEntries_no_truncate\" BEFORE TRUNCATE ON \"LedgerJournalEntries\" FOR EACH STATEMENT EXECUTE FUNCTION platform_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_LedgerJournalLines_no_truncate\" ON \"LedgerJournalLines\";",
+        "CREATE TRIGGER \"TR_LedgerJournalLines_no_truncate\" BEFORE TRUNCATE ON \"LedgerJournalLines\" FOR EACH STATEMENT EXECUTE FUNCTION platform_append_only();",
+    };
+
+    private static IReadOnlyList<string> LegalStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "LegalEntities", "RegulatoryRequirements" }));
+        statements.Add("ALTER TABLE \"Products\" ADD COLUMN IF NOT EXISTS \"LegalEntityId\" uuid NULL;");
+        statements.Add("CREATE INDEX IF NOT EXISTS \"IX_Products_LegalEntityId\" ON \"Products\" (\"LegalEntityId\");");
+        statements.Add("""
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'FK_Products_LegalEntities_LegalEntityId') THEN
+    ALTER TABLE "Products" ADD CONSTRAINT "FK_Products_LegalEntities_LegalEntityId"
+      FOREIGN KEY ("LegalEntityId") REFERENCES "LegalEntities" ("Id") ON DELETE RESTRICT;
+  END IF;
+END $$;
+""");
+        return statements;
+    }
 
     private static IReadOnlyList<string> AuthorizationAndAuditStatements(ArabicDiracoDbContext db)
     {

@@ -238,6 +238,8 @@ public sealed class CmsRegistryService
 
     private static readonly string[] CollectionActions = { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Delete, CmsActions.Publish };
     private static readonly string[] ProductActions = { CmsActions.Read, CmsActions.Update, CmsActions.Publish, CmsActions.Delete };
+    private static readonly string[] RegulatoryActions = { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Delete, CmsActions.Manage };
+    private static readonly string[] LedgerActions = { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Publish, CmsActions.Manage };
 
     public async Task<CmsRegistryDto> GetAsync(CancellationToken ct)
     {
@@ -295,6 +297,43 @@ public sealed class CmsRegistryService
             if (canCreate || readable > 0)
                 navigation.Add(new CmsNavItemDto("Products", "/products", "boxes", "websites", Products.ProductService.ModuleKey,
                     "products domains brands portals insure car invest finance subdomain ssl"));
+        }
+
+        if (enabled.Any(s => s.Definition.Key == Legal.LegalPlatformModule.ModuleKey))
+        {
+            // One register resource per product, and the register's menu entry for anyone who may read one.
+            var readable = 0;
+            foreach (var p in await _db.Products.AsNoTracking().OrderBy(p => p.Name).Select(p => new { p.Key, p.Name }).ToListAsync(ct))
+            {
+                var resource = Legal.LegalResources.Regulatory(p.Key);
+                var allowed = new List<string>();
+                foreach (var action in RegulatoryActions)
+                    if (await _access.CanRequestAsync(resource, action, ct)) allowed.Add(action);
+                if (!allowed.Contains(CmsActions.Read)) continue;
+                readable++;
+                resources.Add(new CmsResourceDto(resource, $"Regulatory register: {p.Name}", "Legal", Legal.LegalPlatformModule.ModuleKey, RegulatoryActions, allowed));
+            }
+            if (readable > 0)
+                navigation.Add(new CmsNavItemDto("Regulatory register", "/legal/regulatory", "stamp", "legal", Legal.LegalPlatformModule.ModuleKey,
+                    "compliance licence license legal review regulator jurisdiction launch requirements"));
+        }
+
+        if (enabled.Any(s => s.Definition.Key == Ledger.LedgerPlatformModule.ModuleKey))
+        {
+            var readable = 0;
+            foreach (var e in await _db.LegalEntities.AsNoTracking().OrderBy(e => e.Name).Select(e => new { e.Key, e.Name }).ToListAsync(ct))
+            {
+                var resource = Ledger.LedgerResources.Entity(e.Key);
+                var allowed = new List<string>();
+                foreach (var action in LedgerActions)
+                    if (await _access.CanRequestAsync(resource, action, ct)) allowed.Add(action);
+                if (!allowed.Contains(CmsActions.Read)) continue;
+                readable++;
+                resources.Add(new CmsResourceDto(resource, $"Ledger: {e.Name}", "Finance", Ledger.LedgerPlatformModule.ModuleKey, LedgerActions, allowed));
+            }
+            if (readable > 0 || await _access.CanAsync(Ledger.LedgerResources.Currencies, CmsActions.Read, ct))
+                navigation.Add(new CmsNavItemDto("General ledger", "/finance/ledger", "landmark", "finance", Ledger.LedgerPlatformModule.ModuleKey,
+                    "accounting journal entries chart of accounts trial balance periods currencies bookkeeping"));
         }
 
         var roles = (await _access.GetRolesAsync(ct)).Select(r => r.Key).ToList();

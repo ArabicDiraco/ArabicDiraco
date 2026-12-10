@@ -21,6 +21,8 @@ public class Product : BaseEntity
     /// <summary>Product settings (SEO defaults, analytics, support contacts, languages), validated by the field engine.</summary>
     public string SettingsJson { get; set; } = "{}";
     public DateTime? LaunchedAtUtc { get; set; }
+    /// <summary>The legal entity that operates the product. Required before the product can go live.</summary>
+    public Guid? LegalEntityId { get; set; }
     public Guid? CreatedById { get; set; }
     public Guid? UpdatedById { get; set; }
 

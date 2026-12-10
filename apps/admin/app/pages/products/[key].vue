@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CheckCircle2, Copy, Plus, RefreshCw, Star, Trash2 } from 'lucide-vue-next';
-import type { CmsActivity, CmsData, Product, ProductCatalog, ProductDomain, ProductStatus } from '@arabicdiraco/sdk';
+import { CheckCircle2, Circle, Copy, Plus, RefreshCw, Star, Trash2 } from 'lucide-vue-next';
+import type { CmsActivity, CmsData, LegalEntity, Product, ProductCatalog, ProductDomain, ProductStatus } from '@arabicdiraco/sdk';
 
 const route = useRoute();
 const router = useRouter();
@@ -28,6 +28,7 @@ async function load() {
     [product.value, catalog.value] = await Promise.all([client.products.get(key.value), client.products.catalog()]);
     resetForms();
     void loadActivity();
+    void loadEntities();
   } catch (err) {
     error.value = errorMessage(err);
   } finally {
@@ -222,6 +223,34 @@ async function copy(text: string) {
   }
 }
 
+// ---------------------------------------------------------------- operating legal entity
+
+/** null: the user can't read legal entities, so the choice is shown read-only. */
+const entities = ref<LegalEntity[] | null>(null);
+const entityKey = ref('');
+const entityBusy = ref(false);
+const entityError = ref('');
+async function loadEntities() {
+  try {
+    entities.value = (await client.legalEntities.list()).items;
+  } catch {
+    entities.value = null;
+  }
+}
+const entityChoices = computed(() => (entities.value ?? []).filter((e) => e.status === 'active' || e.key === product.value?.legalEntity?.key));
+async function saveEntity() {
+  if (!product.value) return;
+  entityBusy.value = true;
+  entityError.value = '';
+  try {
+    applied(await client.products.update(product.value.key, { legalEntityKey: entityKey.value }), 'Operating entity saved.');
+  } catch (err) {
+    entityError.value = cmsFieldErrors(err).legalEntityKey ?? errorMessage(err);
+  } finally {
+    entityBusy.value = false;
+  }
+}
+
 // ---------------------------------------------------------------- settings
 
 const details = reactive({ name: '', description: '', maintenanceMessage: '' });
@@ -234,6 +263,8 @@ function resetForms() {
   const p = product.value;
   if (!p) return;
   Object.assign(details, { name: p.name, description: p.description ?? '', maintenanceMessage: p.maintenanceMessage ?? '' });
+  entityKey.value = p.legalEntity?.key ?? '';
+  entityError.value = '';
   settings.value = cmsClone(p.settings ?? {});
   for (const f of catalog.value?.settingsFields ?? []) if (!(f.name in settings.value)) settings.value[f.name] = cmsEmptyValue(f);
   moduleForm.value = Object.fromEntries((catalog.value?.modules ?? []).map((m) => {
@@ -352,6 +383,7 @@ onMounted(load);
           </p>
         </div>
         <div class="cms-actions">
+          <NuxtLink :to="`/legal/regulatory/${product.key}`" class="btn btn-ghost">Regulatory register</NuxtLink>
           <template v-for="a in statusActions" :key="a.to">
             <button v-if="allowed(a)" type="button" class="btn" :class="a.style" :disabled="statusBusy" :title="a.hint" @click="confirmStatus = a">{{ a.label }}</button>
             <button v-else-if="askable(a)" type="button" class="btn btn-secondary" :disabled="statusBusy" :title="a.hint" @click="openAsk('products.status', a.to, a.ask)">{{ a.ask }}</button>
@@ -364,7 +396,21 @@ onMounted(load);
       <div v-if="product.status === 'maintenance'" class="cms-warning">
         <span>Visitors see the maintenance message{{ product.maintenanceMessage ? `: “${product.maintenanceMessage}”` : ' (none set: a standard text is shown)' }}.</span>
       </div>
-      <div v-if="product.status === 'draft' && !product.domains.length" class="cms-warning"><span>Add a domain before putting the product live.</span></div>
+      <section v-if="!product.readiness.ready && product.status !== 'retired'" class="cms-card pd-ready" aria-label="Launch checklist">
+        <div>
+          <strong>{{ product.status === 'draft' ? 'Before it can go live' : 'Needed to stay live after maintenance' }}</strong>
+          <p class="cms-hint">Checked by the server each time the product goes live.</p>
+        </div>
+        <ul class="pd-ready-list">
+          <li v-for="item in product.readiness.items" :key="item.key" :class="{ ok: item.ok }">
+            <CheckCircle2 v-if="item.ok" :size="16" /><Circle v-else :size="16" />
+            <span><strong>{{ item.label }}</strong><span v-if="item.detail" class="cms-hint pd-block">{{ item.detail }}</span></span>
+            <button v-if="!item.ok && item.key === 'domain'" type="button" class="btn btn-ghost btn-sm" @click="tab = 'domains'">Domains</button>
+            <button v-else-if="!item.ok && item.key === 'legalEntity'" type="button" class="btn btn-ghost btn-sm" @click="tab = 'settings'">Choose</button>
+            <NuxtLink v-else-if="!item.ok" :to="`/legal/regulatory/${product.key}`" class="btn btn-ghost btn-sm">Register</NuxtLink>
+          </li>
+        </ul>
+      </section>
 
       <div class="cms-tabs" role="tablist" aria-label="Product sections">
         <button v-for="t in (['domains', 'settings', 'modules', 'activity'] as const)" :key="t" type="button" role="tab" class="cms-tab"
@@ -454,6 +500,26 @@ onMounted(load);
 
       <!-- Settings -->
       <section v-else-if="tab === 'settings'" class="cms-page" style="gap: 1rem">
+        <form class="cms-card pd-entity" @submit.prevent="saveEntity">
+          <div class="cms-field" :class="{ 'has-error': entityError }">
+            <label class="cms-label" for="ps-entity">Operated by</label>
+            <template v-if="entities && canUpdate">
+              <div class="pd-add-row">
+                <select id="ps-entity" v-model="entityKey" class="form-input cms-select">
+                  <option value="" :disabled="['active', 'maintenance'].includes(product.status)">Not chosen</option>
+                  <option v-for="e in entityChoices" :key="e.key" :value="e.key">{{ e.name }} ({{ e.countryCode }}){{ e.status !== 'active' ? ' · inactive' : '' }}</option>
+                </select>
+                <button type="submit" class="btn btn-primary" :disabled="entityBusy || entityKey === (product.legalEntity?.key ?? '')">{{ entityBusy ? 'Saving…' : 'Save' }}</button>
+              </div>
+              <span class="cms-hint">
+                The legal entity that offers this product and keeps its books.
+                <NuxtLink v-if="!entityChoices.length" to="/legal/entities?new=1">Create one first.</NuxtLink>
+              </span>
+            </template>
+            <span v-else id="ps-entity">{{ product.legalEntity ? `${product.legalEntity.name} (${product.legalEntity.countryCode})` : 'Not chosen yet' }}</span>
+            <span v-if="entityError" class="cms-field-error">{{ entityError }}</span>
+          </div>
+        </form>
         <form class="cms-card" @submit.prevent="saveSettings">
           <div class="cms-form">
             <div class="cms-field w-half" :class="{ 'has-error': settingsErrors.name }">
@@ -504,7 +570,9 @@ onMounted(load);
           <div class="pd-module-head">
             <div>
               <strong>{{ m.name }}</strong>
+              <span v-if="m.regulated" class="cms-badge changed pd-reg">Regulated</span>
               <p class="cms-hint">{{ m.description }}</p>
+              <p v-if="m.regulated" class="cms-hint">Going live with this module needs an approved legal review in the regulatory register.</p>
             </div>
             <label v-if="moduleForm[m.key]" class="cms-switch" :title="moduleForm[m.key]!.on ? 'Turn off' : 'Turn on'">
               <input v-model="moduleForm[m.key]!.on" type="checkbox" :disabled="!canUpdate" :aria-label="`${m.name} on`" />
@@ -617,6 +685,14 @@ onMounted(load);
 .pd-add-row .form-input { flex: 1; min-width: 0; }
 .pd-module-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .pd-danger { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.pd-ready { display: flex; flex-direction: column; gap: 0.75rem; }
+.pd-ready-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.pd-ready-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.625rem; align-items: start; font-size: 0.875rem; }
+.pd-ready-list li > svg { margin-top: 0.125rem; color: var(--muted-foreground); }
+.pd-ready-list li.ok > svg { color: var(--success); }
+.pd-ready-list .pd-block { display: block; overflow-wrap: anywhere; }
+.pd-entity .cms-field { max-width: 36rem; }
+.pd-reg { margin-left: 0.5rem; }
 @media (max-width: 640px) {
   .cms-form > .w-half, .cms-form > .w-third { grid-column: span 6; }
 }

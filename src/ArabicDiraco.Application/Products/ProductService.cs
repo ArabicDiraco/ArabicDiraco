@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using ArabicDiraco.Application.Cms;
 using ArabicDiraco.Application.Interfaces;
+using ArabicDiraco.Application.Legal;
 using ArabicDiraco.Domain.Entities;
 
 namespace ArabicDiraco.Application.Products;
@@ -27,6 +28,8 @@ public sealed class ProductUpdateRequest
     public JsonObject? Settings { get; set; }
     /// <summary>The full list of enabled modules with their settings. Null leaves the modules as they are.</summary>
     public List<ProductModuleInput>? Modules { get; set; }
+    /// <summary>The operating legal entity's key; an empty string clears it (only while the product isn't live).</summary>
+    public string? LegalEntityKey { get; set; }
 }
 
 public sealed class ProductModuleInput
@@ -67,7 +70,11 @@ public sealed record ProductAccessDto(bool CanUpdate, bool CanPublish, bool CanR
 public sealed record ProductDto(
     Guid Id, string Key, string Name, string? Description, string Status, string? MaintenanceMessage,
     List<ProductModuleStateDto> Modules, JsonObject Settings, List<ProductDomainDto> Domains,
-    DateTime CreatedAtUtc, DateTime? UpdatedAtUtc, DateTime? LaunchedAtUtc, ProductAccessDto Access);
+    DateTime CreatedAtUtc, DateTime? UpdatedAtUtc, DateTime? LaunchedAtUtc, ProductAccessDto Access,
+    ProductLegalEntityDto? LegalEntity, ProductReadinessDto Readiness);
+
+/// <summary>The operating legal entity as the product shows it.</summary>
+public sealed record ProductLegalEntityDto(string Key, string Name, string CountryCode, string Status);
 
 public sealed record ProductSummaryDto(
     Guid Id, string Key, string Name, string? Description, string Status, string? PrimaryHost,
@@ -75,7 +82,7 @@ public sealed record ProductSummaryDto(
 
 public sealed record ProductListDto(List<ProductSummaryDto> Items, bool CanCreate);
 
-public sealed record ProductModuleCatalogItemDto(string Key, string Name, string Description, IReadOnlyList<CmsField> SettingsFields);
+public sealed record ProductModuleCatalogItemDto(string Key, string Name, string Description, IReadOnlyList<CmsField> SettingsFields, bool Regulated);
 
 public sealed record ProductCatalogDto(
     IReadOnlyList<ProductModuleCatalogItemDto> Modules, IReadOnlyList<CmsField> SettingsFields, string? PortalTarget,
@@ -251,7 +258,7 @@ public sealed class ProductService
         await RequireModuleAsync(ct);
         var modules = new List<ProductModuleCatalogItemDto>();
         foreach (var m in _modules)
-            modules.Add(new ProductModuleCatalogItemDto(m.Definition.Key, m.Definition.Name, m.Definition.Description, await m.SettingsFieldsAsync(_db, ct)));
+            modules.Add(new ProductModuleCatalogItemDto(m.Definition.Key, m.Definition.Name, m.Definition.Description, await m.SettingsFieldsAsync(_db, ct), m.Definition.Regulated));
         return new ProductCatalogDto(modules, ProductSettingsSchema.Fields, _options.PortalTarget, _options.PlatformDomains, ProductStatuses.All);
     }
 
@@ -307,7 +314,7 @@ public sealed class ProductService
         var action = ActionFor(product.Status, to) ??
             throw CmsException.Invalid($"A product can't go from {product.Status} to {to}.", new { status = "Not possible from the current status." });
         if (!await _access.CanRequestAsync(resource!, action, ct)) throw CmsException.Forbidden();
-        if (BlockedBecause(product, to) is { } reason) throw CmsException.Invalid(reason, new { status = reason });
+        if (await LaunchBlockerAsync(product, to, ct) is { } reason) throw CmsException.Invalid(reason, new { status = reason });
         var title = to switch
         {
             ProductStatuses.Active when product.Status == ProductStatuses.Maintenance => $"End maintenance for “{product.Name}”",
@@ -349,11 +356,14 @@ public sealed class ProductService
             await _access.CanAsync(resource, CmsActions.Delete, ct) && CanDelete(p),
             needsApproval);
         var names = _modules.ToDictionary(m => m.Definition.Key, m => m.Definition.Name, StringComparer.Ordinal);
+        var entity = p.LegalEntityId is { } entityId ? await _db.LegalEntities.AsNoTracking().FirstOrDefaultAsync(e => e.Id == entityId, ct) : null;
         return new ProductDto(p.Id, p.Key, p.Name, p.Description, p.Status, p.MaintenanceMessage,
             ReadModules(p).Select(m => new ProductModuleStateDto(m.Key, names.GetValueOrDefault(m.Key, m.Key), m.Settings ?? new JsonObject())).ToList(),
             CmsJson.ParseObject(p.SettingsJson),
             p.Domains.OrderByDescending(d => d.IsPrimary).ThenBy(d => d.Host).Select(ToDto).ToList(),
-            p.CreatedAtUtc, p.UpdatedAtUtc, p.LaunchedAtUtc, access);
+            p.CreatedAtUtc, p.UpdatedAtUtc, p.LaunchedAtUtc, access,
+            entity is null ? null : new ProductLegalEntityDto(entity.Key, entity.Name, entity.CountryCode, entity.Status),
+            await ReadinessAsync(p, ct));
     }
 
     public static ProductDomainDto ToDto(ProductDomain d) => new(d.Id, d.Host, ProductHost.Display(d.Host), d.IsPrimary, d.RedirectToPrimary,
@@ -367,7 +377,7 @@ public sealed class ProductService
 
     private static object Snapshot(Product p) => new
     {
-        p.Key, p.Name, p.Description, p.Status, p.MaintenanceMessage,
+        p.Key, p.Name, p.Description, p.Status, p.MaintenanceMessage, p.LegalEntityId,
         modules = JsonNode.Parse(string.IsNullOrWhiteSpace(p.ModulesJson) ? "[]" : p.ModulesJson),
         settings = CmsJson.ParseObject(p.SettingsJson)
     };
@@ -452,8 +462,25 @@ public sealed class ProductService
                 foreach (var (path, message) in moduleErrors) errors.AddOnce($"modules.{i}.settings.{path}", message);
                 result.Add(new ProductModuleInput { Key = input.Key, Settings = settings });
             }
+            // A live product can't start offering a regulated service before its legal review is approved.
+            var added = result.Where(r => !current.ContainsKey(r.Key)).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+            var addedRegulated = _modules.Where(m => m.Definition.Regulated && added.Contains(m.Definition.Key)).ToList();
+            if (addedRegulated.Count > 0 && ProductStatuses.IsLive(product.Status))
+            {
+                var now = DateTime.UtcNow;
+                var reviewed = (await _db.RegulatoryRequirements.AsNoTracking().Where(r => r.ProductId == product.Id &&
+                        r.Category == RegulatoryCategories.LegalReview && r.Status == RegulatoryStatuses.Approved).ToListAsync(ct))
+                    .Any(r => !ProductLaunchRules.IsExpired(r, now));
+                if (!reviewed)
+                    foreach (var m in addedRegulated)
+                        errors.AddOnce($"modules.{request.Modules.FindIndex(x => x.Key == m.Definition.Key)}.key",
+                            $"{m.Definition.Name} offers a regulated service. Get a legal review approved in the regulatory register first.");
+            }
             product.ModulesJson = CmsJson.Serialize(result);
         }
+
+        if (request.LegalEntityKey is not null)
+            await ApplyLegalEntityAsync(product, request.LegalEntityKey, errors, ct);
 
         if (errors.Count > 0) throw CmsException.Invalid("Check the product.", errors);
         product.UpdatedById = _access.Context.UserId;
@@ -491,6 +518,28 @@ public sealed class ProductService
         return null;
     }
 
+    /// <summary>
+    /// Why the product can't move to <paramref name="to"/> now. Going live (or ending maintenance) needs the whole launch
+    /// checklist: domain, operating legal entity and the regulatory register (see <see cref="ProductLaunchRules"/>).
+    /// </summary>
+    private async Task<string?> LaunchBlockerAsync(Product product, string to, CancellationToken ct)
+    {
+        if (BlockedBecause(product, to) is { } reason) return reason;
+        if (to != ProductStatuses.Active) return null;
+        var readiness = await ReadinessAsync(product, ct);
+        return readiness.Ready ? null : "Not ready to go live. " + ProductLaunchRules.FirstBlocker(readiness);
+    }
+
+    /// <summary>The product's launch checklist, evaluated now.</summary>
+    public async Task<ProductReadinessDto> ReadinessAsync(Product product, CancellationToken ct)
+    {
+        var entity = product.LegalEntityId is { } id ? await _db.LegalEntities.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct) : null;
+        var requirements = await _db.RegulatoryRequirements.AsNoTracking().Where(r => r.ProductId == product.Id).ToListAsync(ct);
+        var enabled = ReadModules(product).Select(m => m.Key).ToHashSet(StringComparer.Ordinal);
+        var regulated = _modules.Where(m => m.Definition.Regulated && enabled.Contains(m.Definition.Key)).Select(m => m.Definition.Name).ToList();
+        return ProductLaunchRules.Evaluate(product, entity, requirements, regulated, DateTime.UtcNow);
+    }
+
     public async Task<ProductDto> SetStatusAsync(string key, string status, CancellationToken ct)
     {
         var product = await LoadAsync(key, CmsActions.Read, track: true, ct);
@@ -500,7 +549,7 @@ public sealed class ProductService
         var action = ActionFor(product.Status, to) ??
             throw CmsException.Invalid($"A product can't go from {product.Status} to {to}.", new { status = "Not possible from the current status." });
         await _access.RequireAsync(ProductResources.Product(product.Key), action, ct);
-        if (BlockedBecause(product, to) is { } reason) throw CmsException.Invalid(reason, new { status = reason });
+        if (await LaunchBlockerAsync(product, to, ct) is { } reason) throw CmsException.Invalid(reason, new { status = reason });
 
         var from = product.Status;
         product.Status = to;
@@ -526,6 +575,32 @@ public sealed class ProductService
         _db.Products.Remove(product);
         await _db.SaveChangesAsync(ct);
         _cache.Clear();
+    }
+
+    /// <summary>
+    /// Sets or clears the operating legal entity. Choosing one needs read access to legal entities. Changing who
+    /// operates a live product is a publishing decision (<c>publish</c> on the product), and a live product can't be
+    /// left without one.
+    /// </summary>
+    private async Task ApplyLegalEntityAsync(Product product, string key, CmsValidationErrors errors, CancellationToken ct)
+    {
+        var wanted = key.Trim().ToLowerInvariant();
+        Guid? id = null;
+        if (wanted.Length > 0)
+        {
+            await _access.RequireAsync(LegalResources.Entities, CmsActions.Read, ct);
+            var entity = await _db.LegalEntities.AsNoTracking().FirstOrDefaultAsync(e => e.Key == wanted, ct);
+            if (entity is null) { errors.AddOnce("legalEntityKey", "This legal entity doesn't exist."); return; }
+            if (entity.Status != LegalEntityStatuses.Active) { errors.AddOnce("legalEntityKey", "This legal entity is inactive."); return; }
+            id = entity.Id;
+        }
+        if (id == product.LegalEntityId) return;
+        if (ProductStatuses.IsLive(product.Status))
+        {
+            if (id is null) { errors.AddOnce("legalEntityKey", "A live product needs an operating legal entity."); return; }
+            await _access.RequireAsync(ProductResources.Product(product.Key), CmsActions.Publish, ct);
+        }
+        product.LegalEntityId = id;
     }
 
     private static string? CheckName(string? value, CmsValidationErrors errors)

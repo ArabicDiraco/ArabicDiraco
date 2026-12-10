@@ -322,6 +322,12 @@ public class Step6IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var getPayRes = await userClient.GetAsync($"/api/v1/payments/{payment.Id}");
         getPayRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
+        // Another user can't read it by guessing or copying the ID; an administrator can.
+        using var otherClient = CreateAuthenticatedClient(await AuthenticateUserAsync("editor@diraco.com"));
+        (await otherClient.GetAsync($"/api/v1/payments/{payment.Id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var adminReader = CreateAuthenticatedClient(await AuthenticateUserAsync("admin@diraco.com"));
+        (await adminReader.GetAsync($"/api/v1/payments/{payment.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
+
         // 3. Webhook handling
         var webhookPayload = JsonSerializer.Serialize(new
         {

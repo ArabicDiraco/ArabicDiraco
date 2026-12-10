@@ -204,24 +204,32 @@ public class RedisCacheService : ICacheService
     }
 }
 
+/// <summary>
+/// No email provider is connected: messages are only written to the log. One-time tokens (verification, password reset)
+/// are logged only in development, because anyone who can read production logs could otherwise use them.
+/// </summary>
 public class EmailService : IEmailService
 {
     private readonly ILogger<EmailService> _logger;
+    private readonly bool _showTokens;
 
-    public EmailService(ILogger<EmailService> logger)
+    public EmailService(ILogger<EmailService> logger, Microsoft.Extensions.Hosting.IHostEnvironment environment)
     {
         _logger = logger;
+        _showTokens = environment.EnvironmentName is "Development" or "Testing";
     }
+
+    private string Token(string token) => _showTokens ? token : "[not logged]";
 
     public Task SendEmailConfirmationAsync(string toEmail, string token, CancellationToken ct = default)
     {
-        _logger.LogInformation("EMAIL [Account Verification] to {Email}: Verification link: https://diraco.com/verify-email?token={Token}", toEmail, token);
+        _logger.LogInformation("EMAIL [Account Verification] to {Email}: Verification token: {Token}", toEmail, Token(token));
         return Task.CompletedTask;
     }
 
     public Task SendPasswordResetAsync(string toEmail, string token, CancellationToken ct = default)
     {
-        _logger.LogInformation("EMAIL [Password Reset] to {Email}: Reset token: {Token}", toEmail, token);
+        _logger.LogInformation("EMAIL [Password Reset] to {Email}: Reset token: {Token}", toEmail, Token(token));
         return Task.CompletedTask;
     }
 

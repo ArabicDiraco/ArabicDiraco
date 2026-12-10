@@ -64,6 +64,20 @@ public class ProductPlatformIntegrationTests : PlatformApiTestBase, IClassFixtur
         return r.Json;
     }
 
+    /// <summary>Going live needs the company that runs the product: create one for the product and link it.</summary>
+    private static async Task GiveLegalEntity(HttpClient admin, string productKey)
+    {
+        var key = $"le-{productKey}";
+        var entity = await Post(admin, "/api/v1/legal-entities", new
+        {
+            key, name = $"DIRACO {productKey} company", legalName = $"DIRACO {productKey} FZ-LLC", countryCode = "AE",
+            functionalCurrency = "AED", fiscalYearStartMonth = 1, timeZone = "Asia/Dubai"
+        });
+        entity.Status.Should().Be(HttpStatusCode.Created, entity.Body?.ToJsonString());
+        var linked = await Send(admin, HttpMethod.Patch, $"/api/v1/products/{productKey}", new { legalEntityKey = key });
+        linked.Status.Should().Be(HttpStatusCode.OK, linked.Body?.ToJsonString());
+    }
+
     private static async Task<JsonNode> AuditDetail(HttpClient admin, JsonNode item)
     {
         var r = await Get(admin, $"/api/v1/cms/audit/{item["id"]!.GetValue<string>()}");
@@ -162,6 +176,8 @@ public class ProductPlatformIntegrationTests : PlatformApiTestBase, IClassFixtur
             maintenanceMessage = "Back at 10:00.",
             settings = new { analyticsProvider = "plausible", analyticsId = "car-b.diraco.com" }
         });
+
+        await GiveLegalEntity(admin, "car-b");
 
         // A draft is not shown to anyone.
         (await Get(anonymous, "/api/v1/products/resolve?host=car-b.diraco.com")).Status.Should().Be(HttpStatusCode.NotFound);
@@ -302,6 +318,7 @@ public class ProductPlatformIntegrationTests : PlatformApiTestBase, IClassFixtur
     {
         var admin = await As("superadmin@diraco.com");
         await CreateProduct(admin, "finance-e", "finance-e.diraco.com", "DIRACO Finance");
+        await GiveLegalEntity(admin, "finance-e");
         await CreateProduct(admin, "business-e", "business-e.diraco.com", "DIRACO Business");
 
         // Staff without product rules see nothing; another product answers 404, as if it didn't exist.
@@ -379,6 +396,7 @@ public class ProductPlatformIntegrationTests : PlatformApiTestBase, IClassFixtur
         var admin = await As("superadmin@diraco.com");
         var anonymous = Factory.CreateClient();
         await CreateProduct(admin, "home-f", "home-f.diraco.com", "DIRACO Home");
+        await GiveLegalEntity(admin, "home-f");
 
         var catalog = await Get(admin, "/api/v1/products/catalog");
         catalog.Status.Should().Be(HttpStatusCode.OK, catalog.Body?.ToJsonString());

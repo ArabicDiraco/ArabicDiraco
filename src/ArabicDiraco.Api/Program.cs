@@ -356,6 +356,7 @@ try
                 // Versioned changes for the website operating system (each runs once, recorded in CmsSchemaMigrations).
                 CmsMigrator.Run(db);
                 CmsRoleService.EnsureBuiltInRolesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
+                ArabicDiraco.Application.Ledger.LedgerService.EnsureCurrenciesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
                 var hasUsers = DatabaseBootstrap.HasUsersTable(db) && db.Users.Any();
                 if (!hasUsers && !app.Environment.IsProduction())
                 {

@@ -105,6 +105,7 @@ public static class DependencyInjection
         // Step 8: Developer Platform & Integrations
         services.AddHttpClient<WebhookDeliveryClient>();
         services.AddScoped<IMfaService, MfaService>();
+        services.AddSingleton<IPaymentAvailability, PaymentAvailability>();
         services.AddScoped<IRequestSignatureService, RequestSignatureService>();
         services.AddScoped<IIdempotencyService, IdempotencyService>();
         services.AddScoped<IPaymentIntegration, DefaultPaymentIntegration>();

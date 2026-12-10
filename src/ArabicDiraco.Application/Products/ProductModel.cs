@@ -185,6 +185,11 @@ public sealed class ProductModuleDefinition
     public string Key { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+    /// <summary>
+    /// The module offers a regulated service (insurance, lending, investment, payments). A product with a regulated
+    /// module can only go live with an approved legal review in its regulatory register.
+    /// </summary>
+    public bool Regulated { get; init; }
 }
 
 /// <summary>

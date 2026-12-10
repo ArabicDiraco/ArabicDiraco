@@ -104,3 +104,15 @@ Details, database and API changes, tests and limits: [`docs/products/progress.md
 
 Tests: 213 unit, 108 integration on the in-memory database and 108 on PostgreSQL 16, 36 portal, 6 admin; browser run
 on desktop and iPhone size. No existing test or feature was changed.
+
+## 10 Dec 2026: enterprise phases E0–E2 (security fixes, legal entities and register, general ledger)
+
+The DIRACO Enterprise Infrastructure 2.0 brief starts with a gap analysis (`docs/enterprise/gap-analysis.md`) and an
+architecture (`docs/enterprise/architecture.md`). Three phases are done: E0 fixes payment, webhook, MFA and email-token
+problems found in existing code; E1 adds legal entities, the regulatory register and the product launch gate; E2 adds
+the general ledger. Details, database and API changes, tests and limits:
+[`docs/enterprise/progress.md`](../enterprise/progress.md).
+
+Tests: 308 unit, 115 integration on the in-memory database and 115 on PostgreSQL 16, 36 portal, 6 admin; browser run
+on desktop and iPhone size. Existing product integration tests now give each test product a legal entity before it
+goes live, because going live requires one.

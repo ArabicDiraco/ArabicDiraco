@@ -12,6 +12,16 @@ public interface ITokenService
     Guid? ValidateAccessToken(string token);
 }
 
+/// <summary>
+/// Whether money can be taken right now. Every flow that records a charge asks this first, so nothing is marked paid
+/// unless a payment provider really takes the money (only simulated payments in development and tests).
+/// </summary>
+public interface IPaymentAvailability
+{
+    /// <summary>Null when payments can be taken, otherwise why not.</summary>
+    string? RefusalReason();
+}
+
 public interface ICurrentUserService
 {
     Guid? UserId { get; }
@@ -312,7 +322,7 @@ public interface IContentAccessService
 public interface IPaymentService
 {
     Task<Result<PaymentDto>> ProcessPaymentAsync(Guid userId, CreatePaymentRequest request, CancellationToken ct = default);
-    Task<PaymentDto?> GetPaymentByIdAsync(Guid paymentId, CancellationToken ct = default);
+    Task<PaymentDto?> GetPaymentByIdAsync(Guid paymentId, Guid requesterId, bool requesterIsAdmin, CancellationToken ct = default);
     Task<Result> ProcessWebhookAsync(string provider, string? signature, string payloadJson, CancellationToken ct = default);
 }
 

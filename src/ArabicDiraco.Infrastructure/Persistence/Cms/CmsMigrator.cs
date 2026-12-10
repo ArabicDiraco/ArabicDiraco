@@ -62,6 +62,44 @@ public static class CmsMigrator
         new("20261210_08_execution_governance",
             "DIRACO 3.0 G1: impact class and required number of approvers on approval requests, one row per person's decision (append-only), and the approvers policy per impact class",
             db => GovernanceStatements(db)),
+        new("20261211_09_technology_registry",
+            "DIRACO 3.1 G2: technology registry (open-source projects, licence policy, integration lifecycle), its append-only decision history, and imported software bills of materials (append-only)",
+            db => TechnologyStatements(db)),
+    };
+
+    private static IReadOnlyList<string> TechnologyStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(),
+            new[] { "TechnologyProjects", "TechnologyDecisions", "SbomSnapshots", "SbomComponents" }));
+        statements.AddRange(TechnologyGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// The decision history of a technology project and imported SBOMs are records of what was decided and what was
+    /// shipped: rows can be added, never changed or removed, not even by a direct database write.
+    /// </summary>
+    public static readonly IReadOnlyList<string> TechnologyGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION technology_append_only_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '% rows are a permanent record and can''t be changed or deleted.', TG_TABLE_NAME USING ERRCODE = '42501';
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS technology_decisions_no_change ON \"TechnologyDecisions\";",
+        "CREATE TRIGGER technology_decisions_no_change BEFORE UPDATE OR DELETE ON \"TechnologyDecisions\" FOR EACH ROW EXECUTE FUNCTION technology_append_only_guard();",
+        "DROP TRIGGER IF EXISTS technology_decisions_no_truncate ON \"TechnologyDecisions\";",
+        "CREATE TRIGGER technology_decisions_no_truncate BEFORE TRUNCATE ON \"TechnologyDecisions\" FOR EACH STATEMENT EXECUTE FUNCTION technology_append_only_guard();",
+        "DROP TRIGGER IF EXISTS sbom_snapshots_no_change ON \"SbomSnapshots\";",
+        "CREATE TRIGGER sbom_snapshots_no_change BEFORE UPDATE OR DELETE ON \"SbomSnapshots\" FOR EACH ROW EXECUTE FUNCTION technology_append_only_guard();",
+        "DROP TRIGGER IF EXISTS sbom_snapshots_no_truncate ON \"SbomSnapshots\";",
+        "CREATE TRIGGER sbom_snapshots_no_truncate BEFORE TRUNCATE ON \"SbomSnapshots\" FOR EACH STATEMENT EXECUTE FUNCTION technology_append_only_guard();",
+        "DROP TRIGGER IF EXISTS sbom_components_no_change ON \"SbomComponents\";",
+        "CREATE TRIGGER sbom_components_no_change BEFORE UPDATE OR DELETE ON \"SbomComponents\" FOR EACH ROW EXECUTE FUNCTION technology_append_only_guard();",
+        "DROP TRIGGER IF EXISTS sbom_components_no_truncate ON \"SbomComponents\";",
+        "CREATE TRIGGER sbom_components_no_truncate BEFORE TRUNCATE ON \"SbomComponents\" FOR EACH STATEMENT EXECUTE FUNCTION technology_append_only_guard();",
     };
 
     private static IReadOnlyList<string> GovernanceStatements(ArabicDiracoDbContext db)

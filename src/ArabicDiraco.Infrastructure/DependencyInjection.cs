@@ -104,6 +104,9 @@ public static class DependencyInjection
 
         // Step 8: Developer Platform & Integrations
         services.AddHttpClient<WebhookDeliveryClient>();
+        // DIRACO 3.1 G2: reads public GitHub repository metadata for the technology registry (fixed host, no code downloaded).
+        services.AddHttpClient<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>();
+        services.AddTransient<ArabicDiraco.Application.Technology.ITechnologySourceInspector>(sp => sp.GetRequiredService<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>());
         services.AddScoped<IMfaService, MfaService>();
         services.AddSingleton<IPaymentAvailability, PaymentAvailability>();
         services.AddScoped<IRequestSignatureService, RequestSignatureService>();

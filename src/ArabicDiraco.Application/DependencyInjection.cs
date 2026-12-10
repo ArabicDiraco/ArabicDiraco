@@ -90,6 +90,11 @@ public static class DependencyInjection
         services.AddScoped<Ledger.LedgerService>();
         services.AddSingleton<ICmsApprovalOperation, Ledger.LedgerPostApprovalOperation>();
         services.AddSingleton<ICmsApprovalOperation, Ledger.LedgerReverseApprovalOperation>();
+        services.AddSingleton<ICmsModule, Technology.TechnologyPlatformModule>();
+        services.AddScoped<Technology.TechnologyRegistryService>();
+        services.AddScoped<Technology.SbomService>();
+        services.AddSingleton<ICmsApprovalOperation, Technology.TechnologyApproveApprovalOperation>();
+        services.AddSingleton<ICmsApprovalOperation, Technology.TechnologyLicenceApprovalOperation>();
 
         return services;
     }

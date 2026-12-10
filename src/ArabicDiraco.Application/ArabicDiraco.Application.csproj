@@ -9,6 +9,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The licence policy, shared with tools/supplychain (CI licence check). -->
+    <EmbeddedResource Include="Technology\licence-policy.json" LogicalName="ArabicDiraco.licence-policy.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

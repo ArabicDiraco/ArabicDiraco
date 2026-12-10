@@ -118,6 +118,10 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<LedgerJournalEntry> LedgerJournalEntries => Set<LedgerJournalEntry>();
     public DbSet<LedgerJournalLine> LedgerJournalLines => Set<LedgerJournalLine>();
     public DbSet<AuditChainEntry> AuditChainEntries => Set<AuditChainEntry>();
+    public DbSet<TechnologyProject> TechnologyProjects => Set<TechnologyProject>();
+    public DbSet<TechnologyDecision> TechnologyDecisions => Set<TechnologyDecision>();
+    public DbSet<SbomSnapshot> SbomSnapshots => Set<SbomSnapshot>();
+    public DbSet<SbomComponent> SbomComponents => Set<SbomComponent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 
@@ -975,6 +979,75 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(l => l.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
             b.Property(l => l.ExchangeRate).HasPrecision(28, 10);
             b.Property(l => l.RateSource).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<TechnologyProject>(b =>
+        {
+            b.HasIndex(p => p.Key).IsUnique();
+            b.HasIndex(p => new { p.Classification, p.Stage });
+            b.Property(p => p.Key).HasMaxLength(64).IsRequired();
+            b.Property(p => p.Name).HasMaxLength(120).IsRequired();
+            b.Property(p => p.RepositoryUrl).HasMaxLength(300);
+            b.Property(p => p.Language).HasMaxLength(40);
+            b.Property(p => p.Category).HasMaxLength(32).IsRequired();
+            b.Property(p => p.Purpose).HasMaxLength(1000).IsRequired();
+            b.Property(p => p.IntegrationLocation).HasMaxLength(300);
+            b.Property(p => p.Method).HasMaxLength(16).IsRequired();
+            b.Property(p => p.Classification).HasMaxLength(32).IsRequired();
+            b.Property(p => p.Stage).HasMaxLength(32).IsRequired();
+            b.Property(p => p.LicenceExpression).HasMaxLength(200);
+            b.Property(p => p.LicenceClass).HasMaxLength(32).IsRequired();
+            b.Property(p => p.LicenceNotes).HasMaxLength(1000);
+            b.Property(p => p.Version).HasMaxLength(64);
+            b.Property(p => p.LatestRelease).HasMaxLength(120);
+            b.Property(p => p.MaintenanceStatus).HasMaxLength(16).IsRequired();
+            b.Property(p => p.SecurityStatus).HasMaxLength(24).IsRequired();
+            b.Property(p => p.Dependencies).HasMaxLength(1000);
+            b.Property(p => p.UpgradePolicy).HasMaxLength(500);
+            b.Property(p => p.Owner).HasMaxLength(120);
+            b.Property(p => p.DecisionNotes).HasMaxLength(2000);
+            b.Property(p => p.LicenceAcceptedExpression).HasMaxLength(200);
+            b.Property(p => p.LicenceAcceptedMethod).HasMaxLength(16);
+            b.Property(p => p.LicenceAcceptedByEmail).HasMaxLength(256);
+            b.Property(p => p.ApprovedByEmail).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<TechnologyDecision>(b =>
+        {
+            b.HasIndex(d => new { d.ProjectId, d.CreatedAtUtc });
+            b.HasOne<TechnologyProject>().WithMany().HasForeignKey(d => d.ProjectId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(d => d.Kind).HasMaxLength(32).IsRequired();
+            b.Property(d => d.FromStage).HasMaxLength(32);
+            b.Property(d => d.ToStage).HasMaxLength(32);
+            b.Property(d => d.FromClassification).HasMaxLength(32);
+            b.Property(d => d.ToClassification).HasMaxLength(32);
+            b.Property(d => d.Note).HasMaxLength(1000);
+            b.Property(d => d.ActorEmail).HasMaxLength(256);
+            b.Property(d => d.ActorType).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<SbomSnapshot>(b =>
+        {
+            b.HasIndex(s => s.CreatedAtUtc);
+            b.Property(s => s.Name).HasMaxLength(120).IsRequired();
+            b.Property(s => s.Commit).HasMaxLength(64);
+            b.Property(s => s.Branch).HasMaxLength(200);
+            b.Property(s => s.SpecVersion).HasMaxLength(8).IsRequired();
+            b.Property(s => s.ImportedByEmail).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<SbomComponent>(b =>
+        {
+            b.HasIndex(c => new { c.SnapshotId, c.Outcome });
+            b.HasOne<SbomSnapshot>().WithMany().HasForeignKey(c => c.SnapshotId).OnDelete(DeleteBehavior.Cascade);
+            b.Property(c => c.Ecosystem).HasMaxLength(32).IsRequired();
+            b.Property(c => c.Name).HasMaxLength(300).IsRequired();
+            b.Property(c => c.Version).HasMaxLength(120);
+            b.Property(c => c.Purl).HasMaxLength(600);
+            b.Property(c => c.LicenceExpression).HasMaxLength(500);
+            b.Property(c => c.LicenceClass).HasMaxLength(32).IsRequired();
+            b.Property(c => c.Method).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Outcome).HasMaxLength(16).IsRequired();
         });
 
         modelBuilder.Entity<CmsSchemaMigration>(b =>

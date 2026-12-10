@@ -112,6 +112,10 @@ public interface IApplicationDbContext
     DbSet<LedgerJournalEntry> LedgerJournalEntries { get; }
     DbSet<LedgerJournalLine> LedgerJournalLines { get; }
     DbSet<AuditChainEntry> AuditChainEntries { get; }
+    DbSet<TechnologyProject> TechnologyProjects { get; }
+    DbSet<TechnologyDecision> TechnologyDecisions { get; }
+    DbSet<SbomSnapshot> SbomSnapshots { get; }
+    DbSet<SbomComponent> SbomComponents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

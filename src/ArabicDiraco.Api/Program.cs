@@ -178,6 +178,21 @@ try
                 QueueLimit = 0
             });
         });
+        // Calls that make the API ask another service (GitHub repository inspection): per user, a small budget so the
+        // shared rate limit of the outside service isn't used up by one person.
+        options.AddPolicy("outbound", context =>
+        {
+            var user = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? context.User.FindFirst("sub")?.Value;
+            var key = user is not null ? $"user:{user}" : $"ip:{context.Connection.RemoteIpAddress}";
+            return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+        });
         // Product websites resolve their host on page views they can't answer from their own cache: per address.
         options.AddPolicy("resolve", context =>
             RateLimitPartition.GetFixedWindowLimiter($"ip:{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions

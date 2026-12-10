@@ -16,6 +16,19 @@ PostgreSQL 16, run in a browser, and committed to the pull request.
 | 9. AI product generator | Not started |
 | 10. Security, testing and production readiness | Not started |
 
+## Search, log in and "Become a member" on every product site (10 Dec 2026)
+
+- **Same header as the main site:** every product site served by `apps/portal` now has the search box, the log-in picture and the "Become a member" button, in the same places and sizes as on the main site (desktop: on the logo row; phones and tablets: logo row with the picture and button, search on its own row underneath). Only the menu links differ per site, as set under Websites → Menu & footer.
+- **They lead to the main website:** the search box sends `q` to `<main site>/search`, the picture opens `<main site>/login` and the button `<main site>/register`. The main site's address is the one an administrator sets under Menu & footer; without it, they are left out, like the menu links that point at the main website (`src/lib/mainSite.ts`).
+- **Security header:** the portal allows forms to its own address only (`form-action 'self'`). For pages with the search box, the hook adds exactly the main site's origin to that one directive (`allowFormTarget`); a value that isn't a plain origin is ignored.
+- **Picture:** the portal keeps a copy of the main site's `icons/user.png`; `brand.test.ts` checks it is the same file.
+- **Not the same yet:** the main site's search suggests stocks, stories and pages while you type; on product sites, the box goes straight to the main site's results page. The portal's body font is the system font, the main site's is Inter, so the placeholder text looks slightly different.
+- **Tested:**
+  - portal vitest 48/48 (adds main-site links and the form-action rule) and svelte-check 0/0.
+  - In the browser at 1440, 390 (iPhone 13), 360 and 320 px on the main site, DIRACO Insurance and DIRACO Pay: the box, picture and button have the same position and size. On phones they match to the pixel; on desktop the whole product header sits 4 px to the left, as before, because product pages are 8 px wider.
+  - Searching "bitcoin" on DIRACO Insurance opens `localhost:3000/search?q=bitcoin`; the picture and button open the main site's log-in and sign-up, which continue exactly as on the main site.
+  - No sideways scrolling.
+
 ## Same DIRACO logo on every product site (10 Dec 2026)
 
 - Every product site served by `apps/portal` shows the main site's logo and wordmark (`/brand/arabic-diraco-logo.svg`) in the header, at the same sizes as the main site (40px; 34px on phones). The product name is no longer shown next to it; it stays in the link's accessible name, the page title and the footer line.

@@ -2,6 +2,7 @@
   import '../app.css';
   import { page } from '$app/state';
   import { safeHref, telHref } from '$lib/text';
+  import { mainSiteLinks } from '$lib/mainSite';
 
   let { data, children } = $props();
 
@@ -14,6 +15,8 @@
   const groups = $derived((data.navigation?.footer ?? []).map((g) => ({ title: g.title, links: usable(g.links) })).filter((g) => g.links.length));
   const primary = $derived(groups[0]);
   const moreLinks = $derived(groups.slice(1).flatMap((g) => g.links));
+  // Search, log in and Become a member: the same as on the main website, and they lead there. Only the menu links differ per site.
+  const main = $derived(mainSiteLinks(data.navigation?.mainSiteUrl));
   const diracoAbout = $derived(data.navigation?.mainSiteUrl ? `${data.navigation.mainSiteUrl}/about` : null);
   const ar = $derived(data.lang === 'ar');
   const year = new Date().getFullYear();
@@ -79,6 +82,27 @@
             rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}
       </nav>
+    {/if}
+    {#if main}
+      <form class="ad-search" action={main.search} method="GET" role="search">
+        <svg class="ad-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="20" y1="20" x2="16.2" y2="16.2" /></svg>
+        <input
+          type="search"
+          name="q"
+          autocomplete="off"
+          spellcheck="false"
+          dir="auto"
+          placeholder={ar ? 'ابحث عن الأسهم والعملات المشفرة والأخبار…' : 'Search stocks, crypto, news…'}
+          aria-label={ar ? 'بحث' : 'Search'}
+        />
+      </form>
+      <div class="ad-tools">
+        <a href={main.login} class="ad-login">
+          <span class="ad-person" aria-hidden="true"><img src="/icons/user.png" alt="" width="40" height="40" /></span>
+          <span class="ad-login-text">{ar ? 'تسجيل الدخول' : 'Log in'}</span>
+        </a>
+        <a href={main.register} class="ad-join">{ar ? 'انضم كعضو' : 'Become a member'}</a>
+      </div>
     {/if}
   </div>
 </header>
@@ -161,6 +185,113 @@
     height: 2.5rem;
     width: auto;
     display: block;
+  }
+  /* Search, log in and Become a member: the same sizes and colours as the main site (apps/web Header.svelte, SmartSearch.svelte). */
+  .ad-search {
+    position: relative;
+    flex: 1 1 18rem;
+    max-width: 30rem;
+    display: flex;
+    align-items: center;
+  }
+  .ad-search-icon {
+    position: absolute;
+    inset-inline-start: 0.875rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--p-muted);
+    pointer-events: none;
+  }
+  .ad-search input {
+    width: 100%;
+    height: 2.75rem;
+    padding-block: 0;
+    padding-inline: 2.625rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background: var(--p-band);
+    color: var(--p-text);
+    font: inherit;
+    font-size: 0.9375rem;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .ad-search input::placeholder {
+    color: var(--p-muted);
+  }
+  .ad-search input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--p-accent);
+    box-shadow: 0 0 0 3px rgba(77, 116, 164, 0.18);
+  }
+  .ad-search input::-webkit-search-decoration,
+  .ad-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+  .ad-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+  .ad-login {
+    display: inline-flex;
+    align-items: center;
+    /* as tall as a menu link on the main site, so the logo row has the same height there and here */
+    min-height: 3rem;
+    margin-inline-start: 0.5rem;
+    text-decoration: none;
+  }
+  /* only the person picture is shown; the words stay for screen readers */
+  .ad-login-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ad-person {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .ad-person img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    transition: opacity 0.15s ease;
+  }
+  .ad-login:hover .ad-person img {
+    opacity: 0.85;
+  }
+  .ad-login:focus-visible,
+  .ad-join:focus-visible {
+    outline: 2px solid var(--p-accent);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  .ad-join {
+    display: inline-flex;
+    align-items: center;
+    height: 2.5rem;
+    padding: 0 1.125rem;
+    margin-inline-start: 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--p-ink);
+    color: #ffffff;
+    font-family: var(--p-heading-font);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background 0.15s ease;
+  }
+  .ad-join:hover {
+    background: var(--p-accent);
+    color: #ffffff;
   }
   .ad-nav {
     order: 3;
@@ -256,6 +387,14 @@
   @media (max-width: 900px) {
     .ad-topbar-inner {
       padding-top: 0.75rem;
+      column-gap: 0.75rem;
+    }
+    /* phones and tablets: the search box gets its own row under the logo, like on the main site */
+    .ad-search {
+      order: 2;
+      flex: 0 0 100%;
+      max-width: none;
+      margin-top: 0.75rem;
     }
     .ad-topbar-inner:not(:has(.ad-nav)) {
       padding-bottom: 0.75rem;
@@ -287,6 +426,44 @@
   @media (max-width: 480px) {
     .ad-brand img {
       height: 2.125rem;
+    }
+    .ad-tools {
+      gap: 0.375rem;
+    }
+    .ad-join {
+      height: 2.125rem;
+      padding: 0 0.75rem;
+      margin-inline-start: 0.25rem;
+      font-size: 0.8125rem;
+    }
+    .ad-login {
+      margin-inline-start: 0;
+    }
+    .ad-person {
+      width: 2.125rem;
+      height: 2.125rem;
+    }
+  }
+  /* small phones: a smaller logo keeps the picture and the button on the logo row */
+  @media (max-width: 380px) {
+    .ad-brand img {
+      height: 1.75rem;
+    }
+  }
+  @media (max-width: 340px) {
+    .ad-topbar-inner {
+      column-gap: 0.5rem;
+    }
+    .ad-brand img {
+      height: 1.5rem;
+    }
+    .ad-join {
+      padding: 0 0.625rem;
+      margin-inline-start: 0;
+      font-size: 0.75rem;
+    }
+    .ad-tools {
+      gap: 0.125rem;
     }
   }
 </style>

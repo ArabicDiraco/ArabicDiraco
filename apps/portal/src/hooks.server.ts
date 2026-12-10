@@ -2,6 +2,7 @@ import type { Handle } from '@sveltejs/kit';
 import { products } from '$lib/server/api';
 import { isLocalHost, RegistryUnavailable } from '$lib/server/products';
 import { statusPage } from '$lib/server/status-page';
+import { allowFormTarget } from '$lib/mainSite';
 
 /** Answered for any host, so the admin can check that a domain reaches the portal (see the route). */
 const OPEN_PATHS = new Set(['/.well-known/diraco-portal', '/healthz']);
@@ -48,6 +49,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   const response = await resolve(event, {
     transformPageChunk: ({ html }) => html.replace('%portal.lang%', lang).replace('%portal.dir%', lang === 'ar' ? 'rtl' : 'ltr')
   });
+  const csp = response.headers.get('content-security-policy');
+  if (csp && event.locals.mainSiteOrigin) response.headers.set('content-security-policy', allowFormTarget(csp, event.locals.mainSiteOrigin));
   response.headers.set('x-content-type-options', 'nosniff');
   response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
   response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');

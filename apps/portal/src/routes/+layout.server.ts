@@ -1,5 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import { content, navigation, siteKeyOf } from '$lib/server/api';
+import { mainSiteLinks } from '$lib/mainSite';
 
 /**
  * The product found for this host (by the hook), its website (content module) and the menu bar and footer shared by
@@ -18,6 +19,8 @@ export const load: LayoutServerLoad = async ({ locals, fetch }) => {
     }
   };
   const [site, shared] = await Promise.all([loadSite(), navigation.forSite(product.product.key, locals.lang)]);
+  // The header's search box posts to the main website; the hook adds that origin to the page's form-action rule.
+  locals.mainSiteOrigin = mainSiteLinks(shared?.mainSiteUrl)?.origin;
   const s = product.settings ?? {};
   const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
   return {

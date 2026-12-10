@@ -453,14 +453,15 @@ export interface ArabicDiracoClientOptions {
 // Administrative & CMS Types
 // ---------------------------------------------------------------------------
 
+/** Matches the API's PlatformStatsDto (GET /api/v1/admin/stats). */
 export interface PlatformStatsDto {
-  usersCount: number;
-  creatorsCount: number;
-  articlesCount: number;
-  podcastsCount: number;
-  audioTracksCount: number;
-  booksCount: number;
-  radioStationsCount: number;
+  totalUsers: number;
+  totalCreators: number;
+  totalArticles: number;
+  totalPodcasts: number;
+  totalTracks: number;
+  totalBooks: number;
+  totalRadioStations: number;
   pendingReportsCount: number;
 }
 

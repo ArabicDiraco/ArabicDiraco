@@ -42,17 +42,17 @@ onMounted(() => {
     <div class="stats-grid">
       <StatCard
         title="Total Users"
-        :value="stats?.usersCount ?? '—'"
+        :value="stats?.totalUsers ?? '—'"
         subtitle="Registered user accounts"
       />
       <StatCard
         title="Creators"
-        :value="stats?.creatorsCount ?? '—'"
+        :value="stats?.totalCreators ?? '—'"
         subtitle="Verified & active creators"
       />
       <StatCard
         title="Published News"
-        :value="stats?.articlesCount ?? '—'"
+        :value="stats?.totalArticles ?? '—'"
         subtitle="Editorial & breaking stories"
       />
       <StatCard
@@ -141,17 +141,17 @@ onMounted(() => {
 }
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 1rem;
 }
 .dashboard-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.5rem;
 }
 @media (max-width: 900px) {
   .dashboard-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .card {
@@ -182,7 +182,7 @@ onMounted(() => {
 }
 .queue-counters {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   text-align: center;
   padding: 1rem 0;

@@ -50,8 +50,7 @@
               <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" />
             </svg>
           {:else}
-            <svg class="person" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-              <defs><mask id="ad-ghutra-gap-dock"><rect width="24" height="24" fill="#fff" /><path d="M4.9 17.4l.7-8.6C5.9 5.2 8.4 2.6 12 2.6s6.1 2.6 6.4 6.2l.7 8.6c-1.5.7-3.1.7-4.6 0l-.3-2.6a4.4 4.4 0 0 1-4.4 0l-.3 2.6c-1.5.7-3.1.7-4.6 0z" fill="#000" stroke="#000" stroke-width="1.6" stroke-linejoin="round" /></mask></defs><path class="sil" mask="url(#ad-ghutra-gap-dock)" d="M2.6 21.4c0-4.6 3.9-7.6 9.4-7.6s9.4 3 9.4 7.6c0 .6-.5 1.1-1.1 1.1H3.7c-.6 0-1.1-.5-1.1-1.1z" /><path class="sil" d="M4.9 17.4l.7-8.6C5.9 5.2 8.4 2.6 12 2.6s6.1 2.6 6.4 6.2l.7 8.6c-1.5.7-3.1.7-4.6 0l-.3-2.6a4.4 4.4 0 0 1-4.4 0l-.3 2.6c-1.5.7-3.1.7-4.6 0z" /><ellipse class="face" cx="12" cy="10.7" rx="3" ry="3.8" /><path class="agal" d="M5.9 6.4Q12 4.6 18.1 6.4M5.8 8.2Q12 6.4 18.2 8.2" /></svg>
+            <img class="person" src="/icons/user.png" alt="" width="20" height="20" />
           {/if}
         </span>
         <span class="label">{item.label}</span>
@@ -134,27 +133,12 @@
     stroke-width: 2;
   }
 
-  /* the account figure has more detail, so it gets more room and a finer line */
-  .icon svg.person {
-    width: 19px;
-    height: 19px;
-    margin: -1.5px 0;
-  }
-
-  .icon svg.person .sil {
-    fill: currentColor;
-    stroke: none;
-  }
-
-  .icon svg.person .face {
-    fill: #ffffff;
-    stroke: none;
-  }
-
-  /* palm blue agal stays visible on both the grey and the navy (active) figure */
-  .icon svg.person .agal {
-    stroke: var(--ad-palm);
-    stroke-width: 1.3;
+  /* the account picture */
+  .icon img.person {
+    width: 20px;
+    height: 20px;
+    margin: -2px 0;
+    border-radius: 50%;
   }
 
   /* small phones: five items must fit without touching the screen edges */
@@ -189,10 +173,9 @@
       height: 20px;
     }
 
-    .icon svg.person {
-      width: 23px;
-      height: 23px;
-      margin: -1.5px 0;
+    .icon img.person {
+      width: 24px;
+      height: 24px;
     }
   }
 </style>

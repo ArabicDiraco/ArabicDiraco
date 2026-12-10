@@ -464,7 +464,7 @@ public static class DbInitializer
             Publisher = "Arabic Diraco Academic Press",
             CoverImageUrl = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
             Language = "en",
-            PublicationDate = new DateTime(2024, 11, 15),
+            PublicationDate = new DateTime(2024, 11, 15, 0, 0, 0, DateTimeKind.Utc),
             Isbn = "978-0-123456-78-9",
             Genre = "Technology & Society",
             Format = MediaType.Epub,

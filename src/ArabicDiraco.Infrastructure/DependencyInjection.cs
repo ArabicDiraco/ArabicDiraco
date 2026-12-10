@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ArabicDiraco.Application.Cms;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Infrastructure.Persistence;
+using ArabicDiraco.Infrastructure.Persistence.Cms;
 using ArabicDiraco.Infrastructure.Services;
 
 namespace ArabicDiraco.Infrastructure;
@@ -41,6 +43,8 @@ public static class DependencyInjection
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<ICmsRequestContext, CmsRequestContext>();
+        services.AddScoped<ICmsRecordQueryExecutor, CmsRecordQueryExecutor>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         // Storage & Media Processing

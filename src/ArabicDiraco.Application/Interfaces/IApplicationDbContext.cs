@@ -87,6 +87,17 @@ public interface IApplicationDbContext
     DbSet<SitePage> SitePages { get; }
     DbSet<SiteEntry> SiteEntries { get; }
 
+    // Website operating system: collections, records, versions, locks, roles, modules, migrations
+    DbSet<CmsCollection> CmsCollections { get; }
+    DbSet<CmsCollectionVersion> CmsCollectionVersions { get; }
+    DbSet<CmsRecord> CmsRecords { get; }
+    DbSet<CmsVersion> CmsVersions { get; }
+    DbSet<CmsLock> CmsLocks { get; }
+    DbSet<CmsRole> CmsRoles { get; }
+    DbSet<CmsUserRole> CmsUserRoles { get; }
+    DbSet<CmsModuleState> CmsModuleStates { get; }
+    DbSet<CmsSchemaMigration> CmsSchemaMigrations { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

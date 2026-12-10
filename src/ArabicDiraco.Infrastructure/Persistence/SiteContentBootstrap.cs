@@ -40,7 +40,10 @@ public static class SiteContentBootstrap
         .ToArray();
 
     /// <summary>Picks the CREATE TABLE / CREATE INDEX statements for the website tables, in script order.</summary>
-    public static List<string> BuildStatements(string createScript)
+    public static List<string> BuildStatements(string createScript) => BuildStatements(createScript, Tables);
+
+    /// <summary>Picks the CREATE TABLE / CREATE INDEX statements for the given tables, made idempotent, in script order.</summary>
+    public static List<string> BuildStatements(string createScript, IReadOnlyCollection<string> tables)
     {
         var result = new List<string>();
         foreach (var raw in createScript.Split(';'))
@@ -48,7 +51,7 @@ public static class SiteContentBootstrap
             var statement = raw.Trim();
             if (statement.Length == 0) continue;
 
-            var table = Tables.FirstOrDefault(t =>
+            var table = tables.FirstOrDefault(t =>
                 statement.StartsWith($"CREATE TABLE \"{t}\"", StringComparison.Ordinal) ||
                 (statement.Contains("INDEX", StringComparison.Ordinal) && statement.Contains($" ON \"{t}\"", StringComparison.Ordinal)));
             if (table is null) continue;

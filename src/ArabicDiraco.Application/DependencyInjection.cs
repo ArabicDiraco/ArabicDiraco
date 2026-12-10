@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using ArabicDiraco.Application.Cms;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Application.Services;
 using ArabicDiraco.Application.Validators;
@@ -47,6 +48,17 @@ public static class DependencyInjection
         services.AddScoped<IPartnerService, PartnerService>();
         services.AddScoped<ISandboxService, SandboxService>();
         services.AddScoped<ICreatorExportService, CreatorExportService>();
+
+        // Website operating system: modules are compiled in and registered here (no code is loaded at run time).
+        services.AddSingleton<ICmsModule, CmsCoreModule>();
+        services.AddSingleton<ICmsModule, CmsSecurityModule>();
+        services.AddSingleton<ICmsModule, CmsDataModule>();
+        services.AddScoped<CmsAccessService>();
+        services.AddScoped<CmsModuleService>();
+        services.AddScoped<CmsCollectionService>();
+        services.AddScoped<CmsRecordService>();
+        services.AddScoped<CmsRoleService>();
+        services.AddScoped<CmsRegistryService>();
 
         return services;
     }

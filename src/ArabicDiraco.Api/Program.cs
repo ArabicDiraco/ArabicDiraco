@@ -17,6 +17,8 @@ using ArabicDiraco.Application.Common;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Infrastructure;
 using ArabicDiraco.Infrastructure.Persistence;
+using ArabicDiraco.Infrastructure.Persistence.Cms;
+using ArabicDiraco.Application.Cms;
 
 // 1. Configure Serilog
 Log.Logger = new LoggerConfiguration()
@@ -190,6 +192,7 @@ try
     builder.Services.AddHostedService<PlatformEcosystemBackgroundWorker>();
     builder.Services.AddHostedService<OutboxProcessingWorker>();
     builder.Services.AddHostedService<WebhookDeliveryBackgroundWorker>();
+    builder.Services.AddHostedService<CmsSchedulerWorker>();
 
     // 7. Controllers & API Documentation
     builder.Services.AddControllers();
@@ -314,6 +317,9 @@ try
             if (db.Database.CanConnect())
             {
                 DatabaseBootstrap.EnsureSchema(db);
+                // Versioned changes for the website operating system (each runs once, recorded in CmsSchemaMigrations).
+                CmsMigrator.Run(db);
+                CmsRoleService.EnsureBuiltInRolesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
                 var hasUsers = DatabaseBootstrap.HasUsersTable(db) && db.Users.Any();
                 if (!hasUsers && !app.Environment.IsProduction())
                 {

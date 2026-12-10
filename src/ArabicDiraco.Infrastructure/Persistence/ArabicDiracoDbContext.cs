@@ -94,6 +94,16 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<SitePage> SitePages => Set<SitePage>();
     public DbSet<SiteEntry> SiteEntries => Set<SiteEntry>();
 
+    public DbSet<CmsCollection> CmsCollections => Set<CmsCollection>();
+    public DbSet<CmsCollectionVersion> CmsCollectionVersions => Set<CmsCollectionVersion>();
+    public DbSet<CmsRecord> CmsRecords => Set<CmsRecord>();
+    public DbSet<CmsVersion> CmsVersions => Set<CmsVersion>();
+    public DbSet<CmsLock> CmsLocks => Set<CmsLock>();
+    public DbSet<CmsRole> CmsRoles => Set<CmsRole>();
+    public DbSet<CmsUserRole> CmsUserRoles => Set<CmsUserRole>();
+    public DbSet<CmsModuleState> CmsModuleStates => Set<CmsModuleState>();
+    public DbSet<CmsSchemaMigration> CmsSchemaMigrations => Set<CmsSchemaMigration>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 
     {
@@ -684,6 +694,95 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(e => e.Slug).HasMaxLength(300).IsRequired();
             b.Property(e => e.Title).HasMaxLength(300).IsRequired();
             b.HasOne(e => e.Site).WithMany().HasForeignKey(e => e.SiteId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        ConfigureCms(modelBuilder);
+    }
+
+    /// <summary>Website operating system tables. JSON is stored as jsonb on PostgreSQL.</summary>
+    private static void ConfigureCms(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CmsCollection>(b =>
+        {
+            b.HasIndex(c => c.Slug).IsUnique();
+            b.Property(c => c.Slug).HasMaxLength(64).IsRequired();
+            b.Property(c => c.Name).HasMaxLength(120).IsRequired();
+            b.Property(c => c.PluralName).HasMaxLength(120).IsRequired();
+            b.Property(c => c.Description).HasMaxLength(1000);
+            b.Property(c => c.Icon).HasMaxLength(64);
+            b.Property(c => c.Group).HasMaxLength(64);
+            b.Property(c => c.FieldsJson).HasColumnType("jsonb").IsRequired();
+            b.Property(c => c.SettingsJson).HasColumnType("jsonb").IsRequired();
+        });
+
+        modelBuilder.Entity<CmsCollectionVersion>(b =>
+        {
+            b.HasIndex(v => new { v.CollectionId, v.Version }).IsUnique();
+            b.Property(v => v.FieldsJson).HasColumnType("jsonb").IsRequired();
+            b.Property(v => v.SettingsJson).HasColumnType("jsonb").IsRequired();
+            b.Property(v => v.ChangesJson).HasColumnType("jsonb").IsRequired();
+            b.Property(v => v.Note).HasMaxLength(500);
+            b.Property(v => v.AuthorEmail).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<CmsRecord>(b =>
+        {
+            b.HasIndex(r => new { r.CollectionId, r.Status, r.UpdatedAtUtc });
+            b.HasIndex(r => new { r.CollectionId, r.Slug });
+            b.HasIndex(r => r.ScheduledPublishAtUtc);
+            b.Property(r => r.Title).HasMaxLength(300).IsRequired();
+            b.Property(r => r.Slug).HasMaxLength(300);
+            b.Property(r => r.DataJson).HasColumnType("jsonb").IsRequired();
+            b.Property(r => r.PublishedJson).HasColumnType("jsonb");
+            b.Property(r => r.TranslationsJson).HasColumnType("jsonb").IsRequired();
+        });
+
+        modelBuilder.Entity<CmsVersion>(b =>
+        {
+            b.HasIndex(v => new { v.ResourceType, v.ResourceId, v.Number }).IsUnique();
+            b.Property(v => v.ResourceType).HasMaxLength(64).IsRequired();
+            b.Property(v => v.DataJson).HasColumnType("jsonb").IsRequired();
+            b.Property(v => v.Kind).HasMaxLength(32).IsRequired();
+            b.Property(v => v.Note).HasMaxLength(500);
+            b.Property(v => v.AuthorEmail).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<CmsLock>(b =>
+        {
+            b.HasIndex(l => new { l.ResourceType, l.ResourceId });
+            b.Property(l => l.ResourceType).HasMaxLength(64).IsRequired();
+            b.Property(l => l.UserEmail).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<CmsRole>(b =>
+        {
+            b.HasIndex(r => r.Key).IsUnique();
+            b.Property(r => r.Key).HasMaxLength(64).IsRequired();
+            b.Property(r => r.Name).HasMaxLength(120).IsRequired();
+            b.Property(r => r.Description).HasMaxLength(500);
+            b.Property(r => r.PermissionsJson).HasColumnType("jsonb").IsRequired();
+        });
+
+        modelBuilder.Entity<CmsUserRole>(b =>
+        {
+            b.HasIndex(r => new { r.UserId, r.RoleId });
+            b.HasIndex(r => r.RoleId);
+        });
+
+        modelBuilder.Entity<CmsModuleState>(b =>
+        {
+            b.HasIndex(m => m.Key).IsUnique();
+            b.Property(m => m.Key).HasMaxLength(64).IsRequired();
+            b.Property(m => m.Version).HasMaxLength(32).IsRequired();
+            b.Property(m => m.ConfigJson).HasColumnType("jsonb").IsRequired();
+        });
+
+        modelBuilder.Entity<CmsSchemaMigration>(b =>
+        {
+            b.HasKey(m => m.Id);
+            b.Property(m => m.Id).HasMaxLength(100);
+            b.Property(m => m.Description).HasMaxLength(500).IsRequired();
+            b.Property(m => m.Mode).HasMaxLength(16).IsRequired();
         });
     }
 

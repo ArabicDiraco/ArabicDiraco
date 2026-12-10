@@ -186,7 +186,7 @@ public sealed record CycloneDxComponent(string Ecosystem, string Name, string? V
 public sealed record CycloneDxDocument(string SpecVersion, DateTime? Timestamp, string? Name, string? Commit, string? Branch, IReadOnlyList<CycloneDxComponent> Components);
 
 /// <summary>
-/// Reads CycloneDX JSON (1.4–1.6): components (nested ones too), their package URL, licences and scope. Components
+/// Reads CycloneDX JSON (1.4–1.7): components (nested ones too), their package URL, licences and scope. Components
 /// with scope <c>excluded</c> or <c>optional</c> are build-time only and are checked as tools.
 /// </summary>
 public static class CycloneDxReader
@@ -262,8 +262,9 @@ public static class CycloneDxReader
             var id = Str(lic, "id") ?? Str(lic, "name");
             if (!string.IsNullOrWhiteSpace(id)) parts.Add(id);
         }
-        // Several entries in "licenses" mean the package is offered under each of them.
-        return parts.Count switch { 0 => null, 1 => parts[0], _ => string.Join(" OR ", parts.Select(p => p.Contains(' ') && !p.StartsWith('(') ? $"({p})" : p)) };
+        // CycloneDX doesn't say whether several entries are a choice or all apply. A licence gate must not miss a
+        // copyleft licence, so all of them count (AND); a real dual licence is written as an expression with OR.
+        return parts.Count switch { 0 => null, 1 => parts[0], _ => string.Join(" AND ", parts.Select(p => p.Contains(' ') && !p.StartsWith('(') ? $"({p})" : p)) };
     }
 
     public static string Ecosystem(string? purl)

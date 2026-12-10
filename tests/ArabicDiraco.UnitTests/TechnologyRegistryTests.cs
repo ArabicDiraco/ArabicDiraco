@@ -144,7 +144,7 @@ public class TechnologyRegistryTests
         byName["mystery"].LicenceExpression.Should().BeNull();
         byName["build-only-gpl"].Method.Should().Be(TechnologyMethods.Tool);
         byName["some-gpl"].Method.Should().Be(TechnologyMethods.Library);
-        byName["dual"].LicenceExpression.Should().Be("MIT OR Apache-2.0");
+        byName["dual"].LicenceExpression.Should().Be("MIT AND Apache-2.0", "several entries all count, so no copyleft licence is missed");
         byName["child"].LicenceExpression.Should().Be("BSD");
 
         Policy.Evaluate(byName["some-gpl"].LicenceExpression, byName["some-gpl"].Method).Outcome.Should().Be(LicenceOutcomes.Forbidden);

@@ -75,7 +75,41 @@ public sealed class CmsRecordService
         var decision = await _access.DecideAsync(collection.Resource, action, ct);
         if (!decision.Allowed || !CmsQuery.Matches(CmsPermissionEngine.ToFilter(decision, collection.Fields, userId), record, data))
             throw CmsException.Forbidden();
+        _access.EnsureApproved(decision, collection.Resource, action);
         return decision;
+    }
+
+    /// <summary>
+    /// For an approval request: the user may do <paramref name="action"/> on this record, at least with approval.
+    /// Returns the record's title and its working and published data, for the request's preview.
+    /// </summary>
+    public async Task<(string Title, JsonObject Data, JsonObject? Published, string Status)> DescribeForApprovalAsync(string slug, Guid id, string action, CancellationToken ct)
+    {
+        var (record, collection) = await LoadRecordAsync(slug, id, false, ct);
+        var data = CmsJson.ParseObject(record.DataJson);
+        var read = await _access.DecideAsync(collection.Resource, CmsActions.Read, ct);
+        var userId = _access.RequireUserId();
+        if (!read.Allowed || !CmsQuery.Matches(CmsPermissionEngine.ToFilter(read, collection.Fields, userId), record, data))
+            throw CmsException.NotFound("The record");
+        var decision = await _access.DecideAsync(collection.Resource, action, ct);
+        if (!decision.Allowed || !CmsQuery.Matches(CmsPermissionEngine.ToFilter(decision, collection.Fields, userId), record, data))
+            throw CmsException.Forbidden();
+        var published = record.PublishedJson is null ? null : WithoutFields(CmsJson.ParseObject(record.PublishedJson), read.DeniedFields);
+        return (record.Title, WithoutFields(data, read.DeniedFields), published, record.Status.ToString().ToLowerInvariant());
+    }
+
+    private async Task<List<string>> ApprovalActionsAsync(CmsCollectionContext collection, CancellationToken ct)
+    {
+        var actions = new List<string>();
+        foreach (var action in CmsPermissionEngine.ApprovableActions)
+            if (await NeedsApprovalAsync(collection, action, ct)) actions.Add(action);
+        return actions;
+    }
+
+    private async Task<bool> NeedsApprovalAsync(CmsCollectionContext collection, string action, CancellationToken ct)
+    {
+        var decision = await _access.DecideAsync(collection.Resource, action, ct);
+        return decision.Allowed && decision.RequiresApproval && !_access.ApprovalCovers(collection.Resource, action);
     }
 
     private async Task<bool> AllowsAsync(CmsCollectionContext collection, CmsRecord record, JsonObject data, string action, CancellationToken ct)
@@ -325,7 +359,8 @@ public sealed class CmsRecordService
             await AllowsAsync(collection, record, data, CmsActions.Publish, ct),
             await _access.CanAsync(collection.Resource, CmsActions.Create, ct),
             readOnly,
-            read.DeniedFields.ToList());
+            read.DeniedFields.ToList(),
+            await ApprovalActionsAsync(collection, ct));
 
         var active = await ActiveLockAsync(record.Id, ct);
         var lockDto = active is null ? null : new CmsLockDto(active.UserId, active.UserEmail, active.ExpiresAtUtc, active.UserId == _access.Context.UserId);
@@ -451,8 +486,17 @@ public sealed class CmsRecordService
         if (publishNow) Publish(record, now);
 
         await AddVersionAsync(record, publishNow ? "publish" : "save", request.Note, collection.Settings.MaxVersions, ct);
+        // The audit row keeps the old and new value of each changed field (the first 50), so the trail shows what changed.
+        var beforeValues = new JsonObject();
+        var afterValues = new JsonObject();
+        foreach (var change in changes.Take(50))
+        {
+            beforeValues[change.Path] = change.Before?.DeepClone();
+            afterValues[change.Path] = change.After?.DeepClone();
+        }
         CmsAudit.Add(_db, _access.Context, publishNow ? "cms.record.save_publish" : "cms.record.save", "cms.record", record.Id.ToString(),
-            new { collection = slug, title = record.Title, revision = record.Revision, changed = changes.Select(c => c.Path).Take(50) });
+            new { collection = slug, title = record.Title, revision = record.Revision, changed = changes.Select(c => c.Path).Take(50) },
+            beforeValues, afterValues);
         await _db.SaveChangesAsync(ct);
         return await GetAsync(slug, id, ct);
     }

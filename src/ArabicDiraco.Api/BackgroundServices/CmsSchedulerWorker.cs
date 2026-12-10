@@ -25,6 +25,9 @@ public sealed class CmsSchedulerWorker : BackgroundService
                 var records = scope.ServiceProvider.GetRequiredService<CmsRecordService>();
                 var published = await records.PublishDueAsync(DateTime.UtcNow, stoppingToken);
                 if (published > 0) _logger.LogInformation("CMS scheduler published {Count} record(s).", published);
+                var db = scope.ServiceProvider.GetRequiredService<ArabicDiraco.Application.Interfaces.IApplicationDbContext>();
+                var expired = await CmsApprovalService.ExpireDueAsync(db, DateTime.UtcNow, stoppingToken);
+                if (expired > 0) _logger.LogInformation("CMS scheduler expired {Count} approval request(s).", expired);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

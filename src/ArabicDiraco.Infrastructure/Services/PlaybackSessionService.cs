@@ -21,6 +21,10 @@ public class PlaybackSessionService : IPlaybackSessionService
         var session = await _db.PlaybackSessions
             .FirstOrDefaultAsync(s => s.UserId == userId && s.MediaId == request.MediaId, ct);
 
+        // A session for media that does not exist would break the foreign key (a 500 on PostgreSQL): refuse it plainly.
+        if (session is null && !await _db.Media.AnyAsync(m => m.Id == request.MediaId, ct))
+            return Result.Failure("Unknown media.");
+
         if (session != null)
         {
             session.PositionSeconds = request.PositionSeconds;

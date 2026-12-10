@@ -116,17 +116,21 @@ public sealed class CmsSecurityModule : ICmsModule
     {
         Key = "security",
         Name = "Security center",
-        Description = "Roles, permissions per resource, collection, field and record, and role assignments.",
-        Version = "1.0.0",
+        Description = "Roles, permissions per resource, collection, field and record, temporary roles, delegations and approvals.",
+        Version = "1.1.0",
         Dependencies = new Dictionary<string, string> { ["core"] = "1.0.0" },
         CanDisable = false,
         Resources = new[]
         {
-            new CmsResourceDefinition { Key = CmsResources.SecurityRoles, Label = "Roles and permissions", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Manage } }
+            new CmsResourceDefinition { Key = CmsResources.SecurityRoles, Label = "Roles and permissions", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Manage } },
+            new CmsResourceDefinition { Key = CmsResources.SecurityApprovals, Label = "All approval requests", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Manage } },
+            new CmsResourceDefinition { Key = CmsResources.SecurityDelegations, Label = "Delegations", Group = "Security", Actions = new[] { CmsActions.Read, CmsActions.Create, CmsActions.Manage } }
         },
         Navigation = new[]
         {
-            new CmsNavItem { Label = "Roles & permissions", Path = "/security/roles", Icon = "shield", Group = "people", Resource = CmsResources.SecurityRoles, Keywords = "security roles permissions access rbac" }
+            new CmsNavItem { Label = "Roles & permissions", Path = "/security/roles", Icon = "shield", Group = "people", Resource = CmsResources.SecurityRoles, Keywords = "security roles permissions access rbac delegations temporary" },
+            // No resource: every signed-in staff member sees their own requests and those they may decide.
+            new CmsNavItem { Label = "Approvals", Path = "/security/approvals", Icon = "stamp", Group = "people", Resource = "", Keywords = "approve reject requests four eyes sign-off" }
         }
     };
 }
@@ -288,19 +292,53 @@ public sealed class CmsModuleService
 /// <summary>Writes audit rows in the same save as the change they describe.</summary>
 public static class CmsAudit
 {
-    public static void Add(IApplicationDbContext db, ICmsRequestContext context, string action, string entity, string? entityId, object? details)
+    /// <summary>Largest before/after value kept on an audit row; larger values are replaced by a note.</summary>
+    public const int MaxValueLength = 32_000;
+
+    public static AuditLog Add(IApplicationDbContext db, ICmsRequestContext context, string action, string entity, string? entityId, object? details,
+        object? before = null, object? after = null, string? outcome = null)
     {
-        db.AuditLogs.Add(new AuditLog
-        {
-            UserId = context.UserId,
-            UserEmail = context.Email ?? (context.UserId is null ? "system" : null),
-            Action = action,
-            EntityName = entity,
-            EntityId = entityId,
-            DetailsJson = details is null ? null : CmsJson.Serialize(details),
-            IpAddress = context.IpAddress,
-            UserAgent = CmsText.Truncate(context.UserAgent, 200),
-            TimestampUtc = DateTime.UtcNow
-        });
+        var log = Create(context, action, entity, entityId, details, before, after, outcome);
+        db.AuditLogs.Add(log);
+        return log;
     }
+
+    public static AuditLog Create(ICmsRequestContext context, string action, string entity, string? entityId, object? details,
+        object? before = null, object? after = null, string? outcome = null) => new()
+    {
+        UserId = context.UserId,
+        UserEmail = context.Email ?? (context.UserId is null ? "system" : null),
+        Action = action,
+        EntityName = entity,
+        EntityId = entityId,
+        DetailsJson = details is null ? null : CmsJson.Serialize(details),
+        IpAddress = context.IpAddress,
+        UserAgent = CmsText.Truncate(context.UserAgent, 200),
+        TimestampUtc = DateTime.UtcNow,
+        ActorType = context.ActorType,
+        ActorId = context.ActorId,
+        OnBehalfOfUserId = context.OnBehalfOfUserId,
+        ApprovalId = context.Approval?.RequestId,
+        Outcome = outcome ?? CmsAuditOutcomes.Success,
+        BeforeJson = Value(before),
+        AfterJson = Value(after)
+    };
+
+    private static string? Value(object? value)
+    {
+        if (value is null) return null;
+        var json = value switch
+        {
+            string s => s,
+            JsonNode node => CmsJson.ToJson(node),
+            _ => CmsJson.Serialize(value)
+        };
+        return json.Length <= MaxValueLength ? json : CmsJson.Serialize(new { truncated = true, length = json.Length });
+    }
+}
+
+public static class CmsAuditOutcomes
+{
+    public const string Success = "success", Denied = "denied", Failed = "failed";
+    public static readonly string[] All = { Success, Denied, Failed };
 }

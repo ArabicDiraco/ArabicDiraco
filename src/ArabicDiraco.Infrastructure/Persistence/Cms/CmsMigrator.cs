@@ -38,6 +38,71 @@ public static class CmsMigrator
                 "CREATE INDEX IF NOT EXISTS \"IX_CmsRecords_PublishedJson_gin\" ON \"CmsRecords\" USING gin (\"PublishedJson\" jsonb_path_ops);",
                 "CREATE INDEX IF NOT EXISTS \"IX_AuditLogs_EntityName_EntityId\" ON \"AuditLogs\" (\"EntityName\", \"EntityId\");"
             }),
+
+        new("20261210_03_platform_authorization_audit",
+            "Central authorization and audit: actor, outcome, before/after and approval on audit rows; a hash-chained audit ledger guarded by the database; temporary role assignments; delegations; approval requests",
+            db => AuthorizationAndAuditStatements(db)),
+    };
+
+    private static IReadOnlyList<string> AuthorizationAndAuditStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>
+        {
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"ActorType\" character varying(16) NULL;",
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"ActorId\" character varying(100) NULL;",
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"OnBehalfOfUserId\" uuid NULL;",
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"Outcome\" character varying(16) NULL;",
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"BeforeJson\" text NULL;",
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"AfterJson\" text NULL;",
+            "ALTER TABLE \"AuditLogs\" ADD COLUMN IF NOT EXISTS \"ApprovalId\" uuid NULL;",
+            "CREATE INDEX IF NOT EXISTS \"IX_AuditLogs_ActorType_TimestampUtc\" ON \"AuditLogs\" (\"ActorType\", \"TimestampUtc\");",
+            "ALTER TABLE \"CmsUserRoles\" ADD COLUMN IF NOT EXISTS \"ExpiresAtUtc\" timestamp with time zone NULL;",
+            "ALTER TABLE \"CmsUserRoles\" ADD COLUMN IF NOT EXISTS \"Reason\" character varying(500) NULL;",
+            "ALTER TABLE \"CmsUserRoles\" ADD COLUMN IF NOT EXISTS \"ApprovalId\" uuid NULL;",
+        };
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(),
+            new[] { "AuditChainEntries", "CmsAccessGrants", "CmsApprovalRequests" }));
+        statements.AddRange(AuditGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// Makes the audit trail append-only in the database itself: audit rows can't be deleted or truncated, and only
+    /// their personal details (email, IP address, user agent) can be cleared, for example when an account is erased.
+    /// Chain entries can't be changed at all.
+    /// </summary>
+    public static readonly IReadOnlyList<string> AuditGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION platform_audit_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP <> 'UPDATE' THEN
+    RAISE EXCEPTION 'Audit records are append-only (% refused on %)', TG_OP, TG_TABLE_NAME USING ERRCODE = '42501';
+  END IF;
+  IF ROW(NEW."Id", NEW."UserId", NEW."Action", NEW."EntityName", NEW."EntityId", NEW."DetailsJson", NEW."TimestampUtc",
+         NEW."ActorType", NEW."ActorId", NEW."OnBehalfOfUserId", NEW."Outcome", NEW."BeforeJson", NEW."AfterJson", NEW."ApprovalId")
+     IS DISTINCT FROM
+     ROW(OLD."Id", OLD."UserId", OLD."Action", OLD."EntityName", OLD."EntityId", OLD."DetailsJson", OLD."TimestampUtc",
+         OLD."ActorType", OLD."ActorId", OLD."OnBehalfOfUserId", OLD."Outcome", OLD."BeforeJson", OLD."AfterJson", OLD."ApprovalId") THEN
+    RAISE EXCEPTION 'Audit records are append-only: only personal details can be cleared' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION platform_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'Table % is append-only (% refused)', TG_TABLE_NAME, TG_OP USING ERRCODE = '42501';
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_AuditLogs_guard\" ON \"AuditLogs\";",
+        "CREATE TRIGGER \"TR_AuditLogs_guard\" BEFORE UPDATE OR DELETE ON \"AuditLogs\" FOR EACH ROW EXECUTE FUNCTION platform_audit_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_AuditLogs_no_truncate\" ON \"AuditLogs\";",
+        "CREATE TRIGGER \"TR_AuditLogs_no_truncate\" BEFORE TRUNCATE ON \"AuditLogs\" FOR EACH STATEMENT EXECUTE FUNCTION platform_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_AuditChainEntries_append_only\" ON \"AuditChainEntries\";",
+        "CREATE TRIGGER \"TR_AuditChainEntries_append_only\" BEFORE UPDATE OR DELETE ON \"AuditChainEntries\" FOR EACH ROW EXECUTE FUNCTION platform_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_AuditChainEntries_no_truncate\" ON \"AuditChainEntries\";",
+        "CREATE TRIGGER \"TR_AuditChainEntries_no_truncate\" BEFORE TRUNCATE ON \"AuditChainEntries\" FOR EACH STATEMENT EXECUTE FUNCTION platform_append_only();",
     };
 
     public static bool IsPostgres(ArabicDiracoDbContext db) =>

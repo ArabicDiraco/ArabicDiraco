@@ -616,10 +616,12 @@ public static class DbInitializer
             LastActiveAtUtc = DateTime.UtcNow
         });
 
+        // A playback session needs a real media row: a made-up id breaks the foreign key on PostgreSQL.
+        if (track1.AudioMediaId is { } track1MediaId)
         db.PlaybackSessions.Add(new PlaybackSession
         {
             UserId = regularUser.Id,
-            MediaId = track1.AudioMediaId ?? Guid.NewGuid(),
+            MediaId = track1MediaId,
             ContentType = ContentType.AudioTrack,
             ContentId = track1.Id,
             PositionSeconds = 125,

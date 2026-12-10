@@ -45,7 +45,7 @@ public sealed class CmsCollectionService
     {
         var actions = new List<string>();
         foreach (var action in new[] { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Delete, CmsActions.Publish })
-            if (await _access.CanAsync(CmsResources.Collection(slug), action, ct)) actions.Add(action);
+            if (await _access.CanRequestAsync(CmsResources.Collection(slug), action, ct)) actions.Add(action);
         return actions;
     }
 
@@ -93,7 +93,7 @@ public sealed class CmsCollectionService
         return new CmsCollectionDto(c.Id, c.Slug, c.Name, c.PluralName, c.Description, c.Icon, c.Group, fields, ctx.Settings, c.SchemaVersion, c.IsSystem, count,
             allowed,
             await _access.CanAsync(CmsResources.DataSchema, CmsActions.Update, ct),
-            await _access.CanAsync(CmsResources.DataSchema, CmsActions.Delete, ct),
+            await _access.CanRequestAsync(CmsResources.DataSchema, CmsActions.Delete, ct),
             c.CreatedAtUtc, c.UpdatedAtUtc);
     }
 

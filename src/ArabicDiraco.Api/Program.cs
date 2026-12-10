@@ -208,6 +208,9 @@ try
     builder.Services.AddHostedService<OutboxProcessingWorker>();
     builder.Services.AddHostedService<WebhookDeliveryBackgroundWorker>();
     builder.Services.AddHostedService<CmsSchedulerWorker>();
+    builder.Services.AddHostedService<AuditChainWorker>();
+    // Requests refused by the role policies are recorded as security events in the audit trail.
+    builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ArabicDiraco.Api.Controllers.v1.AuditingAuthorizationResultHandler>();
 
     // 7. Controllers & API Documentation
     builder.Services.AddControllers();

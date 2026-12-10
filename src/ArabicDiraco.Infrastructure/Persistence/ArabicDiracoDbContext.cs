@@ -103,6 +103,9 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<CmsUserRole> CmsUserRoles => Set<CmsUserRole>();
     public DbSet<CmsModuleState> CmsModuleStates => Set<CmsModuleState>();
     public DbSet<CmsSchemaMigration> CmsSchemaMigrations => Set<CmsSchemaMigration>();
+    public DbSet<CmsAccessGrant> CmsAccessGrants => Set<CmsAccessGrant>();
+    public DbSet<CmsApprovalRequest> CmsApprovalRequests => Set<CmsApprovalRequest>();
+    public DbSet<AuditChainEntry> AuditChainEntries => Set<AuditChainEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 
@@ -351,6 +354,9 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.HasIndex(al => al.TimestampUtc);
             b.Property(al => al.Action).HasMaxLength(100).IsRequired();
             b.Property(al => al.EntityName).HasMaxLength(100).IsRequired();
+            b.Property(al => al.ActorType).HasMaxLength(16);
+            b.Property(al => al.ActorId).HasMaxLength(100);
+            b.Property(al => al.Outcome).HasMaxLength(16);
         });
 
         modelBuilder.Entity<AnalyticsEvent>(b =>
@@ -767,6 +773,46 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         {
             b.HasIndex(r => new { r.UserId, r.RoleId });
             b.HasIndex(r => r.RoleId);
+            b.Property(r => r.Reason).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<CmsAccessGrant>(b =>
+        {
+            b.HasIndex(g => new { g.UserId, g.ExpiresAtUtc });
+            b.HasIndex(g => g.GrantedById);
+            b.Property(g => g.PermissionsJson).HasColumnType("jsonb").IsRequired();
+            b.Property(g => g.Reason).HasMaxLength(500).IsRequired();
+        });
+
+        modelBuilder.Entity<CmsApprovalRequest>(b =>
+        {
+            b.HasIndex(a => new { a.Status, a.CreatedAtUtc });
+            b.HasIndex(a => a.RequestedById);
+            b.Property(a => a.Operation).HasMaxLength(100).IsRequired();
+            b.Property(a => a.Resource).HasMaxLength(200).IsRequired();
+            b.Property(a => a.Action).HasMaxLength(32).IsRequired();
+            b.Property(a => a.InputJson).HasColumnType("jsonb").IsRequired();
+            b.Property(a => a.Title).HasMaxLength(300).IsRequired();
+            b.Property(a => a.Summary).HasMaxLength(2000);
+            b.Property(a => a.Kind).HasMaxLength(16).IsRequired();
+            b.Property(a => a.Reason).HasMaxLength(1000);
+            b.Property(a => a.RequestedByEmail).HasMaxLength(256);
+            b.Property(a => a.RequestedByActorType).HasMaxLength(16).IsRequired();
+            b.Property(a => a.RequestedByActorId).HasMaxLength(100);
+            b.Property(a => a.Status).HasMaxLength(16).IsRequired();
+            b.Property(a => a.DecidedByEmail).HasMaxLength(256);
+            b.Property(a => a.DecisionNote).HasMaxLength(1000);
+            b.Property(a => a.Error).HasMaxLength(2000);
+        });
+
+        modelBuilder.Entity<AuditChainEntry>(b =>
+        {
+            b.HasKey(e => e.Sequence);
+            b.Property(e => e.Sequence).ValueGeneratedNever();
+            b.HasIndex(e => e.AuditLogId).IsUnique();
+            b.Property(e => e.PreviousHash).HasMaxLength(64).IsRequired();
+            b.Property(e => e.Hash).HasMaxLength(64).IsRequired();
+            b.Property(e => e.KeyId).HasMaxLength(32).IsRequired();
         });
 
         modelBuilder.Entity<CmsModuleState>(b =>

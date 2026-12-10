@@ -45,8 +45,10 @@ public sealed record CmsCollectionVersionDto(
 
 // ---------------------------------------------------------------- Records
 
+/// <summary>What the user may do with a record. Actions in <see cref="NeedsApproval"/> are allowed only through an approval request.</summary>
 public sealed record CmsRecordAccessDto(
-    bool CanUpdate, bool CanDelete, bool CanPublish, bool CanCreate, IReadOnlyList<string> ReadOnlyFields, IReadOnlyList<string> HiddenFields);
+    bool CanUpdate, bool CanDelete, bool CanPublish, bool CanCreate, IReadOnlyList<string> ReadOnlyFields, IReadOnlyList<string> HiddenFields,
+    IReadOnlyList<string>? NeedsApproval = null);
 
 public sealed record CmsLockDto(Guid UserId, string? UserEmail, DateTime ExpiresAtUtc, bool IsMine);
 
@@ -142,12 +144,19 @@ public sealed class CmsRoleRequest
     public CmsPermissionDocument Permissions { get; set; } = new();
 }
 
+public sealed record CmsRoleAssignmentDto(string Role, DateTime? ExpiresAtUtc, string? Reason, Guid? ApprovalId);
+
+/// <summary>A user's access. <c>Roles</c> are the roles in effect now; <c>Assignments</c> are the explicit ones that haven't ended.</summary>
 public sealed record CmsUserAccessDto(
-    Guid UserId, string Email, string DisplayName, string AccountRole, List<string> Roles, bool Explicit, string? DefaultRole);
+    Guid UserId, string Email, string DisplayName, string AccountRole, List<string> Roles, bool Explicit, string? DefaultRole,
+    List<CmsRoleAssignmentDto>? Assignments = null);
 
 public sealed class CmsUserRolesRequest
 {
     public List<string> Roles { get; set; } = new();
+    /// <summary>End time per role key, for temporary roles. Roles not listed are permanent.</summary>
+    public Dictionary<string, DateTime?>? ExpiresAt { get; set; }
+    public string? Reason { get; set; }
 }
 
 // ---------------------------------------------------------------- Registry and modules

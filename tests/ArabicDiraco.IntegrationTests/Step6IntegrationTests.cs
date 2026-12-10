@@ -6,6 +6,8 @@ using FluentAssertions;
 using ArabicDiraco.Application.DTOs;
 using ArabicDiraco.Domain.Common;
 using ArabicDiraco.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace ArabicDiraco.IntegrationTests;
@@ -193,7 +195,31 @@ public class Step6IntegrationTests : IClassFixture<CustomWebApplicationFactory>
         var token = await AuthenticateUserAsync("listener@diraco.com");
         using var client = CreateAuthenticatedClient(token);
 
-        var mediaId = Guid.NewGuid();
+        // Unknown media is refused plainly rather than failing in the database.
+        var unknown = Guid.NewGuid();
+        var unknownRes = await client.PutAsJsonAsync($"/api/v1/users/me/playback/{unknown}", new PlaybackProgressUpdateRequest(
+            unknown, ContentType.AudioTrack, Guid.NewGuid(), 10, 400, 1.0, false));
+        unknownRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        Guid mediaId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ArabicDiraco.Infrastructure.Persistence.ArabicDiracoDbContext>();
+            var owner = await db.Users.FirstAsync(u => u.Email == "listener@diraco.com");
+            var media = new ArabicDiraco.Domain.Entities.Media
+            {
+                OwnerId = owner.Id,
+                FileName = "sync-test.mp3",
+                OriginalFileName = "sync-test.mp3",
+                StorageKey = "tests/sync-test.mp3",
+                ContentType = "audio/mpeg",
+                FileSize = 1024
+            };
+            db.Media.Add(media);
+            await db.SaveChangesAsync();
+            mediaId = media.Id;
+        }
+
         var updateRes = await client.PutAsJsonAsync($"/api/v1/users/me/playback/{mediaId}", new PlaybackProgressUpdateRequest(
             MediaId: mediaId,
             ContentType: ContentType.AudioTrack,

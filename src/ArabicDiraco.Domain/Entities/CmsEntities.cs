@@ -118,6 +118,62 @@ public class CmsUserRole : BaseEntity
     public Guid UserId { get; set; }
     public Guid RoleId { get; set; }
     public Guid? AssignedById { get; set; }
+    /// <summary>A temporary assignment ends at this time; the engine ignores it afterwards.</summary>
+    public DateTime? ExpiresAtUtc { get; set; }
+    public string? Reason { get; set; }
+    /// <summary>The approval request that granted this assignment, if any.</summary>
+    public Guid? ApprovalId { get; set; }
+}
+
+/// <summary>
+/// Permissions one user lends to another until a date. They count only while the person who gave them still holds the
+/// same access themselves.
+/// </summary>
+public class CmsAccessGrant : BaseEntity
+{
+    public Guid UserId { get; set; }
+    public Guid GrantedById { get; set; }
+    /// <summary>A permission document with rules only (never "all").</summary>
+    public string PermissionsJson { get; set; } = "{}";
+    public string Reason { get; set; } = string.Empty;
+    public DateTime StartsAtUtc { get; set; } = DateTime.UtcNow;
+    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? RevokedAtUtc { get; set; }
+    public Guid? RevokedById { get; set; }
+}
+
+/// <summary>A request to carry out an operation once someone else approves it.</summary>
+public class CmsApprovalRequest : BaseEntity
+{
+    /// <summary>The registered operation, for example <c>cms.record.delete</c>.</summary>
+    public string Operation { get; set; } = string.Empty;
+    public string Resource { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    /// <summary>The operation's input, as JSON.</summary>
+    public string InputJson { get; set; } = "{}";
+    public string Title { get; set; } = string.Empty;
+    public string? Summary { get; set; }
+    public string? BeforeJson { get; set; }
+    public string? AfterJson { get; set; }
+    /// <summary>policy (a rule requires approval), access (asks for a role), or proposal (made by an AI agent or automation).</summary>
+    public string Kind { get; set; } = "policy";
+    public string? Reason { get; set; }
+
+    public Guid RequestedById { get; set; }
+    public string? RequestedByEmail { get; set; }
+    public string RequestedByActorType { get; set; } = "user";
+    public string? RequestedByActorId { get; set; }
+
+    /// <summary>pending, approved, rejected, cancelled, expired, executed or failed.</summary>
+    public string Status { get; set; } = "pending";
+    public Guid? DecidedById { get; set; }
+    public string? DecidedByEmail { get; set; }
+    public DateTime? DecidedAtUtc { get; set; }
+    public string? DecisionNote { get; set; }
+    public DateTime? ExecutedAtUtc { get; set; }
+    public string? ResultJson { get; set; }
+    public string? Error { get; set; }
+    public DateTime ExpiresAtUtc { get; set; }
 }
 
 /// <summary>Stored state of a module from the module registry: enabled or not, and its configuration.</summary>

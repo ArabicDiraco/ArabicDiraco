@@ -277,3 +277,116 @@ public sealed class CmsPublicController : ControllerBase
         return Ok(new { record, relations });
     }
 }
+
+/// <summary>
+/// Audit trail, approval requests and delegations: the governance side of the central authorization engine. All checks
+/// happen in the services.
+/// </summary>
+[ApiController]
+[Route("api/v1/cms")]
+[Authorize]
+[EnableRateLimiting("cms")]
+[TypeFilter(typeof(CmsExceptionFilter))]
+[Produces("application/json")]
+public sealed class CmsGovernanceController : ControllerBase
+{
+    private readonly CmsAuditService _audit;
+    private readonly CmsApprovalService _approvals;
+    private readonly CmsDelegationService _delegations;
+    private readonly CmsAccessService _access;
+
+    public CmsGovernanceController(CmsAuditService audit, CmsApprovalService approvals, CmsDelegationService delegations, CmsAccessService access)
+    {
+        _audit = audit;
+        _approvals = approvals;
+        _delegations = delegations;
+        _access = access;
+    }
+
+    // ---------------------------------------------------------------- Access check
+
+    /// <summary>Whether the signed-in user may do an action, and whether it needs approval. For showing or hiding controls; the API checks again on every call.</summary>
+    [HttpGet("access/check")]
+    public async Task<IActionResult> Check([FromQuery] string resource, [FromQuery] string action, CancellationToken ct)
+    {
+        _access.RequireUserId();
+        if (string.IsNullOrWhiteSpace(resource) || string.IsNullOrWhiteSpace(action)) throw CmsException.Invalid("Give a resource and an action.");
+        var decision = await _access.DecideAsync(resource, action, ct);
+        return Ok(new { resource, action, allowed = decision.Allowed, requiresApproval = decision.Allowed && decision.RequiresApproval });
+    }
+
+    // ---------------------------------------------------------------- Audit trail
+
+    [HttpGet("audit")]
+    public async Task<ActionResult<CmsAuditPageDto>> Audit([FromQuery] CmsAuditQuery query, CancellationToken ct) => await _audit.SearchAsync(query, ct);
+
+    [HttpGet("audit/{id:guid}")]
+    public async Task<ActionResult<CmsAuditDetailDto>> AuditRecord(Guid id, CancellationToken ct) => await _audit.GetAsync(id, ct);
+
+    /// <summary>The matching audit rows as CSV or JSON (at most 50,000, newest first). The export is recorded in the trail.</summary>
+    [HttpGet("audit/export")]
+    [RequirePermission(CmsResources.SystemAudit, CmsActions.Read)]
+    public async Task<IActionResult> ExportAudit([FromQuery] CmsAuditQuery query, [FromQuery] string? format, CancellationToken ct)
+    {
+        var export = await _audit.ExportAsync(query, format, ct);
+        Response.Headers["X-Export-Rows"] = export.Rows.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return File(export.Content, export.ContentType, export.FileName);
+    }
+
+    [HttpGet("audit/chain")]
+    public async Task<ActionResult<CmsAuditChainStatusDto>> ChainStatus(CancellationToken ct) => await _audit.ChainStatusAsync(ct);
+
+    /// <summary>Seals pending rows and checks the whole chain.</summary>
+    [HttpPost("audit/chain/verify")]
+    public async Task<ActionResult<CmsAuditChainReportDto>> VerifyChain(CancellationToken ct) => await _audit.VerifyAsync(ct);
+
+    // ---------------------------------------------------------------- Approvals
+
+    /// <summary>scope: inbox (waiting for me), mine (asked by me) or all.</summary>
+    [HttpGet("approvals")]
+    public async Task<ActionResult<List<CmsApprovalDto>>> Approvals([FromQuery] string? scope, [FromQuery] string? status, CancellationToken ct) =>
+        await _approvals.ListAsync(scope, status, ct);
+
+    [HttpGet("approvals/count")]
+    public async Task<ActionResult<CmsApprovalCountDto>> ApprovalCount(CancellationToken ct) => await _approvals.CountAsync(ct);
+
+    [HttpGet("approvals/operations")]
+    public ActionResult<IEnumerable<string>> ApprovalOperations()
+    {
+        _access.RequireUserId();
+        return Ok(_approvals.OperationKeys.OrderBy(k => k));
+    }
+
+    [HttpPost("approvals")]
+    public async Task<ActionResult<CmsApprovalDto>> RequestApproval([FromBody] CmsApprovalCreateRequest request, CancellationToken ct) =>
+        StatusCode(201, await _approvals.CreateAsync(request, ct));
+
+    [HttpGet("approvals/{id:guid}")]
+    public async Task<ActionResult<CmsApprovalDto>> Approval(Guid id, CancellationToken ct) => await _approvals.GetAsync(id, ct);
+
+    /// <summary>Approves the request; the operation is carried out at once.</summary>
+    [HttpPost("approvals/{id:guid}/approve")]
+    public async Task<ActionResult<CmsApprovalDto>> Approve(Guid id, [FromBody] CmsApprovalDecisionRequest? request, CancellationToken ct) =>
+        await _approvals.DecideAsync(id, true, request?.Note, ct);
+
+    [HttpPost("approvals/{id:guid}/reject")]
+    public async Task<ActionResult<CmsApprovalDto>> Reject(Guid id, [FromBody] CmsApprovalDecisionRequest? request, CancellationToken ct) =>
+        await _approvals.DecideAsync(id, false, request?.Note, ct);
+
+    [HttpPost("approvals/{id:guid}/cancel")]
+    public async Task<ActionResult<CmsApprovalDto>> Cancel(Guid id, CancellationToken ct) => await _approvals.CancelAsync(id, ct);
+
+    // ---------------------------------------------------------------- Delegations
+
+    /// <summary>scope: mine (given or received by me) or all.</summary>
+    [HttpGet("delegations")]
+    public async Task<ActionResult<List<CmsDelegationDto>>> Delegations([FromQuery] string? scope, CancellationToken ct) =>
+        await _delegations.ListAsync(scope, ct);
+
+    [HttpPost("delegations")]
+    public async Task<ActionResult<CmsDelegationDto>> Delegate([FromBody] CmsDelegationRequest request, CancellationToken ct) =>
+        StatusCode(201, await _delegations.CreateAsync(request, ct));
+
+    [HttpPost("delegations/{id:guid}/revoke")]
+    public async Task<ActionResult<CmsDelegationDto>> Revoke(Guid id, CancellationToken ct) => await _delegations.RevokeAsync(id, ct);
+}

@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ICmsRequestContext, CmsRequestContext>();
         services.AddScoped<ICmsRecordQueryExecutor, CmsRecordQueryExecutor>();
+        services.AddSingleton<ICmsAuditChain, CmsAuditChainService>();
+        services.AddSingleton<ICmsSecurityEventSink, CmsSecurityEventSink>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         // Storage & Media Processing

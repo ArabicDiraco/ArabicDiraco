@@ -39,6 +39,44 @@ public interface ICmsRequestContext
     string? UserAgent { get; }
     /// <summary>Development, Staging, Production (or Testing).</summary>
     string Environment { get; }
+
+    /// <summary>Who is acting: <c>user</c>, <c>ai</c>, <c>automation</c> or <c>system</c>.</summary>
+    string ActorType => IsAuthenticated ? CmsActorTypes.User : CmsActorTypes.System;
+    /// <summary>The AI agent or workflow that is acting, when <see cref="ActorType"/> is ai or automation.</summary>
+    string? ActorId => null;
+    /// <summary>The person an AI agent or automation acts for.</summary>
+    Guid? OnBehalfOfUserId => null;
+    /// <summary>The approved request being carried out, if any. Actions it covers don't need approval again.</summary>
+    CmsApprovalGrant? Approval => null;
+}
+
+public static class CmsActorTypes
+{
+    public const string User = "user", Ai = "ai", Automation = "automation", System = "system";
+    public static readonly string[] All = { User, Ai, Automation, System };
+}
+
+/// <summary>An approved request being carried out: it satisfies the approval for exactly this resource and action.</summary>
+public sealed record CmsApprovalGrant(Guid RequestId, string Resource, string Action);
+
+/// <summary>
+/// Someone acting outside a normal web request, or on another person's behalf: an approved operation, an AI agent, an
+/// automation or the system. Set on <see cref="CmsActorHolder"/> inside a new service scope; the scope's request context
+/// then reports this actor, so every permission check and audit row uses it.
+/// </summary>
+public sealed record CmsActor(
+    string ActorType,
+    Guid? UserId,
+    string? Email,
+    UserRole? Role,
+    string? ActorId = null,
+    Guid? OnBehalfOfUserId = null,
+    CmsApprovalGrant? Approval = null);
+
+/// <summary>Holds the actor of the current service scope, when it is not the signed-in web user.</summary>
+public sealed class CmsActorHolder
+{
+    public CmsActor? Actor { get; set; }
 }
 
 public static class CmsJson

@@ -113,7 +113,7 @@ public sealed class CmsRoleService
         {
             role = role.Key,
             changes = CmsJsonDiff.Compare(System.Text.Json.Nodes.JsonNode.Parse(before), System.Text.Json.Nodes.JsonNode.Parse(role.PermissionsJson), 50).Select(c => c.Path)
-        });
+        }, before, role.PermissionsJson);
         await _db.SaveChangesAsync(ct);
         return (await ListAsync(ct)).First(r => r.Id == role.Id);
     }
@@ -134,8 +134,9 @@ public sealed class CmsRoleService
     public async Task<List<CmsUserAccessDto>> ListUsersAsync(string? q, CancellationToken ct)
     {
         await _access.RequireAsync(CmsResources.SecurityRoles, CmsActions.Read, ct);
+        var now = DateTime.UtcNow;
         var roles = await _db.CmsRoles.AsNoTracking().ToDictionaryAsync(r => r.Id, r => r.Key, ct);
-        var assignments = await _db.CmsUserRoles.AsNoTracking().ToListAsync(ct);
+        var assignments = await _db.CmsUserRoles.AsNoTracking().Where(a => a.ExpiresAtUtc == null || a.ExpiresAtUtc > now).ToListAsync(ct);
         var assignedIds = assignments.Select(a => a.UserId).Distinct().ToList();
         var staff = new[] { UserRole.SuperAdmin, UserRole.Admin, UserRole.Editor };
 
@@ -152,16 +153,25 @@ public sealed class CmsRoleService
         var users = await query.OrderBy(u => u.Email).Take(100).ToListAsync(ct);
         return users.Select(u =>
         {
-            var explicitRoles = assignments.Where(a => a.UserId == u.Id && roles.ContainsKey(a.RoleId)).Select(a => roles[a.RoleId]).ToList();
+            var mine = assignments.Where(a => a.UserId == u.Id && roles.ContainsKey(a.RoleId)).ToList();
+            var explicitRoles = mine.Select(a => roles[a.RoleId]).Distinct().ToList();
+            var permanent = mine.Any(a => a.ExpiresAtUtc is null);
             var defaultRole = CmsBuiltInRoles.DefaultFor(u.Role);
-            var effective = explicitRoles.Count > 0 ? explicitRoles.ToList() : defaultRole is null ? new List<string>() : new List<string> { defaultRole };
+            var effective = explicitRoles.ToList();
+            if (!permanent && defaultRole is not null && !effective.Contains(defaultRole)) effective.Insert(0, defaultRole);
             if (u.Role == UserRole.SuperAdmin && !effective.Contains(CmsBuiltInRoles.SuperAdmin)) effective.Add(CmsBuiltInRoles.SuperAdmin);
             return new CmsUserAccessDto(u.Id, u.Email, string.IsNullOrWhiteSpace(u.DisplayName) ? u.Username : u.DisplayName, u.Role.ToString(),
-                effective, explicitRoles.Count > 0, defaultRole);
+                effective, permanent, defaultRole,
+                mine.Select(a => new CmsRoleAssignmentDto(roles[a.RoleId], a.ExpiresAtUtc, a.Reason, a.ApprovalId)).ToList());
         }).ToList();
     }
 
-    /// <summary>Replaces a user's assigned roles. An empty list returns the user to the default for their account role.</summary>
+    public const int MaxTemporaryDays = 365;
+
+    /// <summary>
+    /// Replaces a user's assigned roles. Roles with an end time are temporary and come on top of the account's default
+    /// role; permanent roles replace it. An empty list returns the user to the default for their account role.
+    /// </summary>
     public async Task<CmsUserAccessDto> SetUserRolesAsync(Guid userId, CmsUserRolesRequest request, CancellationToken ct)
     {
         await _access.RequireAsync(CmsResources.SecurityRoles, CmsActions.Manage, ct);
@@ -170,18 +180,43 @@ public sealed class CmsRoleService
         var roles = await _db.CmsRoles.Where(r => wanted.Contains(r.Key)).ToListAsync(ct);
         var unknown = wanted.Except(roles.Select(r => r.Key)).ToList();
         if (unknown.Count > 0) throw CmsException.Invalid($"Unknown role: {string.Join(", ", unknown)}.");
+        if (request.Reason is { Length: > 500 }) throw CmsException.Invalid("The reason can have at most 500 characters.");
+
+        var now = DateTime.UtcNow;
+        var expiries = new Dictionary<string, DateTime?>(StringComparer.Ordinal);
+        foreach (var key in wanted)
+        {
+            DateTime? until = request.ExpiresAt is not null && request.ExpiresAt.TryGetValue(key, out var e) && e is not null ? e.Value.ToUniversalTime() : null;
+            if (until is { } u && (u <= now || u > now.AddDays(MaxTemporaryDays)))
+                throw CmsException.Invalid($"Choose an end date for {key} within the next {MaxTemporaryDays} days.",
+                    new CmsValidationErrors { [$"expiresAt.{key}"] = "Choose a date in the future, within a year." });
+            if (until is not null && key == CmsBuiltInRoles.SuperAdmin)
+                throw CmsException.Invalid("The Super Administrator role can't be given temporarily.");
+            expiries[key] = until;
+        }
 
         var current = await _db.CmsUserRoles.Where(a => a.UserId == userId).ToListAsync(ct);
-        var currentKeys = await _db.CmsRoles.Where(r => current.Select(c => c.RoleId).Contains(r.Id)).Select(r => r.Key).ToListAsync(ct);
+        var currentRoleIds = current.Select(c => c.RoleId).ToList();
+        var roleKeys = await _db.CmsRoles.Where(r => currentRoleIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Key, ct);
+        var currentActive = current.Where(c => c.ExpiresAtUtc is null || c.ExpiresAtUtc > now).Where(c => roleKeys.ContainsKey(c.RoleId)).ToList();
+        var currentKeys = currentActive.Select(c => roleKeys[c.RoleId]).Distinct().ToList();
         var touched = currentKeys.Except(wanted).Concat(wanted.Except(currentKeys)).ToList();
         if (touched.Any(Privileged.Contains) && !await _access.IsSuperAdminAsync(ct))
             throw CmsException.Forbidden("Only Super Administrators can give or take away the Administrator and Super Administrator roles.");
-        if (userId == _access.Context.UserId && currentKeys.Any(Privileged.Contains) && !wanted.Any(Privileged.Contains) && user.Role != UserRole.SuperAdmin)
+        if (userId == _access.Context.UserId && currentKeys.Any(Privileged.Contains) &&
+            !wanted.Any(k => Privileged.Contains(k) && expiries[k] is null) && user.Role != UserRole.SuperAdmin)
             throw CmsException.Conflict("SELF_LOCKOUT", "You can't take away your own administrator role.");
 
+        var before = currentActive.Select(c => new { role = roleKeys[c.RoleId], expiresAtUtc = c.ExpiresAtUtc }).ToList();
         foreach (var a in current) _db.CmsUserRoles.Remove(a);
-        foreach (var role in roles) _db.CmsUserRoles.Add(new CmsUserRole { UserId = userId, RoleId = role.Id, AssignedById = _access.Context.UserId });
-        CmsAudit.Add(_db, _access.Context, "cms.user.roles", "cms.user", userId.ToString(), new { user = user.Email, before = currentKeys, after = wanted });
+        var reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+        foreach (var role in roles)
+            _db.CmsUserRoles.Add(new CmsUserRole
+            {
+                UserId = userId, RoleId = role.Id, AssignedById = _access.Context.UserId, ExpiresAtUtc = expiries[role.Key], Reason = reason
+            });
+        var after = roles.Select(r => new { role = r.Key, expiresAtUtc = expiries[r.Key] }).ToList();
+        CmsAudit.Add(_db, _access.Context, "cms.user.roles", "cms.user", userId.ToString(), new { user = user.Email, reason }, before, after);
         await _db.SaveChangesAsync(ct);
         return (await ListUsersAsync(user.Email, ct)).First(u => u.UserId == userId);
     }
@@ -213,8 +248,9 @@ public sealed class CmsRegistryService
         var resources = new List<CmsResourceDto>();
         foreach (var module in enabled)
         {
+            var hasAccess = (await _access.GetRolesAsync(ct)).Count > 0 || (await _access.GetGrantsAsync(ct)).Count > 0;
             foreach (var item in module.Definition.Navigation)
-                if (await _access.CanAsync(item.Resource, item.Action, ct))
+                if (string.IsNullOrEmpty(item.Resource) ? hasAccess : await _access.CanAsync(item.Resource, item.Action, ct))
                     navigation.Add(new CmsNavItemDto(item.Label, item.Path, item.Icon, item.Group, module.Definition.Key, item.Keywords));
             foreach (var resource in module.Definition.Resources)
             {
@@ -232,7 +268,7 @@ public sealed class CmsRegistryService
             {
                 var allowed = new List<string>();
                 foreach (var action in CollectionActions)
-                    if (await _access.CanAsync(CmsResources.Collection(c.Slug), action, ct)) allowed.Add(action);
+                    if (await _access.CanRequestAsync(CmsResources.Collection(c.Slug), action, ct)) allowed.Add(action);
                 if (!allowed.Contains(CmsActions.Read)) continue;
                 collections.Add(new CmsRegistryCollectionDto(c.Slug, c.Name, c.PluralName, c.Icon, c.Group, allowed));
                 resources.Add(new CmsResourceDto(CmsResources.Collection(c.Slug), c.PluralName, "Data", "data", CollectionActions, allowed));

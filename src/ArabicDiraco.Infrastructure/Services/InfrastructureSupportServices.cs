@@ -55,16 +55,20 @@ public class AuditService : IAuditService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<AuditService> _logger;
 
+    private readonly ArabicDiraco.Application.Cms.ICmsRequestContext? _platformContext;
+
     public AuditService(
         IApplicationDbContext db,
         ICurrentUserService currentUser,
         IHttpContextAccessor httpContextAccessor,
-        ILogger<AuditService> logger)
+        ILogger<AuditService> logger,
+        ArabicDiraco.Application.Cms.ICmsRequestContext? platformContext = null)
     {
         _db = db;
         _currentUser = currentUser;
         _httpContextAccessor = httpContextAccessor;
         _logger = logger;
+        _platformContext = platformContext;
     }
 
     public async Task LogAsync(string action, string entityName, string? entityId = null, object? details = null, CancellationToken ct = default)
@@ -83,7 +87,12 @@ public class AuditService : IAuditService
             DetailsJson = details != null ? JsonSerializer.Serialize(details) : null,
             IpAddress = ip,
             UserAgent = userAgent != null ? (userAgent.Length > 200 ? userAgent[..200] : userAgent) : null,
-            TimestampUtc = DateTime.UtcNow
+            TimestampUtc = DateTime.UtcNow,
+            ActorType = _platformContext?.ActorType ?? (_currentUser.UserId is null ? "system" : "user"),
+            ActorId = _platformContext?.ActorId,
+            OnBehalfOfUserId = _platformContext?.OnBehalfOfUserId,
+            ApprovalId = _platformContext?.Approval?.RequestId,
+            Outcome = "success"
         };
 
         _logger.LogInformation("AUDIT [{Action}] on {Entity} ({EntityId}) by User {UserEmail} from IP {Ip}",

@@ -343,13 +343,18 @@ public class Step6UnitTests
             DurationSeconds = 600,
             Visibility = Visibility.Public
         };
+        var media = new Media { OwnerId = user.Id, FileName = "intro.mp3", OriginalFileName = "intro.mp3", StorageKey = "audio/intro.mp3", ContentType = "audio/mpeg", FileSize = 1024 };
         db.Users.Add(user);
         db.AudioTracks.Add(track);
+        db.Media.Add(media);
         await db.SaveChangesAsync();
 
         var sessionService = new PlaybackSessionService(db);
+        (await sessionService.UpdatePlaybackProgressAsync(user.Id, new PlaybackProgressUpdateRequest(
+            Guid.NewGuid(), ContentType.AudioTrack, track.Id, 10, 600, 1.0, false))).IsSuccess.Should().BeFalse("unknown media is refused");
+
         var progressReq = new PlaybackProgressUpdateRequest(
-            MediaId: Guid.NewGuid(),
+            MediaId: media.Id,
             ContentType: ContentType.AudioTrack,
             ContentId: track.Id,
             PositionSeconds: 240,

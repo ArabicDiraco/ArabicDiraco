@@ -97,6 +97,9 @@ public interface IApplicationDbContext
     DbSet<CmsUserRole> CmsUserRoles { get; }
     DbSet<CmsModuleState> CmsModuleStates { get; }
     DbSet<CmsSchemaMigration> CmsSchemaMigrations { get; }
+    DbSet<CmsAccessGrant> CmsAccessGrants { get; }
+    DbSet<CmsApprovalRequest> CmsApprovalRequests { get; }
+    DbSet<AuditChainEntry> AuditChainEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

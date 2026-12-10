@@ -59,6 +59,14 @@ public static class DependencyInjection
         services.AddScoped<CmsRecordService>();
         services.AddScoped<CmsRoleService>();
         services.AddScoped<CmsRegistryService>();
+        services.AddScoped<CmsActorHolder>();
+        services.AddScoped<CmsApprovalService>();
+        services.AddScoped<CmsDelegationService>();
+        services.AddScoped<CmsAuditService>();
+        foreach (var operation in CmsRecordApprovalOperation.All)
+            services.AddSingleton<ICmsApprovalOperation>(operation);
+        services.AddSingleton<ICmsApprovalOperation, CmsCollectionDeleteApprovalOperation>();
+        services.AddSingleton<ICmsApprovalOperation, CmsRoleRequestApprovalOperation>();
 
         return services;
     }

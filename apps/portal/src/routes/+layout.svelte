@@ -68,7 +68,7 @@
   <div class="p-wrap ad-topbar-inner">
     <!-- Every DIRACO product shows the same logo and wordmark as the main site (static/brand, kept equal by brand.test.ts). -->
     <a class="ad-brand" href="/" aria-label={`${data.product.name} home`}>
-      <img src="/brand/arabic-diraco-logo.svg" alt="" width="151" height="40" />
+      <img src="/brand/arabic-diraco-logo.svg" alt="" width="152" height="40" />
     </a>
     {#if nav.length}
       <nav class="ad-nav" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>

@@ -9,6 +9,18 @@ pass. Every entry lists what was not built.
 
 ---
 
+## 10 Dec 2026: new Arabic Diraco logo from the brand kit — done
+
+- Source: brand kit repository `ArabicDiraco.kitpack`, branch `claude/elegant-maxwell-d9740e` (kit PR #1, not yet merged into the kit's `main`). New mark: a man with ghutra and agal whose cloth flows into palm leaves, no globe.
+- Replaced `brand/arabic-diraco-logo.svg` (kit `logo/svg/arabic-diraco-logo.svg`, 1218×320) in `apps/web`, `apps/portal` (stays byte-equal, checked by `brand.test.ts`) and `apps/admin`. Header `width` attributes 151 → 152 for the new aspect ratio.
+- Admin compact sidebar shows only the mark (34 px box): the image moves 2 px left there so the face is not cut off; the phone drawer resets this.
+- `apps/diraco`: the share and structured-data fallback image `diraco-globe-*.png` (old globe with falcon) is replaced by `arabic-diraco-mark-96/640/1280.png`, made from the kit's `icon/png/arabic-diraco-mark-2048.png` on a transparent square.
+- Not changed: favicons and app icons (kit `monogram/`, the Di monogram, unchanged in the kit), the DIRACO wordmark, and the user picture chosen earlier (`icons/user.png`).
+- The auth site (`ArabicDiraco.auth`, PR #4) got the same logo and `logo.png` (kit `arabic-diraco-logo-1200.png`).
+- Tests: portal vitest 48/48, svelte-check 0/0, diraco vitest 19/19; web, portal, admin and auth builds pass. Browser check on desktop and iPhone size: logo loads on the main site, insure and pay product sites, admin login, admin sidebar (open, compact, phone drawer) and the auth login and register pages; no sideways scrolling, no page errors.
+
+---
+
 ## 10 Dec 2026: DIRACO 3.0 audit and phase G1 (execution governance) — done
 
 The DIRACO 3.0 and open-source integration briefs start with an audit, a technology evaluation of 18 projects not

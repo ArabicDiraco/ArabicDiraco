@@ -343,6 +343,8 @@ useHead({ title: pageTitle });
 /* compact sidebar: icons only */
 .is-compact .sb-brand { padding: 0 0.75rem; justify-content: center; }
 .is-compact .sb-logo { width: 34px; }
+/* the mark starts 2.5px into the logo file; shift it so the face is not cut off */
+.is-compact .sb-logo img { margin-left: -2px; }
 .is-compact .sb-tag,
 .is-compact .sb-label,
 .is-compact .sb-group-title { display: none; }
@@ -462,6 +464,7 @@ useHead({ title: pageTitle });
   .is-compact .sb-group-title { display: flex; }
   .is-compact .sb-link { justify-content: flex-start; padding: 0 0.625rem; }
   .is-compact .sb-logo { width: auto; }
+  .is-compact .sb-logo img { margin-left: 0; }
   .is-compact .sb-brand { justify-content: flex-start; padding: 0 1rem; }
   .is-compact .sb-badge { position: static; }
   .tb-burger { display: grid; margin-left: -0.5rem; }

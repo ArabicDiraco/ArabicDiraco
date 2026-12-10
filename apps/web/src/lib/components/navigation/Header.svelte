@@ -47,7 +47,7 @@
 <header class="ad-topbar" class:is-secure={secure}>
   <div class="ad-topbar-inner">
     <a href="/" class="ad-brand" aria-label="Arabic Diraco home">
-      <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" width="151" height="40" />
+      <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" width="152" height="40" />
     </a>
 
     {#if secure}

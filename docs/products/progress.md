@@ -16,6 +16,14 @@ PostgreSQL 16, run in a browser, and committed to the pull request.
 | 9. AI product generator | Not started |
 | 10. Security, testing and production readiness | Not started |
 
+## Same DIRACO logo on every product site (10 Dec 2026)
+
+- Every product site served by `apps/portal` shows the main site's logo and wordmark (`/brand/arabic-diraco-logo.svg`) in the header, at the same sizes as the main site (40px; 34px on phones). The product name is no longer shown next to it; it stays in the link's accessible name, the page title and the footer line.
+- The portal also uses the main site's browser-tab icons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`); before, product sites had none.
+- The portal keeps its own copies of these files; `src/lib/brand.test.ts` fails when they differ from `apps/web/static`.
+- A website's own "Logo" setting is still used on the DIRACO company site (`apps/diraco`), not on product sites; the admin hint says so.
+- Tested: portal vitest 44/44, svelte-check 0/0; in the browser (desktop 1440 and iPhone 13) the logo on the main site, DIRACO Insurance and DIRACO Pay has the same file and the same size.
+
 ## Split header style for product sites (10 Dec 2026)
 
 The owner asked for this header on DIRACO Insurance, with the same menu bar and footer as the main website. The

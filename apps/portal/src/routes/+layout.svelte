@@ -63,9 +63,9 @@
 
 <header class="ad-topbar">
   <div class="p-wrap ad-topbar-inner">
+    <!-- Every DIRACO product shows the same logo and wordmark as the main site (static/brand, kept equal by brand.test.ts). -->
     <a class="ad-brand" href="/" aria-label={`${data.product.name} home`}>
-      {#if site?.logoUrl}<img src={site.logoUrl} alt="" />{/if}
-      <span>{data.product.name}</span>
+      <img src="/brand/arabic-diraco-logo.svg" alt="" width="151" height="40" />
     </a>
     {#if nav.length}
       <nav class="ad-nav" aria-label={ar ? 'القائمة الرئيسية' : 'Main'}>
@@ -153,24 +153,14 @@
   .ad-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.625rem;
-    min-width: 0;
-    min-height: 2.5rem;
-    color: var(--p-ink);
-    font-family: var(--p-heading-font);
-    font-weight: 800;
-    font-size: 1.125rem;
+    flex-shrink: 0;
     text-decoration: none;
   }
+  /* same sizes as the main site's header */
   .ad-brand img {
     height: 2.5rem;
     width: auto;
     display: block;
-  }
-  .ad-brand span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .ad-nav {
     order: 3;

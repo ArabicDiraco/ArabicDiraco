@@ -137,3 +137,5 @@ Split header style for product sites (asked for DIRACO Insurance): a dark text p
 status cards, edge to edge under the shared menu bar. The admin's header block now shows each style's own fields, an
 "Insurance header (split)" set replaces a page's header after asking, and a newly added block opens for editing. No API
 or database change. See `docs/products/progress.md`.
+
+**10 Dec 2026 — same logo on every product site.** The portal header shows the main site's logo and wordmark instead of the product name, and product sites get the main site's tab icons. Copies in `apps/portal/static` are checked against `apps/web/static` by `brand.test.ts`. Tested in the browser on desktop and phone.

@@ -1,7 +1,11 @@
-// End-to-end walk through web banking and the operations console, against a running API and app (sandbox only).
+// End-to-end walk through web banking (this app) and the banking console in the admin app, against a running API
+// (sandbox only).
 //
-//   ARABICDIRACO_API_URL=http://localhost:5264 PORT=3005 ORIGIN=http://localhost:3005 node build   # the app
-//   BANKING_URL=http://localhost:3005 SHOTS=../../docs/screenshots/banking node scripts/e2e.mjs
+//   ARABICDIRACO_API_URL=http://localhost:5264 PORT=3005 ORIGIN=http://localhost:3005 node build   # web banking
+//   (cd ../admin && ARABICDIRACO_API_URL=http://localhost:5264 NUXT_PUBLIC_ARABIC_DIRACO_API_URL=http://localhost:5264 \
+//     PORT=3001 node .output/server/index.mjs)   # admin
+//   BANKING_URL=http://localhost:3005 ADMIN_URL=http://localhost:3001 API_URL=http://localhost:5264 \
+//     SHOTS=../../docs/screenshots/banking node scripts/e2e.mjs
 //
 // Uses the seeded development users and synthetic customer data only. Every step checks what the page shows and
 // stops at the first difference. Screenshots are written when SHOTS is set.
@@ -9,6 +13,8 @@ import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 
 const base = process.env.BANKING_URL ?? 'http://localhost:3005';
+const admin = process.env.ADMIN_URL ?? 'http://localhost:3001';
+const api = process.env.API_URL ?? 'http://localhost:5264';
 const shots = process.env.SHOTS;
 const password = process.env.SEED_PASSWORD ?? 'ArabicDiracoPlatform2025!';
 // Playwright from this project or a global install (NODE_PATH), so the app itself does not depend on it.
@@ -37,6 +43,24 @@ async function session(email, opts = {}) {
   const at = cookies.find((c) => c.name === 'bk_at');
   check(at && at.httpOnly && at.sameSite === 'Strict', `${email}: session cookie is httpOnly and SameSite=Strict`);
   return { context, page };
+}
+
+/** Staff sign in to the admin app, where the banking console lives. */
+async function staff(email) {
+  const context = await browser.newContext({ deviceScaleFactor: 2, viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(`${admin}/login`);
+  await page.fill('#user_login', email);
+  await page.fill('#user_pass', password);
+  await page.click('#wp-submit');
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  check(true, `${email}: signed in to the admin`);
+  return { context, page };
+}
+
+async function adminText(page, wait) {
+  if (wait) await page.getByText(wait, { exact: false }).first().waitFor({ timeout: 15000 });
+  return page.locator('body').innerText();
 }
 
 async function shot(page, name, fullPage = true) {
@@ -76,18 +100,19 @@ async function accountNumbers(page, ref) {
 
 async function verify(page, ref) {
   // Sandbox KYC only recommends; a compliance officer decides every case (and may not be a member of the customer).
-  await page.goto(`${base}/ops/customers/${ref}`);
-  const cases = await page.$$eval('a[href^="/ops/cases/"]', (as) => as.map((a) => a.getAttribute('href')));
+  await page.goto(`${admin}/banking/customers/${ref}`);
+  await page.locator('a[href^="/banking/cases/"]').first().waitFor();
+  const cases = await page.$$eval('a[href^="/banking/cases/"]', (as) => as.map((a) => a.getAttribute('href')));
   for (const href of cases) {
-    await page.goto(`${base}${href}`);
-    if (!(await page.locator('form[action="?/decide"]').count())) continue;
-    await page.fill('form[action="?/decide"] textarea[name=note]', 'Sandbox documents checked against synthetic data.');
-    await page.click('form[action="?/decide"] button');
-    await page.waitForLoadState('networkidle');
-    check((await text(page)).includes('Done.'), `case ${href.split('/').pop().slice(0, 8)} decided for ${ref}`);
+    await page.goto(`${admin}${href}`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    if (!(await page.locator('#bk-note').count())) continue;
+    await page.fill('#bk-note', 'Sandbox documents checked against synthetic data.');
+    await page.click('button:has-text("Record decision")');
+    check((await adminText(page, 'Decision recorded.')).includes('Decision recorded.'), `case ${href.split('/').pop().slice(0, 8)} decided for ${ref} in the admin`);
   }
-  await page.goto(`${base}/ops/customers/${ref}`);
-  check((await text(page)).includes('Active'), `${ref} is active after the compliance decision`);
+  await page.goto(`${admin}/banking/customers/${ref}`);
+  check((await adminText(page, 'Verification: Approved')).includes('Verification: Approved'), `${ref} is verified after the compliance decision`);
 }
 
 try {
@@ -111,16 +136,19 @@ try {
   const payee = (await accountNumbers(user1.page, ref2)).find((a) => a.label.startsWith('AED')).number;
 
   // 3. Compliance decides the KYC cases; operations funds the account with simulated money (a ledger transaction).
-  const ops = await session('superadmin@diraco.com');
+  const ops = await staff('superadmin@diraco.com');
+  await ops.page.goto(`${admin}/banking`);
+  check((await adminText(ops.page, 'Customer funds')).includes('not a licensed bank'), 'the admin banking console shows the sandbox notice');
   await verify(ops.page, ref);
   await verify(ops.page, ref2);
-  await ops.page.goto(`${base}/ops/ledger`);
-  await ops.page.fill('form[action="?/fund"] input[name=accountNumber]', aed);
-  await ops.page.fill('form[action="?/fund"] input[name=amount]', '25000');
-  await ops.page.fill('form[action="?/fund"] input[name=description]', 'Sandbox opening balance');
-  await ops.page.click('form[action="?/fund"] button');
-  await ops.page.waitForLoadState('networkidle');
-  check((await text(ops.page)).includes('Done.'), 'sandbox funding is posted');
+  await ops.page.goto(`${admin}/banking/ledger`);
+  await ops.page.getByText('System accounts').waitFor();
+  await ops.page.click('button:has-text("Fund an account (sandbox)")');
+  await ops.page.fill('#bk-fund-acc', aed);
+  await ops.page.fill('#bk-fund-amt', '25000');
+  await ops.page.fill('#bk-fund-desc', 'Sandbox opening balance');
+  await ops.page.click('button[form=bk-fund]');
+  check((await adminText(ops.page, 'Posted TX-')).includes('+25,000.00 AED'), 'sandbox funding is posted as a ledger transaction');
 
   // 4. Internal transfer; a double submit with the same key would return the same transfer.
   await alex.page.goto(`${base}/c/${ref}/pay?type=internal`);
@@ -198,31 +226,50 @@ try {
   check(((await alex.page.getAttribute('html', 'class')) ?? '').includes('dark'), 'dark theme applies');
   await shot(alex.page, '07-overview-ar-dark');
 
-  // 9. A customer has no operations access.
-  await user1.page.goto(`${base}/ops`);
-  check((await text(user1.page)).includes('You do not have access'), 'customers cannot open the operations console');
+  // 9. A customer has no operations access: no link in web banking, and the API refuses.
+  check(!(await user1.page.locator('a[href*="/banking"]').count()), 'web banking shows customers no operations link');
+  const tok = await (await fetch(`${api}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ emailOrUsername: 'user1@diraco.com', password }) })).json();
+  const denied = await fetch(`${api}/api/v1/banking/ops/summary`, { headers: { authorization: `Bearer ${tok.accessToken}` } });
+  check(denied.status === 403, 'the API refuses the operations console to customers (403)');
 
-  // 10. Operations: summary, customer, cases, rail outcome, reconciliation.
-  await ops.page.goto(`${base}/ops`);
-  await shot(ops.page, '08-ops-summary');
-  await ops.page.goto(`${base}/ops/transfers?status=processing`);
-  await ops.page.click('form[action="?/rail"] button');
-  await ops.page.waitForLoadState('networkidle');
-  check((await text(ops.page)).includes('Done.'), 'rail outcome is recorded (sandbox)');
-  await ops.page.goto(`${base}/ops/cases`);
-  await shot(ops.page, '09-ops-cases');
-  await ops.page.goto(`${base}/ops/customers/${ref}`);
-  check((await text(ops.page)).includes('Alex Sandbox'), 'customer detail opens (view is audited by the API)');
-  await ops.page.goto(`${base}/ops/ledger`);
-  await ops.page.click('form[action="?/reconcile"] button');
-  await ops.page.getByTestId('reconciliation').waitFor();
-  check((await ops.page.getByTestId('reconciliation').innerText()).includes('Balanced'), 'ledger reconciles: balanced');
-  await shot(ops.page, '10-ops-ledger-reconciled');
+  // 10. Admin console: summary, rail outcome, cases, customer file, reversal with a second approver, reconciliation.
+  await ops.page.goto(`${admin}/banking`);
+  await adminText(ops.page, 'Customer funds');
+  await shot(ops.page, '08-admin-banking-summary', false);
+  await ops.page.goto(`${admin}/banking/transfers?status=processing`);
+  await ops.page.click('button:has-text("Rail outcome")');
+  await ops.page.click('button[form=bk-rail]');
+  check((await adminText(ops.page, 'Rail outcome recorded.')).includes('Rail outcome recorded.'), 'rail outcome is recorded (sandbox)');
+  await ops.page.goto(`${admin}/banking/cases`);
+  await adminText(ops.page, 'KYC');
+  await shot(ops.page, '09-admin-compliance-cases', false);
+  await ops.page.goto(`${admin}/banking/customers/${ref}`);
+  check((await adminText(ops.page, 'Risk factors')).includes('Alex Sandbox'), 'customer file opens (the view is audited by the API)');
+  await shot(ops.page, '10-admin-customer-file');
+
+  await ops.page.goto(`${admin}/banking/transfers?status=completed`);
+  await ops.page.locator('tr', { hasText: '1,250.50 AED' }).first().locator('button:has-text("Request reversal")').click();
+  await ops.page.fill('#bk-reverse-reason', 'Paid to the wrong person (sandbox test)');
+  await ops.page.click('button[form=bk-reverse]');
+  check((await adminText(ops.page, 'Reversal requested')).includes('second person'), 'reversal is requested, not executed');
+  const checker = await staff('admin@diraco.com');
+  await checker.page.goto(`${admin}/security/approvals`);
+  await checker.page.locator('button:has-text("Approve")').first().click();
+  await checker.page.locator('.modal button:has-text("Approve"), [role=dialog] button:has-text("Approve")').last().click();
+  await checker.page.waitForTimeout(1500);
+  await ops.page.goto(`${admin}/banking/ledger`);
+  check((await adminText(ops.page, 'Reversal of TX-')).includes('Reversal of TX-'), 'a second admin approves; a compensating transaction is posted');
+
+  await ops.page.click('button:has-text("Run reconciliation")');
+  await ops.page.getByTestId('bank-reconciliation').waitFor();
+  check((await ops.page.getByTestId('bank-reconciliation').innerText()).includes('Balanced'), 'ledger reconciles: balanced');
+  await shot(ops.page, '11-admin-bank-ledger');
 
   // 11. Mobile.
   const phone = await session('alex@diraco.com', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await phone.page.goto(`${base}/c/${ref}`);
-  await shot(phone.page, '11-mobile-overview');
+  await shot(phone.page, '12-mobile-overview');
 
   // 12. Signing out revokes the session.
   await alex.page.click('form[action="/logout"] button');

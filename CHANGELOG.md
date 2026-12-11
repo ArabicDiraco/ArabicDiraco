@@ -18,9 +18,13 @@
 - Docs: `docs/banking/*`, `AUDIT.md`, `PROGRESS.md`, `THIRD_PARTY_LICENSES.md`, `APPROVAL_REQUIRED.md`,
   `KNOWN_LIMITATIONS.md`.
 
-- `apps/banking`: web banking and operations console (SvelteKit, sandbox): customer area under `/c/{reference}` and
-  operations under `/ops`; tokens only in httpOnly cookies, all API calls server-side; English/Arabic (RTL), light/dark;
-  end-to-end script `apps/banking/scripts/e2e.mjs` (32 checks) and screenshots in `docs/screenshots/banking`.
+- `apps/banking`: customer web banking (SvelteKit, sandbox) under `/c/{reference}`; tokens only in httpOnly cookies,
+  all API calls server-side; English/Arabic (RTL), light/dark.
+- Admin: banking operations and compliance console under `/banking` (overview, customers, compliance cases, transfers
+  with rail outcome and reversal requests, ledger with sandbox funding and reconciliation), shown in a Banking sidebar
+  group by `banking.*` permissions (D10); SDK `client.bankingOps`.
+- End-to-end script `apps/banking/scripts/e2e.mjs` (36 checks over web banking and the admin) and screenshots in
+  `docs/screenshots/banking`.
 
 ### Changed
 - `IApplicationDbContext` gains `DiscardChanges`, `InTransactionAsync`, `LockBankAccountsAsync` and `IsWriteConflict`.

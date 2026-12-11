@@ -26,7 +26,6 @@
     is an open design question.
 16. **No backups, restores, monitoring or alerting** exist because nothing is deployed.
 
-17. **Web banking gaps**: card-hold capture/release and reversal requests aren't in the operations console yet (API and
-    the admin approval queue only); no live quote countdown (the expiry time is shown and the API refuses an expired
-    quote); the Operations link is shown to everyone and the API answers 403 to those without access.
+17. **Web banking gaps**: card-hold capture/release isn't in the admin console yet (API only, and no endpoint lists
+    holds); no live quote countdown (the expiry time is shown and the API refuses an expired quote).
 18. **Style tokens are copied** from `apps/web` into `apps/banking` (D9) and must be kept in step by hand.

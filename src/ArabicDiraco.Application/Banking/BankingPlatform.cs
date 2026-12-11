@@ -46,7 +46,20 @@ public sealed class BankingPlatformModule : ICmsModule
                 Actions = new[] { CmsActions.Read, CmsActions.Manage }
             }
         },
-        Navigation = Array.Empty<CmsNavItem>()
+        // The operations and compliance console lives in the admin app; each entry shows only to people who may read it.
+        Navigation = new[]
+        {
+            new CmsNavItem { Label = "Banking overview", Path = "/banking", Icon = "landmark", Group = "banking", Resource = BankingResources.Customers,
+                Keywords = "bank sandbox neobank summary customer funds" },
+            new CmsNavItem { Label = "Bank customers", Path = "/banking/customers", Icon = "users", Group = "banking", Resource = BankingResources.Customers,
+                Keywords = "kyc kyb accounts freeze risk personal business" },
+            new CmsNavItem { Label = "Compliance cases", Path = "/banking/cases", Icon = "shield", Group = "banking", Resource = BankingResources.Compliance,
+                Keywords = "aml sanctions screening monitoring suspicious sar kyc review" },
+            new CmsNavItem { Label = "Bank transfers", Path = "/banking/transfers", Icon = "activity", Group = "banking", Resource = BankingResources.Payments,
+                Keywords = "payments rail fx external internal reversal" },
+            new CmsNavItem { Label = "Bank ledger", Path = "/banking/ledger", Icon = "scale", Group = "banking", Resource = BankingResources.Ledger,
+                Keywords = "reconciliation postings system accounts sandbox funding" }
+        }
     };
 }
 

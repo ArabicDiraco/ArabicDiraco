@@ -36,7 +36,6 @@
         </button>
       </form>
       {#if data.user}
-        <a class="ad-btn ad-btn--outline ad-btn--sm" href="/ops">{t('nav.ops')}</a>
         <form method="POST" action="/logout">
           <button class="ad-btn ad-btn--sm">{t('nav.signout')}</button>
         </form>

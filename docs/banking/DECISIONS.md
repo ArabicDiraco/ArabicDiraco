@@ -67,3 +67,16 @@ own origin (`apps/banking`, port 3005):
 - one idempotency key per payment form shown, renewed after a failed attempt.
 
 Trade-off: the style tokens exist twice. If a shared UI package is created later, both apps should use it.
+
+## D10 — The operations and compliance console lives in the admin app
+
+Staff already sign in to the admin (`apps/admin`, Nuxt), which has the approval queue, roles and audit log. The banking
+console therefore lives there, not in `apps/banking`:
+
+- the banking module declares its navigation (`BankingPlatform.Navigation`), so the admin sidebar shows a **Banking**
+  group (overview, customers, compliance cases, transfers, ledger) only to people whose role grants the matching
+  `banking.*` read permission; the API still checks every call;
+- the admin calls the API through the SDK (`client.bankingOps`); funding sends an idempotency key per attempt;
+- reversals are requested from the transfers page through the approval engine (`banking.reverse`) and approved by a
+  second person under Security → Approvals;
+- `apps/banking` is customer-only; its `/ops` pages were removed.

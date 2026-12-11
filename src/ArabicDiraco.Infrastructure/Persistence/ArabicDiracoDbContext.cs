@@ -111,6 +111,12 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductDomain> ProductDomains => Set<ProductDomain>();
     public DbSet<LegalEntity> LegalEntities => Set<LegalEntity>();
+    public DbSet<CorporateProfile> CorporateProfiles => Set<CorporateProfile>();
+    public DbSet<CorporateParty> CorporateParties => Set<CorporateParty>();
+    public DbSet<CorporateOwnership> CorporateOwnerships => Set<CorporateOwnership>();
+    public DbSet<CorporateAppointment> CorporateAppointments => Set<CorporateAppointment>();
+    public DbSet<BoardResolution> BoardResolutions => Set<BoardResolution>();
+    public DbSet<GovernanceCalendarItem> GovernanceCalendarItems => Set<GovernanceCalendarItem>();
     public DbSet<SharedNavigation> SharedNavigations => Set<SharedNavigation>();
     public DbSet<RegulatoryRequirement> RegulatoryRequirements => Set<RegulatoryRequirement>();
     public DbSet<LedgerCurrency> LedgerCurrencies => Set<LedgerCurrency>();
@@ -931,6 +937,92 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(e => e.FunctionalCurrency).HasMaxLength(3).IsFixedLength().IsRequired();
             b.Property(e => e.TimeZone).HasMaxLength(64).IsRequired();
             b.Property(e => e.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<CorporateProfile>(b =>
+        {
+            b.HasIndex(p => p.LegalEntityId).IsUnique();
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(p => p.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(p => p.LegalForm).HasMaxLength(40);
+            b.Property(p => p.ShareCapitalCurrency).HasMaxLength(3).IsFixedLength();
+            b.Property(p => p.Purpose).HasMaxLength(2000);
+            b.Property(p => p.StructureVersion).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<CorporateParty>(b =>
+        {
+            b.HasIndex(p => p.Name);
+            b.Property(p => p.Kind).HasMaxLength(16).IsRequired();
+            b.Property(p => p.Name).HasMaxLength(200).IsRequired();
+            b.Property(p => p.CountryCode).HasMaxLength(2).IsFixedLength();
+            b.Property(p => p.RegistrationNumber).HasMaxLength(64);
+            b.Property(p => p.Notes).HasMaxLength(1000);
+            b.Property(p => p.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<CorporateOwnership>(b =>
+        {
+            b.HasIndex(o => new { o.HeldEntityId, o.EffectiveTo });
+            b.HasIndex(o => o.OwnerEntityId);
+            b.HasIndex(o => o.OwnerPartyId);
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(o => o.HeldEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(o => o.OwnerEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CorporateParty>().WithMany().HasForeignKey(o => o.OwnerPartyId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(o => o.SharesPercent).HasPrecision(7, 4);
+            b.Property(o => o.VotingPercent).HasPrecision(7, 4);
+            b.Property(o => o.ShareClass).HasMaxLength(40);
+            b.Property(o => o.EvidenceReference).HasMaxLength(200);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_CorporateOwnerships_OneOwner", "(\"OwnerEntityId\" IS NULL) <> (\"OwnerPartyId\" IS NULL)");
+                t.HasCheckConstraint("CK_CorporateOwnerships_Shares", "\"SharesPercent\" > 0 AND \"SharesPercent\" <= 100");
+                t.HasCheckConstraint("CK_CorporateOwnerships_Votes", "\"VotingPercent\" IS NULL OR (\"VotingPercent\" >= 0 AND \"VotingPercent\" <= 100)");
+                t.HasCheckConstraint("CK_CorporateOwnerships_NotSelf", "\"OwnerEntityId\" IS NULL OR \"OwnerEntityId\" <> \"HeldEntityId\"");
+                t.HasCheckConstraint("CK_CorporateOwnerships_Dates", "\"EffectiveTo\" IS NULL OR \"EffectiveTo\" >= \"EffectiveFrom\"");
+            });
+        });
+
+        modelBuilder.Entity<CorporateAppointment>(b =>
+        {
+            b.HasIndex(a => new { a.LegalEntityId, a.EndsOn });
+            b.HasIndex(a => a.PartyId);
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(a => a.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(a => a.HolderEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<CorporateParty>().WithMany().HasForeignKey(a => a.PartyId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(a => a.Role).HasMaxLength(32).IsRequired();
+            b.Property(a => a.Title).HasMaxLength(100);
+            b.Property(a => a.Responsibilities).HasMaxLength(2000);
+            b.Property(a => a.SigningAuthority).HasMaxLength(8).IsRequired();
+            b.Property(a => a.EvidenceReference).HasMaxLength(200);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_CorporateAppointments_OneHolder", "(\"PartyId\" IS NULL) <> (\"HolderEntityId\" IS NULL)");
+                t.HasCheckConstraint("CK_CorporateAppointments_Dates", "\"EndsOn\" IS NULL OR \"EndsOn\" >= \"StartsOn\"");
+            });
+        });
+
+        modelBuilder.Entity<BoardResolution>(b =>
+        {
+            b.HasIndex(r => new { r.LegalEntityId, r.Number }).IsUnique().HasFilter("\"Number\" IS NOT NULL");
+            b.HasIndex(r => new { r.LegalEntityId, r.Status });
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(r => r.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(r => r.Body).HasMaxLength(16).IsRequired();
+            b.Property(r => r.Title).HasMaxLength(200).IsRequired();
+            b.Property(r => r.Text).HasMaxLength(20000).IsRequired();
+            b.Property(r => r.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<GovernanceCalendarItem>(b =>
+        {
+            b.HasIndex(i => new { i.LegalEntityId, i.DueOn });
+            b.HasIndex(i => new { i.Status, i.DueOn });
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(i => i.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(i => i.Title).HasMaxLength(200).IsRequired();
+            b.Property(i => i.Kind).HasMaxLength(32).IsRequired();
+            b.Property(i => i.Recurrence).HasMaxLength(16).IsRequired();
+            b.Property(i => i.Notes).HasMaxLength(1000);
+            b.Property(i => i.OwnerEmail).HasMaxLength(256);
+            b.Property(i => i.Status).HasMaxLength(16).IsRequired();
         });
 
         modelBuilder.Entity<RegulatoryRequirement>(b =>

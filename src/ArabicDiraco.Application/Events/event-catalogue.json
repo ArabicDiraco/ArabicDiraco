@@ -383,6 +383,234 @@
           }
         }
       }
+    },
+    {
+      "type": "corporate.ownership.changed",
+      "version": 1,
+      "title": "Shareholding changed",
+      "description": "A shareholding in a legal entity of the group was added, corrected or ended. It records what the share register says; it is not a payment or a transfer of money.",
+      "source": "corporate",
+      "classification": "internal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ownershipId",
+          "heldEntity",
+          "change",
+          "ownerType",
+          "ownerEntity",
+          "ownerPartyId",
+          "sharesPercent",
+          "votingPercent",
+          "effectiveFrom",
+          "effectiveTo"
+        ],
+        "properties": {
+          "ownershipId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "heldEntity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "updated",
+              "ended"
+            ]
+          },
+          "ownerType": {
+            "type": "string",
+            "enum": [
+              "entity",
+              "party"
+            ]
+          },
+          "ownerEntity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "ownerPartyId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "sharesPercent": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "votingPercent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "effectiveTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "corporate.appointment.changed",
+      "version": 1,
+      "title": "Appointment changed",
+      "description": "Someone was appointed to an office in a legal entity of the group (director, chair, representative, auditor), the appointment was corrected, or it ended.",
+      "source": "corporate",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "appointmentId",
+          "entity",
+          "change",
+          "role",
+          "partyId",
+          "holderEntity",
+          "signingAuthority",
+          "startsOn",
+          "endsOn"
+        ],
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "updated",
+              "ended"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "partyId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "holderEntity": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "signingAuthority": {
+            "type": "string",
+            "enum": [
+              "none",
+              "sole",
+              "joint"
+            ]
+          },
+          "startsOn": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "endsOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "corporate.resolution.adopted",
+      "version": 1,
+      "title": "Resolution adopted",
+      "description": "A board or shareholders' resolution of a legal entity was recorded as adopted, after someone else approved the record. It gets the entity's next number and can't change any more.",
+      "source": "corporate",
+      "classification": "internal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resolutionId",
+          "entity",
+          "number",
+          "body",
+          "title",
+          "effectiveOn",
+          "approvalRequestId"
+        ],
+        "properties": {
+          "resolutionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "body": {
+            "type": "string",
+            "enum": [
+              "board",
+              "shareholders"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effectiveOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "approvalRequestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
     }
   ]
 }

@@ -111,9 +111,44 @@ One entry per cycle, newest last. Each entry: what was done, test evidence, comm
   sideways scrolling on any tab or in the detail window.
 - Next: G3 corporate structure (queue item 4).
 
+## Cycle 6 — 11 Dec 2026: G3 corporate structure
+
+- Found: legal entities (E1) had names, registrations and products, but no owners, officers, resolutions or dates; the
+  approval engine and event registry (G1, G5) were ready to carry adoption and changes.
+- Built (`docs/platform/corporate.md`):
+  - six tables with migration `20261211_11_corporate_structure` and PostgreSQL triggers that freeze adopted
+    resolutions (update, delete, truncate);
+  - holdings with history: at most 100 % on every day of a holding's period, no circles on overlapping days, an
+    optimistic `StructureVersion` against concurrent edits, group interest calculated per day through every path;
+  - offices with role and signing authority (an auditor can't sign), held by a party or a group company;
+  - resolutions adopted only through approval operation `corporate.resolution.adopt` (high impact, never by the
+    requester), checked against a SHA-256 digest of the text, numbered on adoption, event
+    `corporate.resolution.adopted`; events for holding and office changes;
+  - governance calendar with monthly/quarterly/yearly items (done → next one), overdue items kept in view, and dates
+    added from offices that end and licences that expire (the latter only for readers of the regulatory register);
+  - permission per company (`corporate:{entity}` read/update/publish) plus `corporate-parties`; hidden owners show only
+    as a percentage; menu item only for readers of at least one company;
+  - API `/api/v1/corporate`, SDK `client.corporate`, admin pages Legal → Corporate structure (structure chart with an
+    "on date" view, calendar, people and organisations) and a page per company (owners, officers, resolutions,
+    calendar, profile).
+- Fixed during the browser test: every draft resolution looked "waiting for approval" outside the create response
+  (`Guid.Empty` from `GetValueOrDefault`; test added); structure cards stacked vertically (`.cms-card` is a column);
+  the people tab made a phone page 552 px wide after a tab switch (hidden column heading escaping the table's scroll
+  box). Finished an unused calendar kind: offices that end now show as dates (test added).
+- Evidence: unit 418/418 (10 new); integration 143/143 in memory and 143/143 on PostgreSQL 16 (6 new); admin unit tests
+  15/15 (6 new), portal 48/48, website 74/74; admin type check: no new errors (12 old ones remain); admin production
+  build passes. Live run on the local database: migration applied to the existing database, triggers present, dev
+  group of six companies created through the API (Leasing group interest 65 %, a 105 % holding refused). Browser run at
+  1440 px, 820 px and iPhone 13: structure chart and date view, calendar (overdue AGM marked done → next year's item),
+  new date, people search and add, a 105 % holding refused in the form, officers, a resolution asked for by one
+  person, approved by another in the approvals inbox, shown as #1 Adopted and read-only; an editor without the role
+  sees no menu item and gets "not found" for a company; no sideways scrolling on any tab or popup.
+- Next: the owner sent a neobank and brokerage brief (11 Dec 2026): first a brokerage audit and architecture on the
+  existing platform (simulated trading only), see `AUTONOMOUS_MASTER_PLAN.md`.
+
 ### Checkpoint
 
-- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 5).
-- Resume: start PostgreSQL (`pg_ctl -D /var/lib/postgresql/ewos-test2 -o '-p 55432 -k /tmp' start`), run the
-  integration tests with `ARABICDIRACO_TEST_POSTGRES="Host=/tmp;Port=55432;Username=postgres;Database=postgres"`,
-  then take queue item 4 in `AUTONOMOUS_MASTER_PLAN.md`.
+- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 6).
+- Resume: start PostgreSQL (`su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/lib/postgresql/ewos-test2 -o '-p 55432 -k /tmp' -l /tmp/pg55432.log start"`),
+  run the integration tests with `ARABICDIRACO_TEST_POSTGRES="Host=/tmp;Port=55432;Username=postgres;Database=postgres"`,
+  then take the first open item in `AUTONOMOUS_MASTER_PLAN.md`.

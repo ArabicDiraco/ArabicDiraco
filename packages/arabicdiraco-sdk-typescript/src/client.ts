@@ -4,6 +4,7 @@ import { ProductsApi } from "./products.js";
 import { LedgerApi, LegalEntitiesApi, RegulatoryApi } from "./enterprise.js";
 import { TechnologyApi } from "./technology.js";
 import { PlatformEventsApi } from "./events.js";
+import { CorporateApi } from "./corporate.js";
 import { NavigationApi } from "./navigation.js";
 import {
   Site,
@@ -96,6 +97,8 @@ export class ArabicDiracoClient {
   public readonly technology: TechnologyApi = new TechnologyApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   /** Platform event registry: event types, the event log, deliveries, dead letters and replay. */
   public readonly events: PlatformEventsApi = new PlatformEventsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** Corporate record of the group: shareholdings, officers, resolutions and the governance calendar. */
+  public readonly corporate: CorporateApi = new CorporateApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   /** The menu bar and footer shared by every DIRACO website. */
   public readonly navigation: NavigationApi = new NavigationApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
 

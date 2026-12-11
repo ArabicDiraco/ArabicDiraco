@@ -23,4 +23,7 @@ Open problems found and not fixed yet, with why. Fixed items move to the progres
 | 17 | Internal events (users, products, ledger, approvals, technology) have no consumers yet | They are kept as history only | Consumers come with the modules that need them (notifications, G7 service management, G9 treasury) |
 | 18 | Events can be deleted (needed for retention); there is no retention job yet | The table grows without limit | Retention periods are a data-governance decision (G6) |
 | 19 | `LedgerService` snapshots format dates with the server's culture (older code, not the new events) | Under an Arabic culture the snapshot text could use another calendar | Small change in finance code; to be done with the next ledger work and its tests |
-
+| 20 | Corporate structure part 2 (G3b) is not built: intercompany agreements and transactions, consolidated reporting, corporate documents, switching the admin between the holding and one subsidiary | Those parts of DIRACO 3.0 §2 are still open | Next corporate cycle; consolidation also needs the ledger per entity |
+| 21 | A monthly calendar item on the 31st moves to the 30th or 28th and stays there (31 Jan → 28 Feb → 28 Mar) | A month-end meeting can drift a few days earlier | Store the original day of the month; small change with its test |
+| 22 | The governance calendar reads each product's regulatory register with one query per product | Slower with many products | Fine for tens of products; one grouped query when it matters |
+| 23 | In a resolution's detail window, the approval link opens the general approvals list, not the request itself | One more click to find the request | The approvals page has no link to a single request yet |

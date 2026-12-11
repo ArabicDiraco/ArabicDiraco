@@ -69,6 +69,67 @@ public static class CmsMigrator
         new("20261211_10_event_registry",
             "DIRACO 3.0 §16 event registry: versioned, correlated events in the outbox with leases and a status, one delivery row per consumer with retries and dead letters, and a guard that keeps what happened unchanged",
             db => EventRegistryStatements(db)),
+
+        new("20261211_11_corporate_structure",
+            "DIRACO 3.0 §2 corporate structure: corporate profile per legal entity, parties outside the group, shareholdings with history, appointments, board and shareholder resolutions (frozen once adopted, guarded by the database) and the governance calendar",
+            db => CorporateStatements(db)),
+    };
+
+    private static IReadOnlyList<string> CorporateStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
+        {
+            "CorporateProfiles", "CorporateParties", "CorporateOwnerships", "CorporateAppointments", "BoardResolutions", "GovernanceCalendarItems"
+        }));
+        statements.AddRange(CorporateGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// An adopted resolution is part of the company's record: it can't be changed, renumbered, hidden or deleted, not
+    /// even by a direct database write. A resolution can only become adopted with a number and the approval behind it.
+    /// </summary>
+    public static readonly IReadOnlyList<string> CorporateGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION board_resolution_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD."Status" = 'adopted' THEN
+      RAISE EXCEPTION 'An adopted resolution can''t be deleted.' USING ERRCODE = '42501';
+    END IF;
+    RETURN OLD;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD."Status" = 'adopted' THEN
+    IF NEW."Status" IS DISTINCT FROM OLD."Status" OR NEW."Number" IS DISTINCT FROM OLD."Number"
+       OR NEW."LegalEntityId" IS DISTINCT FROM OLD."LegalEntityId" OR NEW."Body" IS DISTINCT FROM OLD."Body"
+       OR NEW."Title" IS DISTINCT FROM OLD."Title" OR NEW."Text" IS DISTINCT FROM OLD."Text"
+       OR NEW."MeetingOn" IS DISTINCT FROM OLD."MeetingOn" OR NEW."EffectiveOn" IS DISTINCT FROM OLD."EffectiveOn"
+       OR NEW."AdoptedAtUtc" IS DISTINCT FROM OLD."AdoptedAtUtc" OR NEW."AdoptedApprovalId" IS DISTINCT FROM OLD."AdoptedApprovalId"
+       OR NEW."IsDeleted" IS DISTINCT FROM OLD."IsDeleted" THEN
+      RAISE EXCEPTION 'An adopted resolution can''t be changed.' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  IF NEW."Status" = 'adopted' AND (NEW."Number" IS NULL OR NEW."AdoptedAtUtc" IS NULL OR NEW."AdoptedApprovalId" IS NULL) THEN
+    RAISE EXCEPTION 'A resolution is adopted only with a number and the approval that recorded it.' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Status" <> 'adopted' AND NEW."Number" IS NOT NULL THEN
+    RAISE EXCEPTION 'Only adopted resolutions have a number.' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS board_resolutions_keep_adopted ON \"BoardResolutions\";",
+        "CREATE TRIGGER board_resolutions_keep_adopted BEFORE INSERT OR UPDATE OR DELETE ON \"BoardResolutions\" FOR EACH ROW EXECUTE FUNCTION board_resolution_guard();",
+        """
+CREATE OR REPLACE FUNCTION board_resolution_no_truncate() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'Board resolutions can''t be emptied in bulk: adopted resolutions are kept.' USING ERRCODE = '42501';
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS board_resolutions_no_truncate ON \"BoardResolutions\";",
+        "CREATE TRIGGER board_resolutions_no_truncate BEFORE TRUNCATE ON \"BoardResolutions\" FOR EACH STATEMENT EXECUTE FUNCTION board_resolution_no_truncate();",
     };
 
     private static IReadOnlyList<string> EventRegistryStatements(ArabicDiracoDbContext db)

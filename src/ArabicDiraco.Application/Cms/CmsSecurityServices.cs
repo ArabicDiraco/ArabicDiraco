@@ -240,6 +240,7 @@ public sealed class CmsRegistryService
     private static readonly string[] ProductActions = { CmsActions.Read, CmsActions.Update, CmsActions.Publish, CmsActions.Delete };
     private static readonly string[] RegulatoryActions = { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Delete, CmsActions.Manage };
     private static readonly string[] LedgerActions = { CmsActions.Read, CmsActions.Create, CmsActions.Update, CmsActions.Publish, CmsActions.Manage };
+    private static readonly string[] CorporateActions = { CmsActions.Read, CmsActions.Update, CmsActions.Publish };
 
     public async Task<CmsRegistryDto> GetAsync(CancellationToken ct)
     {
@@ -334,6 +335,24 @@ public sealed class CmsRegistryService
             if (readable > 0 || await _access.CanAsync(Ledger.LedgerResources.Currencies, CmsActions.Read, ct))
                 navigation.Add(new CmsNavItemDto("General ledger", "/finance/ledger", "landmark", "finance", Ledger.LedgerPlatformModule.ModuleKey,
                     "accounting journal entries chart of accounts trial balance periods currencies bookkeeping"));
+        }
+
+        if (enabled.Any(s => s.Definition.Key == Corporate.CorporatePlatformModule.ModuleKey))
+        {
+            var readable = 0;
+            foreach (var e in await _db.LegalEntities.AsNoTracking().OrderBy(e => e.Name).Select(e => new { e.Key, e.Name }).ToListAsync(ct))
+            {
+                var resource = Corporate.CorporateResources.Entity(e.Key);
+                var allowed = new List<string>();
+                foreach (var action in CorporateActions)
+                    if (await _access.CanRequestAsync(resource, action, ct)) allowed.Add(action);
+                if (!allowed.Contains(CmsActions.Read)) continue;
+                readable++;
+                resources.Add(new CmsResourceDto(resource, $"Corporate record: {e.Name}", "Legal", Corporate.CorporatePlatformModule.ModuleKey, CorporateActions, allowed));
+            }
+            if (readable > 0)
+                navigation.Add(new CmsNavItemDto("Corporate structure", "/legal/structure", "network", "legal", Corporate.CorporatePlatformModule.ModuleKey,
+                    "holding subsidiaries ownership shareholders directors officers board resolutions governance calendar org chart"));
         }
 
         var roles = (await _access.GetRolesAsync(ct)).Select(r => r.Key).ToList();

@@ -30,7 +30,9 @@ Last updated: 11 Dec 2026.
 | Technology registry, SBOM import, licence policy, CI licence gate and secret scanning (G2) | Tested | `Application/Technology`, `tools/supplychain`, admin `/technology`, CI job `supply-chain` |
 | Podcast episode pages (lookup by podcast + episode slug, draft visibility) | Tested | `PodcastService.GetEpisodeInPodcastAsync`, website `/podcasts/[slug]/episodes/[episodeSlug]` |
 | Event registry (G5): catalogue with versioned JSON Schemas, 9 event types published by identity, products, ledger, approvals, content and technology; one delivery per consumer with retries, dead letters and audited replay; database guard against editing events | Tested | `Application/Events`, admin `/events`, `docs/platform/events.md` |
-| Corporate structure (G3), risk register (G4) | Not started | |
+| Corporate structure (G3): parties, shareholdings with history (≤ 100 %, no circles, group interest), offices with signing authority, resolutions adopted only through someone else's approval and frozen by the database, governance calendar with recurring items, office ends and licence expiries | Tested | `Application/Corporate`, admin `/legal/structure`, `docs/platform/corporate.md` |
+| Corporate structure part 2 (G3b): intercompany agreements and transactions, consolidated reporting, corporate documents, holding/subsidiary workspace switch | Not started | |
+| Risk register (G4) | Not started | |
 | Identity link, memberships (E3) | **Blocked** | auth repo approval |
 | Billing, payments, KYC, notifications, documents (E4–E8) | **Blocked** | providers, legal review |
 | Treasury bank feeds (G9) | **Blocked** | bank provider, legal review |

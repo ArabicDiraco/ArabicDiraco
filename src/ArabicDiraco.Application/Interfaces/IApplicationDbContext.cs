@@ -105,6 +105,12 @@ public interface IApplicationDbContext
     DbSet<Product> Products { get; }
     DbSet<ProductDomain> ProductDomains { get; }
     DbSet<LegalEntity> LegalEntities { get; }
+    DbSet<CorporateProfile> CorporateProfiles { get; }
+    DbSet<CorporateParty> CorporateParties { get; }
+    DbSet<CorporateOwnership> CorporateOwnerships { get; }
+    DbSet<CorporateAppointment> CorporateAppointments { get; }
+    DbSet<BoardResolution> BoardResolutions { get; }
+    DbSet<GovernanceCalendarItem> GovernanceCalendarItems { get; }
     DbSet<SharedNavigation> SharedNavigations { get; }
     DbSet<RegulatoryRequirement> RegulatoryRequirements { get; }
     DbSet<LedgerCurrency> LedgerCurrencies { get; }

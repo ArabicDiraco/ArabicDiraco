@@ -96,6 +96,13 @@ public static class DependencyInjection
         services.AddSingleton<ICmsApprovalOperation, Technology.TechnologyApproveApprovalOperation>();
         services.AddSingleton<ICmsApprovalOperation, Technology.TechnologyLicenceApprovalOperation>();
 
+        // DIRACO 3.0 §2: corporate structure, officers, resolutions and the governance calendar.
+        services.AddSingleton<ICmsModule, Corporate.CorporatePlatformModule>();
+        services.AddScoped<Corporate.CorporateService>();
+        services.AddScoped<Corporate.BoardResolutionService>();
+        services.AddScoped<Corporate.GovernanceCalendarService>();
+        services.AddSingleton<ICmsApprovalOperation, Corporate.ResolutionAdoptApprovalOperation>();
+
         // DIRACO 3.0 §16: event registry, transactional outbox and per-consumer delivery.
         services.AddSingleton<ICmsModule, Events.PlatformEventsModule>();
         services.AddSingleton<Events.IPlatformEventConsumer, Events.DeveloperWebhooksConsumer>();

@@ -42,8 +42,10 @@ Blocked items are written down in the register and skipped.
 | ✓ | ~~G2 Technology Registry + SBOM + licence check + secret scanning~~ — Tested 11 Dec 2026 | | |
 | ✓ | ~~Platform QA sweep~~ — 216 page visits; episode pages, draft leak, play counting and admin phone layout fixed, 11 Dec 2026 | | |
 | ✓ | ~~G5 Event registry~~ — catalogue with versioned schemas, 9 events from 6 modules, per-consumer delivery, dead letters, replay, admin Event log; Tested 11 Dec 2026 | | |
-| 4 | **G3 Corporate structure**: holding hierarchy, ownership, directors, board resolutions through approvals | Core business, unblocked | — |
-| 5 | **G4 Enterprise risk register** | Depends on G3 | — |
+| ✓ | ~~G3 Corporate structure~~ — parties, holdings with history, group interest, offices, resolutions through approvals (frozen by the database), governance calendar; Tested 11 Dec 2026 | | |
+| 5 | **B0 Brokerage audit and architecture** (owner brief of 11 Dec 2026): map what exists (ledger, products, legal register), evaluate the six listed projects and Fineract, Hyperswitch, Kong, Temporal by licence and fit, design OMS, simulated broker adapter and securities ledger on the existing API | New owner priority; design before code | — |
+| 6 | **B1 Simulated brokerage**: instruments, demo accounts with simulated cash, order management (market, limit, stop; cancel, modify), simulated execution adapter, positions and cash in the ledger, reconciliation, white investor screens, admin pages | Owner priority; sandbox only | Real trading: licences, broker, custody (approval gate) |
+| 7 | **G4 Enterprise risk register** | Depends on G3 | — |
 | 6 | **Python analytics service** (ledger anomaly checks, labelled forecasts for G9/G10) | Brief asks for Python where it fits analytics | — |
 | — | E3 identity link, product memberships | | Auth repo approval |
 | — | E4–E8 providers (payments, KYC, email/SMS, e-signature, bank) | | Provider choices, legal review |

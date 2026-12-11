@@ -212,7 +212,7 @@ are the DIRACO 3.0 additions, slotted in by dependency.
 |---|---|---|---|
 | **G1** | Execution governance: impact classes, approvers per class, dual authorization, final votes | Approvals | **Tested** |
 | **G2** | GitHub Technology Registry (repos, licences, releases, advisories, classification, integration lifecycle with approvals) and SBOM generated in CI; secret scanning in CI | G1 | **Tested** |
-| G3 | Corporate structure: holding hierarchy, ownership, directors, shareholders, representatives, board resolutions through approvals, governance calendar, switching between holding and subsidiaries | E1, G1 | |
+| **G3** | Corporate structure: holding hierarchy, ownership, directors, shareholders, representatives, board resolutions through approvals, governance calendar (switching between holding and subsidiaries, intercompany and consolidation follow in G3b) | E1, G1 | **Tested** |
 | G4 | Enterprise risk register: risks with owner, severity, probability, impact, mitigation, review dates, evidence; dashboard per entity and product | G3 | |
 | **G5** | Event registry on the outbox: event types with versioned schemas, idempotent consumers, dead-letter view, history | — | **Tested** |
 | G6 | Data governance: catalog of collections and tables, classification labels enforced by the API and AI tools, retention jobs, consent | E3 for consent | |

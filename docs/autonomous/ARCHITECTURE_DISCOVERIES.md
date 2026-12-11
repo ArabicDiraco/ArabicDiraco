@@ -37,3 +37,13 @@ Things learned by reading the code that are not obvious from the folder names. N
   so they can't drift apart.
 - **GitHub's API** answers 404 for things it won't show (private repositories, advisories without access) and 403 both
   for rate limits and for refusals; only the `x-ratelimit-remaining: 0` header (or 429) means a rate limit.
+- **`Dictionary<Guid, Guid>.GetValueOrDefault` gives `Guid.Empty`, not null**, even when the result goes into a
+  `Guid?`. In G3 this made every draft resolution look "waiting for approval" in lists and detail (the create response
+  was right, so the first tests passed). Use `TryGetValue(...) ? value : null`; the browser test found it.
+- **`.cms-card` in the admin is a flex column** (`apps/admin/app/assets/css/cms.css`): a card meant as a row needs
+  `flex-direction: row` as well as `display: flex`.
+- **An absolutely positioned element inside a scroll box escapes it** unless the box (or something inside it) is
+  positioned: an `sr-only` table heading inside `.cms-table-wrap` made a phone page 552 px wide after a tab switch.
+  Give such a wrapper `position: relative`.
+- **The main repository has no other active agents yet** (11 Dec 2026): only this session's branch and older merged
+  branches. Agents working in parallel should follow `docs/autonomous/AGENTS.md`.

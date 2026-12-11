@@ -64,7 +64,10 @@ public sealed class GitHubSourceInspector : ITechnologySourceInspector
         try
         {
             using var adv = await GetAsync($"{path}/security-advisories?state=published&per_page={MaxAdvisories}", ct);
-            if (adv is { RootElement.ValueKind: JsonValueKind.Array })
+            // A repository with no advisories answers 200 with an empty list; 404 means GitHub won't show them to us
+            // (private repository or no access), so they are unknown rather than none.
+            if (adv is null) advisoriesRead = false;
+            else if (adv.RootElement.ValueKind == JsonValueKind.Array)
                 foreach (var a in adv.RootElement.EnumerateArray().Take(MaxAdvisories))
                 {
                     var id = Str(a, "ghsa_id");
@@ -107,8 +110,15 @@ public sealed class GitHubSourceInspector : ITechnologySourceInspector
         using (response)
         {
             if (response.StatusCode == HttpStatusCode.NotFound) return null;
-            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+            if (response.StatusCode == HttpStatusCode.TooManyRequests || (response.StatusCode == HttpStatusCode.Forbidden && IsRateLimited(response)))
                 throw new TechnologyInspectionException("GitHub's rate limit was reached. Try again later, or set a read-only GitHub token on the server.");
+            if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+            {
+                var reason = await ReasonAsync(response, ct);
+                throw new TechnologyInspectionException(reason is null
+                    ? "GitHub refused the request. The repository may be private, or the server's network or token doesn't allow it."
+                    : $"GitHub refused the request: {reason}");
+            }
             if (!response.IsSuccessStatusCode)
                 throw new TechnologyInspectionException($"GitHub answered {(int)response.StatusCode}.");
             try
@@ -120,6 +130,28 @@ public sealed class GitHubSourceInspector : ITechnologySourceInspector
             {
                 throw new TechnologyInspectionException("GitHub's answer could not be read.");
             }
+        }
+    }
+
+    /// <summary>GitHub marks a rate-limited 403 with no remaining requests (primary limit) or a retry-after header (secondary limit).</summary>
+    private static bool IsRateLimited(HttpResponseMessage response) =>
+        (response.Headers.TryGetValues("x-ratelimit-remaining", out var left) && left.FirstOrDefault() == "0") || response.Headers.RetryAfter is not null;
+
+    /// <summary>The <c>message</c> of a refusal, as plain text of at most 200 characters, or null.</summary>
+    private static async Task<string?> ReasonAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        try
+        {
+            await using var stream = await response.Content.ReadAsStreamAsync(ct);
+            using var doc = await JsonDocument.ParseAsync(stream, new JsonDocumentOptions { MaxDepth = 8 }, ct);
+            var message = Str(doc.RootElement, "message");
+            if (string.IsNullOrWhiteSpace(message)) return null;
+            var clean = new string(message.Where(c => !char.IsControl(c)).ToArray()).Trim();
+            return clean.Length <= 200 ? clean : clean[..197].TrimEnd() + "…";
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or HttpRequestException)
+        {
+            return null;
         }
     }
 

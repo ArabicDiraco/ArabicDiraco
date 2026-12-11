@@ -170,12 +170,16 @@ public class TechnologyRegistryTests
     {
         public readonly List<HttpRequestMessage> Requests = new();
         public readonly Dictionary<string, (HttpStatusCode Status, string Body)> Answers = new();
+        public readonly Dictionary<string, Dictionary<string, string>> Headers = new();
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests.Add(request);
             var key = request.RequestUri!.PathAndQuery;
             var (status, body) = Answers.TryGetValue(key, out var a) ? a : (HttpStatusCode.NotFound, "{}");
-            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+            var response = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            if (Headers.TryGetValue(key, out var extra))
+                foreach (var (name, value) in extra) response.Headers.TryAddWithoutValidation(name, value);
+            return Task.FromResult(response);
         }
     }
 
@@ -208,7 +212,7 @@ public class TechnologyRegistryTests
     }
 
     [Fact]
-    public async Task Missing_repositories_and_rate_limits_are_reported_and_advisories_can_be_unknown()
+    public async Task Missing_repositories_refusals_and_rate_limits_are_reported_and_advisories_can_be_unknown()
     {
         var handler = new StubHandler();
         var missing = () => Inspector(handler).InspectAsync("https://github.com/nobody/nothing", CancellationToken.None);
@@ -222,9 +226,28 @@ public class TechnologyRegistryTests
         result.LatestRelease.Should().BeNull("404 means no release");
         result.AdvisoriesRead.Should().BeFalse();
 
+        handler.Answers["/repos/m/n"] = (HttpStatusCode.OK, """{"license":{"spdx_id":"MIT"}}""");
+        var hidden = await Inspector(handler).InspectAsync("https://github.com/m/n", CancellationToken.None);
+        hidden.AdvisoriesRead.Should().BeFalse("GitHub answers 404 when it won't show the advisories; that is unknown, not none");
+
         handler.Answers["/repos/c/d"] = (HttpStatusCode.TooManyRequests, "{}");
         var limited = () => Inspector(handler).InspectAsync("https://github.com/c/d", CancellationToken.None);
         (await limited.Should().ThrowAsync<TechnologyInspectionException>()).WithMessage("*rate limit*");
+
+        // A 403 is only a rate limit when GitHub says so; otherwise it is a refusal, with GitHub's reason.
+        handler.Answers["/repos/e/f"] = (HttpStatusCode.Forbidden, """{"message":"API rate limit exceeded"}""");
+        handler.Headers["/repos/e/f"] = new() { ["x-ratelimit-remaining"] = "0" };
+        (await ((Func<Task>)(() => Inspector(handler).InspectAsync("https://github.com/e/f", CancellationToken.None)))
+            .Should().ThrowAsync<TechnologyInspectionException>()).WithMessage("*rate limit*");
+        handler.Answers["/repos/g/h"] = (HttpStatusCode.Forbidden, """{"message":"Resource not\u0007 accessible by integration"}""");
+        (await ((Func<Task>)(() => Inspector(handler).InspectAsync("https://github.com/g/h", CancellationToken.None)))
+            .Should().ThrowAsync<TechnologyInspectionException>()).WithMessage("GitHub refused the request: Resource not accessible by integration");
+        handler.Answers["/repos/i/j"] = (HttpStatusCode.Forbidden, "{\"message\":\"" + new string('x', 500) + "\"}");
+        (await ((Func<Task>)(() => Inspector(handler).InspectAsync("https://github.com/i/j", CancellationToken.None)))
+            .Should().ThrowAsync<TechnologyInspectionException>()).Which.Message.Length.Should().BeLessThan(240);
+        handler.Answers["/repos/k/l"] = (HttpStatusCode.Forbidden, "not json");
+        (await ((Func<Task>)(() => Inspector(handler).InspectAsync("https://github.com/k/l", CancellationToken.None)))
+            .Should().ThrowAsync<TechnologyInspectionException>()).WithMessage("*may be private*");
 
         var notGithub = () => Inspector(handler).InspectAsync("https://gitlab.com/a/b", CancellationToken.None);
         await notGithub.Should().ThrowAsync<TechnologyInspectionException>();

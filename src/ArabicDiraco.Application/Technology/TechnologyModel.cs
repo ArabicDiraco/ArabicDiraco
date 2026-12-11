@@ -75,6 +75,9 @@ public sealed record TechnologyCatalogDto(
     IReadOnlyList<string> Stages, IReadOnlyList<string> Classifications, IReadOnlyList<string> Methods, IReadOnlyList<string> Categories,
     IReadOnlyList<TechnologyLicenceClassDto> LicenceClasses, int PolicyVersion);
 
+/// <summary>What the signed-in person may do in the registry. Submit means they may send for approval or ask for licence acceptance.</summary>
+public sealed record TechnologyAccessDto(bool CanRead, bool CanCreate, bool CanUpdate, bool CanDelete, bool CanSubmit, bool CanReadSbom, bool CanImportSbom);
+
 public sealed record TechnologyLicenceClassDto(string Key, string Label, IReadOnlyDictionary<string, string> Rules);
 
 public sealed record TechnologyLicenceCheckDto(string Expression, string Class, string ClassLabel, IReadOnlyDictionary<string, string> Outcomes);

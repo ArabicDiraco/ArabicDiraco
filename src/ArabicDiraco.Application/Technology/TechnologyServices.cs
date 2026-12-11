@@ -39,6 +39,19 @@ public sealed class TechnologyRegistryService
     public TechnologyCatalogDto Catalog() => new(TechnologyStages.All, TechnologyClassifications.All, TechnologyMethods.All, TechnologyCategories.All,
         _policy.Order.Select(k => new TechnologyLicenceClassDto(k, _policy.Labels[k], _policy.Rules[k])).ToList(), _policy.Version);
 
+    public async Task<TechnologyAccessDto> AccessAsync(CancellationToken ct)
+    {
+        _access.RequireUserId();
+        return new TechnologyAccessDto(
+            await _access.CanAsync(TechnologyResources.Registry, CmsActions.Read, ct),
+            await _access.CanAsync(TechnologyResources.Registry, CmsActions.Create, ct),
+            await _access.CanAsync(TechnologyResources.Registry, CmsActions.Update, ct),
+            await _access.CanAsync(TechnologyResources.Registry, CmsActions.Delete, ct),
+            await _access.CanRequestAsync(TechnologyResources.Registry, CmsActions.Update, ct),
+            await _access.CanAsync(TechnologyResources.Sbom, CmsActions.Read, ct),
+            await _access.CanAsync(TechnologyResources.Sbom, CmsActions.Create, ct));
+    }
+
     public async Task<TechnologyLicenceCheckDto> CheckLicenceAsync(string? expression, CancellationToken ct)
     {
         await _access.RequireAsync(TechnologyResources.Registry, CmsActions.Read, ct);

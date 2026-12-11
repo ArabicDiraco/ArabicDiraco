@@ -252,6 +252,15 @@ public class TechnologyRegistryIntegrationTests : PlatformApiTestBase, IClassFix
         check["outcomes"]!["library"]!.GetValue<string>().Should().Be("forbidden");
         check["outcomes"]!["reference"]!.GetValue<string>().Should().Be("allowed");
 
+        var access = (await Get(admin, "/api/v1/technology/access")).Json;
+        foreach (var flag in new[] { "canRead", "canCreate", "canUpdate", "canDelete", "canSubmit", "canReadSbom", "canImportSbom" })
+            access[flag]!.GetValue<bool>().Should().BeTrue(flag);
+        var listener = await As("listener@diraco.com");
+        var none = (await Get(listener, "/api/v1/technology/access")).Json;
+        none["canRead"]!.GetValue<bool>().Should().BeFalse("a listener has no platform role");
+        none["canImportSbom"]!.GetValue<bool>().Should().BeFalse();
+        (await Get(listener, "/api/v1/technology/projects")).Status.Should().Be(HttpStatusCode.Forbidden);
+
         await Create(admin, "list-mit", "MIT", "library");
         await Create(admin, "list-busl", "BUSL-1.1", "service");
         var list = (await Get(admin, "/api/v1/technology/projects?licenceClass=source-available")).Json;

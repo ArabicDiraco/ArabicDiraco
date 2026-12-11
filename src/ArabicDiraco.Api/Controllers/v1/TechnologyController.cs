@@ -32,6 +32,10 @@ public sealed class TechnologyController : ControllerBase
     [HttpGet("catalog")]
     public ActionResult<TechnologyCatalogDto> Catalog() => _registry.Catalog();
 
+    /// <summary>What the signed-in person may do in the registry and with SBOMs.</summary>
+    [HttpGet("access")]
+    public Task<TechnologyAccessDto> Access(CancellationToken ct) => _registry.AccessAsync(ct);
+
     /// <summary>What the licence policy says about a licence expression for each way of using it.</summary>
     [HttpGet("licence-check")]
     public async Task<ActionResult<TechnologyLicenceCheckDto>> LicenceCheck([FromQuery] string? expression, CancellationToken ct) =>

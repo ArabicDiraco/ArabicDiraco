@@ -5,3 +5,4 @@ export * from "./cms.js";
 export * from "./products.js";
 export * from "./enterprise.js";
 export * from "./navigation.js";
+export * from "./technology.js";

@@ -92,8 +92,8 @@ The briefs ask for these statuses. They are used in every table below.
 | 10 | BI and data | Not started | E11 |
 | 11 | Monitoring | In progress | Health checks and metrics meter; no collector or dashboards (needs hosting) |
 | 12 | Global administration | In progress | One admin app; product workspaces come with E7 |
-| **13** | **GitHub Technology Registry** | **Not started; next (G2)** | Mandatory per the brief |
-| **14** | **Licence governance and SBOM** | **Not started; next (G2)** | No SBOM is generated today |
+| **13** | **GitHub Technology Registry** | **Tested (G2, 11 Dec 2026)** | Admin `/technology`; approvals for integration and licence acceptance |
+| **14** | **Licence governance and SBOM** | **Tested (G2, 11 Dec 2026)** | CycloneDX SBOM and licence gate in CI; SBOM import in the admin |
 | 15 | Platform architecture layers | Tested (core), others in progress | Core, Business, Experience, Intelligence, Infrastructure map to the phases below |
 | 16–17 | Development rules and execution | Followed | Migrations, tests, docs, no unapproved deploys |
 
@@ -119,7 +119,7 @@ suitable now.
 | DocuSeal | AGPL-3.0 with §7(b) terms | 3.4.2 (7 Dec 2026) | High 19 Nov 2026 (DoS in Docker images) | Rails | **Connect** (E8 alternative to Documenso) | Only unmodified, as a separate service; compare with a commercial e-signature provider first |
 | Wazuh | GPL-2.0, parts AGPL-3.0 | v4.14.11 (25 Nov 2026) | 12 pages; High 9 Dec 2026 (file write via syslog) | C/C++, Python, Wazuh Indexer | **Connect** (later, SOC) | Host security monitoring needs hosting first; run unmodified and patched |
 | DefectDojo | BSD-3-Clause | 3.6.0 (7 Dec 2026) | 10 pages; High 3 Dec 2026 (cross-product findings) | Django, PostgreSQL, Celery | **Reference** | The SOC vulnerability list is small enough to build on the existing engine; its cross-product advisory is our isolation checklist |
-| TruffleHog | AGPL-3.0 | v3.100.1 (23 Nov 2026) | Moderate 8 Oct 2026 (CI command injection) | Go CLI | **Adopt as CI tool** (G2) | Runs unmodified in CI to scan for secrets; output never fed to a shell. Not linked into the product |
+| TruffleHog | AGPL-3.0 | v3.100.1 (23 Nov 2026) | Moderate 8 Oct 2026 (CI command injection) | Go CLI | **Replaced by gitleaks** (MIT, G2) | Planned as a CI tool; gitleaks does the same history scan under MIT, so no AGPL tool is needed |
 | Infisical | MIT except `ee/` | v0.167.23 (4 Dec 2026) | none published | Docker + PostgreSQL | **Candidate** for E4 vault | Store integration credentials outside the app database. Decide with hosting (a cloud secret manager may be simpler) |
 | OWASP ASVS | CC-BY-SA-4.0 | 5.0.0 (May 2025) | n/a | Standard | **Adopt as checklist** | Security verification checklist for the production-readiness phase |
 | Metabase | AGPL-3.0; `enterprise/` commercial | v0.65.9 (8 Dec 2026) | Critical 28 Oct 2026, High 19 Nov 2026 | JVM | **Reject** | Superset (Apache-2.0) was already chosen as the E11 candidate |
@@ -211,7 +211,7 @@ are the DIRACO 3.0 additions, slotted in by dependency.
 | Phase | Content | Depends on | Status |
 |---|---|---|---|
 | **G1** | Execution governance: impact classes, approvers per class, dual authorization, final votes | Approvals | **Tested** |
-| **G2** | GitHub Technology Registry (repos, licences, releases, advisories, classification, integration lifecycle with approvals) and SBOM generated in CI; secret scanning in CI | G1 | Next |
+| **G2** | GitHub Technology Registry (repos, licences, releases, advisories, classification, integration lifecycle with approvals) and SBOM generated in CI; secret scanning in CI | G1 | **Tested** |
 | G3 | Corporate structure: holding hierarchy, ownership, directors, shareholders, representatives, board resolutions through approvals, governance calendar, switching between holding and subsidiaries | E1, G1 | |
 | G4 | Enterprise risk register: risks with owner, severity, probability, impact, mitigation, review dates, evidence; dashboard per entity and product | G3 | |
 | G5 | Event registry on the outbox: event types with versioned schemas, idempotent consumers, dead-letter view, history | — | |

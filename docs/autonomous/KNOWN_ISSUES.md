@@ -1,0 +1,19 @@
+# Known issues
+
+Open problems found and not fixed yet, with why. Fixed items move to the progress log.
+
+| # | Issue | Impact | Why not fixed yet |
+|---|---|---|---|
+| 1 | `DIRACO-api` repository is an old copy of the API without the later security fixes | Anyone deploying it gets the old code | Owner decision: archive or keep in sync |
+| 2 | `apps/diraco` duplicates corporate pages that now live in `apps/web` | Two places to edit | Owner to confirm nothing there is still used |
+| 3 | Admin `vue-tsc` reports 12 older type errors in 4 files not touched recently | Type safety in those files | To be fixed in the QA sweep |
+| 4 | Product sites use the system font; the main site uses Inter. No live search suggestions on product sites | Small visual difference | Asked the owner; no answer yet |
+| 5 | Portal page width 1120 px vs main site 1112 px: desktop header 4 px left of the main site | Cosmetic | Low priority |
+| 6 | Auth repo PRs #1–#3 are superseded by PR #4 | Confusing PR list | Closing PRs needs the owner |
+| 7 | New logo is on kit branch PR #1, not on the kit's `main` | Kit `main` still shows the old logo | Owner merges the kit PR |
+| 8 | No hosting, no backups, no monitoring stack | Nothing can be production ready | Owner: hosting choice |
+| 9 | A Netlify token was pasted in chat earlier | Can be misused | Owner must revoke it |
+| 10 | Demo seed password and demo client secret are in the repositories | Fine for local use only | Production refuses demo data; keep it that way |
+| 11 | A Firebase web API key from an unrelated project was committed (91394ce4) and deleted later (824577d7); it stays in git history | Firebase web keys are meant to be public, but an unrestricted key can be abused | Owner: restrict the key to its domains in Google Cloud, or rotate it. Rewriting history needs the owner |
+| 12 | The server has no GitHub token set (`GitHub__Token`) | Repository inspection uses GitHub's anonymous limit of 60 requests an hour | Owner: create a read-only token and set it as a server secret when hosting is chosen |
+| 13 | In this cloud work environment GitHub only answers for the ArabicDiraco repositories | Inspecting other projects fails here with GitHub's refusal message | Environment limit, not a code fault; works on a normal server |

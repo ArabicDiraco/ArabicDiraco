@@ -144,7 +144,10 @@ async function applySchema(): Promise<void> {
   // so look at the table first.
   const added: [table: string, column: string, type: string][] = [
     ['site_meetings', 'latitude', 'REAL'],
-    ['site_meetings', 'longitude', 'REAL']
+    ['site_meetings', 'longitude', 'REAL'],
+    // The API session behind a website session: tokens sealed with AES-256-GCM, and why there is none.
+    ['auth_sessions', 'api_tokens', 'TEXT'],
+    ['auth_sessions', 'api_note', 'TEXT']
   ];
   for (const [table, column, type] of added) {
     const cols = await db.execute(`PRAGMA table_info(${table})`);

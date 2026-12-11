@@ -23,3 +23,75 @@ export async function practiceInstruments(api: ArabicDiracoClient) {
     practiceError(err);
   }
 }
+
+/** What a signed-in visitor can do with practice accounts right now (see `$lib/invest/access`). */
+export async function practiceAccess(locals: App.Locals): Promise<{
+  access: import('$lib/invest/access').PracticeAccess;
+  portfolio: import('@arabicdiraco/sdk').BrokeragePortfolio | null;
+}> {
+  if (!locals.user) return { access: { state: 'signed-out' }, portfolio: null };
+  if (!locals.accessToken)
+    return {
+      access: { state: 'no-api', note: locals.apiNote ?? null },
+      portfolio: null
+    };
+  try {
+    return {
+      access: { state: 'ready' },
+      portfolio: await locals.arabicdiraco.brokerage.portfolio()
+    };
+  } catch (err) {
+    if (err instanceof ArabicDiracoApiError && err.statusCode === 404) return { access: { state: 'no-account' }, portfolio: null };
+    if (err instanceof ArabicDiracoApiError && err.statusCode === 401)
+      return {
+        access: { state: 'no-api', note: 'SIGN_IN_AGAIN' },
+        portfolio: null
+      };
+    throw error(503, 'Your practice account is not available right now. Try again in a minute.');
+  }
+}
+
+/**
+ * A refused practice action for the form: one message plus the API's per-field messages (the API's own wording,
+ * which names no internals). 5xx and unknown failures get a generic message.
+ */
+export function practiceFailure(err: unknown): {
+  status: number;
+  message: string;
+  fields: Record<string, string>;
+} {
+  if (err instanceof ArabicDiracoApiError) {
+    const status = err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
+    if (status === 401) return { status, message: 'Please sign in again.', fields: {} };
+    if (status >= 500)
+      return {
+        status,
+        message: 'That did not work right now. Try again in a minute.',
+        fields: {}
+      };
+    const fields: Record<string, string> = {};
+    if (err.details && typeof err.details === 'object') {
+      for (const [key, value] of Object.entries(err.details)) {
+        const text = (Array.isArray(value) ? value : [value]).find((v) => typeof v === 'string') as string | undefined;
+        if (text) fields[key.charAt(0).toLowerCase() + key.slice(1)] = text;
+      }
+    }
+    return {
+      status,
+      message: Object.values(fields)[0] || err.message || 'That was not accepted.',
+      fields
+    };
+  }
+  return {
+    status: 503,
+    message: 'That did not work right now. Try again in a minute.',
+    fields: {}
+  };
+}
+
+/** Positive number from a form field, or null. */
+export function formNumber(value: FormDataEntryValue | null): number | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const n = Number(value.replace(/,/g, '').trim());
+  return Number.isFinite(n) && n > 0 ? n : null;
+}

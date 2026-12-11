@@ -7,7 +7,9 @@ import { PlatformEventsApi } from "./events.js";
 import { CorporateApi } from "./corporate.js";
 import { BrokerageApi } from "./brokerage.js";
 import { NavigationApi } from "./navigation.js";
+import { NOTIFICATION_TYPES } from "./types.js";
 import {
+  CentralExchangeResponse,
   Site,
   SiteInput,
   SitePage,
@@ -245,6 +247,26 @@ export class ArabicDiracoClient {
       this.setAccessToken(res.accessToken);
     }
     return res;
+  }
+
+  /**
+   * Server side only: signs a person in with the one-time code auth.diraco.com gave a DIRACO website.
+   * The API redeems the code at the auth platform itself. `api` holds the API's tokens when the person could be
+   * linked to an API account; otherwise `apiUnavailableReason` says why (e.g. STAFF_ACCOUNT, EMAIL_NOT_VERIFIED).
+   */
+  public async centralExchange(body: { app: string; code: string; codeVerifier?: string }): Promise<CentralExchangeResponse> {
+    return this.request<CentralExchangeResponse>("/api/v1/auth/central/exchange", {
+      method: "POST",
+      body: JSON.stringify(body)
+    });
+  }
+
+  /** Ends one API session by its refresh token (used by servers that keep the token for a person). */
+  public async revokeRefreshToken(refreshToken: string): Promise<void> {
+    await this.request<void>("/api/v1/auth/revoke-token", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken })
+    });
   }
 
   public async logout(): Promise<void> {
@@ -552,8 +574,23 @@ export class ArabicDiracoClient {
   // NOTIFICATIONS
   // ==========================================
 
+  /**
+   * One page of the signed-in person's notifications (newest first) plus their unread total.
+   * The API answers the list and the count on two routes; this asks both at once.
+   */
   public async getNotifications(page = 1, pageSize = 20): Promise<{ items: NotificationItem[]; unreadCount: number }> {
-    return this.request<{ items: NotificationItem[]; unreadCount: number }>(`/api/v1/notifications?page=${page}&pageSize=${pageSize}`);
+    const [list, unreadCount] = await Promise.all([
+      this.request<ApiNotification[] | { items?: ApiNotification[] }>(`/api/v1/notifications?page=${page}&pageSize=${pageSize}`),
+      this.getUnreadNotificationCount()
+    ]);
+    const rows = Array.isArray(list) ? list : list?.items ?? [];
+    return { items: rows.map(toNotificationItem), unreadCount };
+  }
+
+  /** How many of the signed-in person's notifications are unread. */
+  public async getUnreadNotificationCount(): Promise<number> {
+    const res = await this.request<{ unreadCount?: number }>("/api/v1/notifications/unread-count");
+    return typeof res?.unreadCount === "number" ? res.unreadCount : 0;
   }
 
   public async markNotificationRead(id: string): Promise<void> {
@@ -563,8 +600,8 @@ export class ArabicDiracoClient {
   }
 
   public async markAllNotificationsRead(): Promise<void> {
-    await this.request<void>("/api/v1/notifications/read-all", {
-      method: "PUT"
+    await this.request<void>("/api/v1/notifications/mark-all-read", {
+      method: "POST"
     });
   }
 
@@ -1028,4 +1065,34 @@ export class ArabicDiracoClient {
 /** "?lang=ar" for a translated read; nothing for English. */
 function siteLangQuery(options: SiteReadOptions): string {
   return options.lang && options.lang !== "en" ? `?lang=${encodeURIComponent(options.lang)}` : "";
+}
+
+/** A notification as the API sends it: kinds as numbers or names, no web link. */
+interface ApiNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: number | string;
+  targetContentType?: number | string | null;
+  targetContentId?: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+}
+
+/** The API's ContentType numbers (Article and NewsArticle share 0). */
+const CONTENT_TYPE_NAMES = ["Article", "UserArticle", "Podcast", "PodcastEpisode", "AudioTrack", "RadioStation", "Book", "Comment"];
+
+function toNotificationItem(n: ApiNotification): NotificationItem {
+  const type = typeof n.type === "number" ? NOTIFICATION_TYPES[n.type] ?? "Notification" : n.type;
+  const target = n.targetContentType;
+  return {
+    id: n.id,
+    type,
+    title: n.title,
+    message: n.message,
+    isRead: n.isRead,
+    createdAtUtc: n.createdAtUtc,
+    targetContentType: typeof target === "number" ? CONTENT_TYPE_NAMES[target] : target ?? undefined,
+    targetContentId: n.targetContentId ?? undefined
+  };
 }

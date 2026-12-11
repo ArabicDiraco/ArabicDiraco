@@ -271,14 +271,22 @@ public class NotificationsController : ControllerBase
     }
 
     /// <summary>
-    /// Get in-app notifications for authenticated user
+    /// Get in-app notifications for the signed-in person, newest first, one page at a time.
+    /// The answer stays a plain list (as before); the unread total comes from <c>unread-count</c>.
     /// </summary>
     [Authorize]
     [HttpGet]
-    public async Task<IActionResult> GetNotifications([FromQuery] bool? unreadOnly, CancellationToken ct)
+    public async Task<IActionResult> GetNotifications(
+        [FromQuery] bool? unreadOnly,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
     {
         if (!_currentUser.UserId.HasValue)
             return Unauthorized();
+
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
 
         var query = _db.Notifications.Where(n => n.UserId == _currentUser.UserId.Value).AsNoTracking();
 
@@ -287,7 +295,9 @@ public class NotificationsController : ControllerBase
 
         var items = await query
             .OrderByDescending(n => n.CreatedAtUtc)
-            .Take(50)
+            .ThenByDescending(n => n.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(n => new NotificationDto(n.Id, n.Title, n.Message, n.Type, n.TargetContentType, n.TargetContentId, n.IsRead, n.CreatedAtUtc))
             .ToListAsync(ct);
 
@@ -295,10 +305,54 @@ public class NotificationsController : ControllerBase
     }
 
     /// <summary>
+    /// How many of the signed-in person's notifications are still unread.
+    /// </summary>
+    [Authorize]
+    [HttpGet("unread-count")]
+    public async Task<IActionResult> GetUnreadCount(CancellationToken ct)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return Unauthorized();
+
+        var count = await _db.Notifications.CountAsync(n => n.UserId == _currentUser.UserId.Value && !n.IsRead, ct);
+        return Ok(new { unreadCount = count });
+    }
+
+    /// <summary>
+    /// Mark every unread notification of the signed-in person as read.
+    /// </summary>
+    [Authorize]
+    [HttpPost("mark-all-read")]
+    [HttpPut("read-all")]
+    public async Task<IActionResult> MarkAllAsRead(CancellationToken ct)
+    {
+        if (!_currentUser.UserId.HasValue)
+            return Unauthorized();
+
+        var unread = await _db.Notifications
+            .Where(n => n.UserId == _currentUser.UserId.Value && !n.IsRead)
+            .ToListAsync(ct);
+
+        if (unread.Count > 0)
+        {
+            var now = DateTime.UtcNow;
+            foreach (var n in unread)
+            {
+                n.IsRead = true;
+                n.ReadAtUtc = now;
+            }
+            await _db.SaveChangesAsync(ct);
+        }
+
+        return NoContent();
+    }
+
+    /// <summary>
     /// Mark notification as read
     /// </summary>
     [Authorize]
     [HttpPut("{id:guid}/read")]
+    [HttpPost("{id:guid}/read")]
     public async Task<IActionResult> MarkAsRead(Guid id, CancellationToken ct)
     {
         if (!_currentUser.UserId.HasValue)

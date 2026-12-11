@@ -10,7 +10,10 @@ import { authErrorPath, encodeFlow, FLOW_COOKIE, FLOW_COOKIE_MAX_AGE, safeRedire
  */
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
   const redirectTo = safeRedirectPath(url.searchParams.get('redirectTo'));
-  if (locals.user) throw redirect(303, redirectTo);
+  // `renew=1`: someone already signed in whose API access is missing or has ended (practice account) signs in
+  // again to get it back; the new session replaces the old one in the callback. Otherwise a signed-in visitor goes on.
+  const renew = url.searchParams.get('renew') === '1' && !!locals.user && !locals.accessToken;
+  if (locals.user && !renew) throw redirect(303, redirectTo);
 
   if (!isCentralAuthConfigured() || !isSessionStoreConfigured()) {
     throw redirect(303, authErrorPath('unavailable'));

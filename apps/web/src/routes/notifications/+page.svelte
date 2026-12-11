@@ -8,13 +8,15 @@
 
   export let data;
 
-  let notificationsList: NotificationItem[] = data.notifications;
+  // Live arrivals (SignalR) go on top of the page's list; the list follows the page data, so it updates after "mark as read".
+  let live: NotificationItem[] = [];
+  $: notificationsList = [...live, ...(data.notifications ?? [])];
   let hubClient: ReturnType<typeof createNotificationHub> = null;
 
   onMount(() => {
     if (data.accessToken) {
       hubClient = createNotificationHub(data.accessToken, (event) => {
-        notificationsList = [
+        live = [
           {
             id: event.id,
             title: event.title,
@@ -24,7 +26,7 @@
             isRead: false,
             createdAtUtc: event.createdAtUtc
           },
-          ...notificationsList
+          ...live
         ];
       });
     }
@@ -33,6 +35,12 @@
   onDestroy(() => {
     if (hubClient) hubClient.disconnect();
   });
+
+  /** "CommentReply" → "Comment reply" */
+  function typeLabel(type: string): string {
+    const words = (type || 'Notification').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
 
   function formatDate(d: string): string {
     if (!d) return '';
@@ -59,7 +67,7 @@
         <p class="ad-subtitle">Alerts, mentions, and updates from creators you follow.</p>
       </div>
 
-      {#if notificationsList.length > 0}
+      {#if notificationsList.some((n) => !n.isRead)}
         <form action="?/markAllRead" method="POST" use:enhance>
           <button type="submit" class="btn-mark-all">Mark all as read</button>
         </form>
@@ -82,7 +90,7 @@
 
           <div class="notif-body">
             <div class="notif-meta">
-              <span class="notif-type">{notif.type}</span>
+              <span class="notif-type">{typeLabel(notif.type)}</span>
               <time datetime={notif.createdAtUtc}>{formatDate(notif.createdAtUtc)}</time>
             </div>
 

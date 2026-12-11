@@ -88,4 +88,39 @@ describe('ArabicDiracoClient SDK', () => {
       })
     );
   });
+
+  it('reads notifications as one page plus the unread total, with kinds as names', async () => {
+    const mockFetch = vi.fn(async (url: string) => {
+      if (url.endsWith('/api/v1/notifications/unread-count')) {
+        return { ok: true, status: 200, json: async () => ({ unreadCount: 4 }) };
+      }
+      // The API sends a plain list with numeric kinds.
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          { id: 'n1', title: 'Reply', message: 'Hi', type: 2, targetContentType: 6, targetContentId: 'b1', isRead: false, createdAtUtc: '2026-12-11T10:00:00Z' },
+          { id: 'n2', title: 'Odd', message: 'x', type: 99, targetContentType: null, targetContentId: null, isRead: true, createdAtUtc: '2026-12-11T09:00:00Z' }
+        ]
+      };
+    });
+    const client = new ArabicDiracoClient({ baseUrl: 'https://api.diraco.com', accessToken: 't', customFetch: mockFetch as any });
+
+    const res = await client.getNotifications(2, 10);
+    expect(mockFetch).toHaveBeenCalledWith('https://api.diraco.com/api/v1/notifications?page=2&pageSize=10', expect.anything());
+    expect(res.unreadCount).toBe(4);
+    expect(res.items[0]).toMatchObject({ id: 'n1', type: 'CommentReply', targetContentType: 'Book', targetContentId: 'b1', isRead: false });
+    expect(res.items[1]).toMatchObject({ id: 'n2', type: 'Notification', isRead: true });
+    expect(res.items[1].targetContentType).toBeUndefined();
+  });
+
+  it('marks all notifications read on the documented route', async () => {
+    const mockFetch = vi.fn().mockResolvedValue({ ok: true, status: 204, json: async () => ({}) });
+    const client = new ArabicDiracoClient({ baseUrl: 'https://api.diraco.com', accessToken: 't', customFetch: mockFetch as any });
+    await client.markAllNotificationsRead();
+    expect(mockFetch).toHaveBeenCalledWith(
+      'https://api.diraco.com/api/v1/notifications/mark-all-read',
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
 });

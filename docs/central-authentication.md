@@ -37,9 +37,40 @@ When the user is already signed in at auth.diraco.com, step 3 skips the credenti
   - Name, photo, email and role changes made centrally are picked up.
   - The session ends when the account was disabled or access was revoked, and all of that user's sessions are removed.
 - If the auth platform cannot be reached, the last known profile keeps working for up to 24 hours, then the session ends.
-- No access or refresh tokens are kept in the browser.
+- No access or refresh tokens are kept in the browser. The API tokens for practice accounts (below) stay in
+  `auth_sessions`, sealed with AES-256-GCM, and only the website server uses them.
 - Website-only data (`user_preferences`, and any future table) uses the central user id as its key.
 - The former local tables `site_users`, `site_sessions` and `site_preferences` are no longer used. They are not deleted, but their old local ids do not match central ids, so users sign in again with a DIRACO account.
+
+## API access for the signed-in person (practice accounts)
+
+The website's own sign-in gives no token for the Arabic Diraco API. For pages that act for the person (the practice
+account at `/invest/account` and the order ticket on `/invest/{symbol}`), the API takes part in the sign-in. This
+was the owner's choice of 11 Dec 2026 ("Koppeling via API"); the auth repository is not changed.
+
+1. In `/auth/callback`, when `API_SIGN_IN_APP` is set, the website sends the one-time code and the PKCE verifier to
+   `POST /api/v1/auth/central/exchange` instead of redeeming the code itself.
+2. The API redeems the code at the auth platform with the website's app credentials (`CentralAuth:Apps:<app>`), so
+   the code is still used once and only with its verifier.
+3. The API links the central account to one API user (`CentralIdentityLinks`, unique per issuer and central id):
+   - a new person gets a customer account without a password (the API's own password login and reset refuse it);
+   - an existing customer account with the same email is linked only when the auth platform says the email is
+     verified;
+   - staff accounts (any role above customer, a CMS role or a CMS access grant) are never linked or given tokens
+     here: staff sign in to the admin.
+4. The answer has the central user and, when linked, an API session (15-minute access token, refresh token marked
+   `central:<app>`). Otherwise `apiUnavailableReason` says why (`STAFF_ACCOUNT`, `EMAIL_NOT_VERIFIED`,
+   `ACCOUNT_NOT_ACTIVE`, `EMAIL_LINKED_ELSEWHERE`), and the website explains it on the page.
+5. The website keeps the API tokens sealed in `auth_sessions`, refreshes the access token when it has less than a
+   minute left (one refresh per refresh token at a time, because the API revokes every token when a refresh token is
+   used twice), and revokes the refresh token when the session ends (sign-out, "sign out other devices", account
+   disabled centrally).
+6. A refresh is refused when that user has become staff since; a person signed in without API access can use
+   **Sign in again** (`/auth/login?renew=1`), which replaces the session.
+
+If the API can't be reached at sign-in, the website falls back to redeeming the code itself: the person is signed in
+without a practice account and can sign in again later. The API answers 503 `NOT_CONFIGURED` while
+`CentralAuth` is empty.
 
 ## Sign-out (central logout)
 
@@ -67,6 +98,12 @@ returns to the website, but only to an address on a registered callback host.
 | `AUTH_APP_ID` | `diraco-web` | |
 | `AUTH_CLIENT_SECRET` | *(secret)* | Server-side only; never sent to the browser |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | | Website sessions and website-only data |
+| `API_SIGN_IN_APP` | `web` | This site's key in the API's `CentralAuth:Apps`; empty = no API access at sign-in |
+| `SITE_TOKEN_KEY` | *(secret)* | Seals the API tokens in `auth_sessions`; falls back to `AUTH_CLIENT_SECRET` |
+
+The API needs the same app registration: `CentralAuth__ApiBaseUrl` (the auth API address),
+`CentralAuth__Apps__web__AppId`, `CentralAuth__Apps__web__ClientSecret` and `CentralAuth__Apps__web__RedirectUri`
+(`${PUBLIC_SITE_URL}/auth/callback`). In production the API refuses to start with an http address there.
 
 Register the website once, in the auth repository:
 

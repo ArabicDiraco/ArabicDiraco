@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 
         services.AddScoped<AuthService>();
+        services.AddScoped<ArabicDiraco.Application.Identity.CentralSignInService>();
         services.AddScoped<NewsService>();
         services.AddScoped<PodcastService>();
         services.AddScoped<AudioService>();

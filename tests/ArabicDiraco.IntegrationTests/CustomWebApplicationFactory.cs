@@ -33,6 +33,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         return _postgresConnection = new NpgsqlConnectionStringBuilder(PostgresServer) { Database = database, Pooling = false }.ConnectionString;
     }
 
+    /// <summary>The stand-in for auth.diraco.com used by this test server.</summary>
+    public FakeCentralAuthClient CentralAuth { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         var postgres = PostgresConnection();
@@ -46,7 +49,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Secret"] = "ARABICDIRACO_Production_Super_Secure_Secret_Key_At_Least_32_Bytes_Long_2025!",
                 ["Jwt:Issuer"] = "https://diraco.com",
                 ["Jwt:Audience"] = "https://diraco.com",
-                ["Jwt:AccessTokenMinutes"] = "15"
+                ["Jwt:AccessTokenMinutes"] = "15",
+                ["CentralAuth:ApiBaseUrl"] = FakeCentralAuthClient.ApiBaseUrl,
+                [$"CentralAuth:Apps:{FakeCentralAuthClient.AppKey}:AppId"] = FakeCentralAuthClient.AppId,
+                [$"CentralAuth:Apps:{FakeCentralAuthClient.AppKey}:ClientSecret"] = FakeCentralAuthClient.ClientSecret,
+                [$"CentralAuth:Apps:{FakeCentralAuthClient.AppKey}:RedirectUri"] = FakeCentralAuthClient.RedirectUri
             });
         });
 
@@ -55,6 +62,11 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<ArabicDiracoDbContext>));
             if (descriptor != null)
                 services.Remove(descriptor);
+
+            // auth.diraco.com is replaced by an in-process stand-in that issues one-time codes.
+            foreach (var d in services.Where(d => d.ServiceType == typeof(ArabicDiraco.Application.Identity.ICentralAuthClient)).ToList())
+                services.Remove(d);
+            services.AddSingleton<ArabicDiraco.Application.Identity.ICentralAuthClient>(CentralAuth);
 
             services.AddDbContext<ArabicDiracoDbContext>(options =>
             {

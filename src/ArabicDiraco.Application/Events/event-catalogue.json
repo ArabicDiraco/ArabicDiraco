@@ -41,6 +41,40 @@
       }
     },
     {
+      "type": "user.registered",
+      "version": 2,
+      "title": "Account registered",
+      "description": "Someone got an account: by registering on the website (method email) or at their first sign-in through auth.diraco.com (method central). Carries the account id only; the email address and name stay in the user table.",
+      "source": "identity",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "registeredAtUtc",
+          "method"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registeredAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "email",
+              "central"
+            ]
+          }
+        }
+      }
+    },
+    {
       "type": "product.created",
       "version": 1,
       "title": "Product created",

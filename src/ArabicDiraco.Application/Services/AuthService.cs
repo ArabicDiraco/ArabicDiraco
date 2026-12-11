@@ -145,11 +145,17 @@ public class AuthService
         if (user.Status != UserStatus.Active)
             return Result<AuthResponse>.Failure("Account is not active.");
 
+        // A session that started with a website sign-in through auth.diraco.com never carries staff rights.
+        if (existingToken.Origin?.StartsWith(Identity.CentralSignInService.OriginPrefix, StringComparison.Ordinal) == true
+            && await Identity.CentralSignInService.IsStaffAsync(_db, user, ct))
+            return Result<AuthResponse>.Failure("Please sign in again.");
+
         // Revoke the old token (rotation)
         existingToken.IsRevoked = true;
         existingToken.RevokedAtUtc = DateTime.UtcNow;
 
         var newRefreshToken = _tokenService.GenerateRefreshToken(user.Id, ipAddress, userAgent);
+        newRefreshToken.Origin = existingToken.Origin;
         existingToken.ReplacedByToken = newRefreshToken.Token;
 
         _db.RefreshTokens.Add(newRefreshToken);
@@ -336,6 +342,10 @@ public class AuthService
         if (user == null)
             return Result.Success(); // Silent success to prevent enumeration
 
+        // Accounts that sign in at auth.diraco.com have no password here; it is reset there.
+        if (await Identity.CentralSignInService.IsCentralOnlyAsync(_db, user, ct))
+            return Result.Success();
+
         user.PasswordResetToken = Guid.NewGuid().ToString("N");
         user.PasswordResetTokenExpiresAtUtc = DateTime.UtcNow.AddHours(2);
         await _db.SaveChangesAsync(ct);
@@ -353,6 +363,8 @@ public class AuthService
 
         if (user == null)
             return Result.Failure("Invalid or expired password reset token.");
+        if (await Identity.CentralSignInService.IsCentralOnlyAsync(_db, user, ct))
+            return Result.Failure("This account signs in at auth.diraco.com; change the password there.");
 
         user.PasswordHash = _passwordHasher.HashPassword(request.NewPassword);
         user.PasswordResetToken = null;
@@ -373,6 +385,8 @@ public class AuthService
         await _db.SaveChangesAsync(ct);
         return Result.Success();
     }
+
+    internal static UserDto ToUserDto(User user) => MapToDto(user);
 
     private static UserDto MapToDto(User user) => new(
         user.Id,

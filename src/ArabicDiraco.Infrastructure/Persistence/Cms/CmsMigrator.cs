@@ -77,6 +77,11 @@ public static class CmsMigrator
         new("20261211_12_brokerage_simulation",
             "DIRACO Brokerage, simulation only: instruments and simulated prices, practice accounts, an insert-only double-entry client ledger (balanced per book, currency and instrument, never negative, checked by the database), orders with their event history, executions, the simulated broker's own record, settings and reconciliation",
             db => BrokerageStatements(db)),
+
+        new("20261211_13_central_identity_links",
+            "Sign-in through auth.diraco.com reaches the API: one link per person between the central identity and the API's user row, and where each refresh token's session started",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "CentralIdentityLinks" })
+                .Append("ALTER TABLE \"RefreshTokens\" ADD COLUMN IF NOT EXISTS \"Origin\" character varying(40) NULL;").ToList()),
     };
 
     private static readonly string[] BrokerageTables =

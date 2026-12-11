@@ -8,8 +8,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies, depends }) => {
 
   if (locals.user && locals.arabicdiraco) {
     try {
-      const notifRes = await locals.arabicdiraco.getNotifications(1, 1);
-      unreadCount = notifRes.unreadCount ?? 0;
+      unreadCount = await locals.arabicdiraco.getUnreadNotificationCount();
     } catch {
       unreadCount = 0;
     }

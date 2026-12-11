@@ -677,6 +677,19 @@ a.arabicdiraco-link:hover {
   }
 }
 
+/* Text for screen readers only (table captions and the like) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Chip row: wraps on desktop, one swipeable row to the screen edge on mobile */
 .ad-chips {
   display: flex;

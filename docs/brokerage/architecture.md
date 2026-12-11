@@ -110,8 +110,9 @@ agreements and the licences in the regulatory register. The database only allows
   "Tested" below.
 - **B1b** (done, 11 Dec 2026): SDK `client.brokerage`; admin pages; the practice market on the website (`/invest`,
   `/invest/{symbol}`), white per `DESIGN.md`. See "Screens (B1b)" below.
-- **B1c**: the person's own practice account, portfolio, order ticket and orders on the website. Blocked: the website
-  has no API token for a signed-in person yet (Known issue 27).
+- **B1c** (done, 11 Dec 2026): the website sign-in reaches the API (the API redeems the auth.diraco.com code and links
+  the person; see `docs/central-authentication.md`), and the person's own practice account, portfolio, order ticket and
+  orders on the website. See "Screens (B1c)" below.
 - **B2**: Massive end-of-day prices as a second data source; dividends and corporate actions (simulated); statements.
 - **B3**: multi-currency cash with FX quotes (AED, EUR, GBP); business accounts with several users and approvals.
 - Later, gated: licensed partner adapters (execution, custody, payments via Hyperswitch, KYC), live mode.
@@ -146,7 +147,7 @@ Admin (`apps/admin/app/pages/brokerage`, shared styles in `assets/css/brokerage.
   second person approves), resolve with a note, earlier runs.
 - Settings: limits and fees with worked fee examples using the backend's rule; saved with a version check.
 
-Website (`apps/web/src/routes/invest`): the practice market only, no account features yet.
+Website (`apps/web/src/routes/invest`): the practice market (B1b); the person's own account came in B1c (below).
 
 - `/invest`: moving ticker, rising and falling today, search and sector filter, the full list; refreshes every 20
   seconds while the tab is visible.
@@ -165,3 +166,39 @@ Website (`apps/web/src/routes/invest`): the practice market only, no account fea
   search, sector filter, chart ranges and readout, line view.
 - Checks: admin `vue-tsc` shows only the 12 older errors (Known issue 3); website `svelte-check` 0 errors; unit
   439/439; integration 153/153 in memory and on PostgreSQL 16.
+
+## Screens (B1c)
+
+Website, white per `DESIGN.md`. The pages use the person's API token on the server only; the browser never gets it.
+
+- `/invest/account` ("Your practice portfolio"): signed out, it offers sign-in; a person the API can't link (staff
+  account, unconfirmed email, closed account, email already linked to another sign-in) gets a plain reason and, where
+  it helps, "Sign in again"; a linked person without an account can open one. Then: total value, invested, buying
+  power, cash and cash held for open orders; holdings; open orders with Cancel; adding or taking out practice money
+  (preset amounts, request keys so a double click doesn't add twice); recent orders; activity grouped per ledger entry.
+  Refreshes every 20 seconds.
+- `/invest/{symbol}`: an order ticket beside the chart (below it on phones): buy or sell; market, limit, stop or
+  stop-limit; shares, or dollars for market orders; day or good-till-cancelled. "Review order" asks the API for a
+  preview (cost, fees, problems); the place button only shows while the ticket still matches the preview, and each
+  order has its own client order id, so a resent form can't place it twice.
+- `/invest`: a button to the practice account.
+- Every screen says the money and prices are simulated; nothing offers real trading.
+
+## Tested (B1c)
+
+- API: `CentralSignInIntegrationTests` (5: a new person gets one customer account without a password; an existing
+  customer account is linked only with an email the auth platform verified; staff accounts are never linked and lose
+  website refresh when they become staff; codes are checked by the auth platform and used once; a suspended account
+  gets no API access) and `NotificationsIntegrationTests` (3), in memory and on PostgreSQL 16. Unit 439/439; integration 161/161 in memory and on PostgreSQL.
+- Website unit tests 86/86 (`apiSession.test.ts`: sealed tokens and one refresh per refresh token;
+  `practiceTicket.test.ts`; `sdkClient.test.ts` notifications); `svelte-check` 0 errors.
+- In a real browser against a local API, PostgreSQL 16 and a local stand-in for auth.diraco.com: signed out; a new
+  customer opening an account; no API token in the page; adding $5,000; taking out too much refused on the field;
+  market buy by shares and by dollars filled; editing after the preview hides the place button; a limit order left
+  open and cancelled; selling more than held refused in the preview; the API's price band refusal shown; phone pages
+  without sideways scrolling; a staff account and an unconfirmed email each got their reason, and "Sign in again"
+  started a new sign-in.
+- The other signed-in pages now also call the API with the person's token (notifications, saved, playlists, settings,
+  reading progress): checked in the browser. This found a broken notifications page (the API sent a list, the
+  website expected `{items, unreadCount}`, and mark-all-read had no API route); fixed in the API, SDK and page.
+

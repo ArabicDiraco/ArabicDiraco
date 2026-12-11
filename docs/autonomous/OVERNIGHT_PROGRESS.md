@@ -207,3 +207,40 @@ One entry per cycle, newest last. Each entry: what was done, test evidence, comm
 - Resume: as in cycle 7; for the screens also start the API (`dotnet run --project src/ArabicDiraco.Api`), the admin
   (`pnpm -C apps/admin dev`) and the website (`pnpm -C apps/web dev`). Next open item: `AUTONOMOUS_MASTER_PLAN.md`
   (G4 risk register or the Python analytics service while B1c waits for the owner).
+
+## Cycle 9 — 11 Dec 2026: B1c website sign-in reaches the API; practice account screens
+
+- Owner decision (11 Dec 2026): "Koppeling via API": the API exchanges the auth.diraco.com sign-in for its own token;
+  same account, one sign-in, the auth repository unchanged.
+- API: `POST /api/v1/auth/central/exchange` redeems the website's one-time code at the auth platform with the
+  website's app credentials (`CentralAuth` settings), links the person in `CentralIdentityLinks` (migration
+  `20261211_13_central_identity_links`; `RefreshTokens.Origin`) and returns the API's tokens, or a reason when it won't
+  (staff, unconfirmed email, closed account, email linked elsewhere). Central-only accounts have no password, so
+  forgot/reset password is refused for them; a central-origin refresh token stops working when the person becomes
+  staff.
+- Website: the callback asks the API, keeps the API tokens sealed (AES-256-GCM) in the website session, refreshes them
+  once per refresh token and revokes them at sign-out; `locals.accessToken` stays on the server. `/auth/login?renew=1`
+  lets a signed-in person without API access sign in again.
+- Screens: `/invest/account` and the order ticket on `/invest/{symbol}` (details in `docs/brokerage/architecture.md`,
+  "Screens (B1c)"); global `.sr-only` added to `app.css` (the table captions on `/invest` were visible).
+- Found and fixed while testing the other signed-in pages: the notifications page crashed (API list vs SDK
+  `{items, unreadCount}`; no mark-all-read route). The API now pages the list and has `unread-count` and
+  `mark-all-read` (the routes `docs/API_REFERENCE.md` already promised; old routes kept); the SDK reads both and names
+  the kinds; the page updates after "mark as read".
+- Evidence: unit 439/439; integration 161/161 in memory and on PostgreSQL 16; website `svelte-check` 0 errors, unit
+  86/86; browser runs as in "Tested (B1c)". Admin `vue-tsc`: 12 older errors, none in files this cycle touched (Known
+  issue 3).
+- New known issues: 31 (staff can't use website practice accounts, by design), 32 (live notifications off), 33
+  (refresh race across several website servers), 34 (a linked existing customer keeps the old API password: owner
+  decision).
+
+### Checkpoint
+
+- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 9).
+- Resume the local stack: PostgreSQL 16 test cluster
+  `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/lib/postgresql/ewos-test2 -o '-p 55432 -k /tmp' -l /tmp/pg-55432.log start"`
+  (the log path must be writable by `postgres`); integration tests on it with
+  `ARABICDIRACO_TEST_POSTGRES="Host=/tmp;Port=55432;Username=postgres;Database=postgres"`. For a browser run of the
+  sign-in, the API needs `CentralAuth__ApiBaseUrl`, `CentralAuth__Apps__web__AppId`, `__ClientSecret` and
+  `__RedirectUri`, and the website `API_SIGN_IN_APP=web` and `SITE_TOKEN_KEY` (see the two `.env.example` files).
+- Next open item: `AUTONOMOUS_MASTER_PLAN.md` (G4 risk register, then the Python analytics service).

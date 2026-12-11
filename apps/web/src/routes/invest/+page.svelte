@@ -43,6 +43,7 @@
       <p class="au-hero-small">Practice investing</p>
       <h1 class="au-hero-big">Invest</h1>
     </div>
+    <a class="ad-btn ad-btn--auto acct" href="/invest/account">{data.signedIn ? 'Your practice account' : 'Open a practice account'}</a>
   </header>
 
   <MarketTabs />
@@ -160,7 +161,10 @@
       <li><strong>Real order types</strong><span>Market, limit, stop and stop-limit orders, with fees and limits, behave as they would at a broker, so you can learn how they work.</span></li>
       <li><strong>Every move recorded</strong><span>Cash and shares come from a double-entry ledger, the same way a real brokerage keeps client money.</span></li>
     </ol>
-    <p class="soon">Opening a practice account from this website is the next step we are building. Until then you can explore the practice market here.</p>
+    <p class="soon">
+      {data.signedIn ? 'Your practice account shows your practice money, holdings and orders.' : 'Sign in with your DIRACO account to open a practice account.'}
+      <a href="/invest/account">{data.signedIn ? 'Go to your practice account' : 'Get started'}</a>
+    </p>
   </section>
 
   <p class="mk-note disclaimer">Arabic Diraco does not offer real trading, brokerage or investment services. Practice prices are simulated and are not investment advice.</p>
@@ -436,6 +440,16 @@
     margin: 1rem 0 0;
     color: var(--ad-muted);
     font-size: 0.9375rem;
+  }
+
+  .soon a {
+    color: var(--ad-palm);
+    font-weight: 600;
+  }
+
+  .acct {
+    flex: none;
+    align-self: center;
   }
 
   .disclaimer {

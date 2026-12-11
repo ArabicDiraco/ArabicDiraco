@@ -49,6 +49,14 @@ try
     builder.Services.Configure<FeatureFlagOptions>(builder.Configuration.GetSection(FeatureFlagOptions.SectionName));
     builder.Services.Configure<MaintenanceModeOptions>(builder.Configuration.GetSection(MaintenanceModeOptions.SectionName));
     builder.Services.Configure<WorkerOptions>(builder.Configuration.GetSection(WorkerOptions.SectionName));
+    builder.Services.Configure<ArabicDiraco.Application.Identity.CentralAuthOptions>(builder.Configuration.GetSection(ArabicDiraco.Application.Identity.CentralAuthOptions.SectionName));
+    // Sign-in through auth.diraco.com: in production the auth platform and every return address must use https.
+    var centralAuth = builder.Configuration.GetSection(ArabicDiraco.Application.Identity.CentralAuthOptions.SectionName)
+                          .Get<ArabicDiraco.Application.Identity.CentralAuthOptions>();
+    if (builder.Environment.IsProduction() && centralAuth is { IsConfigured: true } &&
+        (!centralAuth.ApiBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+         centralAuth.Apps.Values.Any(a => !a.RedirectUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))))
+        throw new InvalidOperationException("CentralAuth:ApiBaseUrl and every app's RedirectUri must use https in production.");
     // Multi-product platform: platform domains, reserved hosts and domain-check settings (Products section).
     var productOptions = builder.Configuration.GetSection("Products").Get<ArabicDiraco.Application.Products.ProductOptions>()
                          ?? new ArabicDiraco.Application.Products.ProductOptions();

@@ -132,6 +132,7 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<BrokerageReconciliationRun> BrokerageReconciliationRuns => Set<BrokerageReconciliationRun>();
     public DbSet<BrokerageReconciliationBreak> BrokerageReconciliationBreaks => Set<BrokerageReconciliationBreak>();
     public DbSet<SharedNavigation> SharedNavigations => Set<SharedNavigation>();
+    public DbSet<CentralIdentityLink> CentralIdentityLinks => Set<CentralIdentityLink>();
     public DbSet<RegulatoryRequirement> RegulatoryRequirements => Set<RegulatoryRequirement>();
     public DbSet<LedgerCurrency> LedgerCurrencies => Set<LedgerCurrency>();
     public DbSet<LedgerAccount> LedgerAccounts => Set<LedgerAccount>();
@@ -177,6 +178,7 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         {
             b.HasIndex(r => r.Token).IsUnique();
             b.Property(r => r.Token).HasMaxLength(256).IsRequired();
+            b.Property(r => r.Origin).HasMaxLength(40);
             b.HasOne(r => r.User).WithMany(u => u.RefreshTokens).HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -933,6 +935,17 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<Product>(b => b.HasIndex(p => p.LegalEntityId));
 
         // The menu bar and footer shared by all DIRACO websites (one row).
+        modelBuilder.Entity<CentralIdentityLink>(b =>
+        {
+            b.HasIndex(l => new { l.Issuer, l.Subject }).IsUnique();
+            b.HasIndex(l => l.UserId).IsUnique();
+            b.Property(l => l.Issuer).HasMaxLength(200).IsRequired();
+            b.Property(l => l.Subject).HasMaxLength(128).IsRequired();
+            b.Property(l => l.LinkedBy).HasMaxLength(32).IsRequired();
+            b.Property(l => l.AppKey).HasMaxLength(40).IsRequired();
+            b.HasOne(l => l.User).WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<SharedNavigation>(b =>
         {
             b.HasIndex(n => n.Key).IsUnique();

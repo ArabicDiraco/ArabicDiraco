@@ -135,7 +135,9 @@ state conflicts return `409` with a code (`ENTRY_POSTED`, `ENTRY_REVERSED`, `PER
 ## 5. Identity and data isolation (from E3)
 
 - One DIRACO identity per person, held by auth.diraco.com; the API keeps a linked user row, never a second password
-  store for customers. Requires the auth-repository change awaiting owner approval.
+  store for customers. Done for the website on 11 Dec 2026 without changing the auth repository: the API redeems the
+  website's one-time code and links the person (`CentralIdentityLinks`, see `docs/central-authentication.md`).
+  Product memberships and the other apps still wait for the auth-repository change.
 - Customer-facing rows carry `LegalEntityId` and `ProductId`. Every query in a customer context filters by the
   signed-in user's membership, decided on the server; client-supplied user or product ids are never trusted.
 - PostgreSQL row-level security policies are added on customer tables in the production-readiness phase, as a

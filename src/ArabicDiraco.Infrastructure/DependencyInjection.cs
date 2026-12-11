@@ -104,6 +104,8 @@ public static class DependencyInjection
 
         // Step 8: Developer Platform & Integrations
         services.AddHttpClient<WebhookDeliveryClient>();
+        // Sign-in through auth.diraco.com: redeems the website's one-time code at the configured auth platform only.
+        services.AddHttpClient<ArabicDiraco.Application.Identity.ICentralAuthClient, ArabicDiraco.Infrastructure.Identity.CentralAuthClient>();
         // DIRACO 3.1 G2: reads public GitHub repository metadata for the technology registry (fixed host, no code downloaded).
         services.AddHttpClient<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>();
         services.AddTransient<ArabicDiraco.Application.Technology.ITechnologySourceInspector>(sp => sp.GetRequiredService<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>());

@@ -6,6 +6,7 @@ namespace ArabicDiraco.Application.Interfaces;
 public interface IApplicationDbContext
 {
     DbSet<User> Users { get; }
+    DbSet<CentralIdentityLink> CentralIdentityLinks { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<CreatorProfile> CreatorProfiles { get; }
     DbSet<Category> Categories { get; }

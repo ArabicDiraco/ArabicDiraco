@@ -186,10 +186,10 @@ All RESTful endpoints are versioned under the `/api/v1` prefix. Unless otherwise
 
 | Method | Route | Auth | Description |
 |---|---|:---:|---|
-| `GET` | `/api/v1/notifications` | [Auth] | Fetch recent notifications with pagination. |
-| `GET` | `/api/v1/notifications/unread-count`| [Auth] | Count unread notifications. |
-| `POST` | `/api/v1/notifications/{id}/read` | [Auth] | Mark a notification as read. |
-| `POST` | `/api/v1/notifications/mark-all-read` | [Auth] | Mark all notifications as read. |
+| `GET` | `/api/v1/notifications` | [Auth] | The signed-in person's notifications, newest first, as a plain list. Query: `page` (from 1), `pageSize` (1–100, default 50), `unreadOnly`. Kinds (`type`, `targetContentType`) are numbers. |
+| `GET` | `/api/v1/notifications/unread-count`| [Auth] | `{ "unreadCount": n }`. |
+| `PUT` or `POST` | `/api/v1/notifications/{id}/read` | [Auth] | Mark one of the person's notifications as read (204; someone else's id changes nothing). |
+| `POST` | `/api/v1/notifications/mark-all-read` | [Auth] | Mark all of the person's notifications as read (204). `PUT /api/v1/notifications/read-all` does the same. |
 
 ---
 

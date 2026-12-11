@@ -46,10 +46,10 @@ Blocked items are written down in the register and skipped.
 | ✓ | ~~B0 Brokerage audit and architecture~~ — `docs/brokerage/open-source-audit.md`, `docs/brokerage/architecture.md`, 11 Dec 2026 | | |
 | ✓ | ~~B1a Simulated brokerage backend~~ — instruments, practice accounts, orders, simulated broker, client ledger, reconciliation, corrections through approval; Tested 11 Dec 2026 | | |
 | ✓ | ~~B1b Brokerage screens~~ — SDK, admin pages, white practice-market pages on the website (`/invest`); Tested 11 Dec 2026 | | |
-| — | **B1c Website account screens** (practice account, portfolio, order ticket) | Owner priority | How website sign-in reaches the API (Known issue 27) |
+| ✓ | ~~B1c Website account screens~~ — sign-in reaches the API through the code exchange (owner's choice), practice account and order ticket on the website; Tested 11 Dec 2026 | | |
 | 7 | **G4 Enterprise risk register** | Depends on G3 | — |
 | 6 | **Python analytics service** (ledger anomaly checks, labelled forecasts for G9/G10) | Brief asks for Python where it fits analytics | — |
-| — | E3 identity link, product memberships | | Auth repo approval |
+| — | E3 product memberships (the website's identity link is done, B1c) | | Auth repo approval |
 | — | E4–E8 providers (payments, KYC, email/SMS, e-signature, bank) | | Provider choices, legal review |
 | — | G14 hosting, backups, monitoring stack | | Hosting choice |
 

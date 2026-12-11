@@ -25,6 +25,34 @@ export interface UserProfile extends User {
   creatorProfileId?: string;
 }
 
+/** A person as auth.diraco.com confirmed them. */
+export interface CentralUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  username?: string | null;
+  nickname?: string | null;
+  picture?: string | null;
+  mobile?: string | null;
+  role?: string | null;
+  emailVerified?: boolean | null;
+}
+
+/** The API's own tokens as the sign-in endpoints return them. */
+export interface ApiSessionTokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresAtUtc: string;
+  user: { id: string; email: string; username: string; displayName: string; avatarUrl?: string | null; role: string | number };
+}
+
+export interface CentralExchangeResponse {
+  central: CentralUser;
+  api: ApiSessionTokens | null;
+  apiUnavailableReason: "STAFF_ACCOUNT" | "EMAIL_NOT_VERIFIED" | "ACCOUNT_NOT_ACTIVE" | "EMAIL_LINKED_ELSEWHERE" | null;
+  scopes: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken?: string;
@@ -384,13 +412,34 @@ export interface UserHistoryItem {
   consumedAtUtc?: string;
 }
 
+/** Notification kinds, in the order of the API's NotificationType numbers. */
+export const NOTIFICATION_TYPES = [
+  "NewEpisode",
+  "NewPost",
+  "CommentReply",
+  "ContentLike",
+  "ModerationUpdate",
+  "SecurityAlert",
+  "SystemAnnouncement",
+  "NewFollower",
+  "VerificationResult",
+  "BreakingNews",
+  "SubscriptionEvent",
+  "CreatorUpdate",
+  "ModerationResult"
+] as const;
+
 export interface NotificationItem {
   id: string;
   userId?: string;
+  /** Kind name, e.g. "CommentReply" (the API sends a number; the SDK turns it into this name). */
   type: string;
   title: string;
   message: string;
   targetUrl?: string;
+  /** What the notification is about, when it points at content (the API's ContentType name, e.g. "Book"). */
+  targetContentType?: string;
+  targetContentId?: string;
   isRead: boolean;
   createdAtUtc: string;
 }

@@ -6,10 +6,12 @@
   import AssetMark from '$components/markets/AssetMark.svelte';
   import PriceChart from '$components/markets/PriceChart.svelte';
   import CandleChart from '$components/invest/CandleChart.svelte';
+  import OrderTicket from '$components/invest/OrderTicket.svelte';
   import { formatChange, formatCompact, formatPercent, formatPrice, trend } from '$lib/markets/format';
   import type { BrokerageInstrumentDetail } from '@arabicdiraco/sdk';
 
   export let data;
+  export let form;
 
   const RANGES = [
     { key: '1M', days: 21, text: 'the past month' },
@@ -57,43 +59,51 @@
     <span class="tag">Simulated</span>
   </header>
 
-  {#if q}
-    <div class="price-row">
-      <span class="price">{formatPrice(q.price)}</span>
-      {#if q.change != null}<span class="chg mk-{trend(q.change)}">{formatChange(q.change)} ({formatPercent(q.changePercent)}) today</span>{/if}
-    </div>
-    <p class="mk-note asof">Practice price at {time(q.atUtc)} · US dollars · not a real market price</p>
-  {:else}
-    <p class="mk-note">No practice price yet.</p>
-  {/if}
-  {#if i.status === 'halted'}
-    <p class="halted" role="status">Trading in {i.symbol} is halted in the practice market. Orders wait until it trades again.</p>
-  {/if}
+  <div class="top">
+    <div class="main">
+    {#if q}
+      <div class="price-row">
+        <span class="price">{formatPrice(q.price)}</span>
+        {#if q.change != null}<span class="chg mk-{trend(q.change)}">{formatChange(q.change)} ({formatPercent(q.changePercent)}) today</span>{/if}
+      </div>
+      <p class="mk-note asof">Practice price at {time(q.atUtc)} · US dollars · not a real market price</p>
+    {:else}
+      <p class="mk-note">No practice price yet.</p>
+    {/if}
+    {#if i.status === 'halted'}
+      <p class="halted" role="status">Trading in {i.symbol} is halted in the practice market. Orders wait until it trades again.</p>
+    {/if}
 
-  <section class="chart-card" aria-labelledby="chart-h">
-    <div class="chart-head">
-      <h2 id="chart-h">Price history</h2>
-      <div class="controls">
-        <div class="seg" role="radiogroup" aria-label="Chart style">
-          <button type="button" role="radio" aria-checked={style === 'candles'} on:click={() => (style = 'candles')}>Candles</button>
-          <button type="button" role="radio" aria-checked={style === 'line'} on:click={() => (style = 'line')}>Line</button>
-        </div>
-        <div class="seg" role="radiogroup" aria-label="Chart period">
-          {#each RANGES as r}
-            <button type="button" role="radio" aria-checked={range.key === r.key} on:click={() => (range = r)}>{r.key}</button>
-          {/each}
+    <section class="chart-card" aria-labelledby="chart-h">
+      <div class="chart-head">
+        <h2 id="chart-h">Price history</h2>
+        <div class="controls">
+          <div class="seg" role="radiogroup" aria-label="Chart style">
+            <button type="button" role="radio" aria-checked={style === 'candles'} on:click={() => (style = 'candles')}>Candles</button>
+            <button type="button" role="radio" aria-checked={style === 'line'} on:click={() => (style = 'line')}>Line</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Chart period">
+            {#each RANGES as r}
+              <button type="button" role="radio" aria-checked={range.key === r.key} on:click={() => (range = r)}>{r.key}</button>
+            {/each}
+          </div>
         </div>
       </div>
+      {#if rangeChange !== null}
+        <p class="range-chg"><span class="mk-{trend(rangeChange)}">{formatPercent(rangeChange)}</span> over {range.text}</p>
+      {/if}
+      {#if style === 'candles'}
+        <CandleChart {bars} label="{i.name} practice prices per day" />
+      {:else}
+        <PriceChart {points} label="{i.name} practice closing prices" />
+      {/if}
+    </section>
     </div>
-    {#if rangeChange !== null}
-      <p class="range-chg"><span class="mk-{trend(rangeChange)}">{formatPercent(rangeChange)}</span> over {range.text}</p>
-    {/if}
-    {#if style === 'candles'}
-      <CandleChart {bars} label="{i.name} practice prices per day" />
-    {:else}
-      <PriceChart {points} label="{i.name} practice closing prices" />
-    {/if}
-  </section>
+
+    <aside class="side">
+      <OrderTicket instrument={i} access={data.access} account={data.account} orderKey={data.orderKey} {form} />
+    </aside>
+  </div>
 
   <div class="grid">
     <section aria-labelledby="stats-h">
@@ -123,14 +133,6 @@
       {/if}
     </section>
   </div>
-
-  <section class="trade" aria-labelledby="trade-h">
-    <h2 id="trade-h">Practice trading</h2>
-    <p>
-      Buying and selling with practice money needs a practice account. Opening one from this website is the next step we are building;
-      the practice market, orders and ledger behind it already work.
-    </p>
-  </section>
 
   <p class="mk-note disclaimer">Arabic Diraco does not offer real trading, brokerage or investment services. Practice prices are simulated and are not investment advice.</p>
 </div>
@@ -216,6 +218,19 @@
     border-radius: 0.75rem;
     background: var(--ad-band);
     font-size: 0.9rem;
+  }
+
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+    gap: 2rem;
+  }
+
+  .side {
+    position: sticky;
+    top: 5.5rem;
+    margin-top: 1.5rem;
   }
 
   .chart-card {
@@ -329,27 +344,20 @@
     font-weight: 600;
   }
 
-  .trade {
-    margin-top: 3rem;
-    padding: 1.5rem;
-    border-radius: 1rem;
-    background: var(--ad-band);
-  }
-
-  .trade h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.1rem;
-    color: var(--ad-navy);
-  }
-
-  .trade p {
-    margin: 0;
-    line-height: 1.6;
-    color: var(--ad-text);
-  }
-
   .disclaimer {
     margin-top: 3rem;
+  }
+
+  @media (max-width: 960px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .side {
+      position: static;
+      margin-top: 2rem;
+    }
   }
 
   @media (max-width: 860px) {

@@ -267,11 +267,18 @@ onMounted(() => {
 }
 .audit-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--border-color);
   font-size: 0.8125rem;
+}
+.audit-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .audit-action {
   font-weight: 600;
@@ -285,7 +292,10 @@ onMounted(() => {
   color: var(--text-muted);
   font-size: 0.75rem;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .empty-state {
   text-align: center;

@@ -176,7 +176,7 @@ public class PodcastService
             .Include(e => e.Podcast)
             .FirstOrDefaultAsync(e => e.Id == episodeId, ct);
 
-        if (episode == null)
+        if (episode == null || !CanSeeEpisode(episode))
             return Result<PodcastEpisodeDto>.Failure("Episode not found.");
 
         if (trackPlay)
@@ -186,6 +186,57 @@ public class PodcastService
         }
 
         return Result<PodcastEpisodeDto>.Success(MapEpisodeToDto(episode));
+    }
+
+    /// <summary>
+    /// Finds an episode inside its own podcast. Each identifier may be an id or a slug:
+    /// episode slugs are only unique within one podcast, so a slug alone cannot name an episode.
+    /// Unpublished episodes are visible only to the podcast's creator and to admins, as for the audio.
+    /// </summary>
+    public async Task<Result<PodcastEpisodeDto>> GetEpisodeInPodcastAsync(string podcastIdentifier, string episodeIdentifier, CancellationToken ct = default)
+    {
+        var podcastQuery = _db.Podcasts.AsNoTracking();
+        Guid podcastId;
+        if (Guid.TryParse(podcastIdentifier, out var givenPodcastId))
+            podcastId = await podcastQuery.Where(p => p.Id == givenPodcastId).Select(p => p.Id).FirstOrDefaultAsync(ct);
+        else
+        {
+            var podcastSlug = podcastIdentifier.Trim().ToLowerInvariant();
+            podcastId = await podcastQuery.Where(p => p.Slug == podcastSlug).Select(p => p.Id).FirstOrDefaultAsync(ct);
+        }
+
+        if (podcastId == Guid.Empty)
+            return Result<PodcastEpisodeDto>.Failure("Episode not found.");
+
+        var episodes = _db.PodcastEpisodes
+            .Include(e => e.Podcast)
+            .AsNoTracking()
+            .Where(e => e.PodcastId == podcastId);
+
+        PodcastEpisode? episode;
+        if (Guid.TryParse(episodeIdentifier, out var episodeId))
+            episode = await episodes.FirstOrDefaultAsync(e => e.Id == episodeId, ct);
+        else
+        {
+            var episodeSlug = episodeIdentifier.Trim().ToLowerInvariant();
+            episode = await episodes.FirstOrDefaultAsync(e => e.Slug == episodeSlug, ct);
+        }
+
+        if (episode == null || !CanSeeEpisode(episode))
+            return Result<PodcastEpisodeDto>.Failure("Episode not found.");
+
+        return Result<PodcastEpisodeDto>.Success(MapEpisodeToDto(episode));
+    }
+
+    private bool CanSeeEpisode(PodcastEpisode episode)
+    {
+        if (episode.Status == ContentPublishStatus.Published)
+            return true;
+
+        if (_currentUser.IsInRole(UserRole.Admin) || _currentUser.IsInRole(UserRole.SuperAdmin))
+            return true;
+
+        return _currentUser.UserId.HasValue && episode.Podcast?.CreatorId == _currentUser.UserId.Value;
     }
 
     public async Task<Result<PodcastEpisodeDto>> CreateEpisodeAsync(Guid podcastId, CreateEpisodeRequest request, CancellationToken ct = default)

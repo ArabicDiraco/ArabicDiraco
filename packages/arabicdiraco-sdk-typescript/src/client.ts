@@ -334,8 +334,20 @@ export class ArabicDiracoClient {
     return this.request<{ items: PodcastEpisode[]; totalCount: number }>(`/api/v1/podcasts/${encodeURIComponent(podcastId)}/episodes?page=${page}&pageSize=${pageSize}`);
   }
 
-  public async getEpisodeBySlugOrId(identifier: string): Promise<PodcastEpisode> {
-    return this.request<PodcastEpisode>(`/api/v1/episodes/${encodeURIComponent(identifier)}`);
+  /**
+   * Gets an episode by its id. The API counts a play unless `trackPlay` is false.
+   * To find an episode by slug, use `getPodcastEpisode`: slugs are only unique within one podcast.
+   */
+  public async getEpisodeBySlugOrId(identifier: string, options?: { trackPlay?: boolean }): Promise<PodcastEpisode> {
+    const qs = options?.trackPlay === false ? "?trackPlay=false" : "";
+    return this.request<PodcastEpisode>(`/api/v1/episodes/${encodeURIComponent(identifier)}${qs}`);
+  }
+
+  /** Gets one episode of a podcast; each may be given by slug or id. Does not count a play. */
+  public async getPodcastEpisode(podcastIdentifier: string, episodeIdentifier: string): Promise<PodcastEpisode> {
+    return this.request<PodcastEpisode>(
+      `/api/v1/podcasts/${encodeURIComponent(podcastIdentifier)}/episodes/${encodeURIComponent(episodeIdentifier)}`
+    );
   }
 
   public getEpisodeAudioUrl(episodeId: string): string {

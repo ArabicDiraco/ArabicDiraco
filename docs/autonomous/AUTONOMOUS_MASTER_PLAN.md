@@ -40,7 +40,7 @@ Blocked items are written down in the register and skipped.
 | # | Task | Why now | Needs from owner |
 |---|---|---|---|
 | ✓ | ~~G2 Technology Registry + SBOM + licence check + secret scanning~~ — Tested 11 Dec 2026 | | |
-| 2 | **Platform QA sweep**: every admin and website route on desktop, tablet, phone; page errors, dead buttons, sideways scrolling, empty states | Brief §5; finds broken things before new modules pile on | — |
+| ✓ | ~~Platform QA sweep~~ — 216 page visits; episode pages, draft leak, play counting and admin phone layout fixed, 11 Dec 2026 | | |
 | 3 | **G5 Event registry** on the outbox: versioned schemas, dead-letter view, replay | Reliability of every later module | — |
 | 4 | **G3 Corporate structure**: holding hierarchy, ownership, directors, board resolutions through approvals | Core business, unblocked | — |
 | 5 | **G4 Enterprise risk register** | Depends on G3 | — |

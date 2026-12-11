@@ -28,6 +28,7 @@ Last updated: 11 Dec 2026.
 | Legal entities, regulatory register, launch gate | Tested | `Application/Legal` |
 | General ledger | Tested | `Application/Ledger` |
 | Technology registry, SBOM import, licence policy, CI licence gate and secret scanning (G2) | Tested | `Application/Technology`, `tools/supplychain`, admin `/technology`, CI job `supply-chain` |
+| Podcast episode pages (lookup by podcast + episode slug, draft visibility) | Tested | `PodcastService.GetEpisodeInPodcastAsync`, website `/podcasts/[slug]/episodes/[episodeSlug]` |
 | Event registry (G5) | Not started | |
 | Corporate structure (G3), risk register (G4) | Not started | |
 | Identity link, memberships (E3) | **Blocked** | auth repo approval |

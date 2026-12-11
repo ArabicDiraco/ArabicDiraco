@@ -53,6 +53,47 @@ public class MediaPlatformIntegrationTests : IClassFixture<CustomWebApplicationF
         return response!;
     }
 
+    /// <summary>
+    /// The media worker runs in the test host and may claim a freshly uploaded file at any moment, then set it
+    /// to Processing, Ready or Failed. Wait until the worker has no hold on the file's jobs (cancelling the ones it
+    /// has not claimed yet), then mark the file ready, so the test's own status is not overwritten afterwards.
+    /// </summary>
+    private async Task SettleMediaAsReadyAsync(Guid mediaId, double? durationSeconds = null)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (true)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            var jobs = db.MediaProcessingJobs.Where(j => j.MediaId == mediaId).ToList();
+            if (jobs.Any(j => j.Status == JobStatus.PROCESSING))
+            {
+                DateTime.UtcNow.Should().BeBefore(deadline, "the media worker should finish a job within a minute");
+                await Task.Delay(200);
+                continue;
+            }
+
+            foreach (var job in jobs.Where(j => j.Status is JobStatus.QUEUED or JobStatus.RETRYABLE))
+                job.Status = JobStatus.CANCELLED;
+
+            var media = await db.Media.FindAsync(mediaId);
+            media.Should().NotBeNull();
+            media!.Status = MediaStatus.Ready;
+            if (durationSeconds.HasValue)
+                media.Duration = durationSeconds.Value;
+            await db.SaveChangesAsync();
+
+            // The worker may have claimed a job between the read and the save: check once more.
+            await Task.Delay(300);
+            using var checkScope = _factory.Services.CreateScope();
+            var checkDb = checkScope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            var stillHeld = checkDb.MediaProcessingJobs.Any(j => j.MediaId == mediaId && (j.Status == JobStatus.PROCESSING || j.Status == JobStatus.QUEUED || j.Status == JobStatus.RETRYABLE));
+            var ready = (await checkDb.Media.FindAsync(mediaId))!.Status == MediaStatus.Ready;
+            if (!stillHeld && ready)
+                return;
+        }
+    }
+
     [Fact]
     public async Task Upload_Validation_ShouldRejectUnauthenticatedOrInvalidFiles()
     {
@@ -241,24 +282,9 @@ public class MediaPlatformIntegrationTests : IClassFixture<CustomWebApplicationF
         using var creatorClient = _factory.CreateClient();
         creatorClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", creatorToken);
 
-        // Upload audio & set ready in DB
+        // Upload audio and mark it ready once the background worker has let go of it
         var upload = await UploadAudioAsync(creatorClient, "podcast_ep_audio.mp3");
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            var m = await db.Media.FindAsync(upload.Id);
-            if (m != null)
-            {
-                m.Status = MediaStatus.Ready;
-                m.Duration = 180.0;
-            }
-            var jobs = db.MediaProcessingJobs.Where(j => j.MediaId == upload.Id).ToList();
-            foreach (var j in jobs)
-            {
-                j.Status = JobStatus.COMPLETED;
-            }
-            await db.SaveChangesAsync();
-        }
+        await SettleMediaAsReadyAsync(upload.Id, durationSeconds: 180.0);
 
         // Create podcast
         var unique = Guid.NewGuid().ToString("N")[..6];
@@ -270,19 +296,6 @@ public class MediaPlatformIntegrationTests : IClassFixture<CustomWebApplicationF
         var podRes = await creatorClient.PostAsJsonAsync("/api/v1/podcasts", podReq);
         podRes.StatusCode.Should().Be(HttpStatusCode.Created);
         var podDto = await podRes.Content.ReadFromJsonAsync<PodcastDto>();
-
-        // Re-ensure media status is Ready in case background worker processed concurrently
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            var m = await db.Media.FindAsync(upload.Id);
-            if (m != null)
-            {
-                m.Status = MediaStatus.Ready;
-                m.Duration = 180.0;
-                await db.SaveChangesAsync();
-            }
-        }
 
         // Create episode with AudioMediaId
         var epReq = new CreateEpisodeRequest(
@@ -324,16 +337,8 @@ public class MediaPlatformIntegrationTests : IClassFixture<CustomWebApplicationF
         uploadRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var upload = await uploadRes.Content.ReadFromJsonAsync<MediaUploadResponse>();
 
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            var m = await db.Media.FindAsync(upload!.Id);
-            if (m != null)
-            {
-                m.Status = MediaStatus.Ready;
-                await db.SaveChangesAsync();
-            }
-        }
+        upload.Should().NotBeNull();
+        await SettleMediaAsReadyAsync(upload!.Id);
 
         // Create book
         var unique = Guid.NewGuid().ToString("N")[..6];

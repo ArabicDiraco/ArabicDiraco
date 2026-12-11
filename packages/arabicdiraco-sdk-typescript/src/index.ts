@@ -6,3 +6,4 @@ export * from "./products.js";
 export * from "./enterprise.js";
 export * from "./navigation.js";
 export * from "./technology.js";
+export * from "./events.js";

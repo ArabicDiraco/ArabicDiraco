@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -79,8 +79,10 @@ public class AdminJobsController : ControllerBase
         var deadLetter = await _db.MediaProcessingJobs.CountAsync(j => j.Status == JobStatus.DEAD_LETTER, ct);
         var retryable = await _db.MediaProcessingJobs.CountAsync(j => j.Status == JobStatus.RETRYABLE, ct);
 
-        var pendingOutbox = await _db.OutboxMessages.CountAsync(m => m.ProcessedAtUtc == null, ct);
-        var processedOutbox = await _db.OutboxMessages.CountAsync(m => m.ProcessedAtUtc != null, ct);
+        // Platform events (outbox): waiting for a consumer, handled (delivered or nobody listens), or given up.
+        var pendingOutbox = await _db.OutboxMessages.CountAsync(m => m.Status == "pending", ct);
+        var processedOutbox = await _db.OutboxMessages.CountAsync(m => m.Status == "delivered" || m.Status == "no_consumers", ct);
+        var deadLetterOutbox = await _db.OutboxMessages.CountAsync(m => m.Status == "dead_letter", ct);
 
         return Ok(new
         {
@@ -97,7 +99,8 @@ public class AdminJobsController : ControllerBase
             outbox = new
             {
                 pending = pendingOutbox,
-                processed = processedOutbox
+                processed = processedOutbox,
+                deadLetter = deadLetterOutbox
             },
             timestampUtc = DateTime.UtcNow
         });

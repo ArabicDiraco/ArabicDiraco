@@ -69,7 +69,7 @@ The briefs ask for these statuses. They are used in every table below.
 | 13 | Security Operations Center | In progress | Security events, access-denied logging, vulnerable-package check in CI. Missing: SOC dashboard, access reviews, vulnerability tracking, incident records, secret scanning |
 | 14 | Enterprise service management | Not started | Approvals can carry change requests; no tickets or SLAs |
 | 15 | Enterprise search | In progress | Content search exists. Missing: one permission-filtered index across modules; semantic search |
-| 16 | Event bus | In progress | Outbox exists. Missing: event registry, schemas and versions, dead-letter queue view, consumer history |
+| 16 | Event bus | **Tested** (G5) | Event catalogue with versioned JSON Schemas, 9 events from 6 modules, one delivery per consumer, retries, dead letters, audited replay, Event log in the admin. See `docs/platform/events.md` |
 | 17 | Platform simulator | Not started | Needs a separate environment with synthetic data; depends on hosting |
 | 18 | Global administrator experience | In progress | Admin has CMS, security, products, legal, ledger. Switching between holding and subsidiaries comes with §2 |
 | 19 | Open-source research | Tested | Earlier documents plus §5 below |
@@ -214,7 +214,7 @@ are the DIRACO 3.0 additions, slotted in by dependency.
 | **G2** | GitHub Technology Registry (repos, licences, releases, advisories, classification, integration lifecycle with approvals) and SBOM generated in CI; secret scanning in CI | G1 | **Tested** |
 | G3 | Corporate structure: holding hierarchy, ownership, directors, shareholders, representatives, board resolutions through approvals, governance calendar, switching between holding and subsidiaries | E1, G1 | |
 | G4 | Enterprise risk register: risks with owner, severity, probability, impact, mitigation, review dates, evidence; dashboard per entity and product | G3 | |
-| G5 | Event registry on the outbox: event types with versioned schemas, idempotent consumers, dead-letter view, history | — | |
+| **G5** | Event registry on the outbox: event types with versioned schemas, idempotent consumers, dead-letter view, history | — | **Tested** |
 | G6 | Data governance: catalog of collections and tables, classification labels enforced by the API and AI tools, retention jobs, consent | E3 for consent | |
 | E3 | Identity link and product memberships, organizations | **Owner approval of the auth repo change** | Blocked |
 | G7 | Service management: internal requests, incidents, change requests (reusing approvals), SLAs | G5 | |

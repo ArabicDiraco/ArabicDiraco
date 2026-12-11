@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using ArabicDiraco.Application.DTOs;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Domain.Common;
@@ -53,6 +53,9 @@ public class AuthService
         };
 
         _db.Users.Add(user);
+        // Saved with the account or not at all (transactional outbox).
+        Events.PlatformEvents.Stage(_db, "user.registered", 1,
+            new { userId = user.Id, registeredAtUtc = user.CreatedAtUtc, method = "email" }, actorUserId: user.Id);
         await _db.SaveChangesAsync(ct);
 
         await _auditService.LogAsync("UserRegistered", nameof(User), user.Id.ToString(), new { user.Email, user.Username }, ct);

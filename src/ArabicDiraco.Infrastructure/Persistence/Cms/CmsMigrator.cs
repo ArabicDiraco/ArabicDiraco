@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ArabicDiraco.Domain.Entities;
@@ -65,6 +65,75 @@ public static class CmsMigrator
         new("20261211_09_technology_registry",
             "DIRACO 3.1 G2: technology registry (open-source projects, licence policy, integration lifecycle), its append-only decision history, and imported software bills of materials (append-only)",
             db => TechnologyStatements(db)),
+
+        new("20261211_10_event_registry",
+            "DIRACO 3.0 §16 event registry: versioned, correlated events in the outbox with leases and a status, one delivery row per consumer with retries and dead letters, and a guard that keeps what happened unchanged",
+            db => EventRegistryStatements(db)),
+    };
+
+    private static IReadOnlyList<string> EventRegistryStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>
+        {
+            // The outbox existed but nothing wrote to it. Rows from before get an id from their key, their creation time,
+            // source 'legacy', and a status from whether they were processed (nothing consumed them).
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"EventId\" character varying(64);",
+            "UPDATE \"OutboxMessages\" SET \"EventId\" = 'evt_' || replace(\"Id\"::text, '-', '') WHERE \"EventId\" IS NULL;",
+            "ALTER TABLE \"OutboxMessages\" ALTER COLUMN \"EventId\" SET NOT NULL;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"Version\" integer NOT NULL DEFAULT 1;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"Source\" character varying(64) NOT NULL DEFAULT 'legacy';",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"CorrelationId\" character varying(100);",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"ActorUserId\" uuid;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"IdempotencyKey\" character varying(200);",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"OccurredAtUtc\" timestamp with time zone;",
+            "UPDATE \"OutboxMessages\" SET \"OccurredAtUtc\" = \"CreatedAtUtc\" WHERE \"OccurredAtUtc\" IS NULL;",
+            "ALTER TABLE \"OutboxMessages\" ALTER COLUMN \"OccurredAtUtc\" SET NOT NULL;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"Status\" character varying(16);",
+            "UPDATE \"OutboxMessages\" SET \"Status\" = CASE WHEN \"ProcessedAtUtc\" IS NULL THEN 'pending' ELSE 'no_consumers' END WHERE \"Status\" IS NULL;",
+            "ALTER TABLE \"OutboxMessages\" ALTER COLUMN \"Status\" SET NOT NULL;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"LockedBy\" character varying(100);",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"LockedUntilUtc\" timestamp with time zone;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"LockVersion\" integer NOT NULL DEFAULT 0;",
+            "ALTER TABLE \"OutboxMessages\" ADD COLUMN IF NOT EXISTS \"DeadLetteredAtUtc\" timestamp with time zone;",
+        };
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "OutboxMessages", "OutboxDeliveries" }));
+        statements.AddRange(EventGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// What an event says happened (its id, type, version, payload, time, source, correlation, actor and key) never
+    /// changes once written, not even by a direct database write; only its delivery state does. A delivery stays with
+    /// its event and consumer.
+    /// </summary>
+    public static readonly IReadOnlyList<string> EventGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION outbox_event_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW."EventId" IS DISTINCT FROM OLD."EventId" OR NEW."Type" IS DISTINCT FROM OLD."Type"
+     OR NEW."Version" IS DISTINCT FROM OLD."Version" OR NEW."Payload" IS DISTINCT FROM OLD."Payload"
+     OR NEW."OccurredAtUtc" IS DISTINCT FROM OLD."OccurredAtUtc" OR NEW."Source" IS DISTINCT FROM OLD."Source"
+     OR NEW."CorrelationId" IS DISTINCT FROM OLD."CorrelationId" OR NEW."ActorUserId" IS DISTINCT FROM OLD."ActorUserId"
+     OR NEW."IdempotencyKey" IS DISTINCT FROM OLD."IdempotencyKey" THEN
+    RAISE EXCEPTION 'What an event says happened can''t be changed; only its delivery state can.' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS outbox_messages_keep_event ON \"OutboxMessages\";",
+        "CREATE TRIGGER outbox_messages_keep_event BEFORE UPDATE ON \"OutboxMessages\" FOR EACH ROW EXECUTE FUNCTION outbox_event_guard();",
+        """
+CREATE OR REPLACE FUNCTION outbox_delivery_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW."OutboxMessageId" IS DISTINCT FROM OLD."OutboxMessageId" OR NEW."Consumer" IS DISTINCT FROM OLD."Consumer" THEN
+    RAISE EXCEPTION 'A delivery stays with its event and consumer.' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS outbox_deliveries_keep_target ON \"OutboxDeliveries\";",
+        "CREATE TRIGGER outbox_deliveries_keep_target BEFORE UPDATE ON \"OutboxDeliveries\" FOR EACH ROW EXECUTE FUNCTION outbox_delivery_guard();",
     };
 
     private static IReadOnlyList<string> TechnologyStatements(ArabicDiracoDbContext db)

@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Domain.Common;
@@ -74,6 +74,7 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
 
     // Step 7: Operations & Reliability
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<OutboxDelivery> OutboxDeliveries => Set<OutboxDelivery>();
     public DbSet<AbuseEvent> AbuseEvents => Set<AbuseEvent>();
 
     // Step 8: Developer Platform & API Ecosystem
@@ -581,6 +582,28 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         {
             b.HasIndex(o => new { o.ProcessedAtUtc, o.Priority, o.CreatedAtUtc });
             b.Property(o => o.Type).HasMaxLength(100).IsRequired();
+            b.Property(o => o.EventId).HasMaxLength(64).IsRequired();
+            b.Property(o => o.Source).HasMaxLength(64).IsRequired();
+            b.Property(o => o.CorrelationId).HasMaxLength(100);
+            b.Property(o => o.IdempotencyKey).HasMaxLength(200);
+            b.Property(o => o.Status).HasMaxLength(16).IsRequired();
+            b.Property(o => o.LockedBy).HasMaxLength(100);
+            b.Property(o => o.LockVersion).IsConcurrencyToken();
+            b.HasIndex(o => o.EventId).IsUnique();
+            b.HasIndex(o => new { o.Type, o.IdempotencyKey }).IsUnique().HasFilter("\"IdempotencyKey\" IS NOT NULL");
+            b.HasIndex(o => new { o.Status, o.NextRetryAtUtc });
+            b.HasIndex(o => new { o.Type, o.OccurredAtUtc });
+            b.HasIndex(o => o.CorrelationId);
+        });
+
+        modelBuilder.Entity<OutboxDelivery>(b =>
+        {
+            b.Property(d => d.Consumer).HasMaxLength(100).IsRequired();
+            b.Property(d => d.Status).HasMaxLength(16).IsRequired();
+            b.Property(d => d.LastError).HasMaxLength(1000);
+            b.HasIndex(d => new { d.OutboxMessageId, d.Consumer }).IsUnique();
+            b.HasIndex(d => new { d.Status, d.Consumer });
+            b.HasOne(d => d.OutboxMessage).WithMany(m => m.Deliveries).HasForeignKey(d => d.OutboxMessageId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AbuseEvent>(b =>
@@ -1073,6 +1096,8 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             throw new InvalidOperationException("Audit logs and financial ledger transactions are strictly immutable and cannot be updated or deleted.");
         }
 
+        StagePublicationEvents();
+
         var entries = ChangeTracker.Entries<IAuditableEntity>();
         foreach (var entry in entries)
         {
@@ -1087,5 +1112,36 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         }
 
         return base.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Articles and podcast episodes are published from several places (editors, review, creators, the publishing
+    /// scheduler), so their publication events are added here, to the same save: one event each time an item becomes
+    /// published. Saving an item that was already published adds nothing.
+    /// </summary>
+    private void StagePublicationEvents()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var entry in ChangeTracker.Entries<Article>().Where(BecamePublished).ToList())
+        {
+            var a = entry.Entity;
+            Application.Events.PlatformEvents.Stage(this, "content.article.published", 1,
+                new { articleId = a.Id, slug = a.Slug, title = a.Title, publishedAtUtc = a.PublishedAtUtc ?? now });
+        }
+        foreach (var entry in ChangeTracker.Entries<PodcastEpisode>().Where(BecamePublished).ToList())
+        {
+            var e = entry.Entity;
+            Application.Events.PlatformEvents.Stage(this, "content.episode.published", 1,
+                new { episodeId = e.Id, podcastId = e.PodcastId, slug = e.Slug, title = e.Title, publishedAtUtc = e.PublishedAtUtc ?? now });
+        }
+    }
+
+    private static bool BecamePublished<T>(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<T> entry) where T : BaseEntity
+    {
+        if (entry.Entity.IsDeleted) return false;
+        var status = entry.Property<ArabicDiraco.Domain.Enums.ContentPublishStatus>("Status");
+        if (status.CurrentValue != ArabicDiraco.Domain.Enums.ContentPublishStatus.Published) return false;
+        return entry.State == EntityState.Added ||
+               (entry.State == EntityState.Modified && status.OriginalValue != ArabicDiraco.Domain.Enums.ContentPublishStatus.Published);
     }
 }

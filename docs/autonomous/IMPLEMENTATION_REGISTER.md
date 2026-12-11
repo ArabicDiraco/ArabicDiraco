@@ -29,7 +29,7 @@ Last updated: 11 Dec 2026.
 | General ledger | Tested | `Application/Ledger` |
 | Technology registry, SBOM import, licence policy, CI licence gate and secret scanning (G2) | Tested | `Application/Technology`, `tools/supplychain`, admin `/technology`, CI job `supply-chain` |
 | Podcast episode pages (lookup by podcast + episode slug, draft visibility) | Tested | `PodcastService.GetEpisodeInPodcastAsync`, website `/podcasts/[slug]/episodes/[episodeSlug]` |
-| Event registry (G5) | Not started | |
+| Event registry (G5): catalogue with versioned JSON Schemas, 9 event types published by identity, products, ledger, approvals, content and technology; one delivery per consumer with retries, dead letters and audited replay; database guard against editing events | Tested | `Application/Events`, admin `/events`, `docs/platform/events.md` |
 | Corporate structure (G3), risk register (G4) | Not started | |
 | Identity link, memberships (E3) | **Blocked** | auth repo approval |
 | Billing, payments, KYC, notifications, documents (E4–E8) | **Blocked** | providers, legal review |
@@ -52,6 +52,12 @@ dependencies actually shipped are listed by the SBOM that CI produces.
 | CycloneDX for .NET | Apache-2.0 | 6.3.2 | CI only | SBOM of the API's NuGet packages |
 | `tools/supplychain` (own, Python standard library) | — | — | CI and locally | SBOM of the pnpm workspace, merge, licence check against the same policy file as the API |
 | pytest | MIT | 9.1.1 | CI only | Tests for `tools/supplychain` |
+
+| Package added in G5 | Licence | Version | Where it runs | Why |
+|---|---|---|---|---|
+| NJsonSchema | MIT | 11.6.2 | API (Application) | Validates event data against the catalogue's JSON Schemas (draft-07). Chosen over JsonSchema.Net 9.x, whose "Open Source Maintenance Fee" EULA is not an open-source licence and would need owner approval, and Corvus.Json.Validator, which compiles code with Roslyn at run time |
+| Newtonsoft.Json | MIT | 13.0.3 | API (dependency of NJsonSchema) | — |
+| Namotion.Reflection | MIT | 3.5.0 | API (dependency of NJsonSchema) | — |
 
 The CI SBOM of the current branch has 728 components (50 NuGet, 678 npm): all allowed by the policy, one through a
 recorded exception (BCrypt.Net-Next declares "Unknown - See URL"; its licence is MIT).

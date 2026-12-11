@@ -41,7 +41,7 @@ Blocked items are written down in the register and skipped.
 |---|---|---|---|
 | ✓ | ~~G2 Technology Registry + SBOM + licence check + secret scanning~~ — Tested 11 Dec 2026 | | |
 | ✓ | ~~Platform QA sweep~~ — 216 page visits; episode pages, draft leak, play counting and admin phone layout fixed, 11 Dec 2026 | | |
-| 3 | **G5 Event registry** on the outbox: versioned schemas, dead-letter view, replay | Reliability of every later module | — |
+| ✓ | ~~G5 Event registry~~ — catalogue with versioned schemas, 9 events from 6 modules, per-consumer delivery, dead letters, replay, admin Event log; Tested 11 Dec 2026 | | |
 | 4 | **G3 Corporate structure**: holding hierarchy, ownership, directors, board resolutions through approvals | Core business, unblocked | — |
 | 5 | **G4 Enterprise risk register** | Depends on G3 | — |
 | 6 | **Python analytics service** (ledger anomaly checks, labelled forecasts for G9/G10) | Brief asks for Python where it fits analytics | — |

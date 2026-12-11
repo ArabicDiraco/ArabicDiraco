@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using ArabicDiraco.Application.Cms;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Domain.Entities;
@@ -611,6 +611,18 @@ public sealed class LedgerService
             var log = CmsAudit.Add(_db, _access.Context, entry.ReversalOfId is null ? "ledger.entry.post" : "ledger.entry.reverse", "ledger-entry", entry.Id.ToString(),
                 new { entity = entity.Key, number = entry.Number, entry.Description, total, currency = entity.FunctionalCurrency, reversalOf = entry.ReversalOfId },
                 after: Snapshot(entry));
+            // Says the entry was posted in the ledger, never that money moved.
+            var posted = entry.ReversalOfId is { } reversalOf
+                ? Events.PlatformEvents.Stage(_db, "ledger.entry.reversed", 1, new
+                {
+                    entryId = entry.Id, legalEntity = entity.Key, number = entry.Number, entryDate = entry.EntryDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    totalMinor = total, currency = entity.FunctionalCurrency, reversalOfEntryId = reversalOf
+                }, _access.Context, idempotencyKey: $"ledger-entry:{entry.Id}")
+                : Events.PlatformEvents.Stage(_db, "ledger.entry.posted", 1, new
+                {
+                    entryId = entry.Id, legalEntity = entity.Key, number = entry.Number, entryDate = entry.EntryDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    totalMinor = total, currency = entity.FunctionalCurrency
+                }, _access.Context, idempotencyKey: $"ledger-entry:{entry.Id}");
             try
             {
                 await _db.SaveChangesAsync(ct);
@@ -620,6 +632,7 @@ public sealed class LedgerService
             {
                 // Another entry took the number at the same moment: try the next one.
                 _db.AuditLogs.Remove(log);
+                _db.OutboxMessages.Remove(posted);
             }
         }
     }

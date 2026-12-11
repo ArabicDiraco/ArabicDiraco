@@ -16,7 +16,7 @@ public class EnterpriseIntegrationTests : PlatformApiTestBase
 {
     public EnterpriseIntegrationTests(CustomWebApplicationFactory factory) : base(factory) { }
 
-    private static async Task<JsonNode> CreateEntity(HttpClient admin, string key, string currency = "AED")
+    internal static async Task<JsonNode> CreateEntity(HttpClient admin, string key, string currency = "AED")
     {
         var r = await Post(admin, "/api/v1/legal-entities", new
         {
@@ -27,24 +27,24 @@ public class EnterpriseIntegrationTests : PlatformApiTestBase
         return r.Json;
     }
 
-    private static async Task<Dictionary<string, string>> StarterChart(HttpClient admin, string entity)
+    internal static async Task<Dictionary<string, string>> StarterChart(HttpClient admin, string entity)
     {
         var r = await Post(admin, $"/api/v1/ledger/{entity}/accounts/starter");
         r.Status.Should().Be(HttpStatusCode.Created, r.Body?.ToJsonString());
         return r.Json.AsArray().ToDictionary(a => a!["code"]!.GetValue<string>(), a => a!["id"]!.GetValue<string>());
     }
 
-    private static object Line(string account, string? debit = null, string? credit = null, string? currency = null, string? rate = null, string? source = null) =>
+    internal static object Line(string account, string? debit = null, string? credit = null, string? currency = null, string? rate = null, string? source = null) =>
         new { accountId = account, debit, credit, currency, exchangeRate = rate, rateSource = source };
 
-    private static async Task<JsonNode> Draft(HttpClient client, string entity, string date, string description, params object[] lines)
+    internal static async Task<JsonNode> Draft(HttpClient client, string entity, string date, string description, params object[] lines)
     {
         var r = await Post(client, $"/api/v1/ledger/{entity}/entries", new { entryDate = date, description, lines });
         r.Status.Should().Be(HttpStatusCode.Created, r.Body?.ToJsonString());
         return r.Json;
     }
 
-    private static string Id(JsonNode node) => node["id"]!.GetValue<string>();
+    internal static string Id(JsonNode node) => node["id"]!.GetValue<string>();
 
     // ------------------------------------------------------------------ Legal entities
 

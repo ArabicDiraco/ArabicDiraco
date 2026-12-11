@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -333,6 +333,9 @@ public sealed class TechnologyRegistryService
         AddDecision(project, TechnologyDecisionKinds.Approved, oldStage, project.Stage, oldClass, project.Classification, request.DecisionNote ?? request.Reason, request.Id);
         CmsAudit.Add(_db, _access.Context, "technology.project.approve", "technology-project", project.Id.ToString(), new { project = project.Key, approval = request.Id },
             before: before, after: Snapshot(project));
+        Events.PlatformEvents.Stage(_db, "technology.project.approved", 1,
+            new { projectKey = project.Key, name = project.Name, approvalRequestId = request.Id }, _access.Context,
+            correlationId: $"approval:{request.Id}", idempotencyKey: $"technology-approval:{request.Id}");
         await _db.SaveChangesAsync(ct);
         return new { project = project.Key, classification = project.Classification, stage = project.Stage };
     }

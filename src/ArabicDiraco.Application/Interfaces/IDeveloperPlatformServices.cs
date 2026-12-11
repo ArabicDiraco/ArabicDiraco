@@ -45,6 +45,11 @@ public interface IWebhookService
     Task<RotateWebhookSecretResponse> RotateSecretAsync(Guid userId, Guid endpointId, CancellationToken ct = default);
     Task<WebhookDeliveryDto> TriggerTestWebhookAsync(Guid userId, Guid endpointId, string? eventType, CancellationToken ct = default);
     Task QueueWebhookEventAsync(string eventType, object data, CancellationToken ct = default);
+    /// <summary>
+    /// Queues one platform event for every active endpoint subscribed to its type, keeping the event's own id. Safe to
+    /// call again for the same event: endpoints that already have it are skipped. Returns how many deliveries were queued.
+    /// </summary>
+    Task<int> QueuePlatformEventAsync(string eventId, string eventType, int version, DateTime occurredAtUtc, System.Text.Json.Nodes.JsonObject data, CancellationToken ct = default);
 }
 
 public interface IApiUsageService

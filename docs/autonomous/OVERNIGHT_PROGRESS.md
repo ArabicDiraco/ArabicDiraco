@@ -80,3 +80,40 @@ One entry per cycle, newest last. Each entry: what was done, test evidence, comm
   play count unchanged after page views.
 - Next: G5 event registry (queue item 3).
 
+## Cycle 5 — 11 Dec 2026: G5 event registry
+
+- Found: the outbox (`OutboxMessages` + worker) existed but nothing wrote to it, two API instances would have delivered
+  the same message twice, and a message that used all attempts stayed "pending" for ever without anyone seeing it.
+- Built the event registry on it (`docs/platform/events.md`):
+  - a catalogue of 9 event types with versioned JSON Schemas (draft-07, strict), checked with NJsonSchema (MIT) after
+    rejecting JsonSchema.Net 9 (maintenance-fee EULA) and Corvus.Json.Validator (compiles code at run time);
+  - publishers in identity (registration), products (created, status changed), ledger (posted, reversed), approvals
+    (each vote, correlated with what the approval ran), content (article and episode published, staged inside
+    `SaveChangesAsync`) and technology (project approved);
+  - delivery with a lease and a concurrency token, one delivery row per consumer, backoff from 5 s to 1 h with jitter,
+    dead letters after the consumer's attempt limit, replay with a reason (audited) or through an approval request;
+  - database triggers that refuse any change to what an event says happened; existing rows are migrated in place
+    (`20261211_10_event_registry`);
+  - permissions: `platform-events` read / update / manage; personal and financial data only with manage;
+  - the first consumer, `developer-webhooks`, queues public events for developer webhooks once per event and endpoint;
+  - admin page Developers → Event log (events, failed deliveries, event types with schemas, consumers, detail window
+    with replay), SDK `client.events`.
+- Fixed during the browser test: "Failing now" also counted dead letters, so one failed delivery showed in two cards;
+  it now counts only deliveries that will be tried again (test added). The classification labels made the Event types
+  tab scroll sideways on a phone.
+- Evidence: unit 408/408 (7 new); integration 137/137 in memory and 137/137 on PostgreSQL 16 (7 new); admin unit
+  tests 9/9 (3 new); admin type check: no new errors (12 old ones remain); admin production build passes. Live run on
+  the local PostgreSQL database with the older table: the migration converted 2 old rows, the trigger refused an edit
+  of an event's data and allowed a status change. Browser run at 1440 px, 820 px and iPhone 13: real events from the
+  API (product created and retired, article published, account registered), filters, detail, a delivery set to failed
+  in the local database and replayed from the page (delivered again by the worker, 1 audit row), a role with read
+  only (personal data hidden, no replay button), an editor without the role (no menu item, permission message); no
+  sideways scrolling on any tab or in the detail window.
+- Next: G3 corporate structure (queue item 4).
+
+### Checkpoint
+
+- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 5).
+- Resume: start PostgreSQL (`pg_ctl -D /var/lib/postgresql/ewos-test2 -o '-p 55432 -k /tmp' start`), run the
+  integration tests with `ARABICDIRACO_TEST_POSTGRES="Host=/tmp;Port=55432;Username=postgres;Database=postgres"`,
+  then take queue item 4 in `AUTONOMOUS_MASTER_PLAN.md`.

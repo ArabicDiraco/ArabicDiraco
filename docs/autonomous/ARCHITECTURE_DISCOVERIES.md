@@ -20,7 +20,14 @@ Things learned by reading the code that are not obvious from the folder names. N
   duplicate of pages now in `apps/web`). All call the API through `packages/arabicdiraco-sdk-typescript`.
 - **Identity** lives in a separate repository (auth.diraco.com). The API still has its own users table; linking them
   is E3 and waits for the owner.
-- **Events**: a transactional outbox with background dispatch exists; there is no registry of event types or schemas.
+- **Events**: a transactional outbox with background dispatch existed, but nothing in `src` ever wrote to it, there was
+  no claim (two API instances would deliver the same message twice) and a message that used every attempt stayed
+  pending for ever, unseen. G5 (11 Dec 2026) turned it into the event registry: see `docs/platform/events.md`.
+- **Code that must run in integration tests belongs in `ArabicDiracoDbContext.SaveChangesAsync`**, not in an EF
+  interceptor: `CustomWebApplicationFactory` replaces the DbContext options without interceptors. The content
+  publication events are staged there for that reason.
+- **JSON Schema libraries for .NET**: JsonSchema.Net moved to an "Open Source Maintenance Fee" EULA in version 9 (not
+  allowed without owner approval under the licence policy); NJsonSchema (MIT) is used instead.
 - **CI** (`.github/workflows/ci.yml`): build and test, vulnerable-package scan, Docker build (push only from `main`).
   No SBOM, no licence check, no secret scan — G2 adds them (job `supply-chain`, 10 Dec 2026).
 - **Approval inputs are `jsonb`** in PostgreSQL (`CmsApprovalRequests.InputJson`): they can't be searched with a text

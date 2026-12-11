@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using ArabicDiraco.Application.Cms;
 using ArabicDiraco.Application.Products;
@@ -95,6 +95,13 @@ public static class DependencyInjection
         services.AddScoped<Technology.SbomService>();
         services.AddSingleton<ICmsApprovalOperation, Technology.TechnologyApproveApprovalOperation>();
         services.AddSingleton<ICmsApprovalOperation, Technology.TechnologyLicenceApprovalOperation>();
+
+        // DIRACO 3.0 §16: event registry, transactional outbox and per-consumer delivery.
+        services.AddSingleton<ICmsModule, Events.PlatformEventsModule>();
+        services.AddSingleton<Events.IPlatformEventConsumer, Events.DeveloperWebhooksConsumer>();
+        services.AddSingleton<Events.PlatformEventProcessor>();
+        services.AddScoped<Events.PlatformEventService>();
+        services.AddSingleton<ICmsApprovalOperation, Events.EventReplayApprovalOperation>();
 
         return services;
     }

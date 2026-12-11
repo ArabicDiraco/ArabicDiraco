@@ -67,6 +67,7 @@ public interface IApplicationDbContext
 
     // Step 7: Reliability & Operations
     DbSet<OutboxMessage> OutboxMessages { get; }
+    DbSet<OutboxDelivery> OutboxDeliveries { get; }
     DbSet<AbuseEvent> AbuseEvents { get; }
 
     // Step 8: Developer Platform & API Ecosystem

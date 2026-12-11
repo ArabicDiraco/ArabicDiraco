@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using ArabicDiraco.Application.Cms;
@@ -419,6 +419,8 @@ public sealed class ProductService
             new { product = key, name, host }, after: Snapshot(product));
         if (host is not null)
             CmsAudit.Add(_db, _access.Context, "products.domain.add", "product", product.Id.ToString(), new { product = key, host }, after: new { host, isPrimary = true });
+        Events.PlatformEvents.Stage(_db, "product.created", 1,
+            new { productId = product.Id, productKey = product.Key, name = product.Name, status = product.Status }, _access.Context);
         await _db.SaveChangesAsync(ct);
         _cache.Clear();
         return await ToDtoAsync(product, ct);
@@ -557,6 +559,8 @@ public sealed class ProductService
         product.UpdatedById = _access.Context.UserId;
         CmsAudit.Add(_db, _access.Context, "products.product.status", "product", product.Id.ToString(),
             new { product = product.Key, from, to }, before: new { status = from }, after: new { status = to });
+        Events.PlatformEvents.Stage(_db, "product.status_changed", 1,
+            new { productId = product.Id, productKey = product.Key, from, to }, _access.Context);
         await _db.SaveChangesAsync(ct);
         _cache.Clear();
         return await ToDtoAsync(product, ct);

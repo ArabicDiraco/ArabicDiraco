@@ -1,4 +1,4 @@
-using System.Text.Json.Nodes;
+﻿using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ArabicDiraco.Application.Interfaces;
@@ -502,6 +502,12 @@ public sealed class CmsApprovalService
                 impact = item.Impact, approvals, requiredApprovals = required
             },
             new { status = CmsApprovalStatuses.Pending }, new { status = item.Status });
+        // One event per vote, saved with it; the work the approval runs carries the same correlation id.
+        Events.PlatformEvents.Stage(_db, "approval.decided", 1, new
+        {
+            requestId = item.Id, operation = item.Operation, impact = item.Impact, decision = approve ? "approved" : "rejected",
+            status = item.Status, approvals, requiredApprovals = required
+        }, _access.Context, correlationId: $"approval:{item.Id}", idempotencyKey: $"approval:{item.Id}:{approverId}");
         await SaveDecisionAsync(ct);
 
         if (approve && final) await ExecuteAsync(item, op, ct);

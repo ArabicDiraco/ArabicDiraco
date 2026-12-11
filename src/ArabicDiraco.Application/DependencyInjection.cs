@@ -110,6 +110,17 @@ public static class DependencyInjection
         services.AddScoped<Events.PlatformEventService>();
         services.AddSingleton<ICmsApprovalOperation, Events.EventReplayApprovalOperation>();
 
+        // DIRACO Brokerage, simulation only: market data, client ledger, order management, simulated broker.
+        services.AddSingleton<ICmsModule, Brokerage.BrokeragePlatformModule>();
+        services.AddScoped<Brokerage.BrokerageMarket>();
+        services.AddScoped<Brokerage.BrokerageLedger>();
+        services.AddScoped<Brokerage.IBrokerAdapter, Brokerage.SimulatedBrokerAdapter>();
+        services.AddScoped<Brokerage.BrokerAdapters>();
+        services.AddScoped<Brokerage.BrokerageOrderService>();
+        services.AddScoped<Brokerage.BrokerageAccountService>();
+        services.AddScoped<Brokerage.BrokerageAdminService>();
+        services.AddSingleton<ICmsApprovalOperation, Brokerage.BrokerageCorrectionApprovalOperation>();
+
         return services;
     }
 }

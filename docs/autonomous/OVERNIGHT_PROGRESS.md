@@ -146,9 +146,41 @@ One entry per cycle, newest last. Each entry: what was done, test evidence, comm
 - Next: the owner sent a neobank and brokerage brief (11 Dec 2026): first a brokerage audit and architecture on the
   existing platform (simulated trading only), see `AUTONOMOUS_MASTER_PLAN.md`.
 
+## Cycle 7 — 11 Dec 2026: B0 brokerage audit and B1a simulated brokerage backend
+
+- Owner brief (11 Dec 2026): neobank, open-source financial infrastructure and DIRACO Brokerage, white screens, real
+  trading disabled. Audit and architecture: `docs/brokerage/open-source-audit.md` (Ghostfolio, OpenAlgo and LibreFolio
+  are AGPL, so reference only; OpenBB blocked on a changed owner; Fineract, Hyperswitch, Kong, Temporal by licence and
+  fit) and `docs/brokerage/architecture.md`.
+- Built (`Application/Brokerage`, migration `20261211_12_brokerage_simulation`, API `/api/v1/brokerage`):
+  - 24 instruments (the website's 20 stocks and 4 ETFs) with a year of simulated daily prices and a market worker
+    that moves prices every 30 seconds in Development only;
+  - practice accounts (one per person, numbered `SIM-…`) with simulated deposits and withdrawals: a request key per
+    move, a cap of 100,000 practice money, never more out than is there;
+  - orders: market, limit, stop and stop limit, day or good till cancelled, by quantity or by amount (fractional),
+    preview, modify and cancel, client order ids; a strict status table and an event per step;
+  - risk checks before the broker: buying power with cash held back for open buys, shares held back for open sells,
+    a 50 % price band, tick and decimal steps, maximum order value and open orders, kill switch, halted instruments,
+    restricted and closed accounts;
+  - a broker adapter interface with the simulated broker (fill, partial or reject per instrument) and its own record
+    of fills and cash; a live adapter needs a reviewed migration and the owner;
+  - a double-entry client ledger for cash and securities at average cost: every balance comes from it; PostgreSQL
+    keeps it insert-only and balanced at commit, refuses overdrafts and anything but `simulation`;
+  - reconciliation of the ledger against the broker's record, breaks with resolutions, and corrections only through
+    approval operation `brokerage.correction` (high impact, never by the requester);
+  - admin API: overview, accounts with status changes, orders with staff cancel, instruments and manual prices,
+    settings with a version check, reconciliation; everything audited; events `brokerage.account.opened`,
+    `brokerage.cash.moved`, `brokerage.order.status`, `brokerage.order.executed` in the event registry.
+- Fixed: ledger entries had number 0 on the in-memory test provider (non-key identity); quantities and prices came
+  back as `233.82000000` from PostgreSQL.
+- Evidence: unit 439/439 (21 new); integration 153/153 in memory and 153/153 on PostgreSQL 16 (10 new). Earlier smoke
+  run against a fresh local database through HTTP: open, deposit, repeat deposit, preview, buy, sell, refused oversell,
+  admin overview, a listener refused from admin, manual price, reconciliation with no breaks.
+- Next: B1b — SDK, white investor pages on the website, admin pages, browser test.
+
 ### Checkpoint
 
-- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 6).
+- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 7).
 - Resume: start PostgreSQL (`su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/lib/postgresql/ewos-test2 -o '-p 55432 -k /tmp' -l /tmp/pg55432.log start"`),
   run the integration tests with `ARABICDIRACO_TEST_POSTGRES="Host=/tmp;Port=55432;Username=postgres;Database=postgres"`,
   then take the first open item in `AUTONOMOUS_MASTER_PLAN.md`.

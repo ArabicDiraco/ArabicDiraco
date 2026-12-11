@@ -47,3 +47,5 @@ Things learned by reading the code that are not obvious from the folder names. N
   Give such a wrapper `position: relative`.
 - **The main repository has no other active agents yet** (11 Dec 2026): only this session's branch and older merged
   branches. Agents working in parallel should follow `docs/autonomous/AGENTS.md`.
+- **The EF Core in-memory provider only generates values for key properties.** A non-key identity column (`BrokerageLedgerEntry.Number`) stays 0 there, so tests on the in-memory provider saw every entry as number 0. `InMemoryNumberGenerator` numbers them on that provider only; PostgreSQL keeps its identity column.
+- **Money in the brokerage is integer minor units; quantities and prices are decimals with trailing zeros trimmed for display** (`BrokerageMath.Clean`): PostgreSQL `numeric(28,8)` gives back `233.82000000`, which reads badly in messages and JSON.

@@ -242,6 +242,7 @@ try
     builder.Services.AddHostedService<CmsSchedulerWorker>();
     builder.Services.AddHostedService<AuditChainWorker>();
     builder.Services.AddHostedService<ProductDomainCheckWorker>();
+    builder.Services.AddHostedService<BrokerageMarketWorker>();
     // Requests refused by the role policies are recorded as security events in the audit trail.
     builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ArabicDiraco.Api.Controllers.v1.AuditingAuthorizationResultHandler>();
 
@@ -372,6 +373,8 @@ try
                 CmsMigrator.Run(db);
                 CmsRoleService.EnsureBuiltInRolesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
                 ArabicDiraco.Application.Ledger.LedgerService.EnsureCurrenciesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
+                // Brokerage simulation: settings row, the starting instrument list and its generated price history.
+                ArabicDiraco.Application.Brokerage.BrokerageMarket.EnsureDefaultsAsync(db, CancellationToken.None).GetAwaiter().GetResult();
                 var hasUsers = DatabaseBootstrap.HasUsersTable(db) && db.Users.Any();
                 if (!hasUsers && !app.Environment.IsProduction())
                 {

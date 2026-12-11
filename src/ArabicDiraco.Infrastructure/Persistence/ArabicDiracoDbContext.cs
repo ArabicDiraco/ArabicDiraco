@@ -117,6 +117,20 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<CorporateAppointment> CorporateAppointments => Set<CorporateAppointment>();
     public DbSet<BoardResolution> BoardResolutions => Set<BoardResolution>();
     public DbSet<GovernanceCalendarItem> GovernanceCalendarItems => Set<GovernanceCalendarItem>();
+    public DbSet<BrokerageInstrument> BrokerageInstruments => Set<BrokerageInstrument>();
+    public DbSet<BrokeragePriceBar> BrokeragePriceBars => Set<BrokeragePriceBar>();
+    public DbSet<BrokeragePriceTick> BrokeragePriceTicks => Set<BrokeragePriceTick>();
+    public DbSet<BrokerageAccount> BrokerageAccounts => Set<BrokerageAccount>();
+    public DbSet<BrokerageLedgerEntry> BrokerageLedgerEntries => Set<BrokerageLedgerEntry>();
+    public DbSet<BrokerageLedgerLine> BrokerageLedgerLines => Set<BrokerageLedgerLine>();
+    public DbSet<BrokerageOrder> BrokerageOrders => Set<BrokerageOrder>();
+    public DbSet<BrokerageOrderEvent> BrokerageOrderEvents => Set<BrokerageOrderEvent>();
+    public DbSet<BrokerageExecution> BrokerageExecutions => Set<BrokerageExecution>();
+    public DbSet<BrokerageSimulatedFill> BrokerageSimulatedFills => Set<BrokerageSimulatedFill>();
+    public DbSet<BrokerageSimulatedCashMovement> BrokerageSimulatedCashMovements => Set<BrokerageSimulatedCashMovement>();
+    public DbSet<BrokerageSettings> BrokerageSettings => Set<BrokerageSettings>();
+    public DbSet<BrokerageReconciliationRun> BrokerageReconciliationRuns => Set<BrokerageReconciliationRun>();
+    public DbSet<BrokerageReconciliationBreak> BrokerageReconciliationBreaks => Set<BrokerageReconciliationBreak>();
     public DbSet<SharedNavigation> SharedNavigations => Set<SharedNavigation>();
     public DbSet<RegulatoryRequirement> RegulatoryRequirements => Set<RegulatoryRequirement>();
     public DbSet<LedgerCurrency> LedgerCurrencies => Set<LedgerCurrency>();
@@ -748,6 +762,9 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         });
 
         ConfigureCms(modelBuilder);
+        // The in-memory test provider generates key values only; number brokerage ledger entries there in the same order.
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
+            modelBuilder.Entity<BrokerageLedgerEntry>().Property(e => e.Number).HasValueGenerator<InMemoryNumberGenerator>();
     }
 
     /// <summary>Website operating system tables. JSON is stored as jsonb on PostgreSQL.</summary>
@@ -1010,6 +1027,163 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(r => r.Title).HasMaxLength(200).IsRequired();
             b.Property(r => r.Text).HasMaxLength(20000).IsRequired();
             b.Property(r => r.Status).HasMaxLength(16).IsRequired();
+        });
+
+        // DIRACO Brokerage (simulation): instruments, prices, accounts, client ledger, orders, executions, reconciliation.
+        modelBuilder.Entity<BrokerageInstrument>(b =>
+        {
+            b.HasIndex(i => new { i.Exchange, i.Symbol }).IsUnique();
+            b.HasIndex(i => i.Symbol);
+            b.Property(i => i.Symbol).HasMaxLength(16).IsRequired();
+            b.Property(i => i.Name).HasMaxLength(200).IsRequired();
+            b.Property(i => i.Kind).HasMaxLength(16).IsRequired();
+            b.Property(i => i.Exchange).HasMaxLength(8).IsRequired();
+            b.Property(i => i.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(i => i.Isin).HasMaxLength(12);
+            b.Property(i => i.Sector).HasMaxLength(60);
+            b.Property(i => i.PriceTick).HasPrecision(20, 8);
+            b.Property(i => i.Status).HasMaxLength(16).IsRequired();
+            b.Property(i => i.SimulationBehaviour).HasMaxLength(16).IsRequired();
+        });
+        modelBuilder.Entity<BrokeragePriceBar>(b =>
+        {
+            b.HasIndex(x => new { x.InstrumentId, x.Source, x.Day }).IsUnique();
+            b.HasOne<BrokerageInstrument>().WithMany().HasForeignKey(x => x.InstrumentId).OnDelete(DeleteBehavior.Restrict);
+            foreach (var p in new[] { nameof(BrokeragePriceBar.Open), nameof(BrokeragePriceBar.High), nameof(BrokeragePriceBar.Low), nameof(BrokeragePriceBar.Close) })
+                b.Property<decimal>(p).HasPrecision(20, 8);
+            b.Property(x => x.Source).HasMaxLength(24).IsRequired();
+        });
+        modelBuilder.Entity<BrokeragePriceTick>(b =>
+        {
+            b.HasIndex(x => new { x.InstrumentId, x.AtUtc });
+            b.HasOne<BrokerageInstrument>().WithMany().HasForeignKey(x => x.InstrumentId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Price).HasPrecision(20, 8);
+            b.Property(x => x.Source).HasMaxLength(24).IsRequired();
+        });
+        modelBuilder.Entity<BrokerageAccount>(b =>
+        {
+            b.HasIndex(a => a.Number).IsUnique();
+            b.HasIndex(a => new { a.OwnerUserId, a.Mode }).IsUnique();
+            b.Property(a => a.Number).HasMaxLength(20).IsRequired();
+            b.Property(a => a.Mode).HasMaxLength(16).IsRequired();
+            b.Property(a => a.BaseCurrency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(a => a.Status).HasMaxLength(16).IsRequired();
+            b.Property(a => a.StatusReason).HasMaxLength(500);
+            // Every change to the account's cash or securities bumps the version, so two writers can't both spend the same cash.
+            b.Property(a => a.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<BrokerageLedgerEntry>(b =>
+        {
+            b.HasIndex(e => e.Number).IsUnique();
+            b.HasIndex(e => e.IdempotencyKey).IsUnique();
+            b.HasIndex(e => e.AccountId);
+            b.HasIndex(e => e.OrderId);
+            b.Property(e => e.Number).ValueGeneratedOnAdd().UseIdentityByDefaultColumn();
+            b.Property(e => e.Type).HasMaxLength(16).IsRequired();
+            b.Property(e => e.Description).HasMaxLength(300).IsRequired();
+            b.Property(e => e.IdempotencyKey).HasMaxLength(120).IsRequired();
+            b.Property(e => e.Mode).HasMaxLength(16).IsRequired();
+            b.HasMany(e => e.Lines).WithOne(l => l.Entry).HasForeignKey(l => l.EntryId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<BrokerageLedgerLine>(b =>
+        {
+            b.HasIndex(l => new { l.AccountId, l.Book, l.Currency });
+            b.HasIndex(l => new { l.AccountId, l.InstrumentId });
+            b.HasIndex(l => new { l.EntryId, l.LineNumber }).IsUnique();
+            b.Property(l => l.HouseAccount).HasMaxLength(24);
+            b.Property(l => l.Book).HasMaxLength(12).IsRequired();
+            b.Property(l => l.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(l => l.Quantity).HasPrecision(28, 8);
+        });
+        modelBuilder.Entity<BrokerageOrder>(b =>
+        {
+            b.HasIndex(o => new { o.AccountId, o.ClientOrderId }).IsUnique();
+            b.HasIndex(o => new { o.Status, o.InstrumentId });
+            b.HasIndex(o => new { o.AccountId, o.CreatedAtUtc });
+            b.HasOne<BrokerageAccount>().WithMany().HasForeignKey(o => o.AccountId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<BrokerageInstrument>().WithMany().HasForeignKey(o => o.InstrumentId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(o => o.ClientOrderId).HasMaxLength(64).IsRequired();
+            b.Property(o => o.Side).HasMaxLength(8).IsRequired();
+            b.Property(o => o.Type).HasMaxLength(16).IsRequired();
+            b.Property(o => o.TimeInForce).HasMaxLength(8).IsRequired();
+            b.Property(o => o.Quantity).HasPrecision(28, 8);
+            b.Property(o => o.FilledQuantity).HasPrecision(28, 8);
+            b.Property(o => o.LimitPrice).HasPrecision(20, 8);
+            b.Property(o => o.StopPrice).HasPrecision(20, 8);
+            b.Property(o => o.Status).HasMaxLength(20).IsRequired();
+            b.Property(o => o.RejectReason).HasMaxLength(300);
+            b.Property(o => o.Adapter).HasMaxLength(24).IsRequired();
+            b.Property(o => o.BrokerOrderId).HasMaxLength(64);
+            b.Property(o => o.PlacedBy).HasMaxLength(12).IsRequired();
+            b.Property(o => o.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<BrokerageOrderEvent>(b =>
+        {
+            b.HasIndex(e => new { e.OrderId, e.Sequence }).IsUnique();
+            b.HasOne<BrokerageOrder>().WithMany().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(e => e.FromStatus).HasMaxLength(20);
+            b.Property(e => e.ToStatus).HasMaxLength(20).IsRequired();
+            b.Property(e => e.Kind).HasMaxLength(16).IsRequired();
+            b.Property(e => e.Reason).HasMaxLength(300);
+            b.Property(e => e.DataJson).HasMaxLength(4000);
+        });
+        modelBuilder.Entity<BrokerageExecution>(b =>
+        {
+            b.HasIndex(e => e.ExecId).IsUnique();
+            b.HasIndex(e => e.OrderId);
+            b.HasIndex(e => new { e.AccountId, e.ExecutedAtUtc });
+            b.HasOne<BrokerageOrder>().WithMany().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(e => e.ExecId).HasMaxLength(64).IsRequired();
+            b.Property(e => e.Side).HasMaxLength(8).IsRequired();
+            b.Property(e => e.Quantity).HasPrecision(28, 8);
+            b.Property(e => e.Price).HasPrecision(20, 8);
+            b.Property(e => e.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(e => e.Venue).HasMaxLength(16).IsRequired();
+            b.Property(e => e.PriceSource).HasMaxLength(24).IsRequired();
+        });
+        modelBuilder.Entity<BrokerageSimulatedFill>(b =>
+        {
+            b.HasIndex(f => f.ExecId).IsUnique();
+            b.HasIndex(f => f.AccountNumber);
+            b.Property(f => f.ExecId).HasMaxLength(64).IsRequired();
+            b.Property(f => f.BrokerOrderId).HasMaxLength(64).IsRequired();
+            b.Property(f => f.AccountNumber).HasMaxLength(20).IsRequired();
+            b.Property(f => f.Symbol).HasMaxLength(16).IsRequired();
+            b.Property(f => f.Side).HasMaxLength(8).IsRequired();
+            b.Property(f => f.Quantity).HasPrecision(28, 8);
+            b.Property(f => f.Price).HasPrecision(20, 8);
+            b.Property(f => f.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+        });
+        modelBuilder.Entity<BrokerageSimulatedCashMovement>(b =>
+        {
+            b.HasIndex(m => m.Reference).IsUnique();
+            b.HasIndex(m => m.AccountNumber);
+            b.Property(m => m.Reference).HasMaxLength(120).IsRequired();
+            b.Property(m => m.AccountNumber).HasMaxLength(20).IsRequired();
+            b.Property(m => m.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+        });
+        modelBuilder.Entity<BrokerageSettings>(b =>
+        {
+            b.Property(x => x.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(x => x.Version).IsConcurrencyToken();
+        });
+        modelBuilder.Entity<BrokerageReconciliationRun>(b =>
+        {
+            b.HasIndex(r => r.CreatedAtUtc);
+            b.Property(r => r.Adapter).HasMaxLength(24).IsRequired();
+        });
+        modelBuilder.Entity<BrokerageReconciliationBreak>(b =>
+        {
+            b.HasIndex(x => new { x.Status, x.CreatedAtUtc });
+            b.HasIndex(x => x.RunId);
+            b.HasOne<BrokerageReconciliationRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<BrokerageAccount>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Book).HasMaxLength(12).IsRequired();
+            b.Property(x => x.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(x => x.LedgerQuantity).HasPrecision(28, 8);
+            b.Property(x => x.BrokerQuantity).HasPrecision(28, 8);
+            b.Property(x => x.Status).HasMaxLength(12).IsRequired();
+            b.Property(x => x.Resolution).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<GovernanceCalendarItem>(b =>

@@ -111,6 +111,20 @@ public interface IApplicationDbContext
     DbSet<CorporateAppointment> CorporateAppointments { get; }
     DbSet<BoardResolution> BoardResolutions { get; }
     DbSet<GovernanceCalendarItem> GovernanceCalendarItems { get; }
+    DbSet<BrokerageInstrument> BrokerageInstruments { get; }
+    DbSet<BrokeragePriceBar> BrokeragePriceBars { get; }
+    DbSet<BrokeragePriceTick> BrokeragePriceTicks { get; }
+    DbSet<BrokerageAccount> BrokerageAccounts { get; }
+    DbSet<BrokerageLedgerEntry> BrokerageLedgerEntries { get; }
+    DbSet<BrokerageLedgerLine> BrokerageLedgerLines { get; }
+    DbSet<BrokerageOrder> BrokerageOrders { get; }
+    DbSet<BrokerageOrderEvent> BrokerageOrderEvents { get; }
+    DbSet<BrokerageExecution> BrokerageExecutions { get; }
+    DbSet<BrokerageSimulatedFill> BrokerageSimulatedFills { get; }
+    DbSet<BrokerageSimulatedCashMovement> BrokerageSimulatedCashMovements { get; }
+    DbSet<BrokerageSettings> BrokerageSettings { get; }
+    DbSet<BrokerageReconciliationRun> BrokerageReconciliationRuns { get; }
+    DbSet<BrokerageReconciliationBreak> BrokerageReconciliationBreaks { get; }
     DbSet<SharedNavigation> SharedNavigations { get; }
     DbSet<RegulatoryRequirement> RegulatoryRequirements { get; }
     DbSet<LedgerCurrency> LedgerCurrencies { get; }

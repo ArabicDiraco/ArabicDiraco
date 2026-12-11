@@ -611,6 +611,285 @@
           }
         }
       }
+    },
+    {
+      "type": "brokerage.account.opened",
+      "version": 1,
+      "title": "Practice account opened",
+      "description": "A signed-in user opened their practice brokerage account. Simulation only: it holds simulated money.",
+      "source": "brokerage",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accountId",
+          "number",
+          "mode",
+          "currency"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulation"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "brokerage.cash.moved",
+      "version": 1,
+      "title": "Practice cash moved",
+      "description": "Simulated cash was added to, taken from or corrected in a practice account, as a balanced client ledger entry. No real money moved.",
+      "source": "brokerage",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accountId",
+          "ledgerEntryId",
+          "type",
+          "currency",
+          "amountMinor",
+          "mode"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ledgerEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "withdrawal",
+              "correction"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "amountMinor": {
+            "type": "integer"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "brokerage.order.status",
+      "version": 1,
+      "title": "Order status changed",
+      "description": "A brokerage order moved to its next status: accepted, rejected, triggered, partially filled, filled, cancelled or expired. A status is not a settlement.",
+      "source": "brokerage",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "orderId",
+          "accountId",
+          "clientOrderId",
+          "symbol",
+          "side",
+          "type",
+          "quantity",
+          "filledQuantity",
+          "from",
+          "status",
+          "reason",
+          "mode"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientOrderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "market",
+              "limit",
+              "stop",
+              "stop_limit"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "filledQuantity": {
+            "type": "number",
+            "minimum": 0
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "accepted",
+              "triggered",
+              "partially_filled",
+              "filled",
+              "cancelled",
+              "rejected",
+              "expired"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulation"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "brokerage.order.executed",
+      "version": 1,
+      "title": "Order executed",
+      "description": "The simulated broker filled (part of) an order, and the fill was booked in the client ledger. Simulated: no real securities or money moved.",
+      "source": "brokerage",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "executionId",
+          "execId",
+          "orderId",
+          "accountId",
+          "symbol",
+          "side",
+          "quantity",
+          "price",
+          "valueMinor",
+          "feeMinor",
+          "currency",
+          "ledgerEntryId",
+          "mode"
+        ],
+        "properties": {
+          "executionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "execId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "symbol": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "buy",
+              "sell"
+            ]
+          },
+          "quantity": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "price": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "valueMinor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "feeMinor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "ledgerEntryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulation"
+            ]
+          }
+        }
+      }
     }
   ]
 }

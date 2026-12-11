@@ -73,7 +73,116 @@ public static class CmsMigrator
         new("20261211_11_corporate_structure",
             "DIRACO 3.0 §2 corporate structure: corporate profile per legal entity, parties outside the group, shareholdings with history, appointments, board and shareholder resolutions (frozen once adopted, guarded by the database) and the governance calendar",
             db => CorporateStatements(db)),
+
+        new("20261211_12_brokerage_simulation",
+            "DIRACO Brokerage, simulation only: instruments and simulated prices, practice accounts, an insert-only double-entry client ledger (balanced per book, currency and instrument, never negative, checked by the database), orders with their event history, executions, the simulated broker's own record, settings and reconciliation",
+            db => BrokerageStatements(db)),
     };
+
+    private static readonly string[] BrokerageTables =
+    {
+        "BrokerageInstruments", "BrokeragePriceBars", "BrokeragePriceTicks", "BrokerageAccounts", "BrokerageLedgerEntries", "BrokerageLedgerLines",
+        "BrokerageOrders", "BrokerageOrderEvents", "BrokerageExecutions", "BrokerageSimulatedFills", "BrokerageSimulatedCashMovements",
+        "BrokerageSettings", "BrokerageReconciliationRuns", "BrokerageReconciliationBreaks"
+    };
+
+    private static IReadOnlyList<string> BrokerageStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), BrokerageTables));
+        statements.AddRange(BrokerageGuardStatements);
+        return statements;
+    }
+
+    private static string Check(string table, string name, string condition) =>
+        $"ALTER TABLE \"{table}\" DROP CONSTRAINT IF EXISTS \"{name}\"; ALTER TABLE \"{table}\" ADD CONSTRAINT \"{name}\" CHECK ({condition});";
+
+    private static IEnumerable<string> AppendOnly(params string[] tables) => tables.SelectMany(t => new[]
+    {
+        $"DROP TRIGGER IF EXISTS \"TR_{t}_append_only\" ON \"{t}\";",
+        $"CREATE TRIGGER \"TR_{t}_append_only\" BEFORE UPDATE OR DELETE ON \"{t}\" FOR EACH ROW EXECUTE FUNCTION platform_append_only();",
+        $"DROP TRIGGER IF EXISTS \"TR_{t}_no_truncate\" ON \"{t}\";",
+        $"CREATE TRIGGER \"TR_{t}_no_truncate\" BEFORE TRUNCATE ON \"{t}\" FOR EACH STATEMENT EXECUTE FUNCTION platform_append_only();",
+    });
+
+    /// <summary>
+    /// The database's own checks on the brokerage. Only simulation accounts and entries can exist: a live mode needs a
+    /// reviewed migration. Client ledger entries, executions, order events, the simulated broker's record and price
+    /// ticks are insert-only. At commit, every entry must balance per book, currency and instrument, and leave no
+    /// account with negative cash or shares.
+    /// </summary>
+    public static readonly IReadOnlyList<string> BrokerageGuardStatements = new List<string>
+    {
+        Check("BrokerageAccounts", "CK_BrokerageAccounts_simulation_only", "\"Mode\" = 'simulation'"),
+        Check("BrokerageAccounts", "CK_BrokerageAccounts_status", "\"Status\" IN ('active', 'restricted', 'closed')"),
+        Check("BrokerageLedgerEntries", "CK_BrokerageLedgerEntries_simulation_only", "\"Mode\" = 'simulation'"),
+        Check("BrokerageLedgerEntries", "CK_BrokerageLedgerEntries_type", "\"Type\" IN ('deposit', 'withdrawal', 'trade', 'correction')"),
+        Check("BrokerageLedgerLines", "CK_BrokerageLedgerLines_holder", "(\"AccountId\" IS NULL) <> (\"HouseAccount\" IS NULL)"),
+        Check("BrokerageLedgerLines", "CK_BrokerageLedgerLines_book",
+            "(\"Book\" = 'cash' AND \"InstrumentId\" IS NULL AND \"Quantity\" = 0 AND \"CostMinor\" = 0) OR (\"Book\" = 'securities' AND \"InstrumentId\" IS NOT NULL AND \"CashMinor\" = 0)"),
+        Check("BrokerageOrders", "CK_BrokerageOrders_status",
+            "\"Status\" IN ('new', 'accepted', 'triggered', 'partially_filled', 'filled', 'cancelled', 'rejected', 'expired')"),
+        Check("BrokerageOrders", "CK_BrokerageOrders_quantities",
+            "\"Quantity\" > 0 AND \"FilledQuantity\" >= 0 AND \"FilledQuantity\" <= \"Quantity\" AND \"ReservedCashMinor\" >= 0 AND \"FeesMinor\" >= 0 AND \"FilledValueMinor\" >= 0"),
+        Check("BrokerageOrders", "CK_BrokerageOrders_prices",
+            "(\"LimitPrice\" IS NULL OR \"LimitPrice\" > 0) AND (\"StopPrice\" IS NULL OR \"StopPrice\" > 0)"),
+        Check("BrokerageExecutions", "CK_BrokerageExecutions_positive", "\"Quantity\" > 0 AND \"Price\" > 0 AND \"ValueMinor\" >= 0 AND \"FeeMinor\" >= 0"),
+        """
+CREATE OR REPLACE FUNCTION brokerage_entry_checks() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  entry_id uuid := NEW."EntryId";
+  problem text;
+BEGIN
+  SELECT 'cash in ' || "Currency" || ' does not balance' INTO problem FROM "BrokerageLedgerLines"
+    WHERE "EntryId" = entry_id AND "Book" = 'cash' GROUP BY "Currency" HAVING SUM("CashMinor") <> 0 LIMIT 1;
+  IF problem IS NULL THEN
+    SELECT 'securities do not balance' INTO problem FROM "BrokerageLedgerLines"
+      WHERE "EntryId" = entry_id AND "Book" = 'securities' GROUP BY "InstrumentId", "Currency"
+      HAVING SUM("Quantity") <> 0 OR SUM("CostMinor") <> 0 LIMIT 1;
+  END IF;
+  IF problem IS NULL THEN
+    SELECT 'an account would hold negative cash' INTO problem FROM "BrokerageLedgerLines" l
+      WHERE l."Book" = 'cash' AND l."AccountId" IN (SELECT "AccountId" FROM "BrokerageLedgerLines" WHERE "EntryId" = entry_id AND "AccountId" IS NOT NULL)
+      GROUP BY l."AccountId", l."Currency" HAVING SUM(l."CashMinor") < 0 LIMIT 1;
+  END IF;
+  IF problem IS NULL THEN
+    SELECT 'an account would hold a negative number of shares' INTO problem FROM "BrokerageLedgerLines" l
+      WHERE l."Book" = 'securities' AND l."AccountId" IN (SELECT "AccountId" FROM "BrokerageLedgerLines" WHERE "EntryId" = entry_id AND "AccountId" IS NOT NULL)
+      GROUP BY l."AccountId", l."InstrumentId" HAVING SUM(l."Quantity") < 0 LIMIT 1;
+  END IF;
+  IF problem IS NOT NULL THEN
+    RAISE EXCEPTION 'Client ledger entry refused: %', problem USING ERRCODE = '23514';
+  END IF;
+  RETURN NULL;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_BrokerageLedgerLines_balanced\" ON \"BrokerageLedgerLines\";",
+        "CREATE CONSTRAINT TRIGGER \"TR_BrokerageLedgerLines_balanced\" AFTER INSERT ON \"BrokerageLedgerLines\" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION brokerage_entry_checks();",
+        """
+CREATE OR REPLACE FUNCTION brokerage_entry_has_lines() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM "BrokerageLedgerLines" WHERE "EntryId" = NEW."Id") THEN
+    RAISE EXCEPTION 'Client ledger entry % has no lines', NEW."Number" USING ERRCODE = '23514';
+  END IF;
+  RETURN NULL;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_BrokerageLedgerEntries_has_lines\" ON \"BrokerageLedgerEntries\";",
+        "CREATE CONSTRAINT TRIGGER \"TR_BrokerageLedgerEntries_has_lines\" AFTER INSERT ON \"BrokerageLedgerEntries\" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION brokerage_entry_has_lines();",
+        """
+CREATE OR REPLACE FUNCTION brokerage_bar_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD."Day" < (now() AT TIME ZONE 'utc')::date THEN
+    RAISE EXCEPTION 'Price bars of past days are final' USING ERRCODE = '42501';
+  END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_BrokeragePriceBars_guard\" ON \"BrokeragePriceBars\";",
+        "CREATE TRIGGER \"TR_BrokeragePriceBars_guard\" BEFORE UPDATE OR DELETE ON \"BrokeragePriceBars\" FOR EACH ROW EXECUTE FUNCTION brokerage_bar_guard();",
+    }.Concat(AppendOnly("BrokerageLedgerEntries", "BrokerageLedgerLines", "BrokerageExecutions", "BrokerageOrderEvents",
+        "BrokerageSimulatedFills", "BrokerageSimulatedCashMovements", "BrokeragePriceTicks")).ToList();
 
     private static IReadOnlyList<string> CorporateStatements(ArabicDiracoDbContext db)
     {

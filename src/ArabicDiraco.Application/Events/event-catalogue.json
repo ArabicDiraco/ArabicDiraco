@@ -383,6 +383,419 @@
           }
         }
       }
+    },
+    {
+      "type": "banking.customer.registered",
+      "version": 1,
+      "title": "Banking customer registered",
+      "description": "A personal or business customer registered for Arabic Diraco banking (sandbox). Carries no personal data: read the customer through the API.",
+      "source": "banking",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "customerId",
+          "reference",
+          "type",
+          "countryCode"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "business"
+            ]
+          },
+          "countryCode": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.customer.verification_decided",
+      "version": 1,
+      "title": "Banking verification decided",
+      "description": "A compliance officer decided a customer's identity (KYC) or business (KYB) verification.",
+      "source": "banking",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "customerId",
+          "reference",
+          "decision",
+          "caseId"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.transfer.status_changed",
+      "version": 1,
+      "title": "Banking transfer status changed",
+      "description": "A transfer moved to a new state in its state machine. A completed transfer has a balanced banking transaction; nothing else moves money.",
+      "source": "banking",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transferId",
+          "reference",
+          "customerId",
+          "type",
+          "fromStatus",
+          "toStatus",
+          "amountMinor",
+          "currency"
+        ],
+        "properties": {
+          "transferId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "fx",
+              "external"
+            ]
+          },
+          "fromStatus": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "toStatus": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.transaction.posted",
+      "version": 1,
+      "title": "Banking transaction posted",
+      "description": "A balanced transaction was posted to the customer sub-ledger (simulated money in the sandbox).",
+      "source": "banking",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transactionId",
+          "reference",
+          "kind",
+          "transferId",
+          "cardId",
+          "reversalOfId",
+          "postingCount",
+          "currencies"
+        ],
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "transferId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cardId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reversalOfId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "postingCount": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.card.status_changed",
+      "version": 1,
+      "title": "Banking card status changed",
+      "description": "A card was issued, activated, frozen, unfrozen or cancelled. Never carries card numbers.",
+      "source": "banking",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cardId",
+          "customerId",
+          "fromStatus",
+          "toStatus",
+          "form"
+        ],
+        "properties": {
+          "cardId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromStatus": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "toStatus": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "virtual",
+              "physical"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.compliance.case_opened",
+      "version": 1,
+      "title": "Compliance case opened",
+      "description": "A verification, screening, monitoring or suspicious-activity case was opened for review by a person.",
+      "source": "banking",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "caseId",
+          "reference",
+          "customerId",
+          "type",
+          "severity",
+          "transferId"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "kyc",
+              "kyb",
+              "screening",
+              "monitoring",
+              "sar_review"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "transferId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.compliance.case_decided",
+      "version": 1,
+      "title": "Compliance case decided",
+      "description": "A compliance officer closed a case with a decision.",
+      "source": "banking",
+      "classification": "personal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "caseId",
+          "reference",
+          "customerId",
+          "type",
+          "outcome",
+          "transferId"
+        ],
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "kyc",
+              "kyb",
+              "screening",
+              "monitoring",
+              "sar_review"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "cleared",
+              "confirmed",
+              "verified",
+              "rejected",
+              "reported"
+            ]
+          },
+          "transferId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    {
+      "type": "banking.reconciliation.completed",
+      "version": 1,
+      "title": "Banking reconciliation completed",
+      "description": "The sub-ledger reconciliation ran. balanced is false when a critical issue was found.",
+      "source": "banking",
+      "classification": "internal",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accountsChecked",
+          "transactionsChecked",
+          "issueCount",
+          "balanced"
+        ],
+        "properties": {
+          "accountsChecked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "transactionsChecked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "issueCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "balanced": {
+            "type": "boolean"
+          }
+        }
+      }
     }
   ]
 }

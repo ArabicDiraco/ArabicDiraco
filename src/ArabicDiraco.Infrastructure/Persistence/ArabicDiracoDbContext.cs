@@ -118,6 +118,48 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<LedgerPeriod> LedgerPeriods => Set<LedgerPeriod>();
     public DbSet<LedgerJournalEntry> LedgerJournalEntries => Set<LedgerJournalEntry>();
     public DbSet<LedgerJournalLine> LedgerJournalLines => Set<LedgerJournalLine>();
+    public DbSet<BankCustomer> BankCustomers => Set<BankCustomer>();
+    public DbSet<BankCustomerMember> BankCustomerMembers => Set<BankCustomerMember>();
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+    public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
+    public DbSet<BankPosting> BankPostings => Set<BankPosting>();
+    public DbSet<BankHold> BankHolds => Set<BankHold>();
+    public DbSet<BankBeneficiary> BankBeneficiaries => Set<BankBeneficiary>();
+    public DbSet<BankFxQuote> BankFxQuotes => Set<BankFxQuote>();
+    public DbSet<BankTransfer> BankTransfers => Set<BankTransfer>();
+    public DbSet<BankTransferEvent> BankTransferEvents => Set<BankTransferEvent>();
+    public DbSet<BankCard> BankCards => Set<BankCard>();
+    public DbSet<BankComplianceCase> BankComplianceCases => Set<BankComplianceCase>();
+    public DbSet<BankNotification> BankNotifications => Set<BankNotification>();
+
+    public void DiscardChanges() => ChangeTracker.Clear();
+
+    public async Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct)
+    {
+        if (!Database.IsRelational() || Database.CurrentTransaction is not null) return await work();
+        await using var transaction = await Database.BeginTransactionAsync(ct);
+        var result = await work();
+        await transaction.CommitAsync(ct);
+        return result;
+    }
+
+    public async Task LockBankAccountsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0 || !Database.IsNpgsql() || Database.CurrentTransaction is null) return;
+        var ordered = ids.Distinct().OrderBy(id => id).ToArray();
+        await Database.ExecuteSqlRawAsync(
+            "SELECT 1 FROM \"BankAccounts\" WHERE \"Id\" = ANY({0}) ORDER BY \"Id\" FOR UPDATE", new object[] { ordered }, ct);
+    }
+
+    public bool IsWriteConflict(Exception exception)
+    {
+        for (var e = exception; e is not null; e = e.InnerException)
+        {
+            if (e is DbUpdateException) return true;
+            if (e is Npgsql.PostgresException pg && pg.SqlState is "40P01" or "40001" or "23505") return true;
+        }
+        return false;
+    }
     public DbSet<AuditChainEntry> AuditChainEntries => Set<AuditChainEntry>();
     public DbSet<TechnologyProject> TechnologyProjects => Set<TechnologyProject>();
     public DbSet<TechnologyDecision> TechnologyDecisions => Set<TechnologyDecision>();
@@ -1004,6 +1046,191 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(l => l.RateSource).HasMaxLength(100);
         });
 
+        // Banking sub-ledger (sandbox). Amounts are bigint minor units, rates numeric(28,10). Postings, transactions and
+        // transfer events are append-only (migration 20261211_11 adds the database guards).
+        modelBuilder.Entity<BankCustomer>(b =>
+        {
+            b.HasIndex(c => c.Reference).IsUnique();
+            b.HasIndex(c => c.Status);
+            b.Property(c => c.Reference).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Type).HasMaxLength(16).IsRequired();
+            b.Property(c => c.DisplayName).HasMaxLength(120).IsRequired();
+            b.Property(c => c.LegalName).HasMaxLength(200).IsRequired();
+            b.Property(c => c.Email).HasMaxLength(256).IsRequired();
+            b.Property(c => c.Phone).HasMaxLength(32);
+            b.Property(c => c.CountryCode).HasMaxLength(2).IsFixedLength().IsRequired();
+            b.Property(c => c.RegistrationNumber).HasMaxLength(64);
+            b.Property(c => c.Status).HasMaxLength(16).IsRequired();
+            b.Property(c => c.VerificationStatus).HasMaxLength(16).IsRequired();
+            b.Property(c => c.RiskRating).HasMaxLength(8).IsRequired();
+            b.HasOne<LegalEntity>().WithMany().HasForeignKey(c => c.LegalEntityId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<BankCustomerMember>(b =>
+        {
+            b.HasIndex(m => new { m.CustomerId, m.UserId }).IsUnique().HasFilter("\"Status\" = 'active'");
+            b.HasIndex(m => m.UserId);
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(m => m.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(m => m.Role).HasMaxLength(16).IsRequired();
+            b.Property(m => m.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<BankAccount>(b =>
+        {
+            b.HasIndex(a => a.Number).IsUnique();
+            b.HasIndex(a => a.CustomerId);
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(a => a.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(a => a.Kind).HasMaxLength(16).IsRequired();
+            b.Property(a => a.SystemKey).HasMaxLength(32);
+            b.Property(a => a.Number).HasMaxLength(40).IsRequired();
+            b.Property(a => a.Name).HasMaxLength(80).IsRequired();
+            b.Property(a => a.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(a => a.Status).HasMaxLength(16).IsRequired();
+            b.Property(a => a.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<BankTransaction>(b =>
+        {
+            b.HasIndex(t => t.Reference).IsUnique();
+            b.HasIndex(t => t.IdempotencyKey).IsUnique();
+            b.HasIndex(t => t.TransferId);
+            b.HasIndex(t => t.ReversalOfId).IsUnique().HasFilter("\"ReversalOfId\" IS NOT NULL AND \"Kind\" = 'reversal'");
+            b.HasIndex(t => t.PostedAtUtc);
+            b.HasMany(t => t.Postings).WithOne(p => p.Transaction).HasForeignKey(p => p.TransactionId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<BankTransaction>().WithMany().HasForeignKey(t => t.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(t => t.Reference).HasMaxLength(20).IsRequired();
+            b.Property(t => t.Kind).HasMaxLength(20).IsRequired();
+            b.Property(t => t.Description).HasMaxLength(300).IsRequired();
+            b.Property(t => t.IdempotencyKey).HasMaxLength(160).IsRequired();
+        });
+
+        modelBuilder.Entity<BankPosting>(b =>
+        {
+            b.HasIndex(p => new { p.AccountId, p.Sequence }).IsUnique();
+            b.HasIndex(p => p.TransactionId);
+            b.HasOne<BankAccount>().WithMany().HasForeignKey(p => p.AccountId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(p => p.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(p => p.Description).HasMaxLength(300);
+        });
+
+        modelBuilder.Entity<BankHold>(b =>
+        {
+            b.HasIndex(h => new { h.AccountId, h.Status });
+            b.HasIndex(h => h.TransferId);
+            b.HasIndex(h => new { h.CardId, h.Reason });
+            b.HasOne<BankAccount>().WithMany().HasForeignKey(h => h.AccountId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(h => h.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(h => h.Reason).HasMaxLength(120).IsRequired();
+            b.Property(h => h.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<BankBeneficiary>(b =>
+        {
+            b.HasIndex(x => x.CustomerId);
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Name).HasMaxLength(140).IsRequired();
+            b.Property(x => x.Type).HasMaxLength(16).IsRequired();
+            b.Property(x => x.AccountNumber).HasMaxLength(40);
+            b.Property(x => x.Iban).HasMaxLength(34);
+            b.Property(x => x.Bic).HasMaxLength(11);
+            b.Property(x => x.BankName).HasMaxLength(140);
+            b.Property(x => x.CountryCode).HasMaxLength(2).IsFixedLength().IsRequired();
+            b.Property(x => x.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(x => x.Status).HasMaxLength(16).IsRequired();
+            b.Property(x => x.ScreeningStatus).HasMaxLength(20).IsRequired();
+        });
+
+        modelBuilder.Entity<BankFxQuote>(b =>
+        {
+            b.HasIndex(q => q.CustomerId);
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(q => q.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(q => q.SellCurrency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(q => q.BuyCurrency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(q => q.MidRate).HasPrecision(28, 10);
+            b.Property(q => q.CustomerRate).HasPrecision(28, 10);
+            b.Property(q => q.Provider).HasMaxLength(40).IsRequired();
+            b.Property(q => q.Status).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<BankTransfer>(b =>
+        {
+            b.HasIndex(t => t.Reference).IsUnique();
+            b.HasIndex(t => new { t.CustomerId, t.IdempotencyKey }).IsUnique();
+            b.HasIndex(t => new { t.CustomerId, t.CreatedAtUtc });
+            b.HasIndex(t => t.Status);
+            b.HasIndex(t => t.ProviderReference);
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(t => t.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<BankAccount>().WithMany().HasForeignKey(t => t.FromAccountId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(t => t.Reference).HasMaxLength(20).IsRequired();
+            b.Property(t => t.Type).HasMaxLength(16).IsRequired();
+            b.Property(t => t.Currency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(t => t.CreditCurrency).HasMaxLength(3).IsFixedLength().IsRequired();
+            b.Property(t => t.FxRate).HasPrecision(28, 10);
+            b.Property(t => t.Description).HasMaxLength(140);
+            b.Property(t => t.Status).HasMaxLength(20).IsRequired();
+            b.Property(t => t.StatusReason).HasMaxLength(500);
+            b.Property(t => t.IdempotencyKey).HasMaxLength(100).IsRequired();
+            b.Property(t => t.RequestHash).HasMaxLength(64).IsRequired();
+            b.Property(t => t.Rail).HasMaxLength(40);
+            b.Property(t => t.ProviderReference).HasMaxLength(64);
+            b.Property(t => t.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<BankTransferEvent>(b =>
+        {
+            b.HasIndex(e => e.TransferId);
+            b.HasOne<BankTransfer>().WithMany().HasForeignKey(e => e.TransferId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(e => e.FromStatus).HasMaxLength(20).IsRequired();
+            b.Property(e => e.ToStatus).HasMaxLength(20).IsRequired();
+            b.Property(e => e.Reason).HasMaxLength(500);
+            b.Property(e => e.ActorType).HasMaxLength(16).IsRequired();
+        });
+
+        modelBuilder.Entity<BankCard>(b =>
+        {
+            b.HasIndex(c => c.CustomerId);
+            b.HasIndex(c => c.ProviderToken).IsUnique();
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(c => c.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<BankAccount>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(c => c.HolderName).HasMaxLength(26).IsRequired();
+            b.Property(c => c.Form).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Brand).HasMaxLength(20).IsRequired();
+            b.Property(c => c.Last4).HasMaxLength(4).IsFixedLength().IsRequired();
+            b.Property(c => c.ProviderToken).HasMaxLength(100).IsRequired();
+            b.Property(c => c.Provider).HasMaxLength(40).IsRequired();
+            b.Property(c => c.Status).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<BankComplianceCase>(b =>
+        {
+            b.HasIndex(c => c.Reference).IsUnique();
+            b.HasIndex(c => new { c.Status, c.Type });
+            b.HasIndex(c => c.CustomerId);
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(c => c.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(c => c.Reference).HasMaxLength(20).IsRequired();
+            b.Property(c => c.Type).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Status).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Severity).HasMaxLength(10).IsRequired();
+            b.Property(c => c.Reason).HasMaxLength(1000).IsRequired();
+            b.Property(c => c.Provider).HasMaxLength(40);
+            b.Property(c => c.ProviderReference).HasMaxLength(64);
+            b.Property(c => c.Outcome).HasMaxLength(16);
+            b.Property(c => c.DecisionNote).HasMaxLength(2000);
+            b.Property(c => c.Version).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<BankNotification>(b =>
+        {
+            b.HasIndex(n => new { n.CustomerId, n.CreatedAtUtc });
+            b.HasOne<BankCustomer>().WithMany().HasForeignKey(n => n.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(n => n.Type).HasMaxLength(40).IsRequired();
+            b.Property(n => n.Title).HasMaxLength(120).IsRequired();
+            b.Property(n => n.Body).HasMaxLength(500).IsRequired();
+            b.Property(n => n.Link).HasMaxLength(200);
+        });
+
         modelBuilder.Entity<TechnologyProject>(b =>
         {
             b.HasIndex(p => p.Key).IsUnique();
@@ -1087,7 +1314,8 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     {
         // Enforce ledger & audit log immutability: disallow updates or deletions
         var immutableViolations = ChangeTracker.Entries()
-            .Where(e => (e.Entity is AuditLog || e.Entity is FinancialTransaction) &&
+            .Where(e => (e.Entity is AuditLog || e.Entity is FinancialTransaction || e.Entity is BankTransaction || e.Entity is BankPosting ||
+                         e.Entity is BankTransferEvent) &&
                         (e.State == EntityState.Modified || e.State == EntityState.Deleted))
             .ToList();
 

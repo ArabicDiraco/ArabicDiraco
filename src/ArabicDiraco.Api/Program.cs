@@ -60,6 +60,10 @@ try
 
     // 2. Add Layer Dependencies
     builder.Services.AddApplication();
+    builder.Services.Configure<ArabicDiraco.Application.Banking.BankingOptions>(
+        builder.Configuration.GetSection(ArabicDiraco.Application.Banking.BankingOptions.SectionName));
+    ArabicDiraco.Application.Banking.BankingRegistration.AddBanking(builder.Services,
+        builder.Configuration[$"{ArabicDiraco.Application.Banking.BankingOptions.SectionName}:Mode"]);
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddSingleton<IContentRealtimePublisher, SignalRContentRealtimePublisher>();
 

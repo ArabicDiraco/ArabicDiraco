@@ -112,6 +112,19 @@ public interface IApplicationDbContext
     DbSet<LedgerPeriod> LedgerPeriods { get; }
     DbSet<LedgerJournalEntry> LedgerJournalEntries { get; }
     DbSet<LedgerJournalLine> LedgerJournalLines { get; }
+    DbSet<BankCustomer> BankCustomers { get; }
+    DbSet<BankCustomerMember> BankCustomerMembers { get; }
+    DbSet<BankAccount> BankAccounts { get; }
+    DbSet<BankTransaction> BankTransactions { get; }
+    DbSet<BankPosting> BankPostings { get; }
+    DbSet<BankHold> BankHolds { get; }
+    DbSet<BankBeneficiary> BankBeneficiaries { get; }
+    DbSet<BankFxQuote> BankFxQuotes { get; }
+    DbSet<BankTransfer> BankTransfers { get; }
+    DbSet<BankTransferEvent> BankTransferEvents { get; }
+    DbSet<BankCard> BankCards { get; }
+    DbSet<BankComplianceCase> BankComplianceCases { get; }
+    DbSet<BankNotification> BankNotifications { get; }
     DbSet<AuditChainEntry> AuditChainEntries { get; }
     DbSet<TechnologyProject> TechnologyProjects { get; }
     DbSet<TechnologyDecision> TechnologyDecisions { get; }
@@ -119,5 +132,17 @@ public interface IApplicationDbContext
     DbSet<SbomComponent> SbomComponents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets every pending change and tracked entity, so a failed unit of work can be retried from a clean state.</summary>
+    void DiscardChanges();
+
+    /// <summary>Runs <paramref name="work"/> in one database transaction (committed when it returns). Without a relational database it just runs it.</summary>
+    Task<T> InTransactionAsync<T>(Func<Task<T>> work, CancellationToken ct);
+
+    /// <summary>Locks banking accounts until the current transaction ends (SELECT … FOR UPDATE, in id order). A no-op without PostgreSQL.</summary>
+    Task LockBankAccountsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
+
+    /// <summary>Whether a failure is a write conflict worth retrying: a concurrency token, a unique key, a deadlock or a serialization failure.</summary>
+    bool IsWriteConflict(Exception exception);
 }
 

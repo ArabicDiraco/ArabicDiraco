@@ -69,6 +69,147 @@ public static class CmsMigrator
         new("20261211_10_event_registry",
             "DIRACO 3.0 §16 event registry: versioned, correlated events in the outbox with leases and a status, one delivery row per consumer with retries and dead letters, and a guard that keeps what happened unchanged",
             db => EventRegistryStatements(db)),
+
+        new("20261211_11_banking_core",
+            "Arabic Diraco banking (sandbox): customers and members, the customer sub-ledger (accounts, balanced transactions, postings with running balances, holds), beneficiaries, FX quotes, transfers with their state history, cards (tokens only), compliance cases and notifications; database guards that keep postings append-only and check sequence, running balance, currency and zero sum at commit",
+            db => BankingStatements(db)),
+    };
+
+    private static IReadOnlyList<string> BankingStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
+        {
+            "BankCustomers", "BankCustomerMembers", "BankAccounts", "BankTransactions", "BankPostings", "BankHolds", "BankBeneficiaries",
+            "BankFxQuotes", "BankTransfers", "BankTransferEvents", "BankCards", "BankComplianceCases", "BankNotifications"
+        }));
+        statements.AddRange(BankingGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// The sub-ledger's rules in the database, so no direct write can break them: postings, transactions and transfer
+    /// events are never changed or deleted; a hold's amount never changes and a closed hold stays closed; an account's
+    /// number, currency, owner and kind never change and its sequence only grows. At commit (deferred), every new posting
+    /// must follow the account's previous posting without a gap, carry the right running balance and the account's currency,
+    /// keep a customer account at or above zero, and belong to a transaction of at least two postings that nets to zero in
+    /// each currency.
+    /// </summary>
+    public static readonly IReadOnlyList<string> BankingGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION bank_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '% rows are append-only: post a compensating transaction instead', TG_TABLE_NAME USING ERRCODE = '42501';
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_posting_insert_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW."AmountMinor" = 0 THEN
+    RAISE EXCEPTION 'A posting can''t be zero' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Sequence" < 1 THEN
+    RAISE EXCEPTION 'Posting sequences start at 1' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_posting_commit_check() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  acc RECORD;
+  previous bigint;
+  posting_count integer;
+BEGIN
+  SELECT "Currency", "AllowNegative", "Sequence" INTO acc FROM "BankAccounts" WHERE "Id" = NEW."AccountId";
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Posting on an unknown account' USING ERRCODE = '23503';
+  END IF;
+  IF NEW."Currency" <> acc."Currency" THEN
+    RAISE EXCEPTION 'A posting must be in its account''s currency' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Sequence" > acc."Sequence" THEN
+    RAISE EXCEPTION 'The account''s sequence is behind its postings' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Sequence" > 1 THEN
+    SELECT "BalanceAfterMinor" INTO previous FROM "BankPostings" WHERE "AccountId" = NEW."AccountId" AND "Sequence" = NEW."Sequence" - 1;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'A posting sequence has a gap' USING ERRCODE = '23514';
+    END IF;
+  ELSE
+    previous := 0;
+  END IF;
+  IF previous + NEW."AmountMinor" <> NEW."BalanceAfterMinor" THEN
+    RAISE EXCEPTION 'A posting''s running balance is wrong' USING ERRCODE = '23514';
+  END IF;
+  IF NOT acc."AllowNegative" AND NEW."BalanceAfterMinor" < 0 THEN
+    RAISE EXCEPTION 'A customer account can''t go below zero' USING ERRCODE = '23514';
+  END IF;
+  SELECT COUNT(*) INTO posting_count FROM "BankPostings" WHERE "TransactionId" = NEW."TransactionId";
+  IF posting_count < 2 THEN
+    RAISE EXCEPTION 'A banking transaction needs at least two postings' USING ERRCODE = '23514';
+  END IF;
+  IF EXISTS (SELECT 1 FROM "BankPostings" WHERE "TransactionId" = NEW."TransactionId" GROUP BY "Currency" HAVING SUM("AmountMinor") <> 0) THEN
+    RAISE EXCEPTION 'A banking transaction must net to zero in each currency' USING ERRCODE = '23514';
+  END IF;
+  RETURN NULL;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_account_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Banking accounts are closed, never deleted' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."Number" <> OLD."Number" OR NEW."Currency" <> OLD."Currency" OR NEW."Kind" <> OLD."Kind"
+     OR NEW."CustomerId" IS DISTINCT FROM OLD."CustomerId" OR NEW."AllowNegative" <> OLD."AllowNegative" THEN
+    RAISE EXCEPTION 'An account''s number, currency, kind, owner and overdraft rule never change' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."Sequence" < OLD."Sequence" THEN
+    RAISE EXCEPTION 'An account''s posting sequence only grows' USING ERRCODE = '42501';
+  END IF;
+  IF OLD."Status" = 'closed' AND NEW."Status" <> 'closed' THEN
+    RAISE EXCEPTION 'A closed account stays closed' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_hold_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Holds are released or captured, never deleted' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."AmountMinor" <> OLD."AmountMinor" OR NEW."AccountId" <> OLD."AccountId" OR NEW."Currency" <> OLD."Currency" THEN
+    RAISE EXCEPTION 'A hold''s amount and account never change' USING ERRCODE = '42501';
+  END IF;
+  IF OLD."Status" <> 'active' AND NEW."Status" <> OLD."Status" THEN
+    RAISE EXCEPTION 'A released or captured hold stays that way' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_insert\" ON \"BankPostings\";",
+        "CREATE TRIGGER \"TR_BankPostings_insert\" BEFORE INSERT ON \"BankPostings\" FOR EACH ROW EXECUTE FUNCTION bank_posting_insert_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_commit\" ON \"BankPostings\";",
+        "CREATE CONSTRAINT TRIGGER \"TR_BankPostings_commit\" AFTER INSERT ON \"BankPostings\" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bank_posting_commit_check();",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_append_only\" ON \"BankPostings\";",
+        "CREATE TRIGGER \"TR_BankPostings_append_only\" BEFORE UPDATE OR DELETE ON \"BankPostings\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_no_truncate\" ON \"BankPostings\";",
+        "CREATE TRIGGER \"TR_BankPostings_no_truncate\" BEFORE TRUNCATE ON \"BankPostings\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransactions_append_only\" ON \"BankTransactions\";",
+        "CREATE TRIGGER \"TR_BankTransactions_append_only\" BEFORE UPDATE OR DELETE ON \"BankTransactions\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransactions_no_truncate\" ON \"BankTransactions\";",
+        "CREATE TRIGGER \"TR_BankTransactions_no_truncate\" BEFORE TRUNCATE ON \"BankTransactions\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransferEvents_append_only\" ON \"BankTransferEvents\";",
+        "CREATE TRIGGER \"TR_BankTransferEvents_append_only\" BEFORE UPDATE OR DELETE ON \"BankTransferEvents\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransferEvents_no_truncate\" ON \"BankTransferEvents\";",
+        "CREATE TRIGGER \"TR_BankTransferEvents_no_truncate\" BEFORE TRUNCATE ON \"BankTransferEvents\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankAccounts_guard\" ON \"BankAccounts\";",
+        "CREATE TRIGGER \"TR_BankAccounts_guard\" BEFORE UPDATE OR DELETE ON \"BankAccounts\" FOR EACH ROW EXECUTE FUNCTION bank_account_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_BankHolds_guard\" ON \"BankHolds\";",
+        "CREATE TRIGGER \"TR_BankHolds_guard\" BEFORE UPDATE OR DELETE ON \"BankHolds\" FOR EACH ROW EXECUTE FUNCTION bank_hold_guard();",
     };
 
     private static IReadOnlyList<string> EventRegistryStatements(ArabicDiracoDbContext db)

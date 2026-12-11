@@ -677,6 +677,19 @@ a.arabicdiraco-link:hover {
   }
 }
 
+/* Text for screen readers only (table captions and the like) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Chip row: wraps on desktop, one swipeable row to the screen edge on mobile */
 .ad-chips {
   display: flex;
@@ -1072,7 +1085,7 @@ a.ad-card:hover {
 
 @media (max-width: 760px) {
   .au-list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .au-hero {
@@ -1294,5 +1307,16 @@ a.ad-card:hover {
 
   .mk-asset-text span {
     max-width: 9rem;
+  }
+}
+
+/* Phones zoom in on a focused field whose text is under 16px (iOS Safari).
+   Fields are 16px on phones so tapping the search bar or a form never zooms
+   the page; pinch-zoom stays available. */
+@media (max-width: 760px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }

@@ -195,7 +195,7 @@
   }
 
   .au-list.one {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .au-row.on {

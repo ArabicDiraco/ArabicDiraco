@@ -4,6 +4,17 @@ import type { UserProfile } from '@arabicdiraco/sdk';
 import { ensureSiteSchema, getTurso, isTursoConfigured } from './turso';
 import { centralAuth, isCentralAuthConfigured, secureCookies } from './centralAuth';
 import { isTooStale, needsRevalidation, toUserProfile } from './authFlow';
+import {
+  canSealTokens,
+  isFresh,
+  openTokens,
+  refreshOnce,
+  revokeAtApi,
+  sealTokens,
+  toNote,
+  type ApiAccessNote,
+  type ApiTokens
+} from './apiSession';
 
 /**
  * The website's own session after a user signed in at the central auth platform.
@@ -19,6 +30,18 @@ interface SessionRow {
   user_id: string;
   user_json: string;
   validated_at: string;
+  api_tokens: string | null;
+  api_note: string | null;
+}
+
+/** A signed-in person and, when they have one, the API session behind it (server side only). */
+export interface AppSession {
+  sessionId: string;
+  user: UserProfile;
+  /** Bearer token for API calls on the person's behalf; never sent to the browser. */
+  apiAccessToken?: string;
+  /** Why there is no API session, if there isn't one. */
+  apiNote: ApiAccessNote | null;
 }
 
 function hashToken(token: string): string {
@@ -29,13 +52,28 @@ export function isSessionStoreConfigured(): boolean {
   return isTursoConfigured();
 }
 
-export async function createAppSession(user: PryselUser, userAgent?: string | null): Promise<string> {
+export async function createAppSession(
+  user: PryselUser,
+  userAgent?: string | null,
+  api?: { tokens: ApiTokens | null; note: ApiAccessNote | null }
+): Promise<string> {
   await ensureSiteSchema();
   const token = randomBytes(32).toString('base64url');
   const now = new Date();
+  let sealed: string | null = null;
+  let note: ApiAccessNote | null = api?.note ?? null;
+  if (api?.tokens) {
+    if (canSealTokens()) {
+      sealed = sealTokens(api.tokens);
+    } else {
+      // Without a key the API session can't be kept safely: end it at once.
+      await revokeAtApi(api.tokens.refreshToken);
+      note = 'NOT_ENABLED';
+    }
+  }
   await getTurso().execute({
-    sql: `INSERT INTO auth_sessions (id, user_id, token_hash, user_json, validated_at, expires_at, created_at, user_agent)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    sql: `INSERT INTO auth_sessions (id, user_id, token_hash, user_json, validated_at, expires_at, created_at, user_agent, api_tokens, api_note)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       crypto.randomUUID(),
       user.id,
@@ -44,7 +82,9 @@ export async function createAppSession(user: PryselUser, userAgent?: string | nu
       now.toISOString(),
       new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString(),
       now.toISOString(),
-      userAgent?.slice(0, 300) ?? null
+      userAgent?.slice(0, 300) ?? null,
+      sealed,
+      note
     ]
   });
   return token;
@@ -57,11 +97,16 @@ export async function createAppSession(user: PryselUser, userAgent?: string | nu
  * cannot be reached, the last known profile is used for up to a day.
  */
 export async function getSessionUser(token: string | undefined): Promise<UserProfile | null> {
+  return (await getAppSession(token))?.user ?? null;
+}
+
+/** The website session for a cookie with its API session, refreshing the API token when it is about to run out. */
+export async function getAppSession(token: string | undefined): Promise<AppSession | null> {
   if (!token || !isTursoConfigured()) return null;
   await ensureSiteSchema();
   const db = getTurso();
   const result = await db.execute({
-    sql: `SELECT id, user_id, user_json, validated_at FROM auth_sessions
+    sql: `SELECT id, user_id, user_json, validated_at, api_tokens, api_note FROM auth_sessions
           WHERE token_hash = ? AND expires_at > ? LIMIT 1`,
     args: [hashToken(token), new Date().toISOString()]
   });
@@ -91,12 +136,49 @@ export async function getSessionUser(token: string | undefined): Promise<UserPro
     }
   }
 
-  return toUserProfile(user);
+  const api = await currentApiAccess(row);
+  return { sessionId: row.id, user: toUserProfile(user), apiAccessToken: api.accessToken, apiNote: api.note };
+}
+
+async function currentApiAccess(row: SessionRow): Promise<{ accessToken?: string; note: ApiAccessNote | null }> {
+  const note = toNote(row.api_note);
+  if (!row.api_tokens) return { note };
+  const tokens = openTokens(row.api_tokens);
+  if (!tokens) return dropApiSession(row.id, 'SIGN_IN_AGAIN');
+  if (isFresh(tokens)) return { accessToken: tokens.accessToken, note: null };
+
+  const outcome = await refreshOnce(tokens.refreshToken);
+  if (outcome.kind === 'ok') {
+    await getTurso().execute({
+      sql: 'UPDATE auth_sessions SET api_tokens = ?, api_note = NULL WHERE id = ?',
+      args: [sealTokens(outcome.tokens), row.id]
+    });
+    return { accessToken: outcome.tokens.accessToken, note: null };
+  }
+  if (outcome.kind === 'rejected') return dropApiSession(row.id, 'SIGN_IN_AGAIN');
+  return { note: 'API_UNREACHABLE' };
+}
+
+async function dropApiSession(sessionId: string, note: ApiAccessNote): Promise<{ note: ApiAccessNote }> {
+  await getTurso().execute({ sql: 'UPDATE auth_sessions SET api_tokens = NULL, api_note = ? WHERE id = ?', args: [note, sessionId] });
+  return { note };
+}
+
+/** Ends the API sessions behind the given website session rows (best effort). */
+async function revokeApiSessions(rows: { api_tokens: string | null }[]): Promise<void> {
+  await Promise.all(
+    rows.map((r) => {
+      const tokens = openTokens(r.api_tokens);
+      return tokens ? revokeAtApi(tokens.refreshToken) : Promise.resolve();
+    })
+  );
 }
 
 export async function endAppSession(token: string | undefined): Promise<void> {
   if (!token || !isTursoConfigured()) return;
   await ensureSiteSchema();
+  const rows = await getTurso().execute({ sql: 'SELECT api_tokens FROM auth_sessions WHERE token_hash = ?', args: [hashToken(token)] });
+  await revokeApiSessions(rows.rows as unknown as { api_tokens: string | null }[]);
   await getTurso().execute({
     sql: 'DELETE FROM auth_sessions WHERE token_hash = ?',
     args: [hashToken(token)]
@@ -104,11 +186,18 @@ export async function endAppSession(token: string | undefined): Promise<void> {
 }
 
 export async function endAllSessions(userId: string): Promise<void> {
+  const rows = await getTurso().execute({ sql: 'SELECT api_tokens FROM auth_sessions WHERE user_id = ?', args: [userId] });
+  await revokeApiSessions(rows.rows as unknown as { api_tokens: string | null }[]);
   await getTurso().execute({ sql: 'DELETE FROM auth_sessions WHERE user_id = ?', args: [userId] });
 }
 
 export async function revokeOtherSessions(userId: string, currentToken: string): Promise<void> {
   await ensureSiteSchema();
+  const rows = await getTurso().execute({
+    sql: 'SELECT api_tokens FROM auth_sessions WHERE user_id = ? AND token_hash != ?',
+    args: [userId, hashToken(currentToken)]
+  });
+  await revokeApiSessions(rows.rows as unknown as { api_tokens: string | null }[]);
   await getTurso().execute({
     sql: 'DELETE FROM auth_sessions WHERE user_id = ? AND token_hash != ?',
     args: [userId, hashToken(currentToken)]

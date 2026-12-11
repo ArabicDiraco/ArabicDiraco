@@ -1,51 +1,58 @@
 <script lang="ts">
-  import { env } from '$env/dynamic/public';
+  import type { PublicNavigation, PublicNavigationGroup } from '@arabicdiraco/sdk';
 
   /** Narrow footer for sign-in and form pages (640px), wide elsewhere (1152px). */
   export let narrow = false;
+  /** Link groups shared by every DIRACO website (admin: Menu & footer); null until the API has answered. */
+  export let navigation: PublicNavigation | null = null;
   const year = new Date().getFullYear();
-  const diracoSite = (env.PUBLIC_DIRACO_SITE_URL || 'https://diraco.com').replace(/\/+$/, '');
 
-  const columns = [
+  // Used until the shared navigation has loaded; they match the groups the API starts with.
+  const defaultColumns: PublicNavigationGroup[] = [
     {
       title: 'Media',
       links: [
-        { label: 'News', href: '/news' },
-        { label: 'Podcasts', href: '/podcasts' },
-        { label: 'Live Radio', href: '/radio' },
-        { label: 'TV', href: '/tv' },
-        { label: 'Books', href: '/books' },
-        { label: 'Audio', href: '/audio' }
+        { label: 'News', href: '/news', external: false },
+        { label: 'Podcasts', href: '/podcasts', external: false },
+        { label: 'Live Radio', href: '/radio', external: false },
+        { label: 'TV', href: '/tv', external: false },
+        { label: 'Books', href: '/books', external: false },
+        { label: 'Audio', href: '/audio', external: false }
       ]
     },
     {
       title: 'Explore',
       links: [
-        { label: 'Discover', href: '/discover' },
-        { label: 'Creators', href: '/creators' },
-        { label: 'Search', href: '/search' },
-        { label: 'My library', href: '/saved' }
+        { label: 'Discover', href: '/discover', external: false },
+        { label: 'Creators', href: '/creators', external: false },
+        { label: 'Search', href: '/search', external: false },
+        { label: 'My library', href: '/saved', external: false }
       ]
     },
     {
       title: 'DIRACO',
       links: [
-        { label: 'About', href: `${diracoSite}/about` },
-        { label: 'Our Investments', href: `${diracoSite}/investments` },
-        { label: 'Our Group', href: `${diracoSite}/group` },
-        { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
-        { label: 'Contact', href: `${diracoSite}/contact` }
+        { label: 'About', href: '/about', external: false },
+        { label: 'Our Investments', href: '/investments', external: false },
+        { label: 'Our Group', href: '/group', external: false },
+        { label: 'Corporate Strategy', href: '/strategy', external: false },
+        { label: 'Contact', href: '/contact', external: false }
       ]
     }
   ];
+
+  // The first group is the row on top; the others follow "Become a member" and "Log in".
+  $: columns = navigation?.footer ?? defaultColumns;
+  $: primary = columns[0];
+  $: rest = columns.slice(1);
 </script>
 
 <footer class="ad-footer" class:narrow>
   <div class="ad-footer-inner">
     {#if !narrow}
-      <nav class="ad-footer-primary" aria-label="Media">
-        {#each columns[0].links as link}
-          <a href={link.href}>{link.label}</a>
+      <nav class="ad-footer-primary" aria-label={primary?.title || 'Media'}>
+        {#each primary?.links ?? [] as link}
+          <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}
         <span class="ad-footer-ar" lang="ar" dir="rtl">درعكو العربية</span>
       </nav>
@@ -55,15 +62,15 @@
       <nav class="ad-footer-links" aria-label="More">
         <a href="/register" data-sveltekit-reload>Become a member</a>
         <a href="/login" data-sveltekit-reload>Log in</a>
-        {#each columns.slice(1) as col}
+        {#each rest as col}
           {#each col.links as link}
-            <a href={link.href}>{link.label}</a>
+            <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
           {/each}
         {/each}
       </nav>
     {/if}
 
-    <p class="ad-footer-copy">Arabic Diraco &copy; {year} &middot; Part of <a href={diracoSite}>DIRACO</a></p>
+    <p class="ad-footer-copy">Arabic Diraco &copy; {year} &middot; Part of <a href="/about">DIRACO</a></p>
   </div>
 </footer>
 

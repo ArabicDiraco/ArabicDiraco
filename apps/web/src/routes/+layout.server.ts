@@ -1,5 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import { unreadConversations } from '$lib/server/chat';
+import { siteNavigation } from '$lib/server/navigation';
 
 export const load: LayoutServerLoad = async ({ locals, cookies, depends }) => {
   depends('chat:unread');
@@ -7,8 +8,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies, depends }) => {
 
   if (locals.user && locals.arabicdiraco) {
     try {
-      const notifRes = await locals.arabicdiraco.getNotifications(1, 1);
-      unreadCount = notifRes.unreadCount ?? 0;
+      unreadCount = await locals.arabicdiraco.getUnreadNotificationCount();
     } catch {
       unreadCount = 0;
     }
@@ -19,12 +19,15 @@ export const load: LayoutServerLoad = async ({ locals, cookies, depends }) => {
 
   const theme = cookies.get('arabicdiraco_theme') || 'system';
   const apiUrl = process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
+  // Menu bar and footer links, shared by every DIRACO website (edited in the admin under Menu & footer).
+  const navigation = await siteNavigation('main', 'en');
 
   return {
     user: locals.user,
     unreadCount,
     chatUnread,
     theme,
-    apiUrl
+    apiUrl,
+    navigation
   };
 };

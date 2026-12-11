@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ArabicDiraco.Application.DTOs;
 using ArabicDiraco.Application.Interfaces;
+using ArabicDiraco.Domain.Enums;
 
 namespace ArabicDiraco.Api.Controllers.v1;
 
@@ -57,7 +58,9 @@ public class PaymentsController : ControllerBase
     [HttpGet("payments/{id:guid}")]
     public async Task<IActionResult> GetPayment(Guid id, CancellationToken ct)
     {
-        var payment = await _paymentService.GetPaymentByIdAsync(id, ct);
+        if (!_currentUser.UserId.HasValue) return Unauthorized();
+        var isAdmin = _currentUser.IsInRole(UserRole.Admin) || _currentUser.IsInRole(UserRole.SuperAdmin);
+        var payment = await _paymentService.GetPaymentByIdAsync(id, _currentUser.UserId.Value, isAdmin, ct);
         if (payment == null)
             return NotFound(new { error = "Payment not found." });
 

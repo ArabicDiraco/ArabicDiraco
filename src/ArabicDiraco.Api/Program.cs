@@ -17,6 +17,8 @@ using ArabicDiraco.Application.Common;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Infrastructure;
 using ArabicDiraco.Infrastructure.Persistence;
+using ArabicDiraco.Infrastructure.Persistence.Cms;
+using ArabicDiraco.Application.Cms;
 
 // 1. Configure Serilog
 Log.Logger = new LoggerConfiguration()
@@ -47,6 +49,22 @@ try
     builder.Services.Configure<FeatureFlagOptions>(builder.Configuration.GetSection(FeatureFlagOptions.SectionName));
     builder.Services.Configure<MaintenanceModeOptions>(builder.Configuration.GetSection(MaintenanceModeOptions.SectionName));
     builder.Services.Configure<WorkerOptions>(builder.Configuration.GetSection(WorkerOptions.SectionName));
+    builder.Services.Configure<ArabicDiraco.Application.Identity.CentralAuthOptions>(builder.Configuration.GetSection(ArabicDiraco.Application.Identity.CentralAuthOptions.SectionName));
+    // Sign-in through auth.diraco.com: in production the auth platform and every return address must use https.
+    var centralAuth = builder.Configuration.GetSection(ArabicDiraco.Application.Identity.CentralAuthOptions.SectionName)
+                          .Get<ArabicDiraco.Application.Identity.CentralAuthOptions>();
+    if (builder.Environment.IsProduction() && centralAuth is { IsConfigured: true } &&
+        (!centralAuth.ApiBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+         centralAuth.Apps.Values.Any(a => !a.RedirectUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))))
+        throw new InvalidOperationException("CentralAuth:ApiBaseUrl and every app's RedirectUri must use https in production.");
+    // Multi-product platform: platform domains, reserved hosts and domain-check settings (Products section).
+    var productOptions = builder.Configuration.GetSection("Products").Get<ArabicDiraco.Application.Products.ProductOptions>()
+                         ?? new ArabicDiraco.Application.Products.ProductOptions();
+    if (builder.Environment.IsProduction() &&
+        (productOptions.AllowLocalHosts || !string.Equals(productOptions.CheckScheme, "https", StringComparison.OrdinalIgnoreCase)))
+        throw new InvalidOperationException("Products:AllowLocalHosts and an http domain check are for development only.");
+    builder.Services.AddSingleton(productOptions);
+    builder.Services.AddSingleton<ArabicDiraco.Application.Products.IProductDomainProbe, ArabicDiraco.Infrastructure.Services.ProductDomainProbe>();
 
     // 2. Add Layer Dependencies
     builder.Services.AddApplication();
@@ -153,6 +171,45 @@ try
             opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
             opt.QueueLimit = 100;
         });
+        // The website operating system (CMS) makes many small calls while someone edits: each signed-in user
+        // gets their own budget instead of sharing the "admin" one; anonymous callers are counted per address.
+        options.AddPolicy("cms", context =>
+        {
+            var user = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? context.User.FindFirst("sub")?.Value;
+            var key = user is not null ? $"user:{user}" : $"ip:{context.Connection.RemoteIpAddress}";
+            return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 600 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+        });
+        // Calls that make the API ask another service (GitHub repository inspection): per user, a small budget so the
+        // shared rate limit of the outside service isn't used up by one person.
+        options.AddPolicy("outbound", context =>
+        {
+            var user = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                       ?? context.User.FindFirst("sub")?.Value;
+            var key = user is not null ? $"user:{user}" : $"ip:{context.Connection.RemoteIpAddress}";
+            return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+        });
+        // Product websites resolve their host on page views they can't answer from their own cache: per address.
+        options.AddPolicy("resolve", context =>
+            RateLimitPartition.GetFixedWindowLimiter($"ip:{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1200 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
         options.AddFixedWindowLimiter("global", opt =>
         {
             opt.PermitLimit = 100 * factor;
@@ -190,6 +247,12 @@ try
     builder.Services.AddHostedService<PlatformEcosystemBackgroundWorker>();
     builder.Services.AddHostedService<OutboxProcessingWorker>();
     builder.Services.AddHostedService<WebhookDeliveryBackgroundWorker>();
+    builder.Services.AddHostedService<CmsSchedulerWorker>();
+    builder.Services.AddHostedService<AuditChainWorker>();
+    builder.Services.AddHostedService<ProductDomainCheckWorker>();
+    builder.Services.AddHostedService<BrokerageMarketWorker>();
+    // Requests refused by the role policies are recorded as security events in the audit trail.
+    builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ArabicDiraco.Api.Controllers.v1.AuditingAuthorizationResultHandler>();
 
     // 7. Controllers & API Documentation
     builder.Services.AddControllers();
@@ -314,6 +377,12 @@ try
             if (db.Database.CanConnect())
             {
                 DatabaseBootstrap.EnsureSchema(db);
+                // Versioned changes for the website operating system (each runs once, recorded in CmsSchemaMigrations).
+                CmsMigrator.Run(db);
+                CmsRoleService.EnsureBuiltInRolesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
+                ArabicDiraco.Application.Ledger.LedgerService.EnsureCurrenciesAsync(db, CancellationToken.None).GetAwaiter().GetResult();
+                // Brokerage simulation: settings row, the starting instrument list and its generated price history.
+                ArabicDiraco.Application.Brokerage.BrokerageMarket.EnsureDefaultsAsync(db, CancellationToken.None).GetAwaiter().GetResult();
                 var hasUsers = DatabaseBootstrap.HasUsersTable(db) && db.Users.Any();
                 if (!hasUsers && !app.Environment.IsProduction())
                 {
@@ -369,12 +438,13 @@ try
     app.UseRouting();
 
     app.UseCors();
-    app.UseRateLimiter();
 
     app.UseMiddleware<DeveloperAuthenticationMiddleware>();
     app.UseMiddleware<DeveloperRateLimitingMiddleware>();
 
     app.UseAuthentication();
+    // After authentication, so the "cms" policy can give each signed-in user their own budget.
+    app.UseRateLimiter();
     app.UseAuthorization();
 
     app.MapControllers();

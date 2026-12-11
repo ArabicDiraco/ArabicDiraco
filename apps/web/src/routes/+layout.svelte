@@ -62,14 +62,14 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div class="app-shell" class:has-player={!!$playerStore.currentTrack}>
-  <Header user={data.user} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} />
+  <Header user={data.user} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} navigation={data.navigation} />
 
   <main id="main-content" class="app-content">
     <slot />
   </main>
 
   {#if !inChat}
-    <Footer narrow={secure} />
+    <Footer narrow={secure} navigation={data.navigation} />
   {/if}
 
   <!-- Floating bottom navigation (not on the sign-in screens) -->

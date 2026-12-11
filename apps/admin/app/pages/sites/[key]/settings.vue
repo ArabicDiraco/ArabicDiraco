@@ -70,7 +70,7 @@ async function save() {
             <input id="s-tagline" v-model="form.tagline" class="form-input" />
           </div>
         </div>
-        <SitesImageField id="s-logo" v-model="form.logoUrl" label="Logo" hint="Leave empty to show the Diraco wordmark." />
+        <SitesImageField id="s-logo" v-model="form.logoUrl" label="Logo" hint="Used on the DIRACO company site; leave empty to show the Diraco wordmark. Product sites always show the shared DIRACO logo." />
       </section>
 
       <section class="site-card">

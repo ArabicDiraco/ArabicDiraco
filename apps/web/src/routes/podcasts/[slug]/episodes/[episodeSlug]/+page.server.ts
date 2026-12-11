@@ -6,7 +6,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
   try {
     const [podcast, episode] = await Promise.all([
       locals.arabicdiraco.getPodcastBySlugOrId(params.slug),
-      locals.arabicdiraco.getEpisodeBySlugOrId(params.episodeSlug)
+      locals.arabicdiraco.getPodcastEpisode(params.slug, params.episodeSlug)
     ]);
 
     if (!episode) {

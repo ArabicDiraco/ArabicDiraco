@@ -50,6 +50,8 @@ public class RefreshToken : BaseEntity
     public bool IsRevoked { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
     public string? ReplacedByToken { get; set; }
+    /// <summary>Where the session started, e.g. <c>central:web</c> for a sign-in through auth.diraco.com on the website; null for password sign-in.</summary>
+    public string? Origin { get; set; }
     public string? CreatedByIp { get; set; }
     public string? UserAgent { get; set; }
 

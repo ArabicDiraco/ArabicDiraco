@@ -174,12 +174,12 @@
   }
 
   .au-list.one {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   @media (max-width: 860px) {
     .station-body {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 2rem;
       margin-top: 2rem;
     }

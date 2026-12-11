@@ -19,7 +19,7 @@
   $: plainPath = stripLanguage($page.url.pathname);
   $: englishUrl = `${base}${plainPath === '/' ? '' : plainPath}` || base;
   $: arabicUrl = `${base}${ARABIC_PREFIX}${plainPath === '/' ? '' : plainPath}`;
-  $: ogImage = image || site.defaultOgImageUrl || `${base}/brand/diraco-globe-640.png`;
+  $: ogImage = image || site.defaultOgImageUrl || `${base}/brand/arabic-diraco-mark-640.png`;
   $: structuredData = organization ? organizationJsonLd(site, base, desc) : '';
 
   /** schema.org Organization, built only from the site settings in the CMS. "<" is escaped so the JSON cannot close the script tag. */
@@ -29,7 +29,7 @@
       '@type': 'Organization',
       name: site.name,
       url: base,
-      logo: site.logoUrl || `${base}/brand/diraco-globe-640.png`,
+      logo: site.logoUrl || `${base}/brand/arabic-diraco-mark-640.png`,
       description: description || undefined,
       email: site.contactEmail || undefined,
       telephone: site.contactPhone || undefined,

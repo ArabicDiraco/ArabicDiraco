@@ -12,7 +12,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   return {
     notifications: notifRes.items,
     unreadCount: notifRes.unreadCount,
-    accessToken: locals.accessToken,
+    // The API token stays on the server, so live updates over SignalR are off until they get a browser-safe token.
+    accessToken: undefined as string | undefined,
     currentPage: page
   };
 };

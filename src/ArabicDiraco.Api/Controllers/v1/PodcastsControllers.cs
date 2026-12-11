@@ -45,6 +45,20 @@ public class PodcastsController : ControllerBase
     }
 
     /// <summary>
+    /// Get one episode of a podcast. Both the podcast and the episode may be given by slug or ID.
+    /// Does not count a play.
+    /// </summary>
+    [HttpGet("{identifier}/episodes/{episode}")]
+    public async Task<IActionResult> GetPodcastEpisode(string identifier, string episode, CancellationToken ct)
+    {
+        var result = await _podcastService.GetEpisodeInPodcastAsync(identifier, episode, ct);
+        if (result.IsFailure)
+            return NotFound(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
     /// Create new podcast channel
     /// </summary>
     [Authorize]

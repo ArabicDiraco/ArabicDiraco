@@ -5,7 +5,10 @@ declare global {
     interface Locals {
       arabicdiraco: ArabicDiracoClient;
       user: UserProfile | null;
+      /** The person's API token, for server-side calls only; never put it in page data. */
       accessToken?: string;
+      /** Why a signed-in person has no API session (see `$lib/server/apiSession`). */
+      apiNote?: import('$lib/server/apiSession').ApiAccessNote | null;
       siteSessionToken?: string;
     }
     interface PageData {

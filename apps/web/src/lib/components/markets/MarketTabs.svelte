@@ -5,7 +5,8 @@
     { href: '/markets', label: 'Overview' },
     { href: '/markets/stocks', label: 'Stocks' },
     { href: '/markets/crypto', label: 'Crypto' },
-    { href: '/markets/watchlist', label: 'Watchlist' }
+    { href: '/markets/watchlist', label: 'Watchlist' },
+    { href: '/invest', label: 'Practice' }
   ];
 
   $: path = $page.url.pathname;

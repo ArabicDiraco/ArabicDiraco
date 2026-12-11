@@ -464,7 +464,7 @@ public static class DbInitializer
             Publisher = "Arabic Diraco Academic Press",
             CoverImageUrl = "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=80",
             Language = "en",
-            PublicationDate = new DateTime(2024, 11, 15),
+            PublicationDate = new DateTime(2024, 11, 15, 0, 0, 0, DateTimeKind.Utc),
             Isbn = "978-0-123456-78-9",
             Genre = "Technology & Society",
             Format = MediaType.Epub,
@@ -616,10 +616,12 @@ public static class DbInitializer
             LastActiveAtUtc = DateTime.UtcNow
         });
 
+        // A playback session needs a real media row: a made-up id breaks the foreign key on PostgreSQL.
+        if (track1.AudioMediaId is { } track1MediaId)
         db.PlaybackSessions.Add(new PlaybackSession
         {
             UserId = regularUser.Id,
-            MediaId = track1.AudioMediaId ?? Guid.NewGuid(),
+            MediaId = track1MediaId,
             ContentType = ContentType.AudioTrack,
             ContentId = track1.Id,
             PositionSeconds = 125,

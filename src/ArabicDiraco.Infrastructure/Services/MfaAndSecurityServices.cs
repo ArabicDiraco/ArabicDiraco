@@ -26,16 +26,14 @@ public class MfaService : IMfaService
         return Task.FromResult(base32);
     }
 
+    /// <summary>
+    /// Always refuses. This API stores no MFA secrets, so it can't check a code: multi-factor sign-in belongs to the central
+    /// identity service (auth.diraco.com). It used to accept any six digits, which would have let anyone past MFA had it
+    /// been wired into a sign-in flow.
+    /// </summary>
     public Task<bool> VerifyMfaCodeAsync(Guid userId, string code, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(code) || code.Length != 6) return Task.FromResult(false);
-
-        // For demonstration / development architecture, 6-digit codes or test code "123456" succeed
-        if (code == "123456" || int.TryParse(code, out _))
-        {
-            return Task.FromResult(true);
-        }
-
+        _logger.LogWarning("MFA code check refused for user {UserId}: this API has no MFA secrets; use the central identity service.", userId);
         return Task.FromResult(false);
     }
 

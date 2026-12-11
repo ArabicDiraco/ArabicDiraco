@@ -865,6 +865,44 @@ public class WebhookService : IWebhookService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task<int> QueuePlatformEventAsync(string eventId, string eventType, int version, DateTime occurredAtUtc, System.Text.Json.Nodes.JsonObject data, CancellationToken ct = default)
+    {
+        var endpoints = await _db.WebhookEndpoints
+            .Where(w => w.Status == WebhookEndpointStatus.Active && !w.IsDeleted)
+            .ToListAsync(ct);
+        var matching = endpoints.Where(e => e.Events.Split(',', StringSplitOptions.TrimEntries).Contains(eventType)).ToList();
+        if (matching.Count == 0) return 0;
+
+        var ids = matching.Select(e => e.Id).ToList();
+        var already = await _db.WebhookDeliveries.Where(d => d.EventId == eventId && ids.Contains(d.WebhookEndpointId))
+            .Select(d => d.WebhookEndpointId).ToListAsync(ct);
+        var payload = JsonSerializer.Serialize(new
+        {
+            id = eventId,
+            type = eventType,
+            version = version.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            createdAt = occurredAtUtc,
+            data
+        });
+
+        var queued = 0;
+        foreach (var endpoint in matching.Where(e => !already.Contains(e.Id)))
+        {
+            _db.WebhookDeliveries.Add(new WebhookDelivery
+            {
+                WebhookEndpointId = endpoint.Id,
+                EventId = eventId,
+                EventType = eventType,
+                PayloadJson = payload,
+                Status = WebhookDeliveryStatus.Pending,
+                Attempt = 0
+            });
+            queued++;
+        }
+        if (queued > 0) await _db.SaveChangesAsync(ct);
+        return queued;
+    }
+
     private static WebhookEndpointDto MapToDto(WebhookEndpoint w) => new(
         w.Id,
         w.ApplicationId,

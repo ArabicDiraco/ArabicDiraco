@@ -6,6 +6,7 @@ namespace ArabicDiraco.Application.Interfaces;
 public interface IApplicationDbContext
 {
     DbSet<User> Users { get; }
+    DbSet<CentralIdentityLink> CentralIdentityLinks { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<CreatorProfile> CreatorProfiles { get; }
     DbSet<Category> Categories { get; }
@@ -67,6 +68,7 @@ public interface IApplicationDbContext
 
     // Step 7: Reliability & Operations
     DbSet<OutboxMessage> OutboxMessages { get; }
+    DbSet<OutboxDelivery> OutboxDeliveries { get; }
     DbSet<AbuseEvent> AbuseEvents { get; }
 
     // Step 8: Developer Platform & API Ecosystem
@@ -86,6 +88,56 @@ public interface IApplicationDbContext
     DbSet<Site> Sites { get; }
     DbSet<SitePage> SitePages { get; }
     DbSet<SiteEntry> SiteEntries { get; }
+
+    // Website operating system: collections, records, versions, locks, roles, modules, migrations
+    DbSet<CmsCollection> CmsCollections { get; }
+    DbSet<CmsCollectionVersion> CmsCollectionVersions { get; }
+    DbSet<CmsRecord> CmsRecords { get; }
+    DbSet<CmsVersion> CmsVersions { get; }
+    DbSet<CmsLock> CmsLocks { get; }
+    DbSet<CmsRole> CmsRoles { get; }
+    DbSet<CmsUserRole> CmsUserRoles { get; }
+    DbSet<CmsModuleState> CmsModuleStates { get; }
+    DbSet<CmsSchemaMigration> CmsSchemaMigrations { get; }
+    DbSet<CmsAccessGrant> CmsAccessGrants { get; }
+    DbSet<CmsApprovalRequest> CmsApprovalRequests { get; }
+    DbSet<CmsApprovalVote> CmsApprovalVotes { get; }
+    DbSet<CmsGovernanceRule> CmsGovernanceRules { get; }
+    DbSet<Product> Products { get; }
+    DbSet<ProductDomain> ProductDomains { get; }
+    DbSet<LegalEntity> LegalEntities { get; }
+    DbSet<CorporateProfile> CorporateProfiles { get; }
+    DbSet<CorporateParty> CorporateParties { get; }
+    DbSet<CorporateOwnership> CorporateOwnerships { get; }
+    DbSet<CorporateAppointment> CorporateAppointments { get; }
+    DbSet<BoardResolution> BoardResolutions { get; }
+    DbSet<GovernanceCalendarItem> GovernanceCalendarItems { get; }
+    DbSet<BrokerageInstrument> BrokerageInstruments { get; }
+    DbSet<BrokeragePriceBar> BrokeragePriceBars { get; }
+    DbSet<BrokeragePriceTick> BrokeragePriceTicks { get; }
+    DbSet<BrokerageAccount> BrokerageAccounts { get; }
+    DbSet<BrokerageLedgerEntry> BrokerageLedgerEntries { get; }
+    DbSet<BrokerageLedgerLine> BrokerageLedgerLines { get; }
+    DbSet<BrokerageOrder> BrokerageOrders { get; }
+    DbSet<BrokerageOrderEvent> BrokerageOrderEvents { get; }
+    DbSet<BrokerageExecution> BrokerageExecutions { get; }
+    DbSet<BrokerageSimulatedFill> BrokerageSimulatedFills { get; }
+    DbSet<BrokerageSimulatedCashMovement> BrokerageSimulatedCashMovements { get; }
+    DbSet<BrokerageSettings> BrokerageSettings { get; }
+    DbSet<BrokerageReconciliationRun> BrokerageReconciliationRuns { get; }
+    DbSet<BrokerageReconciliationBreak> BrokerageReconciliationBreaks { get; }
+    DbSet<SharedNavigation> SharedNavigations { get; }
+    DbSet<RegulatoryRequirement> RegulatoryRequirements { get; }
+    DbSet<LedgerCurrency> LedgerCurrencies { get; }
+    DbSet<LedgerAccount> LedgerAccounts { get; }
+    DbSet<LedgerPeriod> LedgerPeriods { get; }
+    DbSet<LedgerJournalEntry> LedgerJournalEntries { get; }
+    DbSet<LedgerJournalLine> LedgerJournalLines { get; }
+    DbSet<AuditChainEntry> AuditChainEntries { get; }
+    DbSet<TechnologyProject> TechnologyProjects { get; }
+    DbSet<TechnologyDecision> TechnologyDecisions { get; }
+    DbSet<SbomSnapshot> SbomSnapshots { get; }
+    DbSet<SbomComponent> SbomComponents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

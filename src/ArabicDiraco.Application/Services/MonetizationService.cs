@@ -12,12 +12,15 @@ public class MonetizationService : IMonetizationService
     private readonly IApplicationDbContext _db;
     private readonly IAuditService _auditService;
     private readonly IEmailService _emailService;
+    private readonly IPaymentAvailability _payments;
 
     public MonetizationService(
         IApplicationDbContext db,
         IAuditService auditService,
-        IEmailService emailService)
+        IEmailService emailService,
+        IPaymentAvailability payments)
     {
+        _payments = payments;
         _db = db;
         _auditService = auditService;
         _emailService = emailService;
@@ -35,6 +38,11 @@ public class MonetizationService : IMonetizationService
         var profile = creator.CreatorProfile;
         if (!profile.SubscriptionsEnabled || !profile.MonetizationApprovedByAdmin)
             return Result<CreatorSubscriptionDto>.Failure("Creator does not currently have monetization or subscriptions enabled.");
+
+        // A subscription records a charge and the creator's earnings, so it needs a payment that really happens.
+        var paymentRefusal = _payments.RefusalReason();
+        if (paymentRefusal != null)
+            return Result<CreatorSubscriptionDto>.Failure(paymentRefusal);
 
         var price = profile.DefaultSubscriptionPrice > 0 ? profile.DefaultSubscriptionPrice : 4.99m;
         var currency = profile.Currency ?? "EUR";

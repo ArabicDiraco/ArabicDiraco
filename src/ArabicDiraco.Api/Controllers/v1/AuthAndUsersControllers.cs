@@ -15,10 +15,28 @@ namespace ArabicDiraco.Api.Controllers.v1;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly ArabicDiraco.Application.Identity.CentralSignInService _centralSignIn;
 
-    public AuthController(AuthService authService)
+    public AuthController(AuthService authService, ArabicDiraco.Application.Identity.CentralSignInService centralSignIn)
     {
         _authService = authService;
+        _centralSignIn = centralSignIn;
+    }
+
+    /// <summary>
+    /// Sign in with the one-time code that auth.diraco.com gave a DIRACO website. The API redeems the code at the auth
+    /// platform itself and answers with the confirmed person and, when they could be linked, the API's own tokens.
+    /// Called by the website's server, never with a code the API did not redeem itself.
+    /// </summary>
+    [HttpPost("central/exchange")]
+    public async Task<IActionResult> CentralExchange([FromBody] ArabicDiraco.Application.Identity.CentralExchangeRequest request, CancellationToken ct)
+    {
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var ua = Request.Headers["User-Agent"].ToString();
+        var (response, error) = await _centralSignIn.ExchangeAsync(request, ip, ua, ct);
+        if (error is not null)
+            return StatusCode(error.Status, new { error = new { code = error.Code, message = error.Message } });
+        return Ok(response);
     }
 
     /// <summary>

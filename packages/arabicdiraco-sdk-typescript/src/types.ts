@@ -25,6 +25,34 @@ export interface UserProfile extends User {
   creatorProfileId?: string;
 }
 
+/** A person as auth.diraco.com confirmed them. */
+export interface CentralUser {
+  id: string;
+  email: string;
+  name?: string | null;
+  username?: string | null;
+  nickname?: string | null;
+  picture?: string | null;
+  mobile?: string | null;
+  role?: string | null;
+  emailVerified?: boolean | null;
+}
+
+/** The API's own tokens as the sign-in endpoints return them. */
+export interface ApiSessionTokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresAtUtc: string;
+  user: { id: string; email: string; username: string; displayName: string; avatarUrl?: string | null; role: string | number };
+}
+
+export interface CentralExchangeResponse {
+  central: CentralUser;
+  api: ApiSessionTokens | null;
+  apiUnavailableReason: "STAFF_ACCOUNT" | "EMAIL_NOT_VERIFIED" | "ACCOUNT_NOT_ACTIVE" | "EMAIL_LINKED_ELSEWHERE" | null;
+  scopes: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken?: string;
@@ -384,13 +412,34 @@ export interface UserHistoryItem {
   consumedAtUtc?: string;
 }
 
+/** Notification kinds, in the order of the API's NotificationType numbers. */
+export const NOTIFICATION_TYPES = [
+  "NewEpisode",
+  "NewPost",
+  "CommentReply",
+  "ContentLike",
+  "ModerationUpdate",
+  "SecurityAlert",
+  "SystemAnnouncement",
+  "NewFollower",
+  "VerificationResult",
+  "BreakingNews",
+  "SubscriptionEvent",
+  "CreatorUpdate",
+  "ModerationResult"
+] as const;
+
 export interface NotificationItem {
   id: string;
   userId?: string;
+  /** Kind name, e.g. "CommentReply" (the API sends a number; the SDK turns it into this name). */
   type: string;
   title: string;
   message: string;
   targetUrl?: string;
+  /** What the notification is about, when it points at content (the API's ContentType name, e.g. "Book"). */
+  targetContentType?: string;
+  targetContentId?: string;
   isRead: boolean;
   createdAtUtc: string;
 }
@@ -453,14 +502,15 @@ export interface ArabicDiracoClientOptions {
 // Administrative & CMS Types
 // ---------------------------------------------------------------------------
 
+/** Matches the API's PlatformStatsDto (GET /api/v1/admin/stats). */
 export interface PlatformStatsDto {
-  usersCount: number;
-  creatorsCount: number;
-  articlesCount: number;
-  podcastsCount: number;
-  audioTracksCount: number;
-  booksCount: number;
-  radioStationsCount: number;
+  totalUsers: number;
+  totalCreators: number;
+  totalArticles: number;
+  totalPodcasts: number;
+  totalTracks: number;
+  totalBooks: number;
+  totalRadioStations: number;
   pendingReportsCount: number;
 }
 
@@ -820,11 +870,36 @@ export interface SiteBlockItem {
   icon?: string;
   email?: string;
   phone?: string;
+  /** Picture of a tile, card, photo card, portrait or the hero's floating card. */
+  imageUrl?: string;
+  /** Highlighted tile or plan. */
+  featured?: boolean;
+  /** Amount shown as text, e.g. a plan's monthly price ("AED 29") or the hero card's amount. */
+  value?: string;
+  /** A plan's price when paying yearly, shown when visitors choose "Yearly". */
+  valueAlt?: string;
+  /** Small line under a value or name, e.g. "per user / month" or a person's role. */
+  note?: string;
+  /** A plan's line under the yearly price, e.g. "per year"; under a yearly price the monthly note is not shown. */
+  noteAlt?: string;
+  /** Lines of a list, e.g. what a plan includes. */
+  list?: string[];
+  /** Text of the item's button; the button goes to href. */
+  buttonLabel?: string;
 }
 
 /** One content block of a page. Which fields are used depends on `type`. */
 export interface SiteBlock {
-  type: "hero" | "text" | "split" | "cards" | "collection" | "notice" | "cta" | "contacts" | "contactDetails" | string;
+  type:
+    | "hero" | "text" | "split" | "cards" | "collection" | "notice" | "cta" | "contacts" | "contactDetails"
+    | "showcase" | "tabs" | "features" | "band" | "pricing" | "testimonials" | "faq"
+    | string;
+  /** Hero: "cover" puts the headline on a large image (the block's or the page's), with an optional floating card. */
+  variant?: string;
+  /** Pricing: names of the two price choices and a note on the yearly one ("Save 20%"). */
+  monthlyLabel?: string;
+  yearlyLabel?: string;
+  yearlyNote?: string;
   heading?: string;
   intro?: string;
   body?: string;

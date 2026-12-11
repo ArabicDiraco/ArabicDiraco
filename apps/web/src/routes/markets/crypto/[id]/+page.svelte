@@ -251,7 +251,7 @@
 
   @media (max-width: 760px) {
     .stats {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
 

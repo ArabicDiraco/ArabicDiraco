@@ -1,6 +1,6 @@
 import type { Handle } from '@sveltejs/kit';
 import { ArabicDiracoClient } from '@arabicdiraco/sdk';
-import { getSessionUser, SESSION_COOKIE } from '$lib/server/appSession';
+import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
 import { secureCookies } from '$lib/server/centralAuth';
 import { ensureSiteSchema, isTursoConfigured } from '$lib/server/turso';
 import { ensureProfile, withSiteProfile } from '$lib/server/siteProfile';
@@ -22,6 +22,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   event.locals.arabicdiraco = arabicdiraco;
   event.locals.user = null;
   event.locals.accessToken = undefined;
+  event.locals.apiNote = null;
   event.locals.siteSessionToken = event.cookies.get(SESSION_COOKIE);
 
   // Sessions of the former local login are no longer valid; users sign in centrally.
@@ -31,7 +32,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   if (event.locals.siteSessionToken) {
     try {
-      event.locals.user = await getSessionUser(event.locals.siteSessionToken);
+      const session = await getAppSession(event.locals.siteSessionToken);
+      event.locals.user = session?.user ?? null;
+      if (session) {
+        // API calls made by this server on the person's behalf; the token never goes to the browser.
+        event.locals.accessToken = session.apiAccessToken;
+        event.locals.apiNote = session.apiNote;
+        if (session.apiAccessToken) arabicdiraco.setAccessToken(session.apiAccessToken);
+      }
       if (event.locals.user) {
         // the site profile decides the username and name shown on this website
         const profile = await ensureProfile(event.locals.user).catch(() => null);

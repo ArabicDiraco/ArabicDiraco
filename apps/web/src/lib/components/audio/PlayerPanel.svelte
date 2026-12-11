@@ -375,4 +375,14 @@
       margin-top: 1.5rem;
     }
   }
+
+  /* Phones: the player runs edge to edge with square corners (DESIGN.md). */
+  @media (max-width: 640px) {
+    .panel {
+      margin-inline: -1.25rem;
+      padding: 1.5rem 1.25rem;
+      border-radius: 0;
+      border-inline: 0;
+    }
+  }
 </style>

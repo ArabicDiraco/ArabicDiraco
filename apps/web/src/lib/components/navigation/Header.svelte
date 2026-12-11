@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { env } from '$env/dynamic/public';
   import { themeStore } from '$lib/stores/theme';
+  import type { PublicNavigation, PublicNavigationLink } from '@arabicdiraco/sdk';
   import type { UserProfile } from '@arabicdiraco/sdk';
   import SmartSearch from './SmartSearch.svelte';
 
@@ -10,22 +10,26 @@
   export let chatUnread: number = 0;
   /** Sign-in and consent screens: narrow bar with only the lock icon. */
   export let secure = false;
+  /** Links shared by every DIRACO website (admin: Menu & footer); null until the API has answered. */
+  export let navigation: PublicNavigation | null = null;
 
   let isUserMenuOpen = false;
 
-  // Same menu as the DIRACO corporate site. Those pages live on the DIRACO site;
-  // News is this site's own news section.
-  const diracoSite = (env.PUBLIC_DIRACO_SITE_URL || 'https://diraco.com').replace(/\/+$/, '');
-  const links = [
-    { label: 'About', href: `${diracoSite}/about` },
-    { label: 'Our Investments', href: `${diracoSite}/investments` },
-    { label: 'Our Group', href: `${diracoSite}/group` },
-    { label: 'Corporate Strategy', href: `${diracoSite}/strategy` },
-    { label: 'News', href: '/news' },
-    { label: 'Markets', href: '/markets' },
-    { label: 'Meetings', href: '/meetings' },
-    { label: 'Contact', href: `${diracoSite}/contact` }
+  // The DIRACO corporate pages (About, Our Investments, Our Group, Corporate Strategy, Contact)
+  // are part of this site, with their content from the CMS site "diraco".
+  // Used until the shared navigation has loaded; they match the links the API starts with.
+  const defaultLinks: PublicNavigationLink[] = [
+    { label: 'About', href: '/about', external: false },
+    { label: 'Our Investments', href: '/investments', external: false },
+    { label: 'Our Group', href: '/group', external: false },
+    { label: 'Corporate Strategy', href: '/strategy', external: false },
+    { label: 'News', href: '/news', external: false },
+    { label: 'Markets', href: '/markets', external: false },
+    { label: 'Meetings', href: '/meetings', external: false },
+    { label: 'Contact', href: '/contact', external: false }
   ];
+
+  $: links = navigation?.header ?? defaultLinks;
 
   function isActive(href: string) {
     if (!href.startsWith('/')) return false;
@@ -43,7 +47,7 @@
 <header class="ad-topbar" class:is-secure={secure}>
   <div class="ad-topbar-inner">
     <a href="/" class="ad-brand" aria-label="Arabic Diraco home">
-      <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" width="151" height="40" />
+      <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" width="152" height="40" />
     </a>
 
     {#if secure}
@@ -55,7 +59,13 @@
     {:else}
       <nav class="ad-nav" aria-label="Main">
         {#each links as link}
-          <a href={link.href} class="ad-nav-link" class:active={isActive(link.href)} aria-current={isActive(link.href) ? 'page' : undefined}>{link.label}</a>
+          <a
+            href={link.href}
+            class="ad-nav-link"
+            class:active={isActive(link.href)}
+            aria-current={isActive(link.href) ? 'page' : undefined}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}
       </nav>
 
@@ -102,7 +112,7 @@
         {:else}
           <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>
             <span class="ad-person" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><defs><mask id="ad-ghutra-gap-nav"><rect width="24" height="24" fill="#fff" /><path d="M4.9 17.4l.7-8.6C5.9 5.2 8.4 2.6 12 2.6s6.1 2.6 6.4 6.2l.7 8.6c-1.5.7-3.1.7-4.6 0l-.3-2.6a4.4 4.4 0 0 1-4.4 0l-.3 2.6c-1.5.7-3.1.7-4.6 0z" fill="#000" stroke="#000" stroke-width="1.6" stroke-linejoin="round" /></mask></defs><path class="sil" mask="url(#ad-ghutra-gap-nav)" d="M2.6 21.4c0-4.6 3.9-7.6 9.4-7.6s9.4 3 9.4 7.6c0 .6-.5 1.1-1.1 1.1H3.7c-.6 0-1.1-.5-1.1-1.1z" /><path class="sil" d="M4.9 17.4l.7-8.6C5.9 5.2 8.4 2.6 12 2.6s6.1 2.6 6.4 6.2l.7 8.6c-1.5.7-3.1.7-4.6 0l-.3-2.6a4.4 4.4 0 0 1-4.4 0l-.3 2.6c-1.5.7-3.1.7-4.6 0z" /><ellipse class="face" cx="12" cy="10.7" rx="3" ry="3.8" /><path class="agal" d="M5.9 6.4Q12 4.6 18.1 6.4M5.8 8.2Q12 6.4 18.2 8.2" /></svg>
+              <img src="/icons/user.png" alt="" width="40" height="40" />
             </span>
             <span class="ad-login-text">Log in</span>
           </a>
@@ -222,34 +232,17 @@
     /* same height as the Become a member button, so both line up */
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 0.5rem;
-    background: var(--ad-band);
   }
 
-  .ad-person svg {
-    width: 1.875rem;
-    height: 1.875rem;
+  .ad-person img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    transition: opacity 0.15s ease;
   }
 
-  /* grey silhouette in a ghutra (head cloth) with a navy agal (double cord) */
-  .ad-person svg .sil {
-    fill: #8f8f8f;
-    transition: fill 0.15s ease;
-  }
-
-  .ad-person svg .face {
-    fill: #ffffff;
-  }
-
-  .ad-person svg .agal {
-    fill: none;
-    stroke: var(--ad-navy);
-    stroke-width: 1.3;
-    stroke-linecap: round;
-  }
-
-  .ad-login:hover .ad-person svg .sil {
-    fill: var(--ad-palm);
+  .ad-login:hover .ad-person img {
+    opacity: 0.85;
   }
 
   .ad-join {
@@ -525,10 +518,6 @@
       height: 2.125rem;
     }
 
-    .ad-person svg {
-      width: 1.625rem;
-      height: 1.625rem;
-    }
 
     .ad-topbar:not(.is-secure) .ad-tools {
       gap: 0.375rem;

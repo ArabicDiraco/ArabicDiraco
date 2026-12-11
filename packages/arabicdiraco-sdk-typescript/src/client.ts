@@ -1,5 +1,15 @@
 import { ArabicDiracoApiError, ArabicDiracoApiErrorPayload } from "./errors.js";
+import { CmsApi } from "./cms.js";
+import { ProductsApi } from "./products.js";
+import { LedgerApi, LegalEntitiesApi, RegulatoryApi } from "./enterprise.js";
+import { TechnologyApi } from "./technology.js";
+import { PlatformEventsApi } from "./events.js";
+import { CorporateApi } from "./corporate.js";
+import { BrokerageApi } from "./brokerage.js";
+import { NavigationApi } from "./navigation.js";
+import { NOTIFICATION_TYPES } from "./types.js";
 import {
+  CentralExchangeResponse,
   Site,
   SiteInput,
   SitePage,
@@ -72,6 +82,31 @@ export class ArabicDiracoClient {
   private accessToken?: string;
   private readonly fetchImpl: typeof fetch;
 
+  /** Website operating system: collections, records, roles and modules. */
+  public readonly cms: CmsApi = new CmsApi(
+    <T>(path: string, init?: RequestInit) => this.request<T>(path, init),
+    (path: string) => this.download(path)
+  );
+
+  /** Multi-product platform: products, their domains and host resolution. */
+  public readonly products: ProductsApi = new ProductsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** Legal entities of the group. */
+  public readonly legalEntities: LegalEntitiesApi = new LegalEntitiesApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** The regulatory register per product and jurisdiction. */
+  public readonly regulatory: RegulatoryApi = new RegulatoryApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** The general ledger per legal entity. */
+  public readonly ledger: LedgerApi = new LedgerApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** Open-source technology registry, licence policy and software bills of materials. */
+  public readonly technology: TechnologyApi = new TechnologyApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** Platform event registry: event types, the event log, deliveries, dead letters and replay. */
+  public readonly events: PlatformEventsApi = new PlatformEventsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** Corporate record of the group: shareholdings, officers, resolutions and the governance calendar. */
+  public readonly corporate: CorporateApi = new CorporateApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** DIRACO Brokerage in simulation: practice accounts, orders, simulated prices; staff pages for accounts, orders and reconciliation. */
+  public readonly brokerage: BrokerageApi = new BrokerageApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** The menu bar and footer shared by every DIRACO website. */
+  public readonly navigation: NavigationApi = new NavigationApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+
   constructor(options?: ArabicDiracoClientOptions) {
     this.baseUrl = (options?.baseUrl || "http://localhost:5000").replace(/\/$/, "");
     this.apiKey = options?.apiKey;
@@ -96,7 +131,15 @@ export class ArabicDiracoClient {
     return this.baseUrl;
   }
 
-  private async request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  /** A file from the API (for example an export), with the name the server gave it. */
+  private async download(path: string): Promise<{ blob: Blob; fileName: string | null }> {
+    const response = await this.request<Response>(path, { headers: { Accept: "*/*" } }, true);
+    const disposition = response.headers.get("content-disposition") || "";
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    return { blob: await response.blob(), fileName: match ? decodeURIComponent(match[1]) : null };
+  }
+
+  private async request<T>(path: string, options: RequestInit = {}, raw = false): Promise<T> {
     const headers: Record<string, string> = {
       "Accept": "application/json",
       ...(options.headers as Record<string, string> || {})
@@ -154,6 +197,10 @@ export class ArabicDiracoClient {
       throw new ArabicDiracoApiError(response.status, errPayload);
     }
 
+    if (raw) {
+      return response as unknown as T;
+    }
+
     if (response.status === 204) {
       return {} as T;
     }
@@ -200,6 +247,26 @@ export class ArabicDiracoClient {
       this.setAccessToken(res.accessToken);
     }
     return res;
+  }
+
+  /**
+   * Server side only: signs a person in with the one-time code auth.diraco.com gave a DIRACO website.
+   * The API redeems the code at the auth platform itself. `api` holds the API's tokens when the person could be
+   * linked to an API account; otherwise `apiUnavailableReason` says why (e.g. STAFF_ACCOUNT, EMAIL_NOT_VERIFIED).
+   */
+  public async centralExchange(body: { app: string; code: string; codeVerifier?: string }): Promise<CentralExchangeResponse> {
+    return this.request<CentralExchangeResponse>("/api/v1/auth/central/exchange", {
+      method: "POST",
+      body: JSON.stringify(body)
+    });
+  }
+
+  /** Ends one API session by its refresh token (used by servers that keep the token for a person). */
+  public async revokeRefreshToken(refreshToken: string): Promise<void> {
+    await this.request<void>("/api/v1/auth/revoke-token", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken })
+    });
   }
 
   public async logout(): Promise<void> {
@@ -298,8 +365,20 @@ export class ArabicDiracoClient {
     return this.request<{ items: PodcastEpisode[]; totalCount: number }>(`/api/v1/podcasts/${encodeURIComponent(podcastId)}/episodes?page=${page}&pageSize=${pageSize}`);
   }
 
-  public async getEpisodeBySlugOrId(identifier: string): Promise<PodcastEpisode> {
-    return this.request<PodcastEpisode>(`/api/v1/episodes/${encodeURIComponent(identifier)}`);
+  /**
+   * Gets an episode by its id. The API counts a play unless `trackPlay` is false.
+   * To find an episode by slug, use `getPodcastEpisode`: slugs are only unique within one podcast.
+   */
+  public async getEpisodeBySlugOrId(identifier: string, options?: { trackPlay?: boolean }): Promise<PodcastEpisode> {
+    const qs = options?.trackPlay === false ? "?trackPlay=false" : "";
+    return this.request<PodcastEpisode>(`/api/v1/episodes/${encodeURIComponent(identifier)}${qs}`);
+  }
+
+  /** Gets one episode of a podcast; each may be given by slug or id. Does not count a play. */
+  public async getPodcastEpisode(podcastIdentifier: string, episodeIdentifier: string): Promise<PodcastEpisode> {
+    return this.request<PodcastEpisode>(
+      `/api/v1/podcasts/${encodeURIComponent(podcastIdentifier)}/episodes/${encodeURIComponent(episodeIdentifier)}`
+    );
   }
 
   public getEpisodeAudioUrl(episodeId: string): string {
@@ -495,8 +574,23 @@ export class ArabicDiracoClient {
   // NOTIFICATIONS
   // ==========================================
 
+  /**
+   * One page of the signed-in person's notifications (newest first) plus their unread total.
+   * The API answers the list and the count on two routes; this asks both at once.
+   */
   public async getNotifications(page = 1, pageSize = 20): Promise<{ items: NotificationItem[]; unreadCount: number }> {
-    return this.request<{ items: NotificationItem[]; unreadCount: number }>(`/api/v1/notifications?page=${page}&pageSize=${pageSize}`);
+    const [list, unreadCount] = await Promise.all([
+      this.request<ApiNotification[] | { items?: ApiNotification[] }>(`/api/v1/notifications?page=${page}&pageSize=${pageSize}`),
+      this.getUnreadNotificationCount()
+    ]);
+    const rows = Array.isArray(list) ? list : list?.items ?? [];
+    return { items: rows.map(toNotificationItem), unreadCount };
+  }
+
+  /** How many of the signed-in person's notifications are unread. */
+  public async getUnreadNotificationCount(): Promise<number> {
+    const res = await this.request<{ unreadCount?: number }>("/api/v1/notifications/unread-count");
+    return typeof res?.unreadCount === "number" ? res.unreadCount : 0;
   }
 
   public async markNotificationRead(id: string): Promise<void> {
@@ -506,8 +600,8 @@ export class ArabicDiracoClient {
   }
 
   public async markAllNotificationsRead(): Promise<void> {
-    await this.request<void>("/api/v1/notifications/read-all", {
-      method: "PUT"
+    await this.request<void>("/api/v1/notifications/mark-all-read", {
+      method: "POST"
     });
   }
 
@@ -971,4 +1065,34 @@ export class ArabicDiracoClient {
 /** "?lang=ar" for a translated read; nothing for English. */
 function siteLangQuery(options: SiteReadOptions): string {
   return options.lang && options.lang !== "en" ? `?lang=${encodeURIComponent(options.lang)}` : "";
+}
+
+/** A notification as the API sends it: kinds as numbers or names, no web link. */
+interface ApiNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: number | string;
+  targetContentType?: number | string | null;
+  targetContentId?: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+}
+
+/** The API's ContentType numbers (Article and NewsArticle share 0). */
+const CONTENT_TYPE_NAMES = ["Article", "UserArticle", "Podcast", "PodcastEpisode", "AudioTrack", "RadioStation", "Book", "Comment"];
+
+function toNotificationItem(n: ApiNotification): NotificationItem {
+  const type = typeof n.type === "number" ? NOTIFICATION_TYPES[n.type] ?? "Notification" : n.type;
+  const target = n.targetContentType;
+  return {
+    id: n.id,
+    type,
+    title: n.title,
+    message: n.message,
+    isRead: n.isRead,
+    createdAtUtc: n.createdAtUtc,
+    targetContentType: typeof target === "number" ? CONTENT_TYPE_NAMES[target] : target ?? undefined,
+    targetContentId: n.targetContentId ?? undefined
+  };
 }

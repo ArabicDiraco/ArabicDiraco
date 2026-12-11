@@ -191,8 +191,9 @@ public class Step8UnitTests
         var secret = await mfa.GenerateMfaSecretAsync(userId);
         secret.Should().NotBeNullOrWhiteSpace();
 
-        var valid = await mfa.VerifyMfaCodeAsync(userId, "123456");
-        valid.Should().BeTrue();
+        // No MFA secrets live in this API, so no code is ever accepted (it used to accept any six digits).
+        (await mfa.VerifyMfaCodeAsync(userId, "123456")).Should().BeFalse();
+        (await mfa.VerifyMfaCodeAsync(userId, "000000")).Should().BeFalse();
 
         var invalid = await mfa.VerifyMfaCodeAsync(userId, "abc");
         invalid.Should().BeFalse();

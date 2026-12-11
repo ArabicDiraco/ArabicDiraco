@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ArabicDiraco.Application.Cms;
 using ArabicDiraco.Application.Interfaces;
 using ArabicDiraco.Infrastructure.Persistence;
+using ArabicDiraco.Infrastructure.Persistence.Cms;
 using ArabicDiraco.Infrastructure.Services;
 
 namespace ArabicDiraco.Infrastructure;
@@ -41,6 +43,10 @@ public static class DependencyInjection
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<ICmsRequestContext, CmsRequestContext>();
+        services.AddScoped<ICmsRecordQueryExecutor, CmsRecordQueryExecutor>();
+        services.AddSingleton<ICmsAuditChain, CmsAuditChainService>();
+        services.AddSingleton<ICmsSecurityEventSink, CmsSecurityEventSink>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ITokenService, TokenService>();
         // Storage & Media Processing
@@ -98,7 +104,13 @@ public static class DependencyInjection
 
         // Step 8: Developer Platform & Integrations
         services.AddHttpClient<WebhookDeliveryClient>();
+        // Sign-in through auth.diraco.com: redeems the website's one-time code at the configured auth platform only.
+        services.AddHttpClient<ArabicDiraco.Application.Identity.ICentralAuthClient, ArabicDiraco.Infrastructure.Identity.CentralAuthClient>();
+        // DIRACO 3.1 G2: reads public GitHub repository metadata for the technology registry (fixed host, no code downloaded).
+        services.AddHttpClient<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>();
+        services.AddTransient<ArabicDiraco.Application.Technology.ITechnologySourceInspector>(sp => sp.GetRequiredService<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>());
         services.AddScoped<IMfaService, MfaService>();
+        services.AddSingleton<IPaymentAvailability, PaymentAvailability>();
         services.AddScoped<IRequestSignatureService, RequestSignatureService>();
         services.AddScoped<IIdempotencyService, IdempotencyService>();
         services.AddScoped<IPaymentIntegration, DefaultPaymentIntegration>();

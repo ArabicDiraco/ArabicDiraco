@@ -41,5 +41,7 @@
 .site-block-head .site-muted { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-block-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.875rem; }
 .site-sub { border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.625rem; }
+.site-item-field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.site-item-field > span { font-size: 0.75rem; color: var(--muted-foreground); }
 .site-preview { max-width: 12rem; max-height: 7rem; border-radius: var(--radius-md); border: 1px solid var(--border); object-fit: cover; }
 @media (max-width: 720px) { .site-row { grid-template-columns: 1fr; } }

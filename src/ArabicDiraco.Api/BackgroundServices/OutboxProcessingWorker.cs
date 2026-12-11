@@ -1,115 +1,74 @@
-using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using ArabicDiraco.Application.Interfaces;
-using ArabicDiraco.Domain.Entities;
-using ArabicDiraco.Domain.Enums;
+using ArabicDiraco.Application.Events;
 using ArabicDiraco.Infrastructure.Services;
 
 namespace ArabicDiraco.Api.BackgroundServices;
 
+/// <summary>
+/// Delivers platform events from the transactional outbox to their consumers (see <see cref="PlatformEventProcessor"/>).
+/// Several API instances may run it at once: events are claimed with a lease. Set
+/// <c>PlatformEvents:WorkerEnabled</c> to false to run delivery elsewhere (or, in tests, by hand).
+/// </summary>
 public class OutboxProcessingWorker : BackgroundService
 {
-    private readonly IServiceProvider _serviceProvider;
-    private readonly ILogger<OutboxProcessingWorker> _logger;
+    private const int BatchSize = 20;
+    private static readonly TimeSpan IdleDelay = TimeSpan.FromSeconds(2);
 
-    public OutboxProcessingWorker(
-        IServiceProvider serviceProvider,
-        ILogger<OutboxProcessingWorker> logger)
+    private readonly PlatformEventProcessor _processor;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<OutboxProcessingWorker> _logger;
+    private readonly string _workerId = NewWorkerId();
+
+    public OutboxProcessingWorker(PlatformEventProcessor processor, IConfiguration configuration, ILogger<OutboxProcessingWorker> logger)
     {
-        _serviceProvider = serviceProvider;
+        _processor = processor;
+        _configuration = configuration;
         _logger = logger;
+    }
+
+    /// <summary>Machine, process and a random part, so two instances never share an id; at most 100 characters.</summary>
+    private static string NewWorkerId()
+    {
+        var id = $"{Environment.MachineName}:{Environment.ProcessId}:{Guid.NewGuid():N}";
+        return id.Length <= 100 ? id : id[^100..];
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("OutboxProcessingWorker started.");
+        if (!_configuration.GetValue("PlatformEvents:WorkerEnabled", true))
+        {
+            _logger.LogInformation("Platform event delivery is turned off on this instance (PlatformEvents:WorkerEnabled=false).");
+            return;
+        }
 
+        _logger.LogInformation("Platform event delivery started as {WorkerId} with {Consumers} consumer(s).", _workerId, _processor.Consumers.Count);
         while (!stoppingToken.IsCancellationRequested)
         {
+            var handled = 0;
             try
             {
-                using var scope = _serviceProvider.CreateScope();
-                var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-                var now = DateTime.UtcNow;
-
-                // Query pending or retryable outbox messages ordered by Priority descending then CreatedAtUtc ascending
-                var pendingMessages = await db.OutboxMessages
-                    .Where(m => m.ProcessedAtUtc == null &&
-                                (m.NextRetryAtUtc == null || m.NextRetryAtUtc <= now) &&
-                                m.Attempts < m.MaxAttempts)
-                    .OrderByDescending(m => m.Priority)
-                    .ThenBy(m => m.CreatedAtUtc)
-                    .Take(20)
-                    .ToListAsync(stoppingToken);
-
-                if (pendingMessages.Count > 0)
-                {
-                    foreach (var msg in pendingMessages)
-                    {
-                        using var activity = ArabicDiracoTelemetry.StartActivity($"ProcessOutbox_{msg.Type}");
-                        try
-                        {
-                            msg.Attempts++;
-                            await DispatchOutboxEventAsync(scope.ServiceProvider, msg, stoppingToken);
-                            msg.ProcessedAtUtc = DateTime.UtcNow;
-                            msg.Error = null;
-                            ArabicDiracoTelemetry.OutboxEventsProcessed.Add(1);
-                        }
-                        catch (Exception ex)
-                        {
-                            ArabicDiracoTelemetry.OutboxEventsFailed.Add(1);
-                            msg.Error = ex.Message.Length > 500 ? ex.Message[..500] : ex.Message;
-                            // Exponential backoff: 2^attempts * 5 seconds
-                            var backoffSeconds = Math.Pow(2, msg.Attempts) * 5;
-                            msg.NextRetryAtUtc = DateTime.UtcNow.AddSeconds(backoffSeconds);
-
-                            _logger.LogWarning(ex, "Failed to process outbox message {Id} (Type: {Type}, Attempt: {Attempt}/{Max})",
-                                msg.Id, msg.Type, msg.Attempts, msg.MaxAttempts);
-                        }
-                    }
-
-                    await db.SaveChangesAsync(stoppingToken);
-                }
+                using var activity = ArabicDiracoTelemetry.StartActivity("ProcessPlatformEvents");
+                handled = await _processor.ProcessDueAsync(_workerId, BatchSize, stoppingToken);
+                if (handled > 0) ArabicDiracoTelemetry.OutboxEventsProcessed.Add(handled);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Unexpected error in OutboxProcessingWorker loop.");
+                ArabicDiracoTelemetry.OutboxEventsFailed.Add(1);
+                _logger.LogError(ex, "Platform event delivery failed; it tries again shortly.");
             }
 
-            await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+            // A full batch means more may be waiting: go on at once.
+            if (handled < BatchSize)
+            {
+                try { await Task.Delay(IdleDelay, stoppingToken); }
+                catch (OperationCanceledException) { break; }
+            }
         }
-    }
-
-    private static async Task DispatchOutboxEventAsync(IServiceProvider sp, OutboxMessage message, CancellationToken ct)
-    {
-        // Route to handlers based on event type idempotently
-        switch (message.Type)
-        {
-            case "EpisodePublished":
-            case "ArticlePublished":
-                var notifService = sp.GetRequiredService<INotificationService>();
-                // Dispatch notification to followers
-                break;
-
-            case "PaymentCompleted":
-            case "SubscriptionCreated":
-            case "ContentPurchased":
-                var analyticsPipeline = sp.GetRequiredService<IAnalyticsPipelineService>();
-                // Record revenue and entitlement metrics
-                break;
-
-            case "CreatorVerified":
-                // Handle badge or verification state
-                break;
-
-            default:
-                // Generic domain event handled
-                break;
-        }
-
-        await Task.CompletedTask;
     }
 }

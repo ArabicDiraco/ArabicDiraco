@@ -50,3 +50,20 @@ case-insensitive file systems (macOS, Windows). The brief's document set lives i
 Apache Fineract is the strongest candidate but adds a Java service, its own data model and operations burden. Until a
 partner model is chosen (a sponsor bank often provides core banking), the sub-ledger is ours and Fineract stays a
 candidate behind a future `ICoreBankingProvider`.
+
+## D9 — Web banking is its own app, `apps/banking`
+
+`apps/web` signs people in through central SSO with sessions that the .NET API can't verify, so it can't call the
+banking API as the customer. Rather than bridge two session systems, web banking is a separate SvelteKit app on its
+own origin (`apps/banking`, port 3005):
+
+- sign-in through `/api/v1/auth/login`; access and refresh tokens in httpOnly, SameSite=Strict cookies (Secure over
+  HTTPS), refreshed a minute before expiry, revoked on sign-out;
+- every API call runs in server load functions and form actions, so no token or API URL reaches the browser; forms work
+  without JavaScript;
+- a strict CSP with no third-party origins, `no-store` caching, `noindex`;
+- the house style from `apps/web/src/app.css` (DESIGN.md) copied with the same class names, plus a neutral dark theme;
+  English and Arabic (RTL) by cookie;
+- one idempotency key per payment form shown, renewed after a failed attempt.
+
+Trade-off: the style tokens exist twice. If a shared UI package is created later, both apps should use it.

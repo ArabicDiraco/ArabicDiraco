@@ -36,8 +36,19 @@ outcomes per type, sandbox providers never returning card numbers, and the sandb
 
 Most tests end with a reconciliation that must report no issues.
 
+## Web banking — `apps/banking`
+
+- `pnpm --filter @arabicdiraco/banking check` (svelte-check) and `test` (vitest, 13 tests: money formatting as text,
+  amount input, translations complete in Arabic, safe redirects after sign-in, error parsing).
+- `scripts/e2e.mjs`: Playwright walk against a running API and app, 32 checks: sign-in cookies are httpOnly and
+  SameSite=Strict; sandbox notice on every page; registration; KYC decided by an officer; sandbox funding; internal,
+  FX (quote first) and external payments; card issue and freeze; statement and CSV; Arabic RTL; dark theme; customers
+  get 403 on operations; rail outcome; reconciliation balanced; sign-out clears cookies. Writes the screenshots in
+  `docs/screenshots/banking` when `SHOTS` is set.
+
 ## Results on 11 Dec 2026
 
+- Web banking: svelte-check 0 errors, vitest 13/13, end-to-end 32/32 against PostgreSQL 16.
 - Unit: 434/434 (whole project).
 - Integration: 150/150 in memory and 150/150 on PostgreSQL 16 (whole project); the banking suite passed three runs in a
   row on PostgreSQL.

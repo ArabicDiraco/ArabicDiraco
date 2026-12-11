@@ -1,0 +1,28 @@
+{
+  "name": "@arabicdiraco/banking",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Arabic Diraco web banking and operations console (sandbox only). Every API call is made server-side; no token reaches the browser.",
+  "scripts": {
+    "dev": "vite dev --port 3005",
+    "build": "vite build",
+    "start": "node build",
+    "preview": "vite preview --port 3005",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sveltejs/adapter-node": "^5.2.11"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "^2.16.1",
+    "@sveltejs/vite-plugin-svelte": "^4.0.4",
+    "@types/node": "^22.10.7",
+    "svelte": "^5.19.2",
+    "svelte-check": "^4.1.4",
+    "typescript": "^5.7.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

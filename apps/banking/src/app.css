@@ -1,0 +1,537 @@
+/*
+ * Arabic Diraco house style (DESIGN.md). Token values are copied from apps/web/src/app.css; the classes keep the
+ * same names (.ad-btn, .ad-input, .ad-card, .ad-chip, .ad-kicker, .mk-table) so the two apps read as one.
+ * Dark theme: neutral greys only, never blue-tinted.
+ */
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  src: url('/fonts/IBMPlexSansArabic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --ad-navy: #121417;
+  --ad-palm: #4d74a4;
+  --ad-text: #1d2026;
+  --ad-muted: #6b7079;
+  --ad-line: #ebecef;
+  --ad-band: #f5f5f7;
+  --ad-ink: var(--ad-navy);
+  --ad-ink-hover: #2a2e35;
+  --ad-on-ink: #ffffff;
+  --ad-fill: #f4f4f6;
+  --ad-fill-hover: #ebebef;
+  --ad-card: #ffffff;
+  --ad-card-line: #eeeef1;
+  --ad-page: #ffffff;
+  --ad-focus-line: #cfd1d6;
+  --ad-focus-ring: rgba(18, 20, 23, 0.06);
+  --ad-disabled: #d4d6db;
+  --ad-error: #c62828;
+  --ad-error-bg: #fdecec;
+  --ad-success: #2e7d4f;
+  --ad-success-bg: #e9f5ee;
+  --ad-warning: #8a5a00;
+  --ad-warning-bg: #fdf3dc;
+  --ad-plastic: #121417;
+  --ad-on-plastic: #ffffff;
+  --ad-heading-font: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --ad-arabic-font: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+  --ad-body-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --shadow-md: 0 1px 2px rgba(16, 18, 24, 0.04), 0 8px 24px rgba(16, 18, 24, 0.06);
+  --shadow-lg: 0 2px 4px rgba(16, 18, 24, 0.04), 0 16px 40px rgba(16, 18, 24, 0.09);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --container-max: 1152px;
+  color-scheme: light;
+}
+
+html.dark {
+  --ad-navy: #f3f4f6;
+  --ad-text: #dfe1e5;
+  --ad-muted: #9a9ea6;
+  --ad-line: #2a2c31;
+  --ad-band: #17181b;
+  --ad-ink: #f3f4f6;
+  --ad-ink-hover: #d9dbe0;
+  --ad-on-ink: #121417;
+  --ad-fill: #23252a;
+  --ad-fill-hover: #2c2f35;
+  --ad-card: #1a1b1f;
+  --ad-card-line: #26282d;
+  --ad-page: #111214;
+  --ad-focus-line: #4a4d55;
+  --ad-focus-ring: rgba(255, 255, 255, 0.08);
+  --ad-disabled: #3a3d44;
+  --ad-palm: #8fb0d6;
+  --ad-plastic: #2a2c31;
+  --ad-on-plastic: #f3f4f6;
+  --ad-error: #f28b82;
+  --ad-error-bg: rgba(242, 139, 130, 0.12);
+  --ad-success: #7fcf9f;
+  --ad-success-bg: rgba(127, 207, 159, 0.12);
+  --ad-warning: #f2c46b;
+  --ad-warning-bg: rgba(242, 196, 107, 0.12);
+  --shadow-md: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--ad-body-font);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--ad-text);
+  background: var(--ad-page);
+  min-height: 100vh;
+}
+
+html[lang='ar'] body {
+  font-family: var(--ad-arabic-font);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--ad-heading-font);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ad-navy);
+  line-height: 1.25;
+}
+
+html[lang='ar'] :is(h1, h2, h3, h4) {
+  font-family: var(--ad-arabic-font);
+  letter-spacing: 0;
+}
+
+a {
+  color: var(--ad-palm);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ad-palm);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ad-kicker {
+  margin: 0 0 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ad-muted);
+}
+
+html[lang='ar'] .ad-kicker {
+  letter-spacing: 0;
+}
+
+.ad-title {
+  font-size: 1.75rem;
+}
+
+.ad-lead {
+  color: var(--ad-muted);
+  margin-top: 0.25rem;
+}
+
+.ad-input {
+  width: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ad-text);
+  background: var(--ad-fill);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ad-input:focus {
+  outline: none;
+  background: var(--ad-card);
+  border-color: var(--ad-focus-line);
+  box-shadow: 0 0 0 4px var(--ad-focus-ring);
+}
+
+select.ad-input {
+  appearance: auto;
+}
+
+.ad-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.ad-field > span {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ad-muted);
+}
+
+.ad-field small {
+  color: var(--ad-muted);
+  font-size: 0.8125rem;
+}
+
+.ad-check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.ad-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--ad-palm);
+}
+
+.ad-btn {
+  min-height: 2.75rem;
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--ad-ink);
+  color: var(--ad-on-ink);
+  font-family: var(--ad-heading-font);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+}
+
+html[lang='ar'] .ad-btn {
+  font-family: var(--ad-arabic-font);
+}
+
+.ad-btn:hover:not(:disabled) {
+  background: var(--ad-ink-hover);
+}
+
+.ad-btn:disabled {
+  background: var(--ad-disabled);
+  cursor: not-allowed;
+}
+
+.ad-btn--block {
+  width: 100%;
+}
+
+.ad-btn--outline {
+  background: var(--ad-fill);
+  color: var(--ad-ink);
+}
+
+.ad-btn--outline:hover:not(:disabled) {
+  background: var(--ad-fill-hover);
+}
+
+.ad-btn--danger {
+  background: var(--ad-error-bg);
+  color: var(--ad-error);
+}
+
+.ad-btn--danger:hover:not(:disabled) {
+  background: var(--ad-error-bg);
+  filter: brightness(0.97);
+}
+
+.ad-btn--sm {
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.ad-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--ad-card);
+  border: 1px solid var(--ad-card-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-md);
+  color: var(--ad-text);
+  text-decoration: none;
+  transition: box-shadow 0.2s ease;
+  min-width: 0;
+}
+
+a.ad-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.ad-band {
+  background: var(--ad-band);
+  border-radius: 16px;
+  padding: 1.25rem;
+}
+
+.ad-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.625rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ad-fill);
+  color: var(--ad-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.ad-chip--ok {
+  background: var(--ad-success-bg);
+  color: var(--ad-success);
+}
+
+.ad-chip--warn {
+  background: var(--ad-warning-bg);
+  color: var(--ad-warning);
+}
+
+.ad-chip--bad {
+  background: var(--ad-error-bg);
+  color: var(--ad-error);
+}
+
+.ad-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ad-tabs a,
+.ad-tabs button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ad-fill);
+  color: var(--ad-ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ad-tabs [aria-current='page'],
+.ad-tabs [aria-pressed='true'] {
+  background: var(--ad-ink);
+  color: var(--ad-on-ink);
+}
+
+.ad-alert {
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  background: var(--ad-fill);
+  color: var(--ad-text);
+}
+
+.ad-alert--error {
+  background: var(--ad-error-bg);
+  color: var(--ad-error);
+}
+
+.ad-alert--ok {
+  background: var(--ad-success-bg);
+  color: var(--ad-success);
+}
+
+.ad-alert--warn {
+  background: var(--ad-warning-bg);
+  color: var(--ad-warning);
+}
+
+.mk-table-wrap {
+  overflow-x: auto;
+  margin-inline: -0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.mk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-table th {
+  padding: 0 0.75rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ad-muted);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.mk-table td {
+  padding: 0.75rem;
+  border-top: 1px dashed var(--ad-line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.mk-table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.mk-table :is(th, td).num {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.pos {
+  color: var(--ad-success);
+}
+
+.muted {
+  color: var(--ad-muted);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.big {
+  font-family: var(--ad-heading-font);
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--ad-navy);
+  letter-spacing: -0.015em;
+}
+
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+}
+
+dl.facts dt {
+  color: var(--ad-muted);
+  font-size: 0.875rem;
+}
+
+dl.facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .ad-card.edge {
+    margin-inline: -1.25rem;
+    border-radius: 0;
+    border-inline: 0;
+    padding-inline: 1.25rem;
+  }
+  .ad-title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+.ad-card .ad-btn {
+  white-space: normal;
+  text-align: center;
+}

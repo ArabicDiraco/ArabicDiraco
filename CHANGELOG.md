@@ -18,6 +18,10 @@
 - Docs: `docs/banking/*`, `AUDIT.md`, `PROGRESS.md`, `THIRD_PARTY_LICENSES.md`, `APPROVAL_REQUIRED.md`,
   `KNOWN_LIMITATIONS.md`.
 
+- `apps/banking`: web banking and operations console (SvelteKit, sandbox): customer area under `/c/{reference}` and
+  operations under `/ops`; tokens only in httpOnly cookies, all API calls server-side; English/Arabic (RTL), light/dark;
+  end-to-end script `apps/banking/scripts/e2e.mjs` (32 checks) and screenshots in `docs/screenshots/banking`.
+
 ### Changed
 - `IApplicationDbContext` gains `DiscardChanges`, `InTransactionAsync`, `LockBankAccountsAsync` and `IsWriteConflict`.
 - The DbContext refuses updates and deletes of banking transactions, postings and transfer events.

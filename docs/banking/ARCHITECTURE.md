@@ -101,5 +101,7 @@ decision. Filing a report with the FIU happens outside the platform; the platfor
 
 ## Frontends
 
-- Customer web banking: `apps/web` under `/banking` (see `PROGRESS.md` for status).
-- Operations, compliance and support: `apps/web` under `/banking/ops` (see `PROGRESS.md`).
+- Customer web banking and the operations/compliance console: `apps/banking` (SvelteKit, port 3005, decision D9).
+  It signs in against `/api/v1/auth/login`, keeps the tokens in httpOnly SameSite=Strict cookies and calls the API
+  only from its server, so no token reaches the browser. Customer pages are under `/c/{reference}`, operations under
+  `/ops`; the API decides access on every call.

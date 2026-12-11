@@ -203,6 +203,9 @@ public sealed record OrderDto(Guid Id, string ClientOrderId, string AccountNumbe
     decimal? AverageFillPrice, MoneyDto FilledValue, MoneyDto Fees, MoneyDto Reserved, string? RejectReason, DateOnly TradingDay,
     string PlacedBy, DateTime CreatedAtUtc, DateTime? ClosedAtUtc, bool CanCancel, bool CanModify, int Version);
 
+/// <summary>An order as placed, or the earlier order with the same client order id when <c>Repeated</c>.</summary>
+public sealed record PlacedOrder(OrderDto Order, bool Repeated);
+
 public sealed record OrderEventDto(int Sequence, string? FromStatus, string ToStatus, string Kind, string? Reason, DateTime AtUtc);
 
 public sealed record ExecutionDto(Guid Id, string ExecId, Guid OrderId, string Symbol, string Side, decimal Quantity, decimal Price,
@@ -237,3 +240,11 @@ public sealed record ReconciliationDto(ReconciliationRunDto? LastRun, List<Recon
 
 public sealed record BrokerageOverviewDto(int Accounts, int ActiveAccounts, int OpenOrders, int OrdersToday, int ExecutionsToday,
     MoneyDto TradedToday, int RejectedToday, int OpenBreaks, bool TradingEnabled, string Mode, DateTime? LastReconciliationUtc);
+
+/// <summary>The brokerage actions the signed-in staff member may take. The API checks each action again.</summary>
+public sealed record BrokerageAccessDto(bool ReadAccounts, bool UpdateAccounts, bool ReadOrders, bool CancelOrders,
+    bool ReadInstruments, bool CreateInstruments, bool UpdateInstruments, bool ReadReconciliation, bool RunReconciliation,
+    bool ResolveBreaks, bool RequestCorrections, bool ReadSettings, bool ManageSettings)
+{
+    public bool Any => ReadAccounts || ReadOrders || ReadInstruments || ReadReconciliation || ReadSettings;
+}

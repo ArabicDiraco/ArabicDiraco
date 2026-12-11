@@ -71,8 +71,12 @@ public sealed class BrokerageController : ControllerBase
     public async Task<ActionResult<OrderPreviewDto>> Preview([FromBody] PlaceOrderInput input, CancellationToken ct) => await _orders.PreviewAsync(input, ct);
 
     [HttpPost("me/orders")]
-    public async Task<ActionResult<OrderDto>> Place([FromBody] PlaceOrderInput input, CancellationToken ct) =>
-        StatusCode(StatusCodes.Status201Created, await _orders.PlaceAsync(input, ct));
+    public async Task<ActionResult<OrderDto>> Place([FromBody] PlaceOrderInput input, CancellationToken ct)
+    {
+        // A repeat with the same client order id returns the first order with 200; a new order is 201.
+        var placed = await _orders.PlaceAsync(input, ct);
+        return placed.Repeated ? Ok(placed.Order) : StatusCode(StatusCodes.Status201Created, placed.Order);
+    }
 
     [HttpGet("me/orders/{id:guid}")]
     public async Task<ActionResult<OrderDetailDto>> MyOrder(Guid id, CancellationToken ct) => await _orders.MyOrderAsync(id, ct);
@@ -84,6 +88,9 @@ public sealed class BrokerageController : ControllerBase
     public async Task<ActionResult<OrderDto>> Cancel(Guid id, CancellationToken ct) => await _orders.CancelMineAsync(id, ct);
 
     // ---------------------------------------------------------------- staff
+
+    [HttpGet("admin/access")]
+    public async Task<ActionResult<BrokerageAccessDto>> Access(CancellationToken ct) => await _admin.AccessAsync(ct);
 
     [HttpGet("admin/overview")]
     public async Task<ActionResult<BrokerageOverviewDto>> Overview(CancellationToken ct) => await _admin.OverviewAsync(ct);

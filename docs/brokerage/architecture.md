@@ -108,8 +108,10 @@ agreements and the licences in the regulatory register. The database only allows
 
 - **B1a** (done, 11 Dec 2026): backend above, with unit and integration tests (in memory and PostgreSQL). See
   "Tested" below.
-- **B1b**: SDK, investor screens on the website (`/invest`, white design per `DESIGN.md`, layout from the owner's
-  trading screenshot), admin pages, browser test.
+- **B1b** (done, 11 Dec 2026): SDK `client.brokerage`; admin pages; the practice market on the website (`/invest`,
+  `/invest/{symbol}`), white per `DESIGN.md`. See "Screens (B1b)" below.
+- **B1c**: the person's own practice account, portfolio, order ticket and orders on the website. Blocked: the website
+  has no API token for a signed-in person yet (Known issue 27).
 - **B2**: Massive end-of-day prices as a second data source; dividends and corporate actions (simulated); statements.
 - **B3**: multi-currency cash with FX quotes (AED, EUR, GBP); business accounts with several users and approvals.
 - Later, gated: licensed partner adapters (execution, custody, payments via Hyperswitch, KYC), live mode.
@@ -128,3 +130,38 @@ agreements and the licences in the regulatory register. The database only allows
   entries; and on PostgreSQL the guards: no update, delete or truncate of the ledger, executions and order history, an
   unbalanced or overdrawing entry refused at commit, no `live` account or entry.
 - Every test also checks the whole client ledger afterwards: each entry balances, no account is below zero.
+
+## Screens (B1b)
+
+Admin (`apps/admin/app/pages/brokerage`, shared styles in `assets/css/brokerage.css`). Each page asks
+`GET /brokerage/admin/access` which actions the signed-in person may take and hides the rest; the API checks again.
+
+- Overview: simulation banner, counts, trading switch (pausing refuses new orders; working orders can still fill or
+  be cancelled; halt an instrument to stop its fills), recent orders.
+- Accounts: search, status (active, sell only, closed) with a reason, balances and positions from the ledger.
+- Orders: filters by status, symbol and account; a window with the details, every status step and the fills; staff
+  cancel with a reason.
+- Instruments: add, edit, set a price, halt, move all prices one step.
+- Reconciliation: run, open differences, "Request correction" (sends approval operation `brokerage.correction`; a
+  second person approves), resolve with a note, earlier runs.
+- Settings: limits and fees with worked fee examples using the backend's rule; saved with a version check.
+
+Website (`apps/web/src/routes/invest`): the practice market only, no account features yet.
+
+- `/invest`: moving ticker, rising and falling today, search and sector filter, the full list; refreshes every 20
+  seconds while the tab is visible.
+- `/invest/{symbol}`: price and today's change, candlestick or line chart with volume (1M, 3M, 6M, 1Y; keyboard and
+  pointer readout), key figures, about. Lower-case symbols redirect; unknown symbols are a 404.
+- Every page says the prices are simulated and not real market prices; nothing offers real trading.
+
+## Tested (B1b)
+
+- Admin, in a real browser against a local API and PostgreSQL with synthetic investors: every page on desktop and
+  phone (no sideways scrolling); account status change and back; staff cancel; filters; add instrument and the
+  duplicate message; a price drop that filled a stop order; halt; reconciliation with a planted broker refund: the
+  correction request, a second person's approval, the ledger correction and a clean next run; pausing trading refused
+  an investor's order with `TRADING_PAUSED`; settings saved.
+- Website: `/invest` and `/invest/AAPL` on desktop, tablet and phone (no sideways scrolling), redirect and 404,
+  search, sector filter, chart ranges and readout, line view.
+- Checks: admin `vue-tsc` shows only the 12 older errors (Known issue 3); website `svelte-check` 0 errors; unit
+  439/439; integration 153/153 in memory and on PostgreSQL 16.

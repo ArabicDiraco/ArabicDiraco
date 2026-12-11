@@ -51,7 +51,8 @@ public sealed partial class BrokerageOrderService
             checks.Problems.Values.ToList());
     }
 
-    public async Task<OrderDto> PlaceAsync(PlaceOrderInput input, CancellationToken ct)
+    /// <summary>Places an order, or returns the first one when the client order id was used before (<c>Repeated</c>).</summary>
+    public async Task<PlacedOrder> PlaceAsync(PlaceOrderInput input, CancellationToken ct)
     {
         var account = await OwnAccountAsync(ct);
         return await PlaceForAccountAsync(account, input, "customer", ct);
@@ -247,7 +248,7 @@ public sealed partial class BrokerageOrderService
         return new CheckResult(value, fee, reservation, available, sellable, problems);
     }
 
-    internal async Task<OrderDto> PlaceForAccountAsync(BrokerageAccount account, PlaceOrderInput input, string placedBy, CancellationToken ct)
+    internal async Task<PlacedOrder> PlaceForAccountAsync(BrokerageAccount account, PlaceOrderInput input, string placedBy, CancellationToken ct)
     {
         // The same client order id returns the first order instead of placing a second one.
         var requestedId = input.ClientOrderId?.Trim();
@@ -261,7 +262,7 @@ public sealed partial class BrokerageOrderService
                     && existing.Side == (input.Side ?? string.Empty).Trim().ToLowerInvariant()
                     && (input.Quantity is null || existing.Quantity == input.Quantity);
                 if (!same) throw CmsException.Conflict("DUPLICATE_CLIENT_ORDER_ID", "Another order already uses this client order id.");
-                return await ToDtoAsync(existing, ct);
+                return new PlacedOrder(await ToDtoAsync(existing, ct), Repeated: true);
             }
         }
 
@@ -305,7 +306,7 @@ public sealed partial class BrokerageOrderService
         await SaveAsync(ct);
 
         if (order.Status == OrderStatuses.Accepted) await EvaluateOrderAsync(order.Id, ct);
-        return await ToDtoAsync(await _db.BrokerageOrders.AsNoTracking().FirstAsync(o => o.Id == order.Id, ct), ct);
+        return new PlacedOrder(await ToDtoAsync(await _db.BrokerageOrders.AsNoTracking().FirstAsync(o => o.Id == order.Id, ct), ct), Repeated: false);
     }
 
     // ------------------------------------------------------------------ changing and cancelling

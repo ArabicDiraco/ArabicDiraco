@@ -171,7 +171,7 @@ public class BrokerageIntegrationTests : PlatformApiTestBase
         buy["averageFillPrice"]!.GetValue<decimal>().Should().Be(200m);
         Minor(buy["fees"]!).Should().Be(200);
         Minor(buy["reserved"]!).Should().Be(0);
-        (await Order(investor, new { symbol = "AAPL", side = "buy", quantity = 10, clientOrderId = "buy-aapl-1" }))["id"]!.GetValue<string>()
+        (await Order(investor, new { symbol = "AAPL", side = "buy", quantity = 10, clientOrderId = "buy-aapl-1" }, HttpStatusCode.OK))["id"]!.GetValue<string>()
             .Should().Be(buy["id"]!.GetValue<string>(), "the same client order id returns the first order");
         (await Post(investor, "/api/v1/brokerage/me/orders", new { symbol = "AAPL", side = "sell", quantity = 1, clientOrderId = "buy-aapl-1" }))
             .ErrorCode.Should().Be("DUPLICATE_CLIENT_ORDER_ID");
@@ -442,6 +442,11 @@ public class BrokerageIntegrationTests : PlatformApiTestBase
             (await Get(editor, url)).Status.Should().Be(HttpStatusCode.Forbidden, url);
         }
         (await Post(editor, "/api/v1/brokerage/admin/instruments/V/price", new { price = 1 })).Status.Should().Be(HttpStatusCode.Forbidden);
+        (await Get(editor, "/api/v1/brokerage/admin/access")).Status.Should().Be(HttpStatusCode.Forbidden);
+        (await Get(one, "/api/v1/brokerage/admin/access")).Status.Should().Be(HttpStatusCode.Forbidden);
+        var access = (await Get(admin, "/api/v1/brokerage/admin/access")).Json;
+        foreach (var flag in new[] { "readAccounts", "updateAccounts", "cancelOrders", "createInstruments", "runReconciliation", "requestCorrections", "manageSettings" })
+            access[flag]!.GetValue<bool>().Should().BeTrue(flag);
 
         var accounts = await Get(admin, "/api/v1/brokerage/admin/accounts?search=" + (await Portfolio(one))["account"]!["number"]!.GetValue<string>());
         accounts.Json["items"]!.AsArray().Should().ContainSingle();

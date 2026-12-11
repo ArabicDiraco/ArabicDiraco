@@ -296,6 +296,24 @@ public sealed partial class BrokerageAdminService
             settings.TradingEnabled, BrokerageModes.Simulation, lastRun is { } l ? DateTime.SpecifyKind(l, DateTimeKind.Utc) : null);
     }
 
+    /// <summary>What the signed-in staff member may do in the brokerage, so pages show only the actions the API allows.</summary>
+    public async Task<BrokerageAccessDto> AccessAsync(CancellationToken ct)
+    {
+        _access.RequireUserId();
+        async Task<bool> Can(string resource, string action) => await _access.CanAsync(resource, action, ct);
+        var access = new BrokerageAccessDto(
+            await Can(BrokerageResources.Accounts, CmsActions.Read), await Can(BrokerageResources.Accounts, CmsActions.Update),
+            await Can(BrokerageResources.Orders, CmsActions.Read), await Can(BrokerageResources.Orders, CmsActions.Update),
+            await Can(BrokerageResources.Instruments, CmsActions.Read), await Can(BrokerageResources.Instruments, CmsActions.Create),
+            await Can(BrokerageResources.Instruments, CmsActions.Update),
+            await Can(BrokerageResources.Reconciliation, CmsActions.Read), await Can(BrokerageResources.Reconciliation, CmsActions.Create),
+            await Can(BrokerageResources.Reconciliation, CmsActions.Update),
+            await _access.CanRequestAsync(BrokerageResources.Reconciliation, CmsActions.Publish, ct),
+            await Can(BrokerageResources.Settings, CmsActions.Read), await Can(BrokerageResources.Settings, CmsActions.Manage));
+        if (!access.Any) throw CmsException.Forbidden();
+        return access;
+    }
+
     private async Task<bool> AnyBrokerageReadAsync(CancellationToken ct)
     {
         foreach (var resource in new[] { BrokerageResources.Accounts, BrokerageResources.Orders, BrokerageResources.Instruments, BrokerageResources.Reconciliation, BrokerageResources.Settings })

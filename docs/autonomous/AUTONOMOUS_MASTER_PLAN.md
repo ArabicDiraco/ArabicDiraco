@@ -45,7 +45,8 @@ Blocked items are written down in the register and skipped.
 | ✓ | ~~G3 Corporate structure~~ — parties, holdings with history, group interest, offices, resolutions through approvals (frozen by the database), governance calendar; Tested 11 Dec 2026 | | |
 | ✓ | ~~B0 Brokerage audit and architecture~~ — `docs/brokerage/open-source-audit.md`, `docs/brokerage/architecture.md`, 11 Dec 2026 | | |
 | ✓ | ~~B1a Simulated brokerage backend~~ — instruments, practice accounts, orders, simulated broker, client ledger, reconciliation, corrections through approval; Tested 11 Dec 2026 | | |
-| 6 | **B1b Brokerage screens**: SDK, white investor pages on the website (`/invest`), admin pages, browser test on desktop, tablet and phone | Owner priority; the backend is ready | Real trading: licences, broker, custody (approval gate) |
+| ✓ | ~~B1b Brokerage screens~~ — SDK, admin pages, white practice-market pages on the website (`/invest`); Tested 11 Dec 2026 | | |
+| — | **B1c Website account screens** (practice account, portfolio, order ticket) | Owner priority | How website sign-in reaches the API (Known issue 27) |
 | 7 | **G4 Enterprise risk register** | Depends on G3 | — |
 | 6 | **Python analytics service** (ledger anomaly checks, labelled forecasts for G9/G10) | Brief asks for Python where it fits analytics | — |
 | — | E3 identity link, product memberships | | Auth repo approval |

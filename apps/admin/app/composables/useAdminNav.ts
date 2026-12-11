@@ -159,7 +159,8 @@ export const useAdminNav = () => {
           label: n.label,
           path: n.path,
           icon: cmsIcon(n.icon),
-          exact: n.path === '/data',
+          // a section's first page (/data, /brokerage) is only active on itself, not on the pages below it
+          exact: n.path === '/data' || reg.navigation.some((o) => o.path.startsWith(`${n.path}/`)),
           keywords: n.keywords ?? undefined,
           badge: n.path === '/security/approvals' ? 'approvals' : undefined,
         });

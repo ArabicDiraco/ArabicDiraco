@@ -120,6 +120,12 @@
 .cms-switch input:focus-visible + span { box-shadow: 0 0 0 3px var(--accent-focus); }
 .cms-switch input:disabled + span { opacity: 0.5; cursor: not-allowed; }
 
+/* a back link above a detail page's title, and headed sections below it */
+.cms-back { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; color: var(--muted-foreground); text-decoration: none; margin-bottom: 0.5rem; align-self: flex-start; }
+.cms-back:hover { color: var(--foreground); }
+.cms-section { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.cms-section-title { font-size: 1rem; font-weight: 600; margin: 0.5rem 0 0; color: var(--foreground); }
+
 @media (max-width: 1024px) {
   .cms-editor { grid-template-columns: minmax(0, 1fr); }
   .cms-side { position: static; }

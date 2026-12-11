@@ -184,3 +184,26 @@ One entry per cycle, newest last. Each entry: what was done, test evidence, comm
 - Resume: start PostgreSQL (`su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/lib/postgresql/ewos-test2 -o '-p 55432 -k /tmp' -l /tmp/pg55432.log start"`),
   run the integration tests with `ARABICDIRACO_TEST_POSTGRES="Host=/tmp;Port=55432;Username=postgres;Database=postgres"`,
   then take the first open item in `AUTONOMOUS_MASTER_PLAN.md`.
+
+## Cycle 8 — 11 Dec 2026: B1b brokerage screens
+
+- API: a repeated order (same client order id) now answers 200 with the first order, a new one 201;
+  `GET /brokerage/admin/access` tells the admin which brokerage actions the person may take.
+- SDK: `client.brokerage` with types for market data, accounts, orders and admin.
+- Admin pages: overview, accounts, account detail, orders, instruments, reconciliation, settings (details in
+  `docs/brokerage/architecture.md`, "Screens (B1b)").
+- Website: white practice market at `/invest` and `/invest/{symbol}` with a new candlestick chart, and a "Practice" tab
+  on the markets pages.
+- Fixed while testing: texts that said paused trading holds working orders (it doesn't; halting does), the settings
+  fee examples (now the backend's rounding), a reconciliation subtitle that claimed a nightly run, the share-decimals
+  limit (6), the price step shown as $0.0100, and an empty "Vol 0" for today's bar.
+- Blocked: the person's own account screens on the website (B1c) need the website sign-in to reach the API (Known
+  issue 27); question to the owner.
+- Evidence: see "Tested (B1b)" in `docs/brokerage/architecture.md`.
+
+### Checkpoint
+
+- Branch `claude/intelligent-archimedes-ciivnu`, draft PR #3. Last commit: see `git log -1` (cycle 8).
+- Resume: as in cycle 7; for the screens also start the API (`dotnet run --project src/ArabicDiraco.Api`), the admin
+  (`pnpm -C apps/admin dev`) and the website (`pnpm -C apps/web dev`). Next open item: `AUTONOMOUS_MASTER_PLAN.md`
+  (G4 risk register or the Python analytics service while B1c waits for the owner).

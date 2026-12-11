@@ -8,3 +8,4 @@ export * from "./navigation.js";
 export * from "./technology.js";
 export * from "./events.js";
 export * from "./corporate.js";
+export * from "./brokerage.js";

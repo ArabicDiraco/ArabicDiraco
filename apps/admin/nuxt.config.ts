@@ -5,7 +5,7 @@ export default defineNuxtConfig({
 
   ssr: true,
 
-  css: ['~/assets/css/main.css', '~/assets/css/sites.css', '~/assets/css/cms.css'],
+  css: ['~/assets/css/main.css', '~/assets/css/sites.css', '~/assets/css/cms.css', '~/assets/css/brokerage.css'],
 
   app: {
     head: {

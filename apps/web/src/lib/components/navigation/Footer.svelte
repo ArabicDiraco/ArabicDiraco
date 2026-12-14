@@ -84,9 +84,9 @@
   }
 
   .ad-footer-inner {
-    max-width: 72rem;
+    max-width: var(--container-max);
     margin: 0 auto;
-    padding: 1.25rem 1.25rem 1.5rem;
+    padding: 1.25rem var(--gutter) 1.5rem;
   }
 
   .narrow .ad-footer-inner {

@@ -219,9 +219,9 @@
 
 <style>
   .hub {
-    max-width: 72rem;
+    max-width: var(--container-max);
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 var(--gutter);
   }
 
   .hub-section {

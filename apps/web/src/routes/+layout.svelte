@@ -65,7 +65,13 @@
   <Header user={data.user} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} navigation={data.navigation} />
 
   <main id="main-content" class="app-content">
-    <slot />
+    {#if !secure && !inChat}
+      <div class="frame page-frame">
+        <slot />
+      </div>
+    {:else}
+      <slot />
+    {/if}
   </main>
 
   {#if !inChat}
@@ -107,7 +113,13 @@
 
   .app-content {
     flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     background: #ffffff;
+  }
+
+  .page-frame {
+    flex: 1 0 auto;
   }
 </style>

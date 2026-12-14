@@ -106,7 +106,8 @@
   --radius-xl: 18px;
   --radius-full: 9999px;
 
-  --container-max: 1152px;
+  --container-max: 1120px;
+  --gutter: 2rem;
   --header-height: 64px;
   --player-height: 76px;
   --bottom-nav-height: 0px;
@@ -253,8 +254,15 @@ input, select, textarea {
   max-width: var(--container-max);
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
+  padding-inline: var(--gutter);
+}
+
+/* Framed page container matching Diraco Pay (thin 1px left and right rails) */
+.frame {
+  width: 100%;
+  max-width: calc(var(--container-max) + 2px);
+  margin: 0 auto;
+  border-inline: 1px solid var(--ad-line);
 }
 
 .main-content {
@@ -359,9 +367,9 @@ a.arabicdiraco-link:hover {
 }
 
 .ad-band-inner {
-  max-width: 72rem;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 1.25rem 1.25rem 1.5rem;
+  padding: 1.25rem var(--gutter) 1.5rem;
 }
 
 .ad-band--narrow .ad-band-inner {
@@ -427,9 +435,9 @@ a.arabicdiraco-link:hover {
 .ad-main {
   flex: 1;
   width: 100%;
-  max-width: 72rem;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 2.5rem;
+  padding: 1.5rem var(--gutter) 2.5rem;
 }
 
 .ad-main--narrow {
@@ -783,6 +791,14 @@ a.ad-card:hover {
 }
 
 @media (max-width: 640px) {
+  :root {
+    --gutter: 1.25rem;
+  }
+
+  .frame {
+    border-inline: 0;
+  }
+
   .ad-title,
   .page-title {
     font-size: 1.5rem;
@@ -830,9 +846,9 @@ a.ad-card:hover {
    Audio pages (podcasts, radio): shared layout
    ========================================================================== */
 .au-page {
-  max-width: 72rem;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 2rem 1.25rem 3rem;
+  padding: 2rem var(--gutter) 3rem;
 }
 
 .au-hero {
@@ -1109,15 +1125,15 @@ a.ad-card:hover {
 /* horizontal row of square tiles ("Recommended") */
 .au-strip {
   list-style: none;
-  margin: 0 -1.25rem;
-  padding: 0.25rem 1.25rem 0.75rem;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0.25rem var(--gutter) 0.75rem;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(9.5rem, calc((100% - 5 * 1.25rem) / 6));
   gap: 1.25rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1.25rem;
+  scroll-padding-inline: var(--gutter);
 }
 
 .au-strip > li {

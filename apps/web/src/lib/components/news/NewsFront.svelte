@@ -156,8 +156,8 @@
     gap: 0.5rem;
     overflow-x: auto;
     scrollbar-width: none;
-    margin: 0 -1.25rem;
-    padding: 0 1.25rem 0.25rem;
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 var(--gutter) 0.25rem;
   }
 
   .nw-tabs::-webkit-scrollbar {

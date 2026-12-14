@@ -14,10 +14,17 @@
   export let navigation: PublicNavigation | null = null;
 
   let isUserMenuOpen = false;
+  let isMoreOpen = false;
+  const userMenuId = 'user-menu';
+  const moreMenuId = 'more-menu';
 
-  // The DIRACO corporate pages (About, Our Investments, Our Group, Corporate Strategy, Contact)
-  // are part of this site, with their content from the CMS site "diraco".
-  // Used until the shared navigation has loaded; they match the links the API starts with.
+  const primaryLinks: PublicNavigationLink[] = [
+    { label: 'News', href: '/news', external: false },
+    { label: 'Markets', href: '/markets', external: false },
+    { label: 'Invest', href: '/invest', external: false }
+  ];
+
+  // Corporate and additional links shown in the More dropdown (populated from CMS navigation when loaded).
   const defaultLinks: PublicNavigationLink[] = [
     { label: 'About', href: '/about', external: false },
     { label: 'Our Investments', href: '/investments', external: false },
@@ -29,16 +36,37 @@
     { label: 'Contact', href: '/contact', external: false }
   ];
 
-  $: links = navigation?.header ?? defaultLinks;
+  $: path = $page.url.pathname;
+  // Close dropdowns after any navigation.
+  $: if ($page.url) {
+    isUserMenuOpen = false;
+    isMoreOpen = false;
+  }
 
-  function isActive(href: string) {
+  $: primaryHrefs = new Set(primaryLinks.map((l) => l.href));
+  $: allLinks = navigation?.header?.length ? navigation.header : defaultLinks;
+  $: moreLinks = allLinks.filter((l) => !primaryHrefs.has(l.href));
+  $: moreActive = moreLinks.some((l) => isActive(l.href, path));
+  $: totalUnread = unreadCount + chatUnread;
+
+  function isActive(href: string, currentPath: string) {
     if (!href.startsWith('/')) return false;
-    const path = $page.url.pathname;
-    return path === href || path.startsWith(`${href}/`);
+    return currentPath === href || currentPath.startsWith(`${href}/`);
   }
 
   function closeMenus() {
     isUserMenuOpen = false;
+    isMoreOpen = false;
+  }
+
+  function toggleMore() {
+    isMoreOpen = !isMoreOpen;
+    if (isMoreOpen) isUserMenuOpen = false;
+  }
+
+  function toggleUserMenu() {
+    isUserMenuOpen = !isUserMenuOpen;
+    if (isUserMenuOpen) isMoreOpen = false;
   }
 </script>
 
@@ -47,7 +75,7 @@
 <header class="ad-topbar" class:is-secure={secure}>
   <div class="ad-topbar-inner">
     <a href="/" class="ad-brand" aria-label="Arabic Diraco home">
-      <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" width="152" height="40" />
+      <img src="/brand/arabic-diraco-logo.svg" alt="Arabic Diraco" width="1218" height="320" />
     </a>
 
     {#if secure}
@@ -57,66 +85,102 @@
         </svg>
       </span>
     {:else}
-      <nav class="ad-nav" aria-label="Main">
-        {#each links as link}
+      <div class="ad-search"><SmartSearch /></div>
+
+      <nav class="ad-nav" aria-label="Main menu">
+        {#each primaryLinks as link}
+          {@const active = isActive(link.href, path)}
           <a
             href={link.href}
             class="ad-nav-link"
-            class:active={isActive(link.href)}
-            aria-current={isActive(link.href) ? 'page' : undefined}
-            target={link.external ? '_blank' : undefined}
-            rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
+            class:active
+            aria-current={active ? 'page' : undefined}>{link.label}</a>
         {/each}
-      </nav>
 
-      <div class="ad-search"><SmartSearch /></div>
-
-      <div class="ad-tools">
-
-        {#if user}
-          <a href="/messages" class="ad-icon-link" class:active={isActive('/messages')} aria-label={chatUnread > 0 ? `Messages (${chatUnread} unread)` : 'Messages'}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6.6l-4.8 3.6a.6.6 0 0 1-1-.5v-3.1A3 3 0 0 1 3 14.5z" /><circle cx="8.5" cy="10.5" r="0.5" fill="currentColor" /><circle cx="12" cy="10.5" r="0.5" fill="currentColor" /><circle cx="15.5" cy="10.5" r="0.5" fill="currentColor" /></svg>
-            {#if chatUnread > 0}<span class="dot"></span>{/if}
-          </a>
-          <a href="/workspace" class="ad-icon-link" class:active={isActive('/workspace')} aria-label="Workspace">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" /><path d="M3 12.5h7M14 12.5h7" /><rect x="10" y="11" width="4" height="3" rx="0.8" /></svg>
-          </a>
-          <a href="/notifications" class="ad-icon-link" class:active={isActive('/notifications')} aria-label="Notifications ({unreadCount} unread)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
-            {#if unreadCount > 0}<span class="dot"></span>{/if}
-          </a>
+        {#if moreLinks.length > 0}
           <div class="menu-wrap">
-            <button type="button" class="avatar-btn" on:click|stopPropagation={() => (isUserMenuOpen = !isUserMenuOpen)} aria-expanded={isUserMenuOpen} aria-haspopup="menu" aria-label="Account menu">
-              {#if user.avatarUrl}
-                <img src={user.avatarUrl} alt="" />
-              {:else}
-                <span>{user.displayName ? user.displayName[0].toUpperCase() : 'U'}</span>
-              {/if}
+            <button
+              type="button"
+              class="ad-nav-link ad-more-btn"
+              class:active={moreActive}
+              class:open={isMoreOpen}
+              on:click|stopPropagation={toggleMore}
+              aria-expanded={isMoreOpen}
+              aria-haspopup="menu"
+              aria-controls={moreMenuId}
+            >
+              <span>More</span>
+              <svg class="ad-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" />
+              </svg>
             </button>
-            {#if isUserMenuOpen}
-              <div class="dropdown" role="menu" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
-                <div class="dropdown-head">
-                  <strong>{user.displayName}</strong>
-                  <span>@{user.username}</span>
-                </div>
-                <a href="/profile" class="dropdown-item" role="menuitem" on:click={closeMenus}>Profile</a>
-                <a href="/saved" class="dropdown-item" role="menuitem" on:click={closeMenus}>Saved</a>
-                <a href="/settings" class="dropdown-item" role="menuitem" on:click={closeMenus}>Settings</a>
-                <button type="button" class="dropdown-item" role="menuitem" on:click={() => themeStore.toggle()}>Toggle theme</button>
-                <form action="/api/auth/logout" method="POST">
-                  <button type="submit" class="dropdown-item danger" role="menuitem">Sign out</button>
-                </form>
+
+            {#if isMoreOpen}
+              <div class="dropdown" id={moreMenuId} role="menu" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+                {#each moreLinks as link}
+                  {@const active = isActive(link.href, path)}
+                  <a
+                    href={link.href}
+                    class="dropdown-item"
+                    class:current={active}
+                    role="menuitem"
+                    target={link.external ? '_blank' : undefined}
+                    rel={link.external ? 'noopener noreferrer' : undefined}
+                    on:click={closeMenus}>{link.label}</a>
+                {/each}
               </div>
             {/if}
           </div>
+        {/if}
+      </nav>
+
+      <div class="ad-user">
+        {#if !user}
+          <!-- Phones only: sleek pill button beside the person icon (same pattern as Diraco Pay) -->
+          <a href="/register?redirectTo={encodeURIComponent(path)}" class="ad-mobile-cta" data-sveltekit-reload>Join</a>
+        {/if}
+
+        {#if user}
+          <button
+            type="button"
+            class="user-btn"
+            class:active={isUserMenuOpen}
+            on:click|stopPropagation={toggleUserMenu}
+            aria-expanded={isUserMenuOpen}
+            aria-haspopup="menu"
+            aria-controls={userMenuId}
+            aria-label={totalUnread > 0 ? `Account menu (${totalUnread} unread)` : 'Account menu'}
+          >
+            <img src={user.avatarUrl || '/icons/user.png'} alt="" width="32" height="32" />
+            {#if totalUnread > 0}<span class="dot"></span>{/if}
+          </button>
+
+          {#if isUserMenuOpen}
+            <div class="dropdown" id={userMenuId} role="menu" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
+              <div class="dropdown-head">
+                <strong>{user.displayName}</strong>
+                <span>@{user.username}</span>
+              </div>
+              <a href="/messages" class="dropdown-item" class:current={isActive('/messages', path)} role="menuitem" on:click={closeMenus}>
+                Messages{#if chatUnread > 0} ({chatUnread}){/if}
+              </a>
+              <a href="/workspace" class="dropdown-item" class:current={isActive('/workspace', path)} role="menuitem" on:click={closeMenus}>Workspace</a>
+              <a href="/notifications" class="dropdown-item" class:current={isActive('/notifications', path)} role="menuitem" on:click={closeMenus}>
+                Notifications{#if unreadCount > 0} ({unreadCount}){/if}
+              </a>
+              <a href="/profile" class="dropdown-item" class:current={isActive('/profile', path)} role="menuitem" on:click={closeMenus}>Profile</a>
+              <a href="/saved" class="dropdown-item" class:current={isActive('/saved', path)} role="menuitem" on:click={closeMenus}>Saved</a>
+              <a href="/settings" class="dropdown-item" class:current={isActive('/settings', path)} role="menuitem" on:click={closeMenus}>Settings</a>
+              <button type="button" class="dropdown-item" role="menuitem" on:click={() => themeStore.toggle()}>Toggle theme</button>
+              <form action="/api/auth/logout" method="POST">
+                <button type="submit" class="dropdown-item danger" role="menuitem">Sign out</button>
+              </form>
+            </div>
+          {/if}
         {:else}
-          <a href="/login?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-nav-link ad-login" data-sveltekit-reload>
-            <span class="ad-person" aria-hidden="true">
-              <img src="/icons/user.png" alt="" width="40" height="40" />
-            </span>
-            <span class="ad-login-text">Log in</span>
+          <a href="/login?redirectTo={encodeURIComponent(path)}" class="user-btn" data-sveltekit-reload aria-label="Log in">
+            <img src="/icons/user.png" alt="" width="32" height="32" />
           </a>
-          <a href="/register?redirectTo={encodeURIComponent($page.url.pathname)}" class="ad-join" data-sveltekit-reload>Become a member</a>
         {/if}
       </div>
     {/if}
@@ -128,19 +192,21 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: #ffffff;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--ad-line);
-    box-shadow: 0 1px 2px rgba(16, 18, 24, 0.04);
   }
 
   .ad-topbar-inner {
-    max-width: 72rem;
+    width: 100%;
+    max-width: var(--container-max);
     margin: 0 auto;
-    padding: 0 1.25rem;
-    min-height: 4rem;
+    padding: 0 var(--gutter);
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 64px;
   }
 
   .is-secure .ad-topbar-inner {
@@ -153,417 +219,245 @@
   .ad-brand {
     display: inline-flex;
     align-items: center;
+    gap: 0.5rem;
     flex-shrink: 0;
     text-decoration: none;
   }
 
   .ad-brand img {
-    height: 2.5rem;
+    height: 38px;
     width: auto;
     display: block;
   }
 
   .ad-lock {
-    color: var(--ad-navy);
+    color: var(--ad-ink);
     display: inline-flex;
+    align-items: center;
+  }
+
+  .ad-search {
+    position: relative;
+    flex: 1 1 16rem;
+    max-width: 28rem;
+    margin-inline: auto 0.5rem;
+    display: flex;
     align-items: center;
   }
 
   .ad-nav {
     display: flex;
-    align-items: stretch;
-    gap: 1.25rem;
-    margin-left: auto;
-    align-self: stretch;
+    align-items: center;
+    gap: 0.375rem;
   }
 
   .ad-nav-link {
     display: inline-flex;
     align-items: center;
-    padding: 0 0.125rem;
-    border-bottom: 3px solid transparent;
-    border-top: 3px solid transparent;
+    gap: 0.25rem;
+    padding: 0.375rem 0.875rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
     font-family: var(--ad-heading-font);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    color: var(--ad-navy);
+    line-height: 1.4;
+    color: var(--ad-ink);
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
   }
 
-  .ad-nav-link:hover {
-    color: var(--ad-palm);
+  .ad-nav-link:hover,
+  .ad-more-btn.open:not(.active) {
+    background: var(--ad-fill);
   }
 
   .ad-nav-link.active {
-    border-bottom-color: var(--ad-palm);
-  }
-
-  .ad-tools {
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    gap: 0.5rem;
-    padding-left: 1.25rem;
-    border-left: 1px solid var(--ad-line);
-    margin: 0.875rem 0;
-  }
-
-  .ad-login {
-    margin-left: 0.5rem;
-    gap: 0.5rem;
-    padding: 0;
-    border: 0;
-  }
-
-  /* only the person icon is shown; the words stay for screen readers */
-  .ad-login-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .ad-person {
-    display: inline-grid;
-    place-items: center;
-    /* same height as the Become a member button, so both line up */
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-
-  .ad-person img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    transition: opacity 0.15s ease;
-  }
-
-  .ad-login:hover .ad-person img {
-    opacity: 0.85;
-  }
-
-  .ad-join {
-    display: inline-flex;
-    align-items: center;
-    height: 2.5rem;
-    padding: 0 1.125rem;
-    margin-left: 0.75rem;
-    border-radius: 0.5rem;
-    background: var(--ad-navy);
-    color: #ffffff;
-    font-family: var(--ad-heading-font);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    white-space: nowrap;
-    text-decoration: none;
-    transition: background 0.15s ease;
-  }
-
-  .ad-join:hover {
-    background: var(--ad-palm);
+    background: var(--ad-ink);
     color: #ffffff;
   }
 
-  .ad-join:focus-visible {
-    outline: 2px solid var(--ad-palm);
-    outline-offset: 2px;
+  .ad-chevron {
+    transition: transform 0.15s ease;
   }
 
-  .ad-icon-link {
-    position: relative;
-    width: 2.5rem;
-    height: 2.5rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-md);
-    color: var(--ad-navy);
-  }
-
-  /* only the icon changes colour: no grey tile behind it */
-  .ad-icon-link:hover,
-  .ad-icon-link.active {
-    color: var(--ad-palm);
-  }
-
-  .ad-icon-link svg {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .dot {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    background: var(--ad-error);
+  .ad-more-btn.open .ad-chevron {
+    transform: rotate(180deg);
   }
 
   .menu-wrap {
     position: relative;
   }
 
-  .avatar-btn {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--ad-icon-bg);
-    color: var(--ad-palm);
-    font-family: var(--ad-heading-font);
-    font-weight: 600;
-    display: inline-flex;
+  .ad-user {
+    position: relative;
+    flex: none;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    border: 1px solid var(--ad-line);
+    gap: 0.625rem;
   }
 
-  .avatar-btn img {
+  .ad-mobile-cta {
+    display: none;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.875rem;
+    border-radius: 999px;
+    background: var(--ad-ink);
+    color: #ffffff;
+    font-family: var(--ad-heading-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .ad-mobile-cta:hover {
+    background: #2a2e35;
+  }
+
+  /* Same height as the menu pills, so the icon sits on their line */
+  .user-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  .user-btn img {
     width: 100%;
     height: 100%;
+    border-radius: 50%;
     object-fit: cover;
+    transition: opacity 0.15s ease;
+  }
+
+  .user-btn:hover img,
+  .user-btn.active img {
+    opacity: 0.85;
+  }
+
+  .user-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(18, 20, 23, 0.12);
+  }
+
+  .dot {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--ad-error);
+    border: 1.5px solid #ffffff;
   }
 
   .dropdown {
     position: absolute;
     top: calc(100% + 0.5rem);
     right: 0;
-    min-width: 13rem;
-    background: #ffffff;
-    border: 1px solid var(--ad-line);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    padding: 0.375rem 0;
     z-index: 40;
+    min-width: 13rem;
+    padding: 0.375rem 0;
+    background: #ffffff;
+    border: 1px solid var(--ad-card-line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
   }
 
   .dropdown-head {
     display: flex;
     flex-direction: column;
     padding: 0.5rem 1rem 0.625rem;
-    border-bottom: 1px solid var(--ad-line);
     margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--ad-line);
     font-size: 0.875rem;
   }
 
   .dropdown-head strong {
-    color: var(--ad-navy);
+    color: var(--ad-ink);
   }
 
   .dropdown-head span {
-    color: var(--ad-muted);
     font-size: 0.8125rem;
+    color: var(--ad-muted);
   }
 
   .dropdown-item {
     display: block;
     width: 100%;
-    text-align: left;
     padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    color: var(--ad-text);
+    border: 0;
     background: none;
-  }
-
-  .dropdown-item:hover {
-    background: var(--ad-band);
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: left;
+    color: var(--ad-text);
+    text-decoration: none;
+    cursor: pointer;
   }
 
   .dropdown-item.danger {
     color: var(--ad-error);
   }
 
-
-  /* ---- Main bar: full-width white bar; logo + search on top, menu underneath ---- */
-  .ad-topbar:not(.is-secure) .ad-topbar-inner {
-    flex-wrap: wrap;
-    column-gap: 1.75rem;
-    row-gap: 0;
-    padding-top: 1.125rem;
-    min-height: 0;
+  .dropdown-item:hover,
+  .dropdown-item.current {
+    background: var(--ad-band);
   }
 
-  .ad-search {
-    position: relative;
-    flex: 1 1 18rem;
-    max-width: 30rem;
-    display: flex;
-    align-items: center;
-  }
-
-  .ad-topbar:not(.is-secure) .ad-tools {
-    margin: 0 0 0 auto;
-    padding-left: 0;
-    border-left: none;
-    align-self: center;
-  }
-
-  .ad-topbar:not(.is-secure) .ad-nav {
-    order: 3;
-    flex: 0 0 100%;
-    margin: 1rem 0 0;
-    gap: 2rem;
-    /* thin grey line between the logo/search row and the menu links */
-    border-top: 1px solid var(--ad-line);
-  }
-
-  /* web: the line runs the full width of the window, like the line under the menu */
-  @media (min-width: 901px) {
-    .ad-topbar:not(.is-secure) {
-      overflow-x: clip;
-    }
-
-    .ad-topbar:not(.is-secure) .ad-nav {
-      position: relative;
-      border-top: 0;
-    }
-
-    .ad-topbar:not(.is-secure) .ad-nav::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 50%;
-      width: 100vw;
-      transform: translateX(-50%);
-      border-top: 1px solid var(--ad-line);
-      pointer-events: none;
-    }
-  }
-
-  .ad-topbar:not(.is-secure) .ad-nav-link {
-    min-height: 3rem;
-    font-size: 1rem;
-  }
-
-  /* Mobile: logo row on top, links become one swipeable row underneath */
-  @media (max-width: 900px) {
+  @media (max-width: 860px) {
     .ad-topbar:not(.is-secure) .ad-topbar-inner {
       flex-wrap: wrap;
-      row-gap: 0;
-      column-gap: 0.75rem;
-      padding-top: 0.625rem;
-      min-height: 0;
+      row-gap: 0.625rem;
+      padding-block: 0.75rem;
     }
 
-    .ad-tools {
-      margin: 0 0 0 auto;
-      padding-left: 0;
-      border-left: none;
-      align-self: center;
-    }
-
-    .ad-nav {
+    /* Search gets its own full-width row under the logo and menu */
+    .ad-search {
       order: 3;
-      flex: 0 0 calc(100% + 2.5rem);
-      margin: 0.5rem -1.25rem 0;
-      padding: 0 1.25rem;
-      gap: 1.25rem;
-      overflow-x: auto;
-      scroll-snap-type: x proximity;
-      scroll-padding-left: 1.25rem;
-      scrollbar-width: none;
-      border-top: 1px solid var(--ad-line);
+      flex-basis: 100%;
+      max-width: none;
+      margin: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .ad-topbar:not(.is-secure) .ad-topbar-inner {
+      position: relative;
+      flex-direction: column;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      gap: 0.5rem;
     }
 
-    .ad-nav::-webkit-scrollbar {
+    .ad-brand {
+      align-self: flex-start;
+    }
+
+    /* Person icon stays in the top-right corner, centred on the logo (38px high) */
+    .ad-user {
+      position: absolute;
+      top: calc(0.75rem + 3px);
+      right: var(--gutter);
+    }
+
+    /* Phones: hide desktop pill menu (bottom MobileNav + search cover navigation) */
+    .ad-nav {
       display: none;
     }
 
-    .ad-nav .ad-nav-link {
-      min-height: 2.75rem;
-      scroll-snap-align: start;
-    }
-  }
-
-  @media (max-width: 900px) {
-    .ad-topbar:not(.is-secure) .ad-topbar-inner {
-      padding-top: 0.75rem;
-      column-gap: 0.75rem;
-    }
-
-    .ad-search {
-      order: 2;
-      flex: 0 0 100%;
-      max-width: none;
-      margin-top: 0.75rem;
-    }
-
-    .ad-topbar:not(.is-secure) .ad-nav {
-      flex: 0 0 calc(100% + 2.5rem);
-      margin: 0.625rem -1.25rem 0;
-      gap: 1.25rem;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .ad-join {
-      height: 2.125rem;
-      padding: 0 0.75rem;
-      margin-left: 0.25rem;
-      font-size: 0.8125rem;
-    }
-
-    .ad-login {
-      margin-left: 0;
-      font-size: 0.875rem;
-    }
-
-    .ad-person {
-      width: 2.125rem;
-      height: 2.125rem;
-    }
-
-
-    .ad-topbar:not(.is-secure) .ad-tools {
-      gap: 0.375rem;
-    }
-
-    /* signed in: messages, workspace, bell and avatar share the logo row */
-    .ad-icon-link {
-      width: 2.125rem;
-      height: 2.125rem;
-    }
-
-    .ad-icon-link svg {
-      width: 1.1875rem;
-      height: 1.1875rem;
-    }
-
-    .ad-brand img {
-      height: 2.125rem;
-    }
-  }
-
-  /* small phones: a slightly smaller logo keeps Log in and the button on the logo row */
-  @media (max-width: 380px) {
-    .ad-brand img {
-      height: 1.75rem;
-    }
-  }
-
-  /* smallest phones (320px): tighter button so the row never wraps */
-  @media (max-width: 340px) {
-    .ad-topbar:not(.is-secure) .ad-topbar-inner {
-      column-gap: 0.5rem;
-    }
-
-    .ad-brand img {
-      height: 1.5rem;
-    }
-
-    .ad-join {
-      padding: 0 0.625rem;
-      margin-left: 0;
-      font-size: 0.75rem;
-    }
-
-    .ad-topbar:not(.is-secure) .ad-tools {
-      gap: 0.125rem;
+    .ad-mobile-cta {
+      display: inline-flex;
     }
   }
 </style>

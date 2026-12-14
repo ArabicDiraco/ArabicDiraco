@@ -90,15 +90,16 @@
     --eh-ink: var(--ad-navy, #0e2a3f);
     --eh-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, monospace;
     background: var(--ad-band, #f2f4f6);
+    border-bottom: 1px solid var(--ad-line);
     color: var(--eh-ink);
     overflow: hidden;
   }
 
   /* same content width as the navbar (.ad-topbar-inner) */
   .eh-inner {
-    max-width: 72rem;
+    max-width: var(--container-max);
     margin: 0 auto;
-    padding: clamp(24px, 4vw, 56px) 1.25rem clamp(40px, 5vw, 72px);
+    padding: clamp(24px, 4vw, 56px) var(--gutter) clamp(40px, 5vw, 72px);
     container-type: inline-size;
   }
 
@@ -242,7 +243,7 @@
       scroll-snap-type: x mandatory;
       gap: 12px;
       padding-bottom: 8px;
-      margin-right: -1.25rem;
+      margin-right: calc(-1 * var(--gutter));
     }
 
     .item {

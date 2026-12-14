@@ -115,9 +115,9 @@
 <style>
   .chat-shell {
     --chat-top: 4.5rem;
-    max-width: 72rem;
+    max-width: var(--container-max);
     margin: 1rem auto 1.5rem;
-    padding: 0 1.25rem;
+    padding: 0 var(--gutter);
     display: grid;
     grid-template-columns: 22.5rem minmax(0, 1fr);
     height: calc(100dvh - var(--chat-top) - 2.5rem);

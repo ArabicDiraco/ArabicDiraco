@@ -2,6 +2,7 @@ import { ArabicDiracoApiError, ArabicDiracoApiErrorPayload } from "./errors.js";
 import { CmsApi } from "./cms.js";
 import { ProductsApi } from "./products.js";
 import { LedgerApi, LegalEntitiesApi, RegulatoryApi } from "./enterprise.js";
+import { BankingOpsApi } from "./banking.js";
 import { TechnologyApi } from "./technology.js";
 import { PlatformEventsApi } from "./events.js";
 import { CorporateApi } from "./corporate.js";
@@ -104,6 +105,8 @@ export class ArabicDiracoClient {
   public readonly corporate: CorporateApi = new CorporateApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   /** DIRACO Brokerage in simulation: practice accounts, orders, simulated prices; staff pages for accounts, orders and reconciliation. */
   public readonly brokerage: BrokerageApi = new BrokerageApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
+  /** Banking (sandbox) operations, compliance and support console. */
+  public readonly bankingOps: BankingOpsApi = new BankingOpsApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   /** The menu bar and footer shared by every DIRACO website. */
   public readonly navigation: NavigationApi = new NavigationApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
 

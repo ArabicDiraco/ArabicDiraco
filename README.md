@@ -4,7 +4,7 @@ A modular, production-ready backend API built with **C# and .NET 9.0** following
 
 Arabic Diraco powers a next-generation digital publishing and audio platform unifying journalism, long-form editorial, podcasts, music, live radio broadcasting, digital books, social engagement, and content distribution into an enterprise-grade ecosystem.
 
-> **Note**: This repository contains strictly the **backend and API services**. No frontend UI or client code is included.
+> **Websites:** this repository holds the API (api.diraco.com), the main site `apps/web` (arabicdiraco.com: invest, blog, corporate pages) and the main admin `apps/admin` (admin.arabicdiraco.com), which also manages Diraco Pay (diraco.com, diraco.ae; repository ArabicDiraco/DiracoPay). See [docs/domains.md](docs/domains.md).
 
 ---
 

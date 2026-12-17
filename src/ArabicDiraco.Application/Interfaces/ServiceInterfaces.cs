@@ -8,6 +8,8 @@ namespace ArabicDiraco.Application.Interfaces;
 public interface ITokenService
 {
     string GenerateAccessToken(User user);
+    /// <summary>An access token with extra claims, e.g. <c>dp_access=read</c> for a Diraco Pay website session.</summary>
+    string GenerateAccessToken(User user, IReadOnlyDictionary<string, string> extraClaims);
     RefreshToken GenerateRefreshToken(Guid userId, string? ipAddress, string? userAgent);
     Guid? ValidateAccessToken(string token);
 }

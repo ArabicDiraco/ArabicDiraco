@@ -24,7 +24,9 @@ public class TokenService : ITokenService
         _accessTokenMinutes = int.TryParse(configuration["Jwt:AccessTokenMinutes"], out var mins) ? mins : 15;
     }
 
-    public string GenerateAccessToken(User user)
+    public string GenerateAccessToken(User user) => GenerateAccessToken(user, new Dictionary<string, string>());
+
+    public string GenerateAccessToken(User user, IReadOnlyDictionary<string, string> extraClaims)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSecret));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -38,6 +40,7 @@ public class TokenService : ITokenService
             new(ClaimTypes.Role, user.Role.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        foreach (var (type, value) in extraClaims) claims.Add(new Claim(type, value));
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {

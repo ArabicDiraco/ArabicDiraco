@@ -120,6 +120,9 @@ public static class DependencyInjection
         services.AddScoped<Brokerage.BrokerageOrderService>();
         services.AddScoped<Brokerage.BrokerageAccountService>();
         services.AddScoped<Brokerage.BrokerageAdminService>();
+        services.AddScoped<LiveChat.LiveChatService>();
+        services.AddSingleton<LiveChat.LiveChatHub>();
+        services.AddScoped<LiveChat.SiteTextService>();
         services.AddSingleton<ICmsApprovalOperation, Brokerage.BrokerageCorrectionApprovalOperation>();
 
         return services;

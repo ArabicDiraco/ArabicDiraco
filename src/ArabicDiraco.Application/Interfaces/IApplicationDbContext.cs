@@ -143,7 +143,66 @@ public interface IApplicationDbContext
     DbSet<BankFxQuote> BankFxQuotes { get; }
     DbSet<BankTransfer> BankTransfers { get; }
     DbSet<BankTransferEvent> BankTransferEvents { get; }
+    DbSet<BankSecurityPolicy> BankSecurityPolicies { get; }
+    DbSet<BankSecurityProfile> BankSecurityProfiles { get; }
+    DbSet<BankRegisteredDevice> BankRegisteredDevices { get; }
+    DbSet<BankWithdrawalAddress> BankWithdrawalAddresses { get; }
+    DbSet<BankWithdrawalAddressApproval> BankWithdrawalAddressApprovals { get; }
+    DbSet<BankSecurityHold> BankSecurityHolds { get; }
+    DbSet<BankRecipientQuestionnaire> BankRecipientQuestionnaires { get; }
+    DbSet<BankCryptoWithdrawal> BankCryptoWithdrawals { get; }
+    DbSet<BankTransactionRiskAssessment> BankTransactionRiskAssessments { get; }
+    DbSet<BankFraudAlert> BankFraudAlerts { get; }
+    DbSet<BankSecurityEvent> BankSecurityEvents { get; }
+    DbSet<BankAdminInvestigation> BankAdminInvestigations { get; }
+    DbSet<BankWithdrawalLimit> BankWithdrawalLimits { get; }
+    DbSet<BankAuthenticationChallenge> BankAuthenticationChallenges { get; }
+    DbSet<PosLocation> PosLocations { get; }
+    DbSet<PosStaff> PosStaff { get; }
+    DbSet<PosDevice> PosDevices { get; }
+    DbSet<PosProduct> PosProducts { get; }
+    DbSet<PosStock> PosStock { get; }
+    DbSet<PosStockMovement> PosStockMovements { get; }
+    DbSet<PosCustomer> PosCustomers { get; }
+    DbSet<PosShift> PosShifts { get; }
+    DbSet<PosCashMovement> PosCashMovements { get; }
+    DbSet<PosOrder> PosOrders { get; }
+    DbSet<PosOrderLine> PosOrderLines { get; }
+    DbSet<PosPayment> PosPayments { get; }
+    DbSet<PosRefund> PosRefunds { get; }
+    DbSet<PosSettlement> PosSettlements { get; }
+    DbSet<PosSettlementLine> PosSettlementLines { get; }
+    DbSet<PosProviderEvent> PosProviderEvents { get; }
+    DbSet<PosEvent> PosEvents { get; }
+    DbSet<BillingPlan> BillingPlans { get; }
+    DbSet<BillingPricingHistory> BillingPricingHistory { get; }
+    DbSet<BillingPolicy> BillingPolicies { get; }
+    DbSet<BillingSubscription> BillingSubscriptions { get; }
+    DbSet<BillingInvoice> BillingInvoices { get; }
+    DbSet<BillingPaymentAttempt> BillingPaymentAttempts { get; }
+    DbSet<BillingNotification> BillingNotifications { get; }
+    DbSet<BillingWaiver> BillingWaivers { get; }
+    DbSet<BillingEvent> BillingEvents { get; }
     DbSet<BankCard> BankCards { get; }
+    DbSet<BankPaymentLink> BankPaymentLinks { get; }
+    DbSet<BankLinkPayment> BankLinkPayments { get; }
+    DbSet<BankLedgerExport> BankLedgerExports { get; }
+    DbSet<BankProviderEvent> BankProviderEvents { get; }
+    DbSet<BankCheckout> BankCheckouts { get; }
+    DbSet<DiroPayment> DiroPayments { get; }
+    DbSet<DiroPaymentTransition> DiroPaymentTransitions { get; }
+    DbSet<DiroRefund> DiroRefunds { get; }
+    DbSet<DiroDispute> DiroDisputes { get; }
+    DbSet<DiroPaymentRequest> DiroPaymentRequests { get; }
+    DbSet<DiroApiKey> DiroApiKeys { get; }
+    DbSet<DiroWebhookEndpoint> DiroWebhookEndpoints { get; }
+    DbSet<DiroWebhookEvent> DiroWebhookEvents { get; }
+    DbSet<DiroWebhookDelivery> DiroWebhookDeliveries { get; }
+    DbSet<DiroLedgerEntry> DiroLedgerEntries { get; }
+    DbSet<DiroSettlement> DiroSettlements { get; }
+    DbSet<DiroProviderSetting> DiroProviderSettings { get; }
+    DbSet<DiroProviderEvent> DiroProviderEvents { get; }
+    DbSet<DiroAdminMfa> DiroAdminMfas { get; }
     DbSet<BankComplianceCase> BankComplianceCases { get; }
     DbSet<BankNotification> BankNotifications { get; }
     DbSet<AuditChainEntry> AuditChainEntries { get; }
@@ -151,6 +210,16 @@ public interface IApplicationDbContext
     DbSet<TechnologyDecision> TechnologyDecisions { get; }
     DbSet<SbomSnapshot> SbomSnapshots { get; }
     DbSet<SbomComponent> SbomComponents { get; }
+    DbSet<DiracoPayReceipt> DiracoPayReceipts { get; }
+    DbSet<DiracoPayIdentity> DiracoPayIdentities { get; }
+    DbSet<WaveFailure> WaveFailures { get; }
+    DbSet<WirelessSecurityHold> WirelessSecurityHolds { get; }
+    DbSet<WirelessSecurityHoldEvent> WirelessSecurityHoldEvents { get; }
+    DbSet<WaveAuditEvent> WaveAuditEvents { get; }
+    DbSet<LiveChatKey> LiveChatKeys { get; }
+    DbSet<LiveChatConversation> LiveChatConversations { get; }
+    DbSet<LiveChatMessage> LiveChatMessages { get; }
+    DbSet<SiteTextSettings> SiteTextSettings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
@@ -162,6 +231,12 @@ public interface IApplicationDbContext
 
     /// <summary>Locks banking accounts until the current transaction ends (SELECT … FOR UPDATE, in id order). A no-op without PostgreSQL.</summary>
     Task LockBankAccountsAsync(IReadOnlyCollection<Guid> ids, CancellationToken ct);
+
+    /// <summary>
+    /// Serializes work on one key (for example one person's Wireless security) until the current transaction ends
+    /// (pg_advisory_xact_lock). A no-op without PostgreSQL or outside a transaction.
+    /// </summary>
+    Task LockKeyAsync(string key, CancellationToken ct);
 
     /// <summary>Whether a failure is a write conflict worth retrying: a concurrency token, a unique key, a deadlock or a serialization failure.</summary>
     bool IsWriteConflict(Exception exception);

@@ -86,6 +86,284 @@ public static class CmsMigrator
         new("20261211_11_banking_core",
             "Arabic Diraco banking (sandbox): customers and members, the customer sub-ledger (accounts, balanced transactions, postings with running balances, holds), beneficiaries, FX quotes, transfers with their state history, cards (tokens only), compliance cases and notifications; database guards that keep postings append-only and check sequence, running balance, currency and zero sum at commit",
             db => BankingStatements(db)),
+
+        new("20261211_13_diraco_pay",
+            "Diraco Pay (pay.diraco.com): receipts of invoice payments, keyed by receipt number and the Pay site's idempotency key; test receipts until a payment provider is connected",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "DiracoPayReceipts" })),
+
+        new("20261211_14_banking_crypto",
+            "Diraco Pay banking: crypto assets (USDC, BTC, ETH) in the sub-ledger. Currency codes widen to 10 characters, exchange rates keep 18 decimals (crypto rates are tiny numbers), crypto sends keep their network and outside address, and a transaction hash fits the provider reference",
+            _ => BankingCryptoStatements),
+
+        new("20261211_15_diraco_pay_identities",
+            "Diraco Pay sign-in: links a central DIRACO account (auth.diraco.com) to the plain platform user Diraco Pay acts as in banking",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "DiracoPayIdentities" })),
+
+        new("20261211_16_banking_payment_links",
+            "Getting paid: payment links and QR codes a customer shares, and the payments made on them (sandbox)",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "BankPaymentLinks", "BankLinkPayments" })),
+
+        new("20261212_01_banking_integrations",
+            "Diraco Pay integrations: link payments remember their payment provider (sandbox or the self-hosted Hyperswitch switch), its status and refunds; ledger transactions copied to the self-hosted Formance ledger; signed provider events kept once",
+            db => BankingIntegrationStatements.Concat(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "BankLedgerExports", "BankProviderEvents" })).ToList()),
+
+        new("20261212_02_banking_hosted_checkout",
+            "Diraco Pay hosted checkouts: payers of a payment link sent to Mollie or Stripe (card, Wero); booked on the business's account once the provider confirms",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "BankCheckouts" })),
+
+        new("20261212_03_diro_payment_platform",
+            "DIRO payment platform: provider payments (Mollie, Stripe, Wero) with explicit states and their history, refunds, disputes, payment requests and links, merchant API keys, merchant-scoped webhooks with deliveries, an append-only memo ledger of what providers hold for merchants, settlements, provider switches, provider events and administrators' second factor",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "DiroPayments", "DiroPaymentTransitions", "DiroRefunds", "DiroDisputes", "DiroPaymentRequests", "DiroApiKeys", "DiroWebhookEndpoints", "DiroWebhookEvents", "DiroWebhookDeliveries", "DiroLedgerEntries", "DiroSettlements", "DiroProviderSettings", "DiroProviderEvents", "DiroAdminMfas" }).Concat(DiroLedgerGuards).ToList()),
+
+        new("20261212_04_diro_pay_handles",
+            "DIRO pay names: an account's personal, reusable pay link (diro.../pay/{name}), unique per mode",
+            _ => new[]
+            {
+                "ALTER TABLE \"DiroPaymentRequests\" ADD COLUMN IF NOT EXISTS \"Handle\" character varying(30);",
+                "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_DiroPaymentRequests_Handle_Mode\" ON \"DiroPaymentRequests\" (\"Handle\", \"Mode\") WHERE \"Handle\" IS NOT NULL;",
+            }),
+
+        new("20261212_05_diro_pay_link_tokens",
+            "DIRO personal pay links use a random secret token (diro.../t/{token}) instead of a chosen name: names from before stop working; the links and their payments stay",
+            _ => new[]
+            {
+                "UPDATE \"DiroPaymentRequests\" SET \"Handle\" = NULL WHERE \"Handle\" IS NOT NULL AND (length(\"Handle\") <> 20 OR \"Handle\" ~ '[^0-9a-z]');",
+            }),
+
+        new("20261214_01_banking_crypto_security",
+            "Crypto withdrawal security (sandbox): the security policy, each customer's security profile (second factor, lock), registered devices (hashed ids), the whitelist of withdrawal addresses with a server-side waiting time and its history, security holds, recipient questionnaires, withdrawals with their risk assessments, fraud alerts, investigations, limits, one-time challenges and security events. Address history, questionnaires, risk assessments and security events are append-only",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
+            {
+                "BankSecurityPolicies", "BankSecurityProfiles", "BankRegisteredDevices", "BankWithdrawalAddresses", "BankWithdrawalAddressApprovals",
+                "BankSecurityHolds", "BankRecipientQuestionnaires", "BankCryptoWithdrawals", "BankTransactionRiskAssessments", "BankFraudAlerts",
+                "BankSecurityEvents", "BankAdminInvestigations", "BankWithdrawalLimits", "BankAuthenticationChallenges"
+            }).Concat(AppendOnly("BankWithdrawalAddressApprovals", "BankRecipientQuestionnaires", "BankTransactionRiskAssessments", "BankSecurityEvents")).ToList()),
+        new("20261214_02_pos_core",
+            "Arabic Diraco POS (sandbox): locations, staff (PIN hashes only), devices, catalogue, stock per location and its movements, shoppers, shifts and cash drawer movements, orders and their lines, payments (no card numbers: brand and last four from the provider), refunds, provider payouts and their lines, signed provider events and the POS audit trail. Stock movements, cash movements, payout lines and POS events are append-only",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
+            {
+                "PosLocations", "PosStaff", "PosDevices", "PosProducts", "PosStock", "PosStockMovements", "PosCustomers", "PosShifts", "PosCashMovements",
+                "PosOrders", "PosOrderLines", "PosPayments", "PosRefunds", "PosSettlements", "PosSettlementLines", "PosProviderEvents", "PosEvents"
+            }).Concat(AppendOnly("PosStockMovements", "PosCashMovements", "PosSettlementLines", "PosEvents")).ToList()),
+
+        new("20261215_01_banking_billing",
+            "Account plans and monthly fees (sandbox): the plan catalogue with prices and what each includes, every pricing version, the retry schedule, each customer's plan with their consent to the price and to automatic collection, monthly invoices that keep the terms that applied, collection attempts, notifications sent, fee exceptions and the billing audit trail. Pricing history, attempts, notifications and the audit trail are append-only",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
+            {
+                "BillingPlans", "BillingPricingHistory", "BillingPolicies", "BillingSubscriptions", "BillingInvoices", "BillingPaymentAttempts",
+                "BillingNotifications", "BillingWaivers", "BillingEvents"
+            }).Concat(AppendOnly("BillingPricingHistory", "BillingPaymentAttempts", "BillingNotifications", "BillingEvents")).ToList()),
+
+        new("20261216_01_wireless_gateway_security",
+            "Wireless Gateway security (Diraco Pay website and Diro app): failed pairings (append-only), Wireless security holds after a second failure with their history (append-only), and the gateway's audit events (append-only); holds are never deleted and keep to 3 hours minimum and 30 days maximum",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(),
+                    new[] { "WaveFailures", "WirelessSecurityHolds", "WirelessSecurityHoldEvents", "WaveAuditEvents" })
+                .Concat(WirelessSecurityGuards()).ToList()),
+
+        new("20261217_01_live_chat",
+            "Live Chat (Diro app and Diraco Pay, answered from the admin): SDK keys and customer session tokens as hashes only, conversations and their messages; moved from a JSON file on the Diraco Pay website",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "LiveChatKeys", "LiveChatConversations", "LiveChatMessages" })),
+
+        new("20261217_02_site_texts",
+            "Interface texts and languages of websites with their own text catalogue (Diraco Pay), edited in the admin; moved from a JSON file on the Diraco Pay website",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "SiteTextSettings" })),
+    };
+
+    /// <summary>
+    /// The database's own rules for Wireless security: failures, hold history and gateway audit events can't be changed or
+    /// removed; a hold can't be deleted, lasts at most 30 days, can't be lifted before its earliest end, and is only
+    /// lifted after the customer was contacted.
+    /// </summary>
+    private static IEnumerable<string> WirelessSecurityGuards() =>
+        AppendOnly("WaveFailures", "WirelessSecurityHoldEvents", "WaveAuditEvents").Concat(new[]
+        {
+            "DROP TRIGGER IF EXISTS \"TR_WirelessSecurityHolds_no_delete\" ON \"WirelessSecurityHolds\";",
+            "CREATE TRIGGER \"TR_WirelessSecurityHolds_no_delete\" BEFORE DELETE ON \"WirelessSecurityHolds\" FOR EACH ROW EXECUTE FUNCTION platform_append_only();",
+            "DROP TRIGGER IF EXISTS \"TR_WirelessSecurityHolds_no_truncate\" ON \"WirelessSecurityHolds\";",
+            "CREATE TRIGGER \"TR_WirelessSecurityHolds_no_truncate\" BEFORE TRUNCATE ON \"WirelessSecurityHolds\" FOR EACH STATEMENT EXECUTE FUNCTION platform_append_only();",
+            Check("WirelessSecurityHolds", "CK_WirelessSecurityHolds_window",
+                "\"NotBeforeUtc\" >= \"StartsAtUtc\" + interval '3 hours' AND \"EndsAtUtc\" > \"NotBeforeUtc\" AND \"EndsAtUtc\" <= \"StartsAtUtc\" + interval '30 days'"),
+            Check("WirelessSecurityHolds", "CK_WirelessSecurityHolds_release",
+                "\"ReleasedAtUtc\" IS NULL OR (\"ReleasedAtUtc\" >= \"NotBeforeUtc\" AND \"ContactedAtUtc\" IS NOT NULL AND \"ReleasedByUserId\" IS NOT NULL)"),
+            Check("WirelessSecurityHolds", "CK_WirelessSecurityHolds_contact", "\"ContactChannel\" IS NULL OR \"ContactChannel\" IN ('phone', 'email')"),
+            Check("WaveFailures", "CK_WaveFailures_kind", "\"Kind\" IN ('rejected_in_authentic', 'key_mismatch', 'not_me')"),
+        });
+
+    /// <summary>The DIRO ledger and payment history are append-only: the database refuses UPDATE and DELETE on them (PostgreSQL).</summary>
+    public static readonly IReadOnlyList<string> DiroLedgerGuards = new[]
+    {
+        "CREATE OR REPLACE FUNCTION diro_append_only() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'DIRO ledger rows are append-only: book a reversing transaction instead' USING ERRCODE = 'P0001'; END $$;",
+        "DROP TRIGGER IF EXISTS diro_ledger_append_only ON \"DiroLedgerEntries\";",
+        "CREATE TRIGGER diro_ledger_append_only BEFORE UPDATE OR DELETE ON \"DiroLedgerEntries\" FOR EACH ROW EXECUTE FUNCTION diro_append_only();",
+        "DROP TRIGGER IF EXISTS diro_transitions_append_only ON \"DiroPaymentTransitions\";",
+        "CREATE TRIGGER diro_transitions_append_only BEFORE UPDATE OR DELETE ON \"DiroPaymentTransitions\" FOR EACH ROW EXECUTE FUNCTION diro_append_only();",
+    };
+
+    public static readonly IReadOnlyList<string> BankingIntegrationStatements = new[]
+    {
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"Provider\" character varying(20) NOT NULL DEFAULT 'sandbox';",
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"ProviderStatus\" character varying(40);",
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"RefundedMinor\" bigint NOT NULL DEFAULT 0;",
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"RefundReference\" character varying(20);",
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"RefundProviderReference\" character varying(100);",
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"RefundTransactionId\" uuid;",
+        "ALTER TABLE \"BankLinkPayments\" ADD COLUMN IF NOT EXISTS \"RefundedAtUtc\" timestamp with time zone;",
+        "CREATE INDEX IF NOT EXISTS \"IX_BankLinkPayments_ProviderReference\" ON \"BankLinkPayments\" (\"ProviderReference\");",
+    };
+
+    public static readonly IReadOnlyList<string> BankingCryptoStatements = new[]
+    {
+        "ALTER TABLE \"BankAccounts\" ALTER COLUMN \"Currency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankPostings\" ALTER COLUMN \"Currency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankHolds\" ALTER COLUMN \"Currency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankBeneficiaries\" ALTER COLUMN \"Currency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankFxQuotes\" ALTER COLUMN \"SellCurrency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankFxQuotes\" ALTER COLUMN \"BuyCurrency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankFxQuotes\" ALTER COLUMN \"MidRate\" TYPE numeric(38,18);",
+        "ALTER TABLE \"BankFxQuotes\" ALTER COLUMN \"CustomerRate\" TYPE numeric(38,18);",
+        "ALTER TABLE \"BankTransfers\" ALTER COLUMN \"Currency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankTransfers\" ALTER COLUMN \"CreditCurrency\" TYPE character varying(10);",
+        "ALTER TABLE \"BankTransfers\" ALTER COLUMN \"FxRate\" TYPE numeric(38,18);",
+        "ALTER TABLE \"BankTransfers\" ALTER COLUMN \"ProviderReference\" TYPE character varying(100);",
+        "ALTER TABLE \"BankTransfers\" ADD COLUMN IF NOT EXISTS \"CryptoNetwork\" character varying(16);",
+        "ALTER TABLE \"BankTransfers\" ADD COLUMN IF NOT EXISTS \"CryptoAddress\" character varying(100);",
+    };
+
+    private static IReadOnlyList<string> BankingStatements(ArabicDiracoDbContext db)
+    {
+        var statements = new List<string>();
+        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
+        {
+            "BankCustomers", "BankCustomerMembers", "BankAccounts", "BankTransactions", "BankPostings", "BankHolds", "BankBeneficiaries",
+            "BankFxQuotes", "BankTransfers", "BankTransferEvents", "BankCards", "BankComplianceCases", "BankNotifications"
+        }));
+        statements.AddRange(BankingGuardStatements);
+        return statements;
+    }
+
+    /// <summary>
+    /// The sub-ledger's rules in the database, so no direct write can break them: postings, transactions and transfer
+    /// events are never changed or deleted; a hold's amount never changes and a closed hold stays closed; an account's
+    /// number, currency, owner and kind never change and its sequence only grows. At commit (deferred), every new posting
+    /// must follow the account's previous posting without a gap, carry the right running balance and the account's currency,
+    /// keep a customer account at or above zero, and belong to a transaction of at least two postings that nets to zero in
+    /// each currency.
+    /// </summary>
+    public static readonly IReadOnlyList<string> BankingGuardStatements = new[]
+    {
+        """
+CREATE OR REPLACE FUNCTION bank_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION '% rows are append-only: post a compensating transaction instead', TG_TABLE_NAME USING ERRCODE = '42501';
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_posting_insert_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW."AmountMinor" = 0 THEN
+    RAISE EXCEPTION 'A posting can''t be zero' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Sequence" < 1 THEN
+    RAISE EXCEPTION 'Posting sequences start at 1' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_posting_commit_check() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  acc RECORD;
+  previous bigint;
+  posting_count integer;
+BEGIN
+  SELECT "Currency", "AllowNegative", "Sequence" INTO acc FROM "BankAccounts" WHERE "Id" = NEW."AccountId";
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Posting on an unknown account' USING ERRCODE = '23503';
+  END IF;
+  IF NEW."Currency" <> acc."Currency" THEN
+    RAISE EXCEPTION 'A posting must be in its account''s currency' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Sequence" > acc."Sequence" THEN
+    RAISE EXCEPTION 'The account''s sequence is behind its postings' USING ERRCODE = '23514';
+  END IF;
+  IF NEW."Sequence" > 1 THEN
+    SELECT "BalanceAfterMinor" INTO previous FROM "BankPostings" WHERE "AccountId" = NEW."AccountId" AND "Sequence" = NEW."Sequence" - 1;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'A posting sequence has a gap' USING ERRCODE = '23514';
+    END IF;
+  ELSE
+    previous := 0;
+  END IF;
+  IF previous + NEW."AmountMinor" <> NEW."BalanceAfterMinor" THEN
+    RAISE EXCEPTION 'A posting''s running balance is wrong' USING ERRCODE = '23514';
+  END IF;
+  IF NOT acc."AllowNegative" AND NEW."BalanceAfterMinor" < 0 THEN
+    RAISE EXCEPTION 'A customer account can''t go below zero' USING ERRCODE = '23514';
+  END IF;
+  SELECT COUNT(*) INTO posting_count FROM "BankPostings" WHERE "TransactionId" = NEW."TransactionId";
+  IF posting_count < 2 THEN
+    RAISE EXCEPTION 'A banking transaction needs at least two postings' USING ERRCODE = '23514';
+  END IF;
+  IF EXISTS (SELECT 1 FROM "BankPostings" WHERE "TransactionId" = NEW."TransactionId" GROUP BY "Currency" HAVING SUM("AmountMinor") <> 0) THEN
+    RAISE EXCEPTION 'A banking transaction must net to zero in each currency' USING ERRCODE = '23514';
+  END IF;
+  RETURN NULL;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_account_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Banking accounts are closed, never deleted' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."Number" <> OLD."Number" OR NEW."Currency" <> OLD."Currency" OR NEW."Kind" <> OLD."Kind"
+     OR NEW."CustomerId" IS DISTINCT FROM OLD."CustomerId" OR NEW."AllowNegative" <> OLD."AllowNegative" THEN
+    RAISE EXCEPTION 'An account''s number, currency, kind, owner and overdraft rule never change' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."Sequence" < OLD."Sequence" THEN
+    RAISE EXCEPTION 'An account''s posting sequence only grows' USING ERRCODE = '42501';
+  END IF;
+  IF OLD."Status" = 'closed' AND NEW."Status" <> 'closed' THEN
+    RAISE EXCEPTION 'A closed account stays closed' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        """
+CREATE OR REPLACE FUNCTION bank_hold_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'Holds are released or captured, never deleted' USING ERRCODE = '42501';
+  END IF;
+  IF NEW."AmountMinor" <> OLD."AmountMinor" OR NEW."AccountId" <> OLD."AccountId" OR NEW."Currency" <> OLD."Currency" THEN
+    RAISE EXCEPTION 'A hold''s amount and account never change' USING ERRCODE = '42501';
+  END IF;
+  IF OLD."Status" <> 'active' AND NEW."Status" <> OLD."Status" THEN
+    RAISE EXCEPTION 'A released or captured hold stays that way' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+""",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_insert\" ON \"BankPostings\";",
+        "CREATE TRIGGER \"TR_BankPostings_insert\" BEFORE INSERT ON \"BankPostings\" FOR EACH ROW EXECUTE FUNCTION bank_posting_insert_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_commit\" ON \"BankPostings\";",
+        "CREATE CONSTRAINT TRIGGER \"TR_BankPostings_commit\" AFTER INSERT ON \"BankPostings\" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bank_posting_commit_check();",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_append_only\" ON \"BankPostings\";",
+        "CREATE TRIGGER \"TR_BankPostings_append_only\" BEFORE UPDATE OR DELETE ON \"BankPostings\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankPostings_no_truncate\" ON \"BankPostings\";",
+        "CREATE TRIGGER \"TR_BankPostings_no_truncate\" BEFORE TRUNCATE ON \"BankPostings\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransactions_append_only\" ON \"BankTransactions\";",
+        "CREATE TRIGGER \"TR_BankTransactions_append_only\" BEFORE UPDATE OR DELETE ON \"BankTransactions\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransactions_no_truncate\" ON \"BankTransactions\";",
+        "CREATE TRIGGER \"TR_BankTransactions_no_truncate\" BEFORE TRUNCATE ON \"BankTransactions\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransferEvents_append_only\" ON \"BankTransferEvents\";",
+        "CREATE TRIGGER \"TR_BankTransferEvents_append_only\" BEFORE UPDATE OR DELETE ON \"BankTransferEvents\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankTransferEvents_no_truncate\" ON \"BankTransferEvents\";",
+        "CREATE TRIGGER \"TR_BankTransferEvents_no_truncate\" BEFORE TRUNCATE ON \"BankTransferEvents\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
+        "DROP TRIGGER IF EXISTS \"TR_BankAccounts_guard\" ON \"BankAccounts\";",
+        "CREATE TRIGGER \"TR_BankAccounts_guard\" BEFORE UPDATE OR DELETE ON \"BankAccounts\" FOR EACH ROW EXECUTE FUNCTION bank_account_guard();",
+        "DROP TRIGGER IF EXISTS \"TR_BankHolds_guard\" ON \"BankHolds\";",
+        "CREATE TRIGGER \"TR_BankHolds_guard\" BEFORE UPDATE OR DELETE ON \"BankHolds\" FOR EACH ROW EXECUTE FUNCTION bank_hold_guard();",
     };
 
     private static readonly string[] BrokerageTables =
@@ -248,143 +526,6 @@ END $$;
 """,
         "DROP TRIGGER IF EXISTS board_resolutions_no_truncate ON \"BoardResolutions\";",
         "CREATE TRIGGER board_resolutions_no_truncate BEFORE TRUNCATE ON \"BoardResolutions\" FOR EACH STATEMENT EXECUTE FUNCTION board_resolution_no_truncate();",
-    };
-
-    private static IReadOnlyList<string> BankingStatements(ArabicDiracoDbContext db)
-    {
-        var statements = new List<string>();
-        statements.AddRange(SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[]
-        {
-            "BankCustomers", "BankCustomerMembers", "BankAccounts", "BankTransactions", "BankPostings", "BankHolds", "BankBeneficiaries",
-            "BankFxQuotes", "BankTransfers", "BankTransferEvents", "BankCards", "BankComplianceCases", "BankNotifications"
-        }));
-        statements.AddRange(BankingGuardStatements);
-        return statements;
-    }
-
-    /// <summary>
-    /// The sub-ledger's rules in the database, so no direct write can break them: postings, transactions and transfer
-    /// events are never changed or deleted; a hold's amount never changes and a closed hold stays closed; an account's
-    /// number, currency, owner and kind never change and its sequence only grows. At commit (deferred), every new posting
-    /// must follow the account's previous posting without a gap, carry the right running balance and the account's currency,
-    /// keep a customer account at or above zero, and belong to a transaction of at least two postings that nets to zero in
-    /// each currency.
-    /// </summary>
-    public static readonly IReadOnlyList<string> BankingGuardStatements = new[]
-    {
-        """
-CREATE OR REPLACE FUNCTION bank_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  RAISE EXCEPTION '% rows are append-only: post a compensating transaction instead', TG_TABLE_NAME USING ERRCODE = '42501';
-END $$;
-""",
-        """
-CREATE OR REPLACE FUNCTION bank_posting_insert_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF NEW."AmountMinor" = 0 THEN
-    RAISE EXCEPTION 'A posting can''t be zero' USING ERRCODE = '23514';
-  END IF;
-  IF NEW."Sequence" < 1 THEN
-    RAISE EXCEPTION 'Posting sequences start at 1' USING ERRCODE = '23514';
-  END IF;
-  RETURN NEW;
-END $$;
-""",
-        """
-CREATE OR REPLACE FUNCTION bank_posting_commit_check() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE
-  acc RECORD;
-  previous bigint;
-  posting_count integer;
-BEGIN
-  SELECT "Currency", "AllowNegative", "Sequence" INTO acc FROM "BankAccounts" WHERE "Id" = NEW."AccountId";
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Posting on an unknown account' USING ERRCODE = '23503';
-  END IF;
-  IF NEW."Currency" <> acc."Currency" THEN
-    RAISE EXCEPTION 'A posting must be in its account''s currency' USING ERRCODE = '23514';
-  END IF;
-  IF NEW."Sequence" > acc."Sequence" THEN
-    RAISE EXCEPTION 'The account''s sequence is behind its postings' USING ERRCODE = '23514';
-  END IF;
-  IF NEW."Sequence" > 1 THEN
-    SELECT "BalanceAfterMinor" INTO previous FROM "BankPostings" WHERE "AccountId" = NEW."AccountId" AND "Sequence" = NEW."Sequence" - 1;
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'A posting sequence has a gap' USING ERRCODE = '23514';
-    END IF;
-  ELSE
-    previous := 0;
-  END IF;
-  IF previous + NEW."AmountMinor" <> NEW."BalanceAfterMinor" THEN
-    RAISE EXCEPTION 'A posting''s running balance is wrong' USING ERRCODE = '23514';
-  END IF;
-  IF NOT acc."AllowNegative" AND NEW."BalanceAfterMinor" < 0 THEN
-    RAISE EXCEPTION 'A customer account can''t go below zero' USING ERRCODE = '23514';
-  END IF;
-  SELECT COUNT(*) INTO posting_count FROM "BankPostings" WHERE "TransactionId" = NEW."TransactionId";
-  IF posting_count < 2 THEN
-    RAISE EXCEPTION 'A banking transaction needs at least two postings' USING ERRCODE = '23514';
-  END IF;
-  IF EXISTS (SELECT 1 FROM "BankPostings" WHERE "TransactionId" = NEW."TransactionId" GROUP BY "Currency" HAVING SUM("AmountMinor") <> 0) THEN
-    RAISE EXCEPTION 'A banking transaction must net to zero in each currency' USING ERRCODE = '23514';
-  END IF;
-  RETURN NULL;
-END $$;
-""",
-        """
-CREATE OR REPLACE FUNCTION bank_account_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_OP = 'DELETE' THEN
-    RAISE EXCEPTION 'Banking accounts are closed, never deleted' USING ERRCODE = '42501';
-  END IF;
-  IF NEW."Number" <> OLD."Number" OR NEW."Currency" <> OLD."Currency" OR NEW."Kind" <> OLD."Kind"
-     OR NEW."CustomerId" IS DISTINCT FROM OLD."CustomerId" OR NEW."AllowNegative" <> OLD."AllowNegative" THEN
-    RAISE EXCEPTION 'An account''s number, currency, kind, owner and overdraft rule never change' USING ERRCODE = '42501';
-  END IF;
-  IF NEW."Sequence" < OLD."Sequence" THEN
-    RAISE EXCEPTION 'An account''s posting sequence only grows' USING ERRCODE = '42501';
-  END IF;
-  IF OLD."Status" = 'closed' AND NEW."Status" <> 'closed' THEN
-    RAISE EXCEPTION 'A closed account stays closed' USING ERRCODE = '42501';
-  END IF;
-  RETURN NEW;
-END $$;
-""",
-        """
-CREATE OR REPLACE FUNCTION bank_hold_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_OP = 'DELETE' THEN
-    RAISE EXCEPTION 'Holds are released or captured, never deleted' USING ERRCODE = '42501';
-  END IF;
-  IF NEW."AmountMinor" <> OLD."AmountMinor" OR NEW."AccountId" <> OLD."AccountId" OR NEW."Currency" <> OLD."Currency" THEN
-    RAISE EXCEPTION 'A hold''s amount and account never change' USING ERRCODE = '42501';
-  END IF;
-  IF OLD."Status" <> 'active' AND NEW."Status" <> OLD."Status" THEN
-    RAISE EXCEPTION 'A released or captured hold stays that way' USING ERRCODE = '42501';
-  END IF;
-  RETURN NEW;
-END $$;
-""",
-        "DROP TRIGGER IF EXISTS \"TR_BankPostings_insert\" ON \"BankPostings\";",
-        "CREATE TRIGGER \"TR_BankPostings_insert\" BEFORE INSERT ON \"BankPostings\" FOR EACH ROW EXECUTE FUNCTION bank_posting_insert_guard();",
-        "DROP TRIGGER IF EXISTS \"TR_BankPostings_commit\" ON \"BankPostings\";",
-        "CREATE CONSTRAINT TRIGGER \"TR_BankPostings_commit\" AFTER INSERT ON \"BankPostings\" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bank_posting_commit_check();",
-        "DROP TRIGGER IF EXISTS \"TR_BankPostings_append_only\" ON \"BankPostings\";",
-        "CREATE TRIGGER \"TR_BankPostings_append_only\" BEFORE UPDATE OR DELETE ON \"BankPostings\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
-        "DROP TRIGGER IF EXISTS \"TR_BankPostings_no_truncate\" ON \"BankPostings\";",
-        "CREATE TRIGGER \"TR_BankPostings_no_truncate\" BEFORE TRUNCATE ON \"BankPostings\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
-        "DROP TRIGGER IF EXISTS \"TR_BankTransactions_append_only\" ON \"BankTransactions\";",
-        "CREATE TRIGGER \"TR_BankTransactions_append_only\" BEFORE UPDATE OR DELETE ON \"BankTransactions\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
-        "DROP TRIGGER IF EXISTS \"TR_BankTransactions_no_truncate\" ON \"BankTransactions\";",
-        "CREATE TRIGGER \"TR_BankTransactions_no_truncate\" BEFORE TRUNCATE ON \"BankTransactions\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
-        "DROP TRIGGER IF EXISTS \"TR_BankTransferEvents_append_only\" ON \"BankTransferEvents\";",
-        "CREATE TRIGGER \"TR_BankTransferEvents_append_only\" BEFORE UPDATE OR DELETE ON \"BankTransferEvents\" FOR EACH ROW EXECUTE FUNCTION bank_append_only();",
-        "DROP TRIGGER IF EXISTS \"TR_BankTransferEvents_no_truncate\" ON \"BankTransferEvents\";",
-        "CREATE TRIGGER \"TR_BankTransferEvents_no_truncate\" BEFORE TRUNCATE ON \"BankTransferEvents\" FOR EACH STATEMENT EXECUTE FUNCTION bank_append_only();",
-        "DROP TRIGGER IF EXISTS \"TR_BankAccounts_guard\" ON \"BankAccounts\";",
-        "CREATE TRIGGER \"TR_BankAccounts_guard\" BEFORE UPDATE OR DELETE ON \"BankAccounts\" FOR EACH ROW EXECUTE FUNCTION bank_account_guard();",
-        "DROP TRIGGER IF EXISTS \"TR_BankHolds_guard\" ON \"BankHolds\";",
-        "CREATE TRIGGER \"TR_BankHolds_guard\" BEFORE UPDATE OR DELETE ON \"BankHolds\" FOR EACH ROW EXECUTE FUNCTION bank_hold_guard();",
     };
 
     private static IReadOnlyList<string> EventRegistryStatements(ArabicDiracoDbContext db)

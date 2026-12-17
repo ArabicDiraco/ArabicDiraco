@@ -16,6 +16,13 @@ Not yet abstracted (roadmap): core banking (for example Apache Fineract behind a
 balance statements for reconciliation, strong customer authentication, notifications by email/SMS/push, document
 storage for KYC evidence.
 
+## Self-hosted services (12 Dec 2026)
+
+- **Hyperswitch** processes card payments on payment links and their refunds when `Banking:Hyperswitch:Enabled` (sandbox keys and a test processor only); signed webhooks arrive at `/api/v1/diraco-pay/webhooks/hyperswitch`.
+- **Formance Ledger v2** receives a copy of every ledger transaction when `Banking:Formance:Enabled`, compared at `/api/v1/banking/ops/ledger/mirror`.
+
+Details: `../../../docs/integrations/OSS_EVALUATION.md` and `../../../DEPLOYMENT.md`.
+
 ## Webhooks (future)
 
 Provider callbacks must be signed and verified, idempotent (provider event id stored and unique), and must only move a

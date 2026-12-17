@@ -633,6 +633,16 @@ public sealed class BankingOpsService
         return report;
     }
 
+    /// <summary>The last 200 signed events from the payment switch; <paramref name="outcome"/> filters (matched, unmatched, ignored).</summary>
+    public async Task<List<BankProviderEventDto>> ProviderEventsAsync(string? outcome, CancellationToken ct)
+    {
+        await _access.RequireAsync(BankingResources.Payments, CmsActions.Read, ct);
+        var q = _db.BankProviderEvents.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(outcome)) q = q.Where(e => e.Outcome == outcome);
+        return await q.OrderByDescending(e => e.CreatedAtUtc).Take(200)
+            .Select(e => new BankProviderEventDto(e.Id, e.Provider, e.EventId, e.EventType, e.ObjectId, e.ObjectStatus, e.Outcome, e.CreatedAtUtc)).ToListAsync(ct);
+    }
+
     /// <summary>Re-screens a customer's legal name (for example after a list update). A match opens a case.</summary>
     public async Task<BankCaseDto?> RescreenAsync(string reference, CancellationToken ct)
     {

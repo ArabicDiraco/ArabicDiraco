@@ -70,9 +70,31 @@ try
     builder.Services.AddApplication();
     builder.Services.Configure<ArabicDiraco.Application.Banking.BankingOptions>(
         builder.Configuration.GetSection(ArabicDiraco.Application.Banking.BankingOptions.SectionName));
+    builder.Services.Configure<ArabicDiraco.Application.Banking.PosOptions>(
+        builder.Configuration.GetSection(ArabicDiraco.Application.Banking.PosOptions.SectionName));
     ArabicDiraco.Application.Banking.BankingRegistration.AddBanking(builder.Services,
         builder.Configuration[$"{ArabicDiraco.Application.Banking.BankingOptions.SectionName}:Mode"]);
+    builder.Services.Configure<ArabicDiraco.Application.Banking.FormanceOptions>(
+        builder.Configuration.GetSection(ArabicDiraco.Application.Banking.FormanceOptions.SectionName));
+    {
+        // Refuse to start with unusable Hyperswitch settings (for example a live key while banking is a sandbox).
+        var bankingMode = builder.Configuration[$"{ArabicDiraco.Application.Banking.BankingOptions.SectionName}:Mode"] ?? ArabicDiraco.Application.Banking.BankingOptions.SandboxMode;
+        builder.Services.AddOptions<ArabicDiraco.Application.Banking.HyperswitchOptions>()
+            .Bind(builder.Configuration.GetSection(ArabicDiraco.Application.Banking.HyperswitchOptions.SectionName))
+            .Validate(o => o.Problem(bankingMode) is null, "Banking:Hyperswitch settings can't be used: check Enabled, BaseUrl, ApiKey (sandbox key) and WebhookKey.")
+            .ValidateOnStart();
+        // The same for Mollie and Stripe: test keys only while banking is a sandbox, and the addresses they need.
+        builder.Services.AddOptions<ArabicDiraco.Application.Banking.HostedCheckoutOptions>()
+            .Bind(builder.Configuration.GetSection(ArabicDiraco.Application.Banking.HostedCheckoutOptions.SectionName))
+            .Validate(o => o.Problem(bankingMode) is null, "Banking:Checkout settings can't be used: check ReturnBaseUrl, WebhookBaseUrl, the Mollie ApiKey (test_) and the Stripe SecretKey (sk_test_) and WebhookSecret.")
+            .ValidateOnStart();
+    }
     builder.Services.AddInfrastructure(builder.Configuration);
+    // DIRO payment platform (engine, Mollie, Stripe, Wero route). Live mode stays off unless Diro:LiveApproved.
+    ArabicDiraco.Infrastructure.Diro.DiroRegistration.AddDiro(builder.Services, builder.Configuration,
+        requireEncryptionKey: !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"));
+    ArabicDiraco.Infrastructure.Diro.DiroWebhookSender.AllowPrivateTargets =
+        !builder.Environment.IsProduction() && builder.Configuration.GetValue<bool>("Diro:AllowPrivateWebhookTargets");
     builder.Services.AddSingleton<IContentRealtimePublisher, SignalRContentRealtimePublisher>();
 
     // 3. Configure JWT Authentication
@@ -205,6 +227,22 @@ try
                 QueueLimit = 0
             });
         });
+        // DIRO's merchant API: a budget per API key (by its hash), else per address. Provider webhooks and the Diro
+        // checkout's server calls use the same policy, partitioned by address.
+        options.AddPolicy("diro", context =>
+        {
+            var auth = context.Request.Headers.Authorization.ToString();
+            var key = auth.StartsWith("Bearer diro_", StringComparison.Ordinal)
+                ? "key:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(auth)))[..24]
+                : $"ip:{context.Connection.RemoteIpAddress}";
+            return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 600 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+        });
         // Product websites resolve their host on page views they can't answer from their own cache: per address.
         options.AddPolicy("resolve", context =>
             RateLimitPartition.GetFixedWindowLimiter($"ip:{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
@@ -251,10 +289,18 @@ try
     builder.Services.AddHostedService<PlatformEcosystemBackgroundWorker>();
     builder.Services.AddHostedService<OutboxProcessingWorker>();
     builder.Services.AddHostedService<WebhookDeliveryBackgroundWorker>();
+    if (builder.Configuration.GetValue("Diro:Workers", true))
+    {
+        builder.Services.AddHostedService<DiroWebhookWorker>();
+        builder.Services.AddHostedService<DiroExpiryWorker>();
+    }
     builder.Services.AddHostedService<CmsSchedulerWorker>();
     builder.Services.AddHostedService<AuditChainWorker>();
     builder.Services.AddHostedService<ProductDomainCheckWorker>();
     builder.Services.AddHostedService<BrokerageMarketWorker>();
+    builder.Services.AddHostedService<LedgerMirrorWorker>();
+    if (builder.Configuration.GetValue("Banking:SecurityWorker", true)) builder.Services.AddHostedService<BankSecurityWorker>();
+    if (builder.Configuration.GetValue("Banking:BillingWorker", true)) builder.Services.AddHostedService<BillingWorker>();
     // Requests refused by the role policies are recorded as security events in the audit trail.
     builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, ArabicDiraco.Api.Controllers.v1.AuditingAuthorizationResultHandler>();
 
@@ -447,6 +493,8 @@ try
     app.UseMiddleware<DeveloperRateLimitingMiddleware>();
 
     app.UseAuthentication();
+    // Diraco Pay website sessions (dp_access=read) can only read; changes go through the Diro app.
+    app.UseMiddleware<ReadOnlyAccessMiddleware>();
     // After authentication, so the "cms" policy can give each signed-in user their own budget.
     app.UseRateLimiter();
     app.UseAuthorization();

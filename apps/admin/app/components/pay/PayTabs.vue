@@ -21,7 +21,7 @@ const active = (t: { to: string; exact?: boolean }) => (t.exact ? route.path ===
     <NuxtLink v-for="t in tabs" :key="t.to" :to="t.to" class="cms-tab" :class="{ active: active(t) }">{{ t.label }}</NuxtLink>
   </nav>
   <p v-if="props.needsMfa && props.mfaOn === false" class="cms-warning">
-    Switch on your authenticator under <NuxtLink to="/diraco-pay/authenticator">Authenticator</NuxtLink>: changes here need a code from it.
+    <span>Switch on your authenticator under <NuxtLink to="/diraco-pay/authenticator">Authenticator</NuxtLink>: changes here need a code from it.</span>
   </p>
 </template>
 

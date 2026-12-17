@@ -257,6 +257,10 @@ public partial class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<WirelessSecurityHold> WirelessSecurityHolds => Set<WirelessSecurityHold>();
     public DbSet<WirelessSecurityHoldEvent> WirelessSecurityHoldEvents => Set<WirelessSecurityHoldEvent>();
     public DbSet<WaveAuditEvent> WaveAuditEvents => Set<WaveAuditEvent>();
+    public DbSet<LiveChatKey> LiveChatKeys => Set<LiveChatKey>();
+    public DbSet<LiveChatConversation> LiveChatConversations => Set<LiveChatConversation>();
+    public DbSet<LiveChatMessage> LiveChatMessages => Set<LiveChatMessage>();
+    public DbSet<SiteTextSettings> SiteTextSettings => Set<SiteTextSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
 
@@ -1951,6 +1955,58 @@ public partial class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.Property(e => e.CentralUserId).HasMaxLength(128);
             b.Property(e => e.PairingId).HasMaxLength(64);
             b.Property(e => e.DataJson).HasMaxLength(4096).IsRequired();
+        });
+
+        modelBuilder.Entity<SiteTextSettings>(b =>
+        {
+            b.HasKey(t => t.SiteKey);
+            b.Property(t => t.SiteKey).HasMaxLength(40);
+            b.Property(t => t.DefaultLanguage).HasMaxLength(10).IsRequired();
+            b.Property(t => t.LanguagesJson).IsRequired();
+            b.Property(t => t.OverridesJson).IsRequired();
+            b.Property(t => t.CatalogueJson).IsRequired();
+            b.Property(t => t.UpdatedBy).HasMaxLength(254);
+        });
+
+        modelBuilder.Entity<LiveChatKey>(b =>
+        {
+            b.HasKey(k => k.Id);
+            b.HasIndex(k => k.Hash).IsUnique();
+            b.Property(k => k.Id).HasMaxLength(40);
+            b.Property(k => k.Name).HasMaxLength(80).IsRequired();
+            b.Property(k => k.Prefix).HasMaxLength(40).IsRequired();
+            b.Property(k => k.Hash).HasMaxLength(64).IsRequired();
+            b.Property(k => k.CreatedBy).HasMaxLength(120).IsRequired();
+        });
+
+        modelBuilder.Entity<LiveChatConversation>(b =>
+        {
+            b.HasKey(c => c.Id);
+            b.HasIndex(c => c.SessionTokenHash).IsUnique();
+            b.HasIndex(c => new { c.Status, c.LastMessageAtUtc });
+            b.HasIndex(c => c.LastMessageAtUtc);
+            b.Property(c => c.Id).HasMaxLength(40);
+            b.Property(c => c.Status).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Subject).HasMaxLength(200);
+            b.Property(c => c.CustomerJson).HasMaxLength(8000).IsRequired();
+            b.Property(c => c.SearchText).HasMaxLength(600).IsRequired();
+            b.Property(c => c.AssignedAgent).HasMaxLength(120);
+            b.Property(c => c.LastMessagePreview).HasMaxLength(100).IsRequired();
+            b.Property(c => c.SessionTokenHash).HasMaxLength(64).IsRequired();
+            b.Property(c => c.SdkKeyId).HasMaxLength(40).IsRequired();
+        });
+
+        modelBuilder.Entity<LiveChatMessage>(b =>
+        {
+            b.HasKey(m => m.Id);
+            b.HasIndex(m => new { m.ConversationId, m.Sequence }).IsUnique();
+            b.Property(m => m.Id).HasMaxLength(40);
+            b.Property(m => m.ConversationId).HasMaxLength(40).IsRequired();
+            b.Property(m => m.SenderRole).HasMaxLength(16).IsRequired();
+            b.Property(m => m.SenderName).HasMaxLength(120).IsRequired();
+            b.Property(m => m.Body).HasMaxLength(4000).IsRequired();
+            b.Property(m => m.ClientMessageId).HasMaxLength(80);
+            b.HasOne<LiveChatConversation>().WithMany().HasForeignKey(m => m.ConversationId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<DiracoPayReceipt>(b =>

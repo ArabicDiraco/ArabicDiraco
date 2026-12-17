@@ -159,6 +159,14 @@ public static class CmsMigrator
             db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(),
                     new[] { "WaveFailures", "WirelessSecurityHolds", "WirelessSecurityHoldEvents", "WaveAuditEvents" })
                 .Concat(WirelessSecurityGuards()).ToList()),
+
+        new("20261217_01_live_chat",
+            "Live Chat (Diro app and Diraco Pay, answered from the admin): SDK keys and customer session tokens as hashes only, conversations and their messages; moved from a JSON file on the Diraco Pay website",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "LiveChatKeys", "LiveChatConversations", "LiveChatMessages" })),
+
+        new("20261217_02_site_texts",
+            "Interface texts and languages of websites with their own text catalogue (Diraco Pay), edited in the admin; moved from a JSON file on the Diraco Pay website",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "SiteTextSettings" })),
     };
 
     /// <summary>

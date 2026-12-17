@@ -216,6 +216,10 @@ public interface IApplicationDbContext
     DbSet<WirelessSecurityHold> WirelessSecurityHolds { get; }
     DbSet<WirelessSecurityHoldEvent> WirelessSecurityHoldEvents { get; }
     DbSet<WaveAuditEvent> WaveAuditEvents { get; }
+    DbSet<LiveChatKey> LiveChatKeys { get; }
+    DbSet<LiveChatConversation> LiveChatConversations { get; }
+    DbSet<LiveChatMessage> LiveChatMessages { get; }
+    DbSet<SiteTextSettings> SiteTextSettings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

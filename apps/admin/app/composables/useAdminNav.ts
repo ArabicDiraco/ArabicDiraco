@@ -26,6 +26,14 @@ import {
   Settings,
   Database,
   Boxes,
+  Landmark,
+  Plug,
+  KeyRound,
+  Scale,
+  MessagesSquare,
+  Languages,
+  ShieldCheck,
+  Activity,
 } from 'lucide-vue-next';
 
 export type BadgeKey = 'reports' | 'deadLetter' | 'approvals';
@@ -88,6 +96,22 @@ export const useAdminNav = () => {
       items: [
         { label: 'DIRACO Website', path: '/sites/diraco', icon: Globe, keywords: 'corporate pages about', visible: isEditor.value },
         { label: 'All Websites', path: '/sites', icon: Layers, exact: true, keywords: 'sites', visible: isEditor.value },
+      ],
+    },
+    {
+      id: 'diraco-pay',
+      title: 'Diraco Pay',
+      // DIRO's own pages need a DIRO staff role (the API decides); Live Chat needs a moderator, the website texts an editor.
+      items: [
+        { label: 'Pay overview', path: '/diraco-pay', icon: Landmark, exact: true, keywords: 'diro bank banking overview health', visible: isAdmin.value },
+        { label: 'Providers', path: '/diraco-pay/providers', icon: Plug, keywords: 'mollie stripe wero methods ideal', visible: isAdmin.value },
+        { label: 'Pay payments', path: '/diraco-pay/payments', icon: CreditCard, keywords: 'diro transactions reconcile', visible: isAdmin.value },
+        { label: 'Operations', path: '/diraco-pay/operations', icon: Activity, keywords: 'disputes webhooks provider events retry', visible: isAdmin.value },
+        { label: 'Merchant API keys', path: '/diraco-pay/keys', icon: KeyRound, keywords: 'diro keys audit', visible: isAdmin.value },
+        { label: 'Ledger', path: '/diraco-pay/ledger', icon: Scale, keywords: 'payout settlement balance', visible: isAdmin.value },
+        { label: 'Live Chat', path: '/diraco-pay/live-chat', icon: MessagesSquare, keywords: 'support chat inbox customers sdk', visible: isModerator.value },
+        { label: 'Website texts', path: '/diraco-pay/texts', icon: Languages, keywords: 'translations languages content arabic english diraco.com diraco.ae', visible: isEditor.value },
+        { label: 'Authenticator', path: '/diraco-pay/authenticator', icon: ShieldCheck, keywords: 'mfa totp code security', visible: isAdmin.value },
       ],
     },
     { id: 'data', title: 'Data', items: [] },

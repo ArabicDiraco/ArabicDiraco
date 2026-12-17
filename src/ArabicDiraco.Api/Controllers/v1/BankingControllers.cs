@@ -67,6 +67,16 @@ public sealed class BankingController : ControllerBase
         return Ok(statement);
     }
 
+    /// <summary>How to receive on an account: the account number, or the crypto receive addresses per network.</summary>
+    [HttpGet("customers/{customer}/accounts/{accountId:guid}/receive")]
+    public async Task<ActionResult<BankReceiveDto>> Receive(string customer, Guid accountId, CancellationToken ct) =>
+        await _banking.ReceiveAsync(customer, accountId, ct);
+
+    /// <summary>Sandbox: simulates an incoming crypto deposit on a crypto account.</summary>
+    [HttpPost("customers/{customer}/accounts/{accountId:guid}/simulate-deposit")]
+    public async Task<ActionResult<BankActivityDto>> SimulateDeposit(string customer, Guid accountId, [FromBody] BankCryptoDepositInput input, CancellationToken ct) =>
+        await _banking.SimulateCryptoDepositAsync(customer, accountId, input, ct);
+
     [HttpGet("customers/{customer}/members")]
     public async Task<ActionResult<List<BankMemberDto>>> Members(string customer, CancellationToken ct) => await _banking.MembersAsync(customer, ct);
 
@@ -154,6 +164,31 @@ public sealed class BankingController : ControllerBase
         return await _banking.SimulateCardPaymentAsync(customer, id, input, ct);
     }
 
+    // Getting paid: payment links and QR codes, and the sales made on them.
+    [HttpGet("customers/{customer}/payment-links")]
+    public async Task<ActionResult<List<BankPaymentLinkDto>>> PaymentLinks(string customer, CancellationToken ct) =>
+        await _banking.PaymentLinksAsync(customer, ct);
+
+    [HttpPost("customers/{customer}/payment-links")]
+    public async Task<ActionResult<BankPaymentLinkDto>> CreatePaymentLink(string customer, [FromBody] BankPaymentLinkInput input, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await _banking.CreatePaymentLinkAsync(customer, input, ct));
+
+    [HttpPost("customers/{customer}/payment-links/{id:guid}/cancel")]
+    public async Task<ActionResult<BankPaymentLinkDto>> CancelPaymentLink(string customer, Guid id, CancellationToken ct) =>
+        await _banking.CancelPaymentLinkAsync(customer, id, ct);
+
+    [HttpGet("customers/{customer}/sales")]
+    public async Task<ActionResult<BankSalesDto>> Sales(string customer, CancellationToken ct) => await _banking.SalesAsync(customer, ct);
+
+    [HttpGet("customers/{customer}/sales/payments")]
+    public async Task<ActionResult<BankPage<BankLinkPaymentDto>>> SalesPayments(string customer, [FromQuery] Guid? linkId, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25, CancellationToken ct = default) => await _banking.LinkPaymentsAsync(customer, linkId, page, pageSize, ct);
+
+    /// <summary>Refunds a card payment made on a payment link, in full (through Hyperswitch when it processed the payment).</summary>
+    [HttpPost("customers/{customer}/sales/payments/{id:guid}/refund")]
+    public async Task<ActionResult<BankLinkPaymentDto>> RefundSale(string customer, Guid id, [FromBody] BankLinkRefundInput input, CancellationToken ct) =>
+        await _banking.RefundLinkPaymentAsync(customer, id, input, ct);
+
     [HttpGet("customers/{customer}/notifications")]
     public async Task<ActionResult<List<BankNotificationDto>>> Notifications(string customer, CancellationToken ct) => await _banking.NotificationsAsync(customer, ct);
 
@@ -215,6 +250,33 @@ public sealed class BankingOpsController : ControllerBase
     [HttpPost("cases/{id:guid}/decide")]
     public async Task<ActionResult<BankCaseDto>> DecideCase(Guid id, [FromBody] BankCaseDecisionInput input, CancellationToken ct) => await _ops.DecideCaseAsync(id, input, ct);
 
+    // Security holds: Wireless blocked after a second failed pairing; money out is held until the fraud desk lifts it.
+
+    [HttpGet("security-holds")]
+    public async Task<ActionResult<BankPage<WirelessSecurityHoldDto>>> SecurityHolds([FromQuery] string? status, [FromServices] WirelessSecurityService wave,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 25, CancellationToken ct = default) => await wave.HoldsAsync(status, page, pageSize, ct);
+
+    [HttpGet("security-holds/{id:guid}")]
+    public async Task<ActionResult<WirelessSecurityHoldDto>> SecurityHold(Guid id, [FromServices] WirelessSecurityService wave, CancellationToken ct) =>
+        await wave.HoldAsync(id, ct);
+
+    [HttpPost("security-holds/{id:guid}/contact")]
+    public async Task<ActionResult<WirelessSecurityHoldDto>> SecurityHoldContact(Guid id, [FromBody] WirelessSecurityHoldContactInput input,
+        [FromServices] WirelessSecurityService wave, CancellationToken ct) => await wave.ContactAsync(id, input, ct);
+
+    [HttpPost("security-holds/{id:guid}/release")]
+    public async Task<ActionResult<WirelessSecurityHoldDto>> SecurityHoldRelease(Guid id, [FromBody] WirelessSecurityHoldReleaseInput input,
+        [FromServices] WirelessSecurityService wave, CancellationToken ct) => await wave.ReleaseAsync(id, input, ct);
+
+    /// <summary>The full record of a hold as a JSON file, for the fraud desk and, when the law requires it, the authorities.</summary>
+    [HttpGet("security-holds/{id:guid}/report")]
+    public async Task<IActionResult> SecurityHoldReport(Guid id, [FromServices] WirelessSecurityService wave, CancellationToken ct)
+    {
+        var (name, content) = await wave.ReportAsync(id, ct);
+        Response.Headers.CacheControl = "no-store";
+        return File(content, "application/json", name);
+    }
+
     [HttpGet("transfers")]
     public async Task<ActionResult<BankPage<BankTransferDto>>> Transfers([FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 25,
         CancellationToken ct = default) => await _ops.TransfersAsync(status, page, pageSize, ct);
@@ -259,4 +321,13 @@ public sealed class BankingOpsController : ControllerBase
 
     [HttpPost("ledger/reconcile")]
     public async Task<ActionResult<BankReconciliationDto>> Reconcile(CancellationToken ct) => await _ops.ReconcileAsync(ct);
+
+    /// <summary>The copy of the ledger in the self-hosted Formance ledger: how far it is, and whether the balances match.</summary>
+    [HttpGet("ledger/mirror")]
+    public async Task<ActionResult<BankLedgerMirrorStatusDto>> Mirror([FromServices] BankLedgerMirror mirror, CancellationToken ct) => await mirror.StatusAsync(ct);
+
+    /// <summary>Signed events received from the payment switch (Hyperswitch), newest first.</summary>
+    [HttpGet("provider-events")]
+    public async Task<ActionResult<List<BankProviderEventDto>>> ProviderEvents([FromQuery] string? outcome, CancellationToken ct) =>
+        await _ops.ProviderEventsAsync(outcome, ct);
 }

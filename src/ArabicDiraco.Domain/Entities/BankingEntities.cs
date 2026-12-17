@@ -183,7 +183,7 @@ public class BankTransfer : BaseEntity
 {
     public string Reference { get; set; } = string.Empty;
     public Guid CustomerId { get; set; }
-    /// <summary>internal (between Arabic Diraco accounts), fx (between a customer's own accounts) or external.</summary>
+    /// <summary>internal (between Arabic Diraco accounts), fx (between a customer's own accounts), external (to a bank) or crypto (to an outside wallet).</summary>
     public string Type { get; set; } = "internal";
     public Guid FromAccountId { get; set; }
     public Guid? ToAccountId { get; set; }
@@ -213,6 +213,9 @@ public class BankTransfer : BaseEntity
     /// <summary>Payment rail of an external transfer, and its reference there.</summary>
     public string? Rail { get; set; }
     public string? ProviderReference { get; set; }
+    /// <summary>Crypto send: the network (ethereum, solana, bitcoin) and the outside address. The tx hash is the ProviderReference.</summary>
+    public string? CryptoNetwork { get; set; }
+    public string? CryptoAddress { get; set; }
     public Guid? TransactionId { get; set; }
     public DateTime? CompletedAtUtc { get; set; }
     public Guid Version { get; set; } = Guid.NewGuid();
@@ -299,4 +302,132 @@ public class BankNotification : BaseEntity
     public string Body { get; set; } = string.Empty;
     public string? Link { get; set; }
     public DateTime? ReadAtUtc { get; set; }
+}
+
+/// <summary>
+/// A payment link (or QR code) a customer, usually a business, shares to get paid: by card or with crypto. Payments
+/// land on <see cref="AccountId"/>, a money account, minus the acceptance fee. In the sandbox no card network or crypto
+/// network is connected: paying a link is simulated.
+/// </summary>
+public class BankPaymentLink : BaseEntity
+{
+    public Guid CustomerId { get; set; }
+    public Guid AccountId { get; set; }
+    /// <summary>Public code in the link and QR code, for example <c>K2M9Q7XB4H</c>. Unique, hard to guess.</summary>
+    public string Code { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    /// <summary>Fixed amount, or null when the payer types the amount (tips, donations, open invoices).</summary>
+    public long? AmountMinor { get; set; }
+    public string Currency { get; set; } = "AED";
+    /// <summary>A reusable link (a QR code at the till) takes many payments; a one-off link is done after one.</summary>
+    public bool Reusable { get; set; }
+    public bool AcceptCard { get; set; } = true;
+    public bool AcceptCrypto { get; set; } = true;
+    /// <summary>active, paid (one-off link that was paid) or cancelled.</summary>
+    public string Status { get; set; } = "active";
+    public int PaymentCount { get; set; }
+    public long PaidMinor { get; set; }
+    public DateTime? ExpiresAtUtc { get; set; }
+    public Guid CreatedById { get; set; }
+}
+
+/// <summary>One payment made on a payment link: a sale, as the business sees it.</summary>
+public class BankLinkPayment : BaseEntity
+{
+    public Guid LinkId { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid AccountId { get; set; }
+    public Guid TransactionId { get; set; }
+    /// <summary>Shown to payer and business, for example <c>LP-7K2M9Q4D</c>.</summary>
+    public string Reference { get; set; } = string.Empty;
+    /// <summary>What the payer paid, in the link's currency.</summary>
+    public long AmountMinor { get; set; }
+    /// <summary>The acceptance fee kept by Diraco; the business receives amount minus fee.</summary>
+    public long FeeMinor { get; set; }
+    public string Currency { get; set; } = "AED";
+    /// <summary>card or crypto.</summary>
+    public string Method { get; set; } = "card";
+    /// <summary>Crypto: the asset, the amount in that asset and the network the payer paid on.</summary>
+    public string? CryptoAsset { get; set; }
+    public string? CryptoAmount { get; set; }
+    public string? CryptoNetwork { get; set; }
+    public string? ProviderReference { get; set; }
+    public string PayerName { get; set; } = string.Empty;
+    public string? PayerEmail { get; set; }
+    /// <summary>The Pay site's key for this payment, so a double click never pays twice. Unique.</summary>
+    public string IdempotencyKey { get; set; } = string.Empty;
+    /// <summary>Who processed it: <c>sandbox</c> (simulated inside DIRACO) or <c>hyperswitch</c> (the self-hosted payment switch).</summary>
+    public string Provider { get; set; } = "sandbox";
+    /// <summary>The provider's last known status of the payment (succeeded, refunded, ...).</summary>
+    public string? ProviderStatus { get; set; }
+    /// <summary>Refund: how much went back to the payer, the refund's reference and ledger transaction.</summary>
+    public long RefundedMinor { get; set; }
+    public string? RefundReference { get; set; }
+    public string? RefundProviderReference { get; set; }
+    public Guid? RefundTransactionId { get; set; }
+    public DateTime? RefundedAtUtc { get; set; }
+}
+
+/// <summary>
+/// A payer sent to a hosted checkout (Mollie or Stripe) for a payment link. Nothing is booked while it is open; when the
+/// provider confirms it, a <see cref="BankLinkPayment"/> is made and the business's account is credited. One row per
+/// payer attempt: the Diro site's idempotency key is unique, so a double click reopens the same checkout.
+/// </summary>
+public class BankCheckout : BaseEntity
+{
+    public Guid LinkId { get; set; }
+    public Guid CustomerId { get; set; }
+    public Guid AccountId { get; set; }
+    /// <summary>mollie or stripe.</summary>
+    public string Provider { get; set; } = "mollie";
+    /// <summary>card or wero.</summary>
+    public string Method { get; set; } = "card";
+    /// <summary>Shown to the payer, for example <c>CO-7K2M9Q4D</c>.</summary>
+    public string Reference { get; set; } = string.Empty;
+    /// <summary>The provider's checkout id (Mollie <c>tr_</c>, Stripe <c>cs_</c>).</summary>
+    public string? ProviderCheckoutId { get; set; }
+    /// <summary>The provider's payment id refunds use (Mollie <c>tr_</c>, Stripe <c>pi_</c>), once known.</summary>
+    public string? ProviderPaymentId { get; set; }
+    public string? CheckoutUrl { get; set; }
+    /// <summary>open, paid, failed, canceled or expired.</summary>
+    public string Status { get; set; } = "open";
+    public long AmountMinor { get; set; }
+    public string Currency { get; set; } = "EUR";
+    public string PayerName { get; set; } = string.Empty;
+    public string? PayerEmail { get; set; }
+    public string IdempotencyKey { get; set; } = string.Empty;
+    /// <summary>The booked link payment, once paid.</summary>
+    public Guid? PaymentId { get; set; }
+    public DateTime? CompletedAtUtc { get; set; }
+}
+
+/// <summary>
+/// One ledger transaction copied to the outside ledger (Formance). DIRACO's own ledger stays the book of record; the copy
+/// is checked against it. One row per transaction; a failed copy is retried.
+/// </summary>
+public class BankLedgerExport : BaseEntity
+{
+    public Guid TransactionId { get; set; }
+    /// <summary>sent or failed.</summary>
+    public string Status { get; set; } = "sent";
+    public int Attempts { get; set; }
+    public string? LastError { get; set; }
+    /// <summary>The outside ledger's id for the copy.</summary>
+    public string? RemoteId { get; set; }
+    public DateTime? SentAtUtc { get; set; }
+    public DateTime? NextAttemptAtUtc { get; set; }
+}
+
+/// <summary>A signed event from a payment provider (Hyperswitch webhook), kept once per provider event id.</summary>
+public class BankProviderEvent : BaseEntity
+{
+    public string Provider { get; set; } = "hyperswitch";
+    public string EventId { get; set; } = string.Empty;
+    public string EventType { get; set; } = string.Empty;
+    /// <summary>The provider's payment or refund id the event is about.</summary>
+    public string? ObjectId { get; set; }
+    public string? ObjectStatus { get; set; }
+    /// <summary>What DIRACO did with it: matched, unmatched or ignored.</summary>
+    public string Outcome { get; set; } = "unmatched";
 }

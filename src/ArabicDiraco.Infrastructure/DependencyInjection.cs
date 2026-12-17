@@ -106,6 +106,15 @@ public static class DependencyInjection
         services.AddHttpClient<WebhookDeliveryClient>();
         // Sign-in through auth.diraco.com: redeems the website's one-time code at the configured auth platform only.
         services.AddHttpClient<ArabicDiraco.Application.Identity.ICentralAuthClient, ArabicDiraco.Infrastructure.Identity.CentralAuthClient>();
+        // Diraco Pay integrations, self-hosted: Formance Ledger (mirror of the banking ledger) and the Hyperswitch payment switch.
+        // Both are off unless Banking:Formance:Enabled / Banking:Hyperswitch:Enabled are set.
+        services.AddHttpClient<ArabicDiraco.Application.Banking.IFormanceLedgerClient, ArabicDiraco.Infrastructure.Banking.FormanceLedgerClient>();
+        services.AddHttpClient<ArabicDiraco.Application.Banking.IHyperswitchClient, ArabicDiraco.Infrastructure.Banking.HyperswitchClient>();
+        // Hosted checkouts for payment links (card, Wero): Mollie and Stripe. Off unless Banking:Checkout:{Mollie|Stripe}:Enabled.
+        services.AddHttpClient<ArabicDiraco.Infrastructure.Banking.MollieCheckoutClient>();
+        services.AddHttpClient<ArabicDiraco.Infrastructure.Banking.StripeCheckoutClient>();
+        services.AddTransient<ArabicDiraco.Application.Banking.IHostedCheckoutClient>(sp => sp.GetRequiredService<ArabicDiraco.Infrastructure.Banking.MollieCheckoutClient>());
+        services.AddTransient<ArabicDiraco.Application.Banking.IHostedCheckoutClient>(sp => sp.GetRequiredService<ArabicDiraco.Infrastructure.Banking.StripeCheckoutClient>());
         // DIRACO 3.1 G2: reads public GitHub repository metadata for the technology registry (fixed host, no code downloaded).
         services.AddHttpClient<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>();
         services.AddTransient<ArabicDiraco.Application.Technology.ITechnologySourceInspector>(sp => sp.GetRequiredService<ArabicDiraco.Infrastructure.Technology.GitHubSourceInspector>());

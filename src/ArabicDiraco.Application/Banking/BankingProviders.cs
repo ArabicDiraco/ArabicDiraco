@@ -124,14 +124,16 @@ public sealed class SandboxFxRateProvider : IFxRateProvider
     /// <summary>AED per unit of each currency.</summary>
     private static readonly Dictionary<string, decimal> AedPer = new(StringComparer.Ordinal)
     {
-        ["AED"] = 1m, ["USD"] = 3.6725m, ["EUR"] = 3.98m, ["GBP"] = 4.65m
+        ["AED"] = 1m, ["USD"] = 3.6725m, ["EUR"] = 3.98m, ["GBP"] = 4.65m,
+        // Illustrative sandbox prices, not market data.
+        ["USDC"] = 3.6725m, ["BTC"] = 350_000m, ["ETH"] = 12_000m
     };
 
     public Task<FxRate> GetRateAsync(string from, string to, CancellationToken ct)
     {
         if (!AedPer.TryGetValue(from, out var a) || !AedPer.TryGetValue(to, out var b))
             throw new InvalidOperationException($"No sandbox rate for {from}/{to}.");
-        var rate = from == to ? 1m : decimal.Round(a / b, 10, MidpointRounding.AwayFromZero);
+        var rate = from == to ? 1m : decimal.Round(a / b, 18, MidpointRounding.AwayFromZero);
         return Task.FromResult(new FxRate(from, to, rate, Name, DateTime.UtcNow));
     }
 }

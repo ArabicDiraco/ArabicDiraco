@@ -1064,6 +1064,69 @@
             "pattern": "^[A-Z]{3}$"
           }
         }
+      },
+      "deprecated": true
+    },
+    {
+      "type": "banking.transfer.status_changed",
+      "version": 2,
+      "title": "Banking transfer status changed",
+      "description": "A transfer moved to a new state in its state machine. A completed transfer has a balanced banking transaction; nothing else moves money. Version 2 allows currency codes of up to 10 letters, for crypto assets (USDC, BTC, ETH).",
+      "source": "banking",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transferId",
+          "reference",
+          "customerId",
+          "type",
+          "fromStatus",
+          "toStatus",
+          "amountMinor",
+          "currency"
+        ],
+        "properties": {
+          "transferId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "fx",
+              "external",
+              "crypto"
+            ]
+          },
+          "fromStatus": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "toStatus": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "amountMinor": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3,10}$"
+          }
+        }
       }
     },
     {
@@ -1130,6 +1193,77 @@
             "items": {
               "type": "string",
               "pattern": "^[A-Z]{3}$"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "deprecated": true
+    },
+    {
+      "type": "banking.transaction.posted",
+      "version": 2,
+      "title": "Banking transaction posted",
+      "description": "A balanced transaction was posted to the customer sub-ledger (simulated money in the sandbox). Version 2 allows currency codes of up to 10 letters, for crypto assets (USDC, BTC, ETH).",
+      "source": "banking",
+      "classification": "financial",
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transactionId",
+          "reference",
+          "kind",
+          "transferId",
+          "cardId",
+          "reversalOfId",
+          "postingCount",
+          "currencies"
+        ],
+        "properties": {
+          "transactionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "transferId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cardId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reversalOfId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "postingCount": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "currencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{3,10}$"
             },
             "minItems": 1
           }

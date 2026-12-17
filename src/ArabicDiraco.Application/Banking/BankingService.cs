@@ -14,7 +14,7 @@ namespace ArabicDiraco.Application.Banking;
 /// transfers with the business's own approvals, cards and notifications. Access comes from membership: a signed-in user
 /// sees only the customers they are a member of, with what their member role allows. Every change is audited.
 /// </summary>
-public sealed class BankingService
+public sealed partial class BankingService
 {
     private const int MaxAccountsPerCustomer = 12;
     private const int StatementLimit = 1000;
@@ -28,10 +28,20 @@ public sealed class BankingService
     private readonly IScreeningProvider _screening;
     private readonly IFxRateProvider _fx;
     private readonly ICardIssuingProvider _cards;
+    private readonly IHyperswitchClient? _hyperswitch;
+    private readonly HyperswitchOptions _hyperswitchOptions;
+    private readonly IReadOnlyList<IHostedCheckoutClient> _checkouts;
+    private readonly HostedCheckoutOptions _checkoutOptions;
 
     public BankingService(IApplicationDbContext db, CmsAccessService access, BankLedger ledger, BankTransferEngine engine,
-        IOptions<BankingOptions> options, IKycProvider kyc, IScreeningProvider screening, IFxRateProvider fx, ICardIssuingProvider cards)
+        IOptions<BankingOptions> options, IKycProvider kyc, IScreeningProvider screening, IFxRateProvider fx, ICardIssuingProvider cards,
+        IHyperswitchClient? hyperswitch = null, IOptions<HyperswitchOptions>? hyperswitchOptions = null,
+        IEnumerable<IHostedCheckoutClient>? checkouts = null, IOptions<HostedCheckoutOptions>? checkoutOptions = null)
     {
+        _checkouts = checkouts?.ToList() ?? new List<IHostedCheckoutClient>();
+        _checkoutOptions = checkoutOptions?.Value ?? new HostedCheckoutOptions();
+        _hyperswitch = hyperswitch;
+        _hyperswitchOptions = hyperswitchOptions?.Value ?? new HyperswitchOptions();
         _db = db;
         _access = access;
         _ledger = ledger;
@@ -238,6 +248,9 @@ public sealed class BankingService
         var errors = new CmsValidationErrors();
         var currency = Currency(input.Currency, errors, "currency");
         var name = Text(input.Name, 0, 80, errors, "name", false);
+        // The account plan decides which other currencies can be opened (AED is always included).
+        if (currency is not null && currency != "AED")
+            await BillingGate.RequireAsync(_db, m.Customer.Id, BankCrypto.IsCrypto(currency) ? BillingFeatures.CryptoWallet : BillingFeatures.MultiCurrency, ct);
         if (await _db.BankAccounts.CountAsync(a => a.CustomerId == m.Customer.Id && a.Status != BankAccountStatuses.Closed, ct) >= MaxAccountsPerCustomer)
             errors.AddOnce("currency", $"A customer can have up to {MaxAccountsPerCustomer} accounts.");
         if (errors.Count > 0) throw CmsException.Invalid("Check the account.", errors);
@@ -455,6 +468,7 @@ public sealed class BankingService
             beneficiary.BankName = Text(input.BankName, 0, 140, errors, "bankName", false);
             beneficiary.CountryCode = iban.Length >= 2 ? iban[..2] : "AE";
             beneficiary.Currency = Currency(input.Currency ?? "AED", errors, "currency") ?? "AED";
+            if (BankCrypto.IsCrypto(beneficiary.Currency)) errors.AddOnce("currency", "Bank beneficiaries are paid in AED, EUR, USD or GBP. Send crypto to a wallet address.");
         }
         else errors.AddOnce("type", "Choose internal or external.");
         if (errors.Count > 0) throw CmsException.Invalid("Check the beneficiary.", errors);
@@ -513,9 +527,12 @@ public sealed class BankingService
 
     public async Task<BankTransferDto> CreateTransferAsync(string reference, BankTransferInput input, CancellationToken ct)
     {
+        RefuseDirectCrypto(input);
         var key = (input.IdempotencyKey ?? string.Empty).Trim();
         if (key.Length is < 8 or > 100) throw CmsException.Invalid("Send an idempotency key (8 to 100 characters) with every payment.", new { idempotencyKey = "Required." });
-        var hash = BankIdentifiers.RequestHash(input.Type, input.FromAccountId, input.ToAccountNumber, input.BeneficiaryId, input.Amount, input.QuoteId, input.Description);
+        var hash = string.Equals(input.Type?.Trim(), BankTransferTypes.Crypto, StringComparison.OrdinalIgnoreCase)
+            ? BankIdentifiers.RequestHash(input.Type, input.FromAccountId, input.ToAddress?.Trim(), input.Network?.Trim().ToLowerInvariant(), input.Amount, input.Description)
+            : BankIdentifiers.RequestHash(input.Type, input.FromAccountId, input.ToAccountNumber, input.BeneficiaryId, input.Amount, input.QuoteId, input.Description);
         var transferId = await _ledger.AtomicAsync(async () =>
         {
             await _ledger.LockAsync(ct, input.FromAccountId);
@@ -529,6 +546,7 @@ public sealed class BankingService
             }
             RequireRole(m, BankMemberRoles.CanInitiate, "make payments");
             RequireActive(m.Customer);
+            await WirelessSecurityHolds.RequireNoneAsync(_db, m.Member.UserId, ct);
             var transfer = await BuildTransferAsync(m, input, key, hash, ct);
             _db.BankTransfers.Add(transfer);
             var from = await _db.BankAccounts.FirstAsync(a => a.Id == transfer.FromAccountId, ct);
@@ -551,7 +569,7 @@ public sealed class BankingService
     {
         var errors = new CmsValidationErrors();
         var type = (input.Type ?? BankTransferTypes.Internal).Trim().ToLowerInvariant();
-        if (!BankTransferTypes.All.Contains(type)) errors.AddOnce("type", "Choose internal, fx or external.");
+        if (!BankTransferTypes.All.Contains(type)) errors.AddOnce("type", "Choose internal, fx, external or crypto.");
         var from = input.FromAccountId is { } fromId
             ? await _db.BankAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == fromId && a.CustomerId == m.Customer.Id && a.Status != BankAccountStatuses.Closed, ct)
             : null;
@@ -623,8 +641,23 @@ public sealed class BankingService
                     : null;
                 if (beneficiary is null) { errors.AddOnce("beneficiaryId", "Choose one of your external beneficiaries."); break; }
                 if (beneficiary.Currency != from!.Currency) { errors.AddOnce("beneficiaryId", $"This beneficiary is paid in {beneficiary.Currency}."); break; }
+                if (BankCrypto.IsCrypto(from.Currency)) { errors.AddOnce("fromAccountId", "Send crypto to a wallet address instead."); break; }
                 transfer.BeneficiaryId = beneficiary.Id;
                 transfer.FeeMinor = BankMoney.ToMinor(_options.ExternalTransferFees.GetValueOrDefault(from.Currency), from.Currency);
+                break;
+            }
+            case BankTransferTypes.Crypto:
+            {
+                if (!BankCrypto.IsCrypto(from!.Currency)) { errors.AddOnce("fromAccountId", "Choose one of your crypto accounts (USDC, BTC or ETH)."); break; }
+                var network = BankCrypto.Network(from.Currency, input.Network);
+                if (network is null) { errors.AddOnce("network", $"{from.Currency} can be sent on {string.Join(" or ", BankCrypto.Networks[from.Currency])}."); break; }
+                var address = (input.ToAddress ?? string.Empty).Trim();
+                if (!BankCrypto.IsValidAddress(network, address)) { errors.AddOnce("toAddress", $"This isn't a {network} address. Check it carefully: crypto sent to a wrong address can't be recovered."); break; }
+                var own = await _db.BankAccounts.AsNoTracking().Where(a => a.CustomerId == m.Customer.Id && a.Currency == from.Currency).Select(a => a.Id).ToListAsync(ct);
+                if (own.Any(id => BankCrypto.SandboxAddress(id, network) == address)) { errors.AddOnce("toAddress", "That is your own receive address."); break; }
+                transfer.CryptoNetwork = network;
+                transfer.CryptoAddress = address;
+                transfer.FeeMinor = BankMoney.ToMinor(_options.CryptoNetworkFees.GetValueOrDefault(from.Currency), from.Currency);
                 break;
             }
         }
@@ -666,6 +699,7 @@ public sealed class BankingService
             if (t.Status != BankTransferStates.PendingApproval) throw CmsException.Conflict("TRANSFER_STATE", "This payment isn't waiting for approval.");
             if (t.InitiatedByUserId == m.Member.UserId) throw CmsException.Forbidden("Someone else must approve a payment you made.");
             RequireActive(m.Customer);
+            await WirelessSecurityHolds.RequireNoneAsync(_db, m.Member.UserId, ct);
             t.ApprovedByUserId = m.Member.UserId;
             CmsAudit.Add(_db, _access.Context, "banking.transfer.approve", "bank-transfer", t.Id.ToString(),
                 new { m.Customer.Reference, transfer = t.Reference, note = CmsText.Truncate(input.Note ?? string.Empty, 300) });
@@ -730,10 +764,12 @@ public sealed class BankingService
         var errors = new CmsValidationErrors();
         var form = (input.Form ?? "virtual").Trim().ToLowerInvariant();
         if (form is not ("virtual" or "physical")) errors.AddOnce("form", "Choose virtual or physical.");
+        else await BillingGate.RequireAsync(_db, m.Customer.Id, form == "virtual" ? BillingFeatures.VirtualCards : BillingFeatures.DebitCard, ct);
         var account = input.AccountId is { } aid
             ? await _db.BankAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == aid && a.CustomerId == m.Customer.Id && a.Status == BankAccountStatuses.Active, ct)
             : null;
         if (account is null) errors.AddOnce("accountId", "Choose one of your active accounts.");
+        else if (BankCrypto.IsCrypto(account.Currency)) errors.AddOnce("accountId", "Cards are linked to a money account (AED, EUR, USD or GBP), not a crypto wallet.");
         var holderId = input.HolderUserId ?? m.Member.UserId;
         var holder = await (from mm in _db.BankCustomerMembers.AsNoTracking()
                             join u in _db.Users.AsNoTracking() on mm.UserId equals u.Id
@@ -872,6 +908,70 @@ public sealed class BankingService
         }, ct);
     }
 
+    // ---------------------------------------------------------------- Crypto: receive
+
+    /// <summary>
+    /// How to receive money on an account: the account number for a money account; for a crypto account, its receive
+    /// address on each network the asset moves on (sandbox addresses, made up from the account id).
+    /// </summary>
+    public async Task<BankReceiveDto> ReceiveAsync(string reference, Guid accountId, CancellationToken ct)
+    {
+        var m = await MemberAsync(reference, ct);
+        var account = await _db.BankAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == accountId && a.CustomerId == m.Customer.Id, ct)
+            ?? throw CmsException.NotFound("The account");
+        if (!BankCrypto.IsCrypto(account.Currency))
+            return new BankReceiveDto(account.Id, account.Number, account.Currency, false, new List<BankReceiveAddressDto>(),
+                "Share this account number to receive money from another Diraco account.");
+        var addresses = BankCrypto.Networks[account.Currency].Select(n => new BankReceiveAddressDto(n, BankCrypto.SandboxAddress(account.Id, n), true)).ToList();
+        return new BankReceiveDto(account.Id, account.Number, account.Currency, true, addresses,
+            $"Only send {account.Currency} on the network shown. Sandbox: these addresses are not on a real network; use a test deposit instead.");
+    }
+
+    /// <summary>Sandbox only: a simulated incoming deposit arrives on a crypto account, as if confirmed on the network.</summary>
+    public async Task<BankActivityDto> SimulateCryptoDepositAsync(string reference, Guid accountId, BankCryptoDepositInput input, CancellationToken ct)
+    {
+        if (_options.Mode != BankingOptions.SandboxMode) throw CmsException.Forbidden("Test deposits exist only in the sandbox.");
+        var postingId = await _ledger.AtomicAsync(async () =>
+        {
+            await _ledger.LockAsync(ct, accountId);
+            var m = await MemberAsync(reference, ct);
+            RequireActive(m.Customer);
+            var account = await _db.BankAccounts.FirstOrDefaultAsync(a => a.Id == accountId && a.CustomerId == m.Customer.Id, ct)
+                ?? throw CmsException.NotFound("The account");
+            var errors = new CmsValidationErrors();
+            if (!BankCrypto.IsCrypto(account.Currency)) errors.AddOnce("accountId", "Test deposits are for crypto accounts.");
+            else if (account.Status != BankAccountStatuses.Active) errors.AddOnce("accountId", "The account isn't active.");
+            var network = BankCrypto.IsCrypto(account.Currency) ? BankCrypto.Network(account.Currency, input.Network) : null;
+            if (BankCrypto.IsCrypto(account.Currency) && network is null) errors.AddOnce("network", "Choose a network this asset moves on.");
+            var amount = errors.Count == 0 ? BankMoney.Parse(input.Amount, account.Currency, out var amountError) : null;
+            if (errors.Count == 0 && (amount is null || amount <= 0)) errors.AddOnce("amount", "Enter an amount above zero.");
+            if (amount is { } a && a > 0)
+            {
+                var rate = (await _fx.GetRateAsync(account.Currency, _options.ReportingCurrency, ct)).Rate;
+                var inReporting = BankMoney.Convert(a, account.Currency, rate, _options.ReportingCurrency);
+                if (inReporting > BankMoney.ToMinor(_options.SandboxFundingLimit, _options.ReportingCurrency))
+                    errors.AddOnce("amount", $"A test deposit can be worth at most {_options.SandboxFundingLimit:N0} {_options.ReportingCurrency}.");
+            }
+            if (errors.Count > 0) throw CmsException.Invalid("Check the deposit.", errors);
+            var settlement = await _ledger.SystemAccountAsync(BankSystemAccounts.Settlement, account.Currency, ct);
+            var hash = BankCrypto.SandboxTxHash(network!);
+            var tx = await _ledger.Post(BankTransactionKinds.CryptoIn, $"Received {account.Currency} on {network} (sandbox)", $"crypto-in:{hash}",
+                new[]
+                {
+                    new BankPostingLine(settlement, -amount!.Value),
+                    new BankPostingLine(account, amount.Value, $"Received on {BankCrypto.NetworkName(network)}")
+                }, m.Member.UserId, ct);
+            _engine.StagePosted(tx);
+            _engine.Notify(m.Customer.Id, null, "crypto.received", "Crypto received",
+                $"{BankMoney.Format(amount.Value, account.Currency)} {account.Currency} arrived on {account.Number} ({network}, sandbox).", "/activity");
+            CmsAudit.Add(_db, _access.Context, "banking.crypto.deposit", "bank-account", account.Id.ToString(),
+                new { m.Customer.Reference, account.Number, amount = BankMoney.Format(amount.Value, account.Currency), account.Currency, network });
+            return tx.Id;
+        }, ct);
+        var page = await ActivityAsync(reference, accountId, null, null, 1, 5, ct);
+        return page.Items.First(i => i.TransactionId == postingId);
+    }
+
     private void StageCard(BankCard card, string before) =>
         PlatformEvents.Stage(_db, "banking.card.status_changed", 1, new
         {
@@ -918,7 +1018,7 @@ public sealed class BankingService
         b.CountryCode, b.Currency, b.ScreeningStatus, b.CreatedAtUtc);
 
     internal static BankQuoteDto ToDto(BankFxQuote q) => new(q.Id, q.SellCurrency, q.BuyCurrency, BankMoney.Format(q.SellAmountMinor, q.SellCurrency),
-        BankMoney.Format(q.BuyAmountMinor, q.BuyCurrency), Ledger.LedgerMoney.FormatRate(q.MidRate), Ledger.LedgerMoney.FormatRate(q.CustomerRate),
+        BankMoney.Format(q.BuyAmountMinor, q.BuyCurrency), BankMoney.FormatRate(q.MidRate), BankMoney.FormatRate(q.CustomerRate),
         q.SpreadBasisPoints, BankMoney.Format(0, q.SellCurrency), q.ExpiresAtUtc, q.Provider);
 
     internal static BankCardDto ToDto(BankCard c, BankAccount a) => new(c.Id, c.AccountId, a.Number, c.HolderName, c.Form, c.Brand, c.Last4,
@@ -941,8 +1041,9 @@ public sealed class BankingService
             : new List<BankTransferEventDto>();
         return new BankTransferDto(t.Id, t.Reference, t.CustomerId, t.Type, t.FromAccountId, from, to, beneficiary,
             BankMoney.Format(t.AmountMinor, t.Currency), t.Currency, BankMoney.Format(t.CreditAmountMinor, t.CreditCurrency), t.CreditCurrency,
-            t.FxRate is { } r ? Ledger.LedgerMoney.FormatRate(r) : null, BankMoney.Format(t.FeeMinor, t.Currency), t.Description, t.Status, t.StatusReason,
-            t.Rail, t.ProviderReference, t.TransactionId, needsMyApproval, canCancel, t.CreatedAtUtc, t.CompletedAtUtc, history);
+            t.FxRate is { } r ? BankMoney.FormatRate(r) : null, BankMoney.Format(t.FeeMinor, t.Currency), t.Description, t.Status, t.StatusReason,
+            t.Rail, t.ProviderReference, t.TransactionId, needsMyApproval, canCancel, t.CreatedAtUtc, t.CompletedAtUtc, history,
+            t.CryptoNetwork, t.CryptoAddress);
     }
 
     private string? Currency(string? code, CmsValidationErrors errors, string field)

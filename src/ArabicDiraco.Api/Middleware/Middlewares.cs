@@ -192,3 +192,34 @@ public class SecurityHeadersMiddleware
         await _next(context);
     }
 }
+
+/// <summary>
+/// A token with <c>dp_access=read</c> (a Diraco Pay website session) may only read: every other method is refused with
+/// 403, whatever the endpoint. Changes to money and settings are made in the Diro iOS app, with a full token.
+/// </summary>
+public class ReadOnlyAccessMiddleware
+{
+    private readonly RequestDelegate _next;
+
+    public ReadOnlyAccessMiddleware(RequestDelegate next)
+    {
+        _next = next;
+    }
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        var readOnly = context.User.HasClaim(ArabicDiraco.Api.Controllers.v1.DiracoPayController.AccessClaim, "read");
+        if (readOnly && !(HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)
+                          || HttpMethods.IsOptions(context.Request.Method)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "read_only",
+                message = "This session can only view. Make changes in the Diro app."
+            });
+            return;
+        }
+        await _next(context);
+    }
+}

@@ -19,6 +19,17 @@ public static class BankingResources
     public const string Cards = "banking.cards";
     /// <summary>The sub-ledger: accounts, transactions, reconciliation. manage = sandbox funding.</summary>
     public const string Ledger = "banking.ledger";
+    /// <summary>
+    /// Crypto withdrawal security. read = security analyst; update = fraud investigator (alerts, investigations, suspend
+    /// an address); publish = compliance officer (reject, block, ask to release: a second person approves);
+    /// manage = security administrator (the policy).
+    /// </summary>
+    public const string Security = "banking.security";
+    /// <summary>
+    /// Account plans and monthly fees. read = billing reports; update = waive invoices, fee exceptions;
+    /// publish = approve plans that need review (and set a custom price); manage = plans, prices, retry schedule.
+    /// </summary>
+    public const string Billing = "banking.billing";
 }
 
 public static class BankCustomerTypes
@@ -74,13 +85,14 @@ public static class BankAccountStatuses
 public static class BankTransactionKinds
 {
     public const string Funding = "funding", Transfer = "transfer", Fx = "fx", ExternalOut = "external_out",
-        ExternalReturn = "external_return", Card = "card", Reversal = "reversal";
+        ExternalReturn = "external_return", Card = "card", Reversal = "reversal", CryptoOut = "crypto_out", CryptoIn = "crypto_in",
+        LinkPayment = "link_payment", LinkRefund = "link_refund", PosSettlement = "pos_settlement", AccountFee = "account_fee";
 }
 
 public static class BankTransferTypes
 {
-    public const string Internal = "internal", Fx = "fx", External = "external";
-    public static readonly IReadOnlyList<string> All = new[] { Internal, Fx, External };
+    public const string Internal = "internal", Fx = "fx", External = "external", Crypto = "crypto";
+    public static readonly IReadOnlyList<string> All = new[] { Internal, Fx, External, Crypto };
 }
 
 /// <summary>The transfer state machine. Every change goes through <see cref="CanMove"/> and is recorded as an event.</summary>
@@ -167,7 +179,7 @@ public sealed class BankingOptions
 
     public string Mode { get; set; } = SandboxMode;
     /// <summary>Currencies customers can hold.</summary>
-    public string[] Currencies { get; set; } = { "AED", "EUR", "USD", "GBP" };
+    public string[] Currencies { get; set; } = { "AED", "EUR", "USD", "GBP", "USDC", "BTC", "ETH" };
     /// <summary>Base currency for limits and monitoring thresholds.</summary>
     public string ReportingCurrency { get; set; } = "AED";
     /// <summary>A transfer at or above this many units of the reporting currency opens a monitoring alert.</summary>
@@ -186,8 +198,22 @@ public sealed class BankingOptions
     {
         ["AED"] = 10m, ["EUR"] = 2.5m, ["USD"] = 3m, ["GBP"] = 2.5m
     };
+    /// <summary>Network fee for sending a crypto asset to an outside wallet, in the asset's units (sandbox values).</summary>
+    public Dictionary<string, decimal> CryptoNetworkFees { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["USDC"] = 1m, ["BTC"] = 0.00005m, ["ETH"] = 0.0005m
+    };
+    /// <summary>
+    /// Shared secret the sign-in service signs its identity events with (password, recovery, email or phone changed,
+    /// new-device sign-in). Empty turns the endpoint off. From the environment, never committed.
+    /// </summary>
+    public string IdentityEventsSecret { get; set; } = string.Empty;
     /// <summary>Most a single sandbox funding may add, in major units.</summary>
     public decimal SandboxFundingLimit { get; set; } = 1_000_000m;
+    /// <summary>Acceptance fee on payment links paid by card, in basis points of the amount (150 = 1.5%).</summary>
+    public int LinkCardFeeBasisPoints { get; set; } = 150;
+    /// <summary>Acceptance fee on payment links paid with crypto, in basis points of the amount.</summary>
+    public int LinkCryptoFeeBasisPoints { get; set; } = 100;
 }
 
 // ---------------------------------------------------------------- Money
@@ -197,6 +223,11 @@ public static class BankMoney
 {
     public static int MinorUnits(string currency) => currency switch
     {
+        // Crypto assets: USDC has 6 decimals on chain; BTC 8 (satoshi); ETH is kept to 9 (gwei), because 18 decimals
+        // (wei) don't fit a ledger line. Amounts smaller than a gwei can't be held or sent.
+        "USDC" => 6,
+        "BTC" => 8,
+        "ETH" => 9,
         "JPY" => 0,
         "KWD" or "BHD" or "OMR" or "JOD" => 3,
         _ => 2
@@ -223,7 +254,10 @@ public static class BankMoney
 
     /// <summary>The customer rate after a spread: the customer receives less of the target currency.</summary>
     public static decimal ApplySpread(decimal midRate, int basisPoints) =>
-        decimal.Round(midRate * (10_000m - basisPoints) / 10_000m, 10, MidpointRounding.AwayFromZero);
+        decimal.Round(midRate * (10_000m - basisPoints) / 10_000m, 18, MidpointRounding.AwayFromZero);
+
+    /// <summary>A rate as text with up to 18 decimals (crypto rates such as AED → BTC are very small numbers).</summary>
+    public static string FormatRate(decimal rate) => rate.ToString("0.##################", CultureInfo.InvariantCulture);
 }
 
 // ---------------------------------------------------------------- Identifiers
@@ -360,4 +394,81 @@ public static class BankTransactionMonitor
         var order = new[] { "low", "medium", "high", "critical" };
         return alerts.Select(a => a.Severity).OrderByDescending(s => Array.IndexOf(order, s)).FirstOrDefault() ?? "low";
     }
+}
+
+// ---------------------------------------------------------------- Crypto assets
+
+/// <summary>
+/// Crypto assets held in the sub-ledger like any currency (USDC, BTC, ETH), with the networks each can be received on
+/// and sent over. Sandbox only: receive addresses are made up from the account id, deposits are simulated and sends are
+/// confirmed by a simulated network. Real custody needs a licensed virtual-asset partner (APPROVAL_REQUIRED.md).
+/// </summary>
+public static partial class BankCrypto
+{
+    public const string Ethereum = "ethereum", Solana = "solana", Bitcoin = "bitcoin";
+
+    /// <summary>The network as people write it: "ethereum" → "Ethereum".</summary>
+    public static string NetworkName(string network) => network switch
+    {
+        Ethereum => "Ethereum", Solana => "Solana", Bitcoin => "Bitcoin", _ => network
+    };
+
+    /// <summary>Asset → the networks it moves on, first one the default.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Networks = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["USDC"] = new[] { Ethereum, Solana },
+        ["BTC"] = new[] { Bitcoin },
+        ["ETH"] = new[] { Ethereum }
+    };
+
+    public static bool IsCrypto(string? currency) => currency is not null && Networks.ContainsKey(currency);
+
+    public static string? Network(string currency, string? requested)
+    {
+        if (!Networks.TryGetValue(currency, out var networks)) return null;
+        var n = (requested ?? string.Empty).Trim().ToLowerInvariant();
+        return n.Length == 0 ? networks[0] : networks.Contains(n) ? n : null;
+    }
+
+    /// <summary>The address shape of each network. A valid shape can still be a wrong address: crypto sends can't be recalled.</summary>
+    public static bool IsValidAddress(string network, string? address)
+    {
+        var a = (address ?? string.Empty).Trim();
+        return network switch
+        {
+            Ethereum => EthereumAddress().IsMatch(a),
+            Solana => SolanaAddress().IsMatch(a),
+            Bitcoin => BitcoinBech32().IsMatch(a) || BitcoinLegacy().IsMatch(a),
+            _ => false
+        };
+    }
+
+    private const string Base58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    private const string Bech32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
+    /// <summary>
+    /// The sandbox receive address of an account on a network: the same every time, made from the account id. Bitcoin
+    /// addresses use the test-network prefix (tb1) so nobody mistakes them for real ones.
+    /// </summary>
+    public static string SandboxAddress(Guid accountId, string network)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes($"diraco-sandbox:{network}:{accountId:N}"));
+        return network switch
+        {
+            Ethereum => "0x" + Convert.ToHexString(bytes, 0, 20).ToLowerInvariant(),
+            Bitcoin => "tb1q" + new string(bytes.Take(32).Select(b => Bech32[b % 32]).Take(38).ToArray()) + new string(bytes.Select(b => Bech32[(b >> 3) % 32]).Take(6).ToArray()),
+            Solana => new string(bytes.Concat(SHA256.HashData(bytes)).Select(b => Base58[b % 58]).Take(44).ToArray()),
+            _ => throw new ArgumentOutOfRangeException(nameof(network))
+        };
+    }
+
+    /// <summary>A made-up transaction hash for a simulated network transfer.</summary>
+    public static string SandboxTxHash(string network) => network == Solana
+        ? new string(RandomNumberGenerator.GetBytes(64).Select(b => Base58[b % 58]).Take(88).ToArray())
+        : "0x" + Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+
+    [GeneratedRegex("^0x[0-9a-fA-F]{40}$")] private static partial Regex EthereumAddress();
+    [GeneratedRegex("^[1-9A-HJ-NP-Za-km-z]{32,44}$")] private static partial Regex SolanaAddress();
+    [GeneratedRegex("^(bc1|tb1)[02-9ac-hj-np-z]{11,71}$")] private static partial Regex BitcoinBech32();
+    [GeneratedRegex("^[13mn2][1-9A-HJ-NP-Za-km-z]{25,34}$")] private static partial Regex BitcoinLegacy();
 }

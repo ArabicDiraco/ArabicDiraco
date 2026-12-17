@@ -22,5 +22,6 @@ Builds on the platform's security model (`docs/security.md`).
 ## Not in place yet (see `KNOWN_LIMITATIONS.md`)
 
 Strong customer authentication (MFA, step-up for payments, device binding), session risk signals, field-level
-encryption of personal data, data retention and erasure workflows, signed provider webhooks, penetration test,
+encryption of personal data, data retention and erasure workflows, signed webhooks from rail and card providers
+(Hyperswitch webhooks are signed and checked since 12 Dec 2026), penetration test,
 PCI DSS scoping (out of scope while no card data is handled), key management, backups and restore drills.

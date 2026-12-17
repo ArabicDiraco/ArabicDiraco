@@ -49,7 +49,7 @@ public sealed class BankTransferEngine
             TransferId = transfer.Id, FromStatus = from, ToStatus = to, Reason = transfer.StatusReason,
             ActorUserId = _access.Context.UserId, ActorType = actorType
         });
-        PlatformEvents.Stage(_db, "banking.transfer.status_changed", 1, new
+        PlatformEvents.Stage(_db, "banking.transfer.status_changed", 2, new
         {
             transferId = transfer.Id, reference = transfer.Reference, customerId = transfer.CustomerId, type = transfer.Type,
             fromStatus = from, toStatus = to, amountMinor = transfer.AmountMinor, currency = transfer.Currency
@@ -159,6 +159,15 @@ public sealed class BankTransferEngine
                 Move(transfer, BankTransferStates.Processing, $"Sent to {submission.Rail}.", actorType);
                 break;
             }
+            case BankTransferTypes.Crypto:
+            {
+                // Sandbox network: the send is broadcast and confirmed at once, with a made-up transaction hash.
+                transfer.Rail = $"{transfer.CryptoNetwork}-sandbox";
+                transfer.ProviderReference = BankCrypto.SandboxTxHash(transfer.CryptoNetwork!);
+                Move(transfer, BankTransferStates.Processing, $"Broadcast on {transfer.CryptoNetwork} (sandbox).", actorType);
+                await CompleteCryptoAsync(transfer, ct);
+                break;
+            }
             default:
                 throw new InvalidOperationException($"Unknown transfer type {transfer.Type}.");
         }
@@ -188,6 +197,34 @@ public sealed class BankTransferEngine
         Notify(transfer.CustomerId, null, "transfer.completed", "Payment sent",
             $"{BankMoney.Format(transfer.AmountMinor, transfer.Currency)} {transfer.Currency} left your account ({transfer.Reference}).", $"/transfers/{transfer.Id}");
     }
+
+    /// <summary>The network confirmed a crypto send: the amount and network fee leave the customer's account.</summary>
+    public async Task CompleteCryptoAsync(BankTransfer transfer, CancellationToken ct)
+    {
+        var from = await AccountAsync(transfer.FromAccountId, ct);
+        var hold = await HoldAsync(transfer, ct);
+        var settlement = await _ledger.SystemAccountAsync(BankSystemAccounts.Settlement, transfer.Currency, ct);
+        var lines = new List<BankPostingLine>
+        {
+            new(from, -transfer.AmountMinor, $"Sent to {Short(transfer.CryptoAddress)}"),
+            new(settlement, transfer.AmountMinor)
+        };
+        if (transfer.FeeMinor > 0)
+        {
+            lines.Add(new BankPostingLine(from, -transfer.FeeMinor, $"Network fee for {transfer.Reference}"));
+            lines.Add(new BankPostingLine(await _ledger.SystemAccountAsync(BankSystemAccounts.Fees, transfer.Currency, ct), transfer.FeeMinor));
+        }
+        var tx = await _ledger.Post(BankTransactionKinds.CryptoOut, $"Crypto send {transfer.Reference}", $"transfer:{transfer.Id}",
+            lines, _access.Context.UserId, ct, transferId: transfer.Id, capture: hold is null ? null : new[] { hold });
+        transfer.TransactionId = tx.Id;
+        Move(transfer, BankTransferStates.Completed, "Confirmed on the network (sandbox).", "provider");
+        StagePosted(tx);
+        Notify(transfer.CustomerId, null, "transfer.completed", "Crypto sent",
+            $"{BankMoney.Format(transfer.AmountMinor, transfer.Currency)} {transfer.Currency} sent to {Short(transfer.CryptoAddress)} ({transfer.Reference}).", $"/transfers/{transfer.Id}");
+    }
+
+    private static string Short(string? address) =>
+        address is null ? "" : address.Length <= 14 ? address : $"{address[..8]}…{address[^6..]}";
 
     /// <summary>The transfer ends without moving money: the reserved amount is released.</summary>
     public async Task EndWithoutMoneyAsync(BankTransfer transfer, string status, string reason, string actorType, CancellationToken ct)
@@ -249,7 +286,7 @@ public sealed class BankTransferEngine
 
     public void StagePosted(BankTransaction tx)
     {
-        PlatformEvents.Stage(_db, "banking.transaction.posted", 1, new
+        PlatformEvents.Stage(_db, "banking.transaction.posted", 2, new
         {
             transactionId = tx.Id, reference = tx.Reference, kind = tx.Kind, transferId = tx.TransferId, cardId = tx.CardId,
             reversalOfId = tx.ReversalOfId, postingCount = tx.Postings.Count,

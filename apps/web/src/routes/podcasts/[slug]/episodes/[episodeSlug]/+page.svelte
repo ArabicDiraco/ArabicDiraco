@@ -83,9 +83,21 @@
       byline="By {host}{dateText ? ` · ${dateText}` : ''}"
     >
       <svelte:fragment slot="actions">
-        <LikeButton contentId={episode.id} contentType="PodcastEpisode" count={episode.likeCount || 0} isLiked={episode.isLiked || false} />
-        <SaveButton contentId={episode.id} contentType="PodcastEpisode" isSaved={episode.isSaved || false} />
-        <ShareButton title={episode.title} url="https://diraco.com/podcasts/{podcast.slug}/episodes/{episode.slug || episode.id}" />
+        <LikeButton contentId={episode.id} contentType="PodcastEpisode" count={data.social.likeCount} isLiked={data.social.isLiked} />
+        <SaveButton
+          contentId={episode.id}
+          contentType="PodcastEpisode"
+          isSaved={data.social.isSaved}
+          title={episode.title}
+          slug="{podcast.slug}/episodes/{episode.slug || episode.id}"
+          author={host}
+        />
+        <ShareButton
+          title={episode.title}
+          contentId={episode.id}
+          contentType="PodcastEpisode"
+          count={data.social.shareCount}
+        />
       </svelte:fragment>
     </PlayerPanel>
   </div>

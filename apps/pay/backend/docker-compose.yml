@@ -1,0 +1,125 @@
+# =============================================================================
+# Diraco Pay backend, local: PostgreSQL 16 + the API on http://localhost:5000
+#
+#   cd backend && docker compose up --build
+#
+# The Pay site (repository root) then runs with `pnpm dev` and, in its .env:
+#   DIRACO_PAY_API_URL=http://localhost:5000
+#   DIRACO_PAY_API_KEY=<the same value as DIRACO_PAY_SERVICE_KEY below>
+# Local use only: the defaults below are not secrets and must never be used in production.
+#
+# Optional second ledger (Formance Ledger v2.4.19, MIT, self-hosted):
+#   docker compose --profile ledger up --build
+# and set FORMANCE_ENABLED=true. Hyperswitch runs from its own repository: see ../DEPLOYMENT.md.
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: diraco_pay
+      POSTGRES_USER: diraco_pay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - diraco_pay_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diraco_pay -d diraco_pay"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__DefaultConnection: ${DATABASE_URL:-Host=db;Port=5432;Database=diraco_pay;Username=diraco_pay;Password=local-only-password}
+      ConnectionStrings__Redis: "none"
+      Jwt__Secret: "${JWT_SECRET:-LocalComposeJwtSigningKey-MustBeRotatedForProduction-2026}"
+      Jwt__Issuer: "https://diraco.com"
+      Jwt__Audience: "https://diraco.com"
+      Storage__Provider: "Local"
+      Payment__Provider: "Simulated"
+      DiracoPay__ServiceKey: "${DIRACO_PAY_SERVICE_KEY:-local-diraco-pay-key-change-me-0123456789}"
+      # Integrations: off unless switched on (see ../API_DOCUMENTATION.md). Keys come from your shell or .env, never from git.
+      Banking__Formance__Enabled: "${FORMANCE_ENABLED:-false}"
+      Banking__Formance__BaseUrl: "${FORMANCE_URL:-http://formance:3068}"
+      Banking__Hyperswitch__Enabled: "${HYPERSWITCH_ENABLED:-false}"
+      Banking__Hyperswitch__BaseUrl: "${HYPERSWITCH_URL:-http://host.docker.internal:8080}"
+      Banking__Hyperswitch__ApiKey: "${HYPERSWITCH_API_KEY:-}"
+      Banking__Hyperswitch__WebhookKey: "${HYPERSWITCH_WEBHOOK_KEY:-}"
+      # Card and Wero on Diraco Diro through Mollie / Stripe hosted pages (test keys only while banking is a sandbox).
+      Banking__Checkout__ReturnBaseUrl: "${DIRO_URL:-http://localhost:3006}"
+      Banking__Checkout__WebhookBaseUrl: "${API_PUBLIC_URL:-}"
+      Banking__Checkout__Mollie__Enabled: "${MOLLIE_ENABLED:-false}"
+      Banking__Checkout__Mollie__ApiKey: "${MOLLIE_API_KEY:-}"
+      Banking__Checkout__Stripe__Enabled: "${STRIPE_ENABLED:-false}"
+      Banking__Checkout__Stripe__SecretKey: "${STRIPE_SECRET_KEY:-}"
+      Banking__Checkout__Stripe__WebhookSecret: "${STRIPE_WEBHOOK_SECRET:-}"
+      # DIRO payment platform (/api/v1/diro): Mollie and Stripe TEST keys only until Diro__LiveApproved is set,
+      # which needs the licences and the providers' live approvals (see DiracoDiro/docs/DIRO_DEPLOYMENT.md).
+      Diro__EncryptionKey: "${DIRO_ENCRYPTION_KEY:-}"
+      Diro__CheckoutBaseUrl: "${DIRO_URL:-http://localhost:3006}"
+      Diro__PublicApiBaseUrl: "${API_PUBLIC_URL:-}"
+      Diro__LiveApproved: "false"
+      Diro__LivePeerToPeerApproved: "false"
+      Diro__Mollie__TestApiKey: "${DIRO_MOLLIE_TEST_API_KEY:-}"
+      Diro__Stripe__TestSecretKey: "${DIRO_STRIPE_TEST_SECRET_KEY:-}"
+      Diro__Stripe__TestPublishableKey: "${DIRO_STRIPE_TEST_PUBLISHABLE_KEY:-}"
+      Diro__Stripe__TestWebhookSecret: "${DIRO_STRIPE_TEST_WEBHOOK_SECRET:-}"
+      Diro__Wero__Route: "mollie"
+      # Local only: lets merchant webhooks reach http://localhost endpoints. Ignored in Production.
+      Diro__AllowPrivateWebhookTargets: "${DIRO_ALLOW_PRIVATE_WEBHOOKS:-false}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - diraco_pay_uploads:/app/uploads
+      - diraco_pay_app_data:/app/App_Data
+
+  # Second ledger: a copy of every DIRACO ledger transaction (profile "ledger"). No authentication of its own:
+  # keep it on this private network, never publish its port in production.
+  formance-db:
+    image: postgres:16-alpine
+    profiles: ["ledger"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: formance
+      POSTGRES_USER: formance
+      POSTGRES_PASSWORD: ${FORMANCE_DB_PASSWORD:-local-only-password}
+    volumes:
+      - diraco_pay_formance:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U formance -d formance"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  formance:
+    image: ghcr.io/formancehq/ledger:v2.4.19
+    profiles: ["ledger"]
+    restart: unless-stopped
+    command: ["serve", "--auto-upgrade", "--bind", ":3068"]
+    environment:
+      POSTGRES_URI: "postgresql://formance:${FORMANCE_DB_PASSWORD:-local-only-password}@formance-db:5432/formance?sslmode=disable"
+    ports:
+      - "127.0.0.1:3068:3068"
+    depends_on:
+      formance-db:
+        condition: service_healthy
+
+volumes:
+  diraco_pay_formance:
+  diraco_pay_postgres:
+  diraco_pay_uploads:
+  diraco_pay_app_data:

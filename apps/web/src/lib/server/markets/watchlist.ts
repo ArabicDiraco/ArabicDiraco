@@ -1,13 +1,19 @@
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { createClient, type Client } from '@libsql/client';
 import { ensureSiteSchema, getTurso, isTursoConfigured } from '../turso';
 import { COIN_ID, STOCK_SYMBOL, type AssetKind, type WatchItem } from '$lib/markets/types';
 import { MarketError } from './cache';
 
-/** A member's followed stocks and coins, kept in the site database. */
+/** A member's followed stocks and coins, kept in Turso or local SQLite (.data/social.db). */
 
 const MAX_ITEMS = 100;
 
+let localClient: Client | null = null;
+let localSchemaReady: Promise<void> | null = null;
+
 export function watchlistAvailable(): boolean {
-  return isTursoConfigured();
+  return true;
 }
 
 export function validAsset(kind: unknown, symbol: unknown): { kind: AssetKind; symbol: string } | null {
@@ -16,14 +22,46 @@ export function validAsset(kind: unknown, symbol: unknown): { kind: AssetKind; s
   return null;
 }
 
-async function db() {
-  if (!isTursoConfigured()) throw new MarketError('The watchlist is not available right now.');
-  await ensureSiteSchema();
-  return getTurso();
+function getLocalClient(): Client {
+  if (localClient) return localClient;
+  const dbPath = resolve(process.cwd(), '.data', 'social.db');
+  mkdirSync(dirname(dbPath), { recursive: true });
+  localClient = createClient({ url: `file:${dbPath}` });
+  return localClient;
+}
+
+async function ensureLocalWatchlistSchema(): Promise<void> {
+  if (!localSchemaReady) {
+    localSchemaReady = (async () => {
+      const client = getLocalClient();
+      await client.execute(`
+        CREATE TABLE IF NOT EXISTS site_watchlist (
+          user_id TEXT NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('stock', 'crypto')),
+          symbol TEXT NOT NULL,
+          name TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, kind, symbol)
+        )
+      `);
+    })().catch((err) => {
+      localSchemaReady = null;
+      throw err;
+    });
+  }
+  await localSchemaReady;
+}
+
+async function db(): Promise<Client> {
+  if (isTursoConfigured()) {
+    await ensureSiteSchema();
+    return getTurso();
+  }
+  await ensureLocalWatchlistSchema();
+  return getLocalClient();
 }
 
 export async function getWatchlist(userId: string): Promise<WatchItem[]> {
-  if (!isTursoConfigured()) return [];
   const client = await db();
   const res = await client.execute({
     sql: 'SELECT kind, symbol, name, created_at FROM site_watchlist WHERE user_id = ? ORDER BY created_at DESC',
@@ -36,7 +74,6 @@ export async function getWatchlist(userId: string): Promise<WatchItem[]> {
 }
 
 export async function isWatched(userId: string, kind: AssetKind, symbol: string): Promise<boolean> {
-  if (!isTursoConfigured()) return false;
   const client = await db();
   const res = await client.execute({
     sql: 'SELECT 1 FROM site_watchlist WHERE user_id = ? AND kind = ? AND symbol = ? LIMIT 1',

@@ -1,3 +1,4 @@
+import type { BrokerageInstrument } from '@arabicdiraco/sdk';
 import { assetHref, type AssetRow, type CryptoCoin, type StockQuote, type WatchItem } from '$lib/markets/types';
 import { getCoins } from './crypto';
 import { getStockQuotes, stocksAvailable } from './stocks';
@@ -43,27 +44,46 @@ export function watchedSet(items: WatchItem[]): Set<string> {
 }
 
 /** Watchlist entries with their current prices; an entry keeps its row (without price) when data is missing. */
-export async function watchlistRows(items: WatchItem[]): Promise<AssetRow[]> {
+export async function watchlistRows(items: WatchItem[], practiceList: BrokerageInstrument[] = []): Promise<AssetRow[]> {
   const stocks = items.filter((i) => i.kind === 'stock').map((i) => i.symbol);
   const coins = items.filter((i) => i.kind === 'crypto').map((i) => i.symbol);
+  const liveStocks = stocksAvailable();
   const [quotes, coinData] = await Promise.all([
-    stocks.length && stocksAvailable() ? getStockQuotes(stocks).catch(() => []) : Promise.resolve([] as StockQuote[]),
+    stocks.length && liveStocks ? getStockQuotes(stocks).catch(() => []) : Promise.resolve([] as StockQuote[]),
     getCoins(coins).catch(() => [] as CryptoCoin[])
   ]);
   const all = watchedSet(items);
   const qMap = new Map(quotes.map((q) => [q.symbol, q]));
+  const pMap = new Map(practiceList.map((p) => [p.symbol.toUpperCase(), p]));
   const cMap = new Map(coinData.map((c) => [c.id, c]));
   return items.map((i) => {
     if (i.kind === 'stock') {
       const q = qMap.get(i.symbol);
-      return q ? { ...stockRow(q, all), name: q.name === q.symbol ? i.name : q.name } : blank(i);
+      if (q) return { ...stockRow(q, all), name: q.name === q.symbol ? i.name : q.name };
+      const p = pMap.get(i.symbol.toUpperCase());
+      if (p) {
+        return {
+          kind: 'stock',
+          id: p.symbol,
+          ticker: p.symbol,
+          name: p.name || i.name,
+          image: null,
+          price: p.quote?.price ?? null,
+          changePercent: p.quote?.changePercent ?? null,
+          volume: null,
+          sector: p.sector ?? null,
+          href: `/invest/${encodeURIComponent(p.symbol)}`,
+          watched: true
+        };
+      }
+      return blank(i, liveStocks);
     }
     const c = cMap.get(i.symbol);
-    return c ? coinRow(c, all) : blank(i);
+    return c ? coinRow(c, all) : blank(i, liveStocks);
   });
 }
 
-function blank(i: WatchItem): AssetRow {
+function blank(i: WatchItem, liveStocks = true): AssetRow {
   return {
     kind: i.kind,
     id: i.symbol,
@@ -72,7 +92,7 @@ function blank(i: WatchItem): AssetRow {
     image: null,
     price: null,
     changePercent: null,
-    href: assetHref(i.kind, i.symbol),
+    href: i.kind === 'stock' && !liveStocks ? `/invest/${encodeURIComponent(i.symbol)}` : assetHref(i.kind, i.symbol),
     watched: true
   };
 }

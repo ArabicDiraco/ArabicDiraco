@@ -3,7 +3,6 @@
   import { enhance } from '$app/forms';
   import { invalidate } from '$app/navigation';
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
   import PracticeGate from '$components/invest/PracticeGate.svelte';
   import { formatPercent, formatPrice, trend } from '$lib/markets/format';
@@ -61,8 +60,6 @@
 <SeoHead title="Your practice account — Arabic Diraco" description="Your practice portfolio: practice money, simulated orders and holdings." />
 
 <div class="au-page">
-  <MarketTabs />
-
   <a class="back" href="/invest">← Practice market</a>
 
   <header class="head">

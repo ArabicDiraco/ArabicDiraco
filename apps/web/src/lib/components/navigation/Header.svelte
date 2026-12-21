@@ -14,59 +14,36 @@
   export let navigation: PublicNavigation | null = null;
 
   let isUserMenuOpen = false;
-  let isMoreOpen = false;
   const userMenuId = 'user-menu';
-  const moreMenuId = 'more-menu';
 
   const primaryLinks: PublicNavigationLink[] = [
-    { label: 'News', href: '/news', external: false },
+    { label: 'Online Banking', href: '/Banking', external: false },
     { label: 'Markets', href: '/markets', external: false },
-    { label: 'Invest', href: '/invest', external: false }
+    { label: 'HomeNet', href: '/homenet', external: false }
   ];
 
-  // Corporate and additional links shown in the More dropdown (populated from CMS navigation when loaded).
-  const defaultLinks: PublicNavigationLink[] = [
-    { label: 'About', href: '/about', external: false },
-    { label: 'Our Investments', href: '/investments', external: false },
-    { label: 'Our Group', href: '/group', external: false },
-    { label: 'Corporate Strategy', href: '/strategy', external: false },
-    { label: 'News', href: '/news', external: false },
-    { label: 'Markets', href: '/markets', external: false },
-    { label: 'Meetings', href: '/meetings', external: false },
-    { label: 'Contact', href: '/contact', external: false }
-  ];
-
+  $: void navigation;
   $: path = $page.url.pathname;
-  // Close dropdowns after any navigation.
+  // Close dropdown after any navigation.
   $: if ($page.url) {
     isUserMenuOpen = false;
-    isMoreOpen = false;
   }
 
-  $: primaryHrefs = new Set(primaryLinks.map((l) => l.href));
-  $: allLinks = navigation?.header?.length ? navigation.header : defaultLinks;
-  $: moreLinks = allLinks.filter((l) => !primaryHrefs.has(l.href));
-  $: moreActive = moreLinks.some((l) => isActive(l.href, path));
   $: totalUnread = unreadCount + chatUnread;
 
   function isActive(href: string, currentPath: string) {
     if (!href.startsWith('/')) return false;
-    return currentPath === href || currentPath.startsWith(`${href}/`);
+    const a = href.toLowerCase();
+    const b = currentPath.toLowerCase();
+    return b === a || b.startsWith(`${a}/`);
   }
 
   function closeMenus() {
     isUserMenuOpen = false;
-    isMoreOpen = false;
-  }
-
-  function toggleMore() {
-    isMoreOpen = !isMoreOpen;
-    if (isMoreOpen) isUserMenuOpen = false;
   }
 
   function toggleUserMenu() {
     isUserMenuOpen = !isUserMenuOpen;
-    if (isUserMenuOpen) isMoreOpen = false;
   }
 </script>
 
@@ -96,42 +73,6 @@
             class:active
             aria-current={active ? 'page' : undefined}>{link.label}</a>
         {/each}
-
-        {#if moreLinks.length > 0}
-          <div class="menu-wrap">
-            <button
-              type="button"
-              class="ad-nav-link ad-more-btn"
-              class:active={moreActive}
-              class:open={isMoreOpen}
-              on:click|stopPropagation={toggleMore}
-              aria-expanded={isMoreOpen}
-              aria-haspopup="menu"
-              aria-controls={moreMenuId}
-            >
-              <span>More</span>
-              <svg class="ad-chevron" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 6l4 4 4-4" />
-              </svg>
-            </button>
-
-            {#if isMoreOpen}
-              <div class="dropdown" id={moreMenuId} role="menu" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
-                {#each moreLinks as link}
-                  {@const active = isActive(link.href, path)}
-                  <a
-                    href={link.href}
-                    class="dropdown-item"
-                    class:current={active}
-                    role="menuitem"
-                    target={link.external ? '_blank' : undefined}
-                    rel={link.external ? 'noopener noreferrer' : undefined}
-                    on:click={closeMenus}>{link.label}</a>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        {/if}
       </nav>
 
       <div class="ad-user">
@@ -269,26 +210,13 @@
     cursor: pointer;
   }
 
-  .ad-nav-link:hover,
-  .ad-more-btn.open:not(.active) {
+  .ad-nav-link:hover {
     background: var(--ad-fill);
   }
 
   .ad-nav-link.active {
     background: var(--ad-ink);
     color: #ffffff;
-  }
-
-  .ad-chevron {
-    transition: transform 0.15s ease;
-  }
-
-  .ad-more-btn.open .ad-chevron {
-    transform: rotate(180deg);
-  }
-
-  .menu-wrap {
-    position: relative;
   }
 
   .ad-user {

@@ -1,0 +1,79 @@
+/* Banking pages of the Diraco Pay dashboard. Same tokens as app.css (DESIGN.md): near-black ink, soft grey fills,
+   no borders on inputs, rounded 12–18px corners, flat white panels with a 1px border, no shadows. */
+
+.bk-page { display: grid; gap: 1.5rem; min-width: 0; }
+/* grid children may shrink, so a sideways-scrolling row never widens the page */
+.bk-page > *, .bk-grid2 > * { min-width: 0; }
+
+.bk-head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
+.bk-head h1 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.375rem); letter-spacing: -0.03em; line-height: 1.1; }
+.bk-head p { margin: 0.375rem 0 0; color: var(--ad-muted); font-size: 0.9375rem; }
+.bk-head .bk-actions { display: flex; gap: 0.75rem; }
+
+.bk-panel { padding: 1.5rem; border-radius: var(--radius-xl); background: #ffffff; border: 1px solid var(--ad-border); }
+.bk-panel h2 { margin: 0 0 1rem; font-size: 1.125rem; letter-spacing: -0.01em; }
+
+.bk-sandbox { display: flex; gap: 0.625rem; align-items: start; padding: 0.75rem 1rem; border-radius: 12px; background: var(--ad-notice-bg); font-size: 0.8125rem; color: #5b4a2c; }
+.bk-sandbox b { color: #3f331e; }
+
+.bk-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+
+/* segmented tabs (Send: Diraco account / Bank / Crypto / Exchange) */
+.bk-seg { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--ad-fill); overflow-x: auto; scrollbar-width: none; }
+.bk-seg::-webkit-scrollbar { display: none; }
+.bk-seg a, .bk-seg button { flex: 1 0 auto; padding: 0.5rem 1rem; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--ad-muted); text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.bk-seg .on { background: #ffffff; color: var(--ad-ink); outline: 1px solid var(--ad-border); outline-offset: -1px; }
+
+/* account and wallet tiles: a grid on desktop, one sideways-scrolling row on phones */
+.bk-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; }
+.bk-tile { display: grid; gap: 0.25rem; padding: 1.125rem 1.25rem; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--ad-border); color: var(--ad-ink); text-decoration: none; min-width: 0; }
+a.bk-tile:hover { border-color: var(--ad-border-strong); }
+.bk-tile .bk-asset { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--ad-muted); }
+.bk-tile b { font-family: var(--ad-heading-font); font-size: 1.375rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-tile em { font-style: normal; font-size: 0.75rem; color: var(--ad-muted); font-variant-numeric: tabular-nums; }
+
+.bk-coin { display: inline-grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--ad-fill); color: var(--ad-ink); font-size: 0.625rem; font-weight: 800; letter-spacing: 0.02em; }
+.bk-coin--crypto { background: var(--ad-ink); color: #ffffff; }
+.bk-coin--long { font-size: 0.5rem; letter-spacing: 0; }
+
+/* lists (activity, transfers, beneficiaries) */
+.bk-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.bk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.875rem; padding: 0.875rem 0; border-bottom: 1px solid var(--ad-line); }
+.bk-row:last-child { border-bottom: 0; }
+.bk-row .bk-what { display: grid; min-width: 0; }
+.bk-row .bk-what b { font-size: 0.9375rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-row .bk-what em { font-style: normal; font-size: 0.8125rem; color: var(--ad-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.bk-amt.in { color: var(--ad-success); }
+.bk-icon { display: grid; place-items: center; width: 2.375rem; height: 2.375rem; border-radius: 50%; background: var(--ad-fill); color: var(--ad-ink); }
+
+.bk-empty { padding: 1.5rem 0; text-align: center; color: var(--ad-muted); font-size: 0.9375rem; }
+
+/* key-value details (transfer result, receive) */
+.bk-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.5rem 1.25rem; margin: 0; font-size: 0.9375rem; }
+.bk-kv dt { color: var(--ad-muted); }
+.bk-kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.bk-address { display: flex; align-items: center; gap: 0.5rem; padding: 0.875rem 1rem; border-radius: 12px; background: var(--ad-fill); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; overflow-wrap: anywhere; }
+.bk-address code { flex: 1; min-width: 0; }
+.bk-copy { flex: none; padding: 0.375rem 0.75rem; border: 0; border-radius: 999px; background: var(--ad-ink); color: #ffffff; font: inherit; font-family: var(--font-sans); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+
+.bk-status { display: inline-block; padding: 0.125rem 0.625rem; border-radius: 999px; background: var(--ad-fill); font-size: 0.75rem; font-weight: 600; text-transform: capitalize; }
+.bk-status.completed, .bk-status.active { background: var(--ad-success-bg); color: #1d5737; }
+.bk-status.frozen, .bk-status.compliance_review, .bk-status.pending_approval, .bk-status.processing, .bk-status.pending { background: var(--ad-notice-bg); color: #5b4a2c; }
+.bk-status.rejected, .bk-status.failed, .bk-status.cancelled, .bk-status.closed { background: var(--ad-error-bg); color: #8e1c1c; }
+
+.bk-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1rem; }
+
+@media (max-width: 960px) {
+  .bk-grid2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .bk-head .bk-actions { display: none; }
+  .bk-tiles { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding: 0.25rem var(--gutter) 0.75rem; scroll-snap-type: x mandatory; }
+  .bk-tiles::-webkit-scrollbar { display: none; }
+  .bk-tiles > * { flex: 0 0 72%; scroll-snap-align: start; }
+  .bk-panel { padding: 1.25rem; }
+  .bk-row2 { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "diraco-wallet-devnet",
+  "private": true,
+  "type": "module",
+  "description": "Local test chains for the Diraco Pay wallet (never a public network).",
+  "scripts": { "setup": "node setup.mjs", "fund": "node fund.mjs" },
+  "dependencies": {
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "ethers": "^6.17.0",
+    "solc": "^0.8.28",
+    "tronweb": "^6.5.2"
+  }
+}

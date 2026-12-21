@@ -1,16 +1,39 @@
 <script lang="ts">
+  import { page } from '$app/stores';
+  import type { ContentType } from '@arabicdiraco/sdk';
+
   export let title: string;
-  export let url: string = typeof window !== 'undefined' ? window.location.href : '';
+  export let url: string = '';
+  export let contentId: string = '';
+  export let contentType: ContentType = 'Article';
+  export let count: number = 0;
 
   let copied = false;
 
+  async function record(channel: string) {
+    if (!contentId) return;
+    try {
+      const res = await fetch('/api/social/share', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ contentId, contentType, channel })
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { shareCount: number };
+        count = data.shareCount;
+      }
+    } catch {
+      /* non-fatal */
+    }
+  }
+
   async function handleShare() {
+    const shareUrl = url || (typeof window !== 'undefined' ? window.location.href : $page.url.href);
+
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        await navigator.share({
-          title,
-          url: url || window.location.href
-        });
+        await navigator.share({ title, url: shareUrl });
+        await record('native');
         return;
       } catch {
         // Fallback to clipboard
@@ -18,10 +41,15 @@
     }
 
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(url || window.location.href);
-      copied = true;
-      setTimeout(() => (copied = false), 2000);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        copied = true;
+        setTimeout(() => (copied = false), 2000);
+      } catch {
+        /* ignore clipboard denial */
+      }
     }
+    await record('clipboard');
   }
 </script>
 
@@ -39,6 +67,7 @@
     <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
   </svg>
   <span>{copied ? 'Link Copied!' : 'Share'}</span>
+  {#if count > 0}<span class="count">{count}</span>{/if}
 </button>
 
 <style>
@@ -58,5 +87,10 @@
   .share-btn:hover {
     color: var(--text-primary);
     background: var(--bg-tertiary);
+  }
+
+  .count {
+    font-variant-numeric: tabular-nums;
+    color: var(--ad-muted);
   }
 </style>

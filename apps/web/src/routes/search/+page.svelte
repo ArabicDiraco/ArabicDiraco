@@ -13,6 +13,7 @@
 
   const typeTabs = [
     { label: 'All', value: '' },
+    { label: 'HomeNet', value: 'HomeNet' },
     { label: 'Articles', value: 'Article' },
     { label: 'Podcasts', value: 'Podcast' },
     { label: 'Episodes', value: 'PodcastEpisode' },
@@ -22,15 +23,21 @@
     { label: 'Radio', value: 'Radio' }
   ];
 
-  $: hasResults = data.results && (
-    (data.results.articles?.length || 0) +
-    (data.results.podcasts?.length || 0) +
-    (data.results.episodes?.length || 0) +
-    (data.results.audio?.length || 0) +
-    (data.results.books?.length || 0) +
-    (data.results.creators?.length || 0) +
-    (data.results.radio?.length || 0)
-  ) + data.assets.length + data.feed.length + data.meetings.length > 0;
+  $: hasResults =
+    (data.results
+      ? (data.results.articles?.length || 0) +
+        (data.results.podcasts?.length || 0) +
+        (data.results.episodes?.length || 0) +
+        (data.results.audio?.length || 0) +
+        (data.results.books?.length || 0) +
+        (data.results.creators?.length || 0) +
+        (data.results.radio?.length || 0)
+      : 0) +
+      data.assets.length +
+      (data.properties?.length || 0) +
+      data.feed.length +
+      data.meetings.length >
+    0;
 </script>
 
 <SeoHead
@@ -78,6 +85,29 @@
                     {#if a.price !== null}
                       <span class="asset-price"><strong>{formatPrice(a.price)}</strong>{#if a.changePercent !== null}<span class="mk-{trend(a.changePercent)}">{formatPercent(a.changePercent)}</span>{/if}</span>
                     {/if}
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+
+        {#if data.properties && data.properties.length > 0}
+          <section class="results-group" aria-labelledby="homenet-heading">
+            <h2 id="homenet-heading" class="group-title">HomeNet Real Estate ({data.properties.length})</h2>
+            <ul class="homenet-list">
+              {#each data.properties as p (p.id)}
+                <li>
+                  <a href="/homenet/{p.slug}" class="homenet-row">
+                    <img src={p.images[0]} alt={p.title} loading="lazy" />
+                    <span class="homenet-text">
+                      <strong>{p.title}</strong>
+                      <span>{p.purpose === 'rent' ? 'For Rent' : 'For Sale'} · {p.neighborhood ? `${p.neighborhood}, ` : ''}{p.city}{#if p.bedrooms > 0} · {p.bedrooms} bd{/if} · {p.areaSqft.toLocaleString()} sq ft</span>
+                    </span>
+                    <span class="homenet-price">
+                      <strong>{p.price.toLocaleString('en-US', { style: 'currency', currency: p.currency || 'USD', maximumFractionDigits: 0 })}{p.pricePeriod === 'month' ? '/mo' : ''}</strong>
+                      <span class="homenet-cat">{p.category}</span>
+                    </span>
                   </a>
                 </li>
               {/each}
@@ -300,6 +330,74 @@
 
   .asset-price .mk-down {
     color: var(--mk-down);
+  }
+
+  .homenet-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+    gap: 0.85rem 1.25rem;
+  }
+
+  .homenet-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-lg, 14px);
+    background: var(--ad-band);
+    color: var(--ad-ink);
+    text-decoration: none;
+    transition: background 0.15s ease;
+  }
+
+  .homenet-row:hover {
+    background: var(--ad-fill-hover, var(--ad-fill));
+  }
+
+  .homenet-row img {
+    width: 4.25rem;
+    height: 3.25rem;
+    border-radius: var(--radius-md, 10px);
+    object-fit: cover;
+    flex: none;
+  }
+
+  .homenet-text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 0.15rem;
+  }
+
+  .homenet-text strong {
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .homenet-text span {
+    font-size: 0.8125rem;
+    color: var(--ad-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .homenet-price {
+    display: grid;
+    justify-items: end;
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .homenet-cat {
+    font-size: 0.75rem;
+    color: var(--ad-muted);
+    text-transform: capitalize;
   }
 
   .meeting-list {

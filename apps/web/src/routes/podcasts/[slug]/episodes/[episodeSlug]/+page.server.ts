@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PodcastEpisode } from '@arabicdiraco/sdk';
 import type { PageServerLoad } from './$types';
+import { getContentSocial } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   try {
@@ -13,19 +14,26 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       throw error(404, { message: 'Episode not found', code: 'NOT_FOUND' } as any);
     }
 
-    const [comments, more] = await Promise.all([
+    const [comments, more, social] = await Promise.all([
       locals.arabicdiraco.getComments(episode.id, 'PodcastEpisode').catch(() => []),
       locals.arabicdiraco
         .getEpisodes(podcast.id, 1, 8)
         .then((r) => r.items.filter((e) => e.id !== episode.id).slice(0, 5))
-        .catch(() => [] as PodcastEpisode[])
+        .catch(() => [] as PodcastEpisode[]),
+      getContentSocial('PodcastEpisode', episode.id, locals.user?.id).catch(() => ({
+        likeCount: 0,
+        isLiked: false,
+        isSaved: false,
+        shareCount: 0
+      }))
     ]);
 
     return {
       podcast,
       episode,
       comments,
-      more
+      more,
+      social
     };
   } catch (err: unknown) {
     if ((err as any)?.status === 404) throw err;

@@ -48,7 +48,7 @@
 
 <div class="cover" class:round style="aspect-ratio: {ratio}">
   {#if image && !failed}
-    <img src={image} alt="" loading="lazy" use:check on:error={() => (failed = true)} />
+    <img src={image} alt="" loading="lazy" referrerpolicy="no-referrer" use:check on:error={() => (failed = true)} />
   {:else}
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="100" height="100" fill={pal.bg} />

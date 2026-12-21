@@ -1,12 +1,13 @@
 import { redirect, type RequestHandler } from '@sveltejs/kit';
 import { PryselSSO } from '@prysel/sso';
 import { centralAuth, isCentralAuthConfigured, secureCookies } from '$lib/server/centralAuth';
+import { isAuthenticConfigured } from '$lib/server/authenticAuth';
 import { isSessionStoreConfigured } from '$lib/server/appSession';
 import { authErrorPath, encodeFlow, FLOW_COOKIE, FLOW_COOKIE_MAX_AGE, safeRedirectPath } from '$lib/server/authFlow';
 
 /**
  * Starts sign-in at the central DIRACO auth platform (auth.diraco.com) through the official SDK.
- * State and PKCE verifier stay in a short-lived HttpOnly cookie until the user comes back.
+ * When central SSO is not configured, falls back to AUTHENTIC at /auth when configured.
  */
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
   const redirectTo = safeRedirectPath(url.searchParams.get('redirectTo'));
@@ -16,6 +17,9 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
   if (locals.user && !renew) throw redirect(303, redirectTo);
 
   if (!isCentralAuthConfigured() || !isSessionStoreConfigured()) {
+    if (isAuthenticConfigured()) {
+      throw redirect(303, `/auth?redirectTo=${encodeURIComponent(redirectTo)}`);
+    }
     throw redirect(303, authErrorPath('unavailable'));
   }
 

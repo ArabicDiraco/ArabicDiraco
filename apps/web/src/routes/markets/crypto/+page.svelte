@@ -1,6 +1,5 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetTable from '$components/markets/AssetTable.svelte';
 
   export let data;
@@ -9,14 +8,14 @@
 <SeoHead title="Crypto — Markets — Arabic Diraco" description="Live prices of the top 50 cryptocurrencies by market cap, with charts." />
 
 <div class="au-page">
+  <a class="ad-back" href="/markets">← Markets</a>
+
   <header class="au-hero">
     <div>
       <p class="au-hero-small">Top 50 by market cap</p>
       <h1 class="au-hero-big">Crypto</h1>
     </div>
   </header>
-
-  <MarketTabs />
 
   <section aria-labelledby="list-h">
     <div class="au-section-head">

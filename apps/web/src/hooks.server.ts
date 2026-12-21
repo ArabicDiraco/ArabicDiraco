@@ -1,11 +1,15 @@
 import type { Handle } from '@sveltejs/kit';
 import { ArabicDiracoClient } from '@arabicdiraco/sdk';
 import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
+import { getAuthenticSessionUser } from '$lib/server/authenticSession';
 import { secureCookies } from '$lib/server/centralAuth';
 import { ensureSiteSchema, isTursoConfigured } from '$lib/server/turso';
 import { ensureProfile, withSiteProfile } from '$lib/server/siteProfile';
 
 export const handle: Handle = async ({ event, resolve }) => {
+  if (event.url.pathname === '/banking') {
+    return new Response(null, { status: 308, headers: { location: `/Banking${event.url.search}` } });
+  }
   const apiUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
 
   if (isTursoConfigured()) {
@@ -50,6 +54,18 @@ export const handle: Handle = async ({ event, resolve }) => {
       }
     } catch {
       event.locals.user = null;
+    }
+  }
+
+  // Primary "Log in with AUTHENTIC" encrypted cookie session (works standalone without Turso).
+  if (!event.locals.user) {
+    const authenticUser = getAuthenticSessionUser(event.cookies);
+    if (authenticUser) {
+      event.locals.user = authenticUser;
+      if (isTursoConfigured()) {
+        const profile = await ensureProfile(authenticUser).catch(() => null);
+        event.locals.user = withSiteProfile(authenticUser, profile);
+      }
     }
   }
 

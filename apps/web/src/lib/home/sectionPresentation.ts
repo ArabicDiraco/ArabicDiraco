@@ -1,4 +1,5 @@
 import type { HomeFeedSection, UnifiedContentItem } from '@arabicdiraco/sdk';
+import { articleHref } from '$lib/news/articleView';
 
 export type SectionLayout = 'editorial' | 'rail' | 'list' | 'radio';
 
@@ -8,7 +9,10 @@ export function sectionSlug(title: string): string {
 
 export function itemHref(item: Pick<UnifiedContentItem, 'type' | 'id'>): string {
   const type = (item.type || '').toLowerCase();
-  if (type === 'article') return `/news/${item.id}`;
+  if (type === 'article') {
+    if (item.id.startsWith('/article/')) return item.id;
+    return articleHref({ id: item.id, slug: item.id });
+  }
   if (type === 'podcast' || type === 'podcastepisode') return `/podcasts/${item.id}`;
   if (type === 'book') return `/books/${item.id}`;
   if (type === 'radiostation') return `/radio/${item.id}`;

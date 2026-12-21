@@ -2,8 +2,8 @@
   import { onDestroy, onMount } from 'svelte';
   import { invalidate } from '$app/navigation';
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
+  import WatchButton from '$components/markets/WatchButton.svelte';
   import PriceChart from '$components/markets/PriceChart.svelte';
   import CandleChart from '$components/invest/CandleChart.svelte';
   import OrderTicket from '$components/invest/OrderTicket.svelte';
@@ -46,8 +46,6 @@
 <SeoHead title="{i.name} ({i.symbol}) — Practice investing — Arabic Diraco" description="Simulated practice price and chart of {i.name} ({i.symbol}). No real money is involved." />
 
 <div class="au-page">
-  <MarketTabs />
-
   <a class="back" href="/invest">← Practice market</a>
 
   <header class="head">
@@ -56,7 +54,10 @@
       <p class="sym">{i.symbol} · {i.kind === 'etf' ? 'ETF' : 'Stock'} · {i.exchange}</p>
       <h1>{i.name}</h1>
     </div>
-    <span class="tag">Simulated</span>
+    <div class="head-act">
+      <WatchButton kind="stock" symbol={i.symbol} name={i.name} watched={data.watched} />
+      <span class="tag">Simulated</span>
+    </div>
   </header>
 
   <div class="top">
@@ -101,7 +102,15 @@
     </div>
 
     <aside class="side">
-      <OrderTicket instrument={i} access={data.access} account={data.account} orderKey={data.orderKey} {form} />
+      <OrderTicket
+        instrument={i}
+        signedIn={data.signedIn}
+        diracoBank={data.diracoBank}
+        diracoPayUrl={data.diracoPayUrl}
+        appOrders={data.appOrders}
+        orderKey={data.orderKey}
+        {form}
+      />
     </aside>
   </div>
 
@@ -175,6 +184,13 @@
     font-size: clamp(1.6rem, 3.5vw, 2.25rem);
     color: var(--ad-navy);
     line-height: 1.1;
+  }
+
+  .head-act {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex: none;
   }
 
   .tag {

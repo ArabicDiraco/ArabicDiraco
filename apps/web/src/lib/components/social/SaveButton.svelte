@@ -1,30 +1,44 @@
 <script lang="ts">
-  import { getBrowserClient } from '$lib/api';
+  import { page } from '$app/stores';
   import type { ContentType } from '@arabicdiraco/sdk';
 
   export let contentId: string;
   export let contentType: ContentType = 'Article';
   export let isSaved: boolean = false;
+  export let title: string = '';
+  export let slug: string = '';
+  export let author: string = '';
 
   let isLoading = false;
 
   async function handleToggleSave() {
     if (isLoading) return;
+    if (!$page.data.user) {
+      window.location.href = `/login?redirectTo=${encodeURIComponent($page.url.pathname)}`;
+      return;
+    }
+
     isLoading = true;
+    const prevSaved = isSaved;
 
     // Optimistic toggle
     isSaved = !isSaved;
 
     try {
-      const client = getBrowserClient();
-      if (isSaved) {
-        await client.saveItem({ contentType, contentId });
-      } else {
-        await client.removeSavedItem(contentId);
+      const res = await fetch('/api/social/save', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ contentId, contentType, title, slug, author })
+      });
+      if (res.status === 401) {
+        window.location.href = `/login?redirectTo=${encodeURIComponent($page.url.pathname)}`;
+        return;
       }
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { isSaved: boolean };
+      isSaved = data.isSaved;
     } catch {
-      // Revert on failure
-      isSaved = !isSaved;
+      isSaved = prevSaved;
     } finally {
       isLoading = false;
     }

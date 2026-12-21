@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { getContentSocial } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   try {
@@ -8,11 +9,20 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       throw error(404, { message: 'Track not found', code: 'NOT_FOUND' } as any);
     }
 
-    const comments = await locals.arabicdiraco.getComments(track.id, 'AudioTrack').catch(() => []);
+    const [comments, social] = await Promise.all([
+      locals.arabicdiraco.getComments(track.id, 'AudioTrack').catch(() => []),
+      getContentSocial('AudioTrack', track.id, locals.user?.id).catch(() => ({
+        likeCount: 0,
+        isLiked: false,
+        isSaved: false,
+        shareCount: 0
+      }))
+    ]);
 
     return {
       track,
-      comments
+      comments,
+      social
     };
   } catch (err: unknown) {
     if ((err as any)?.status === 404) throw err;

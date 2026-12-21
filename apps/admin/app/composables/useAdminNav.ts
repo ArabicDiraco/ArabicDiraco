@@ -26,6 +26,9 @@ import {
   Settings,
   Database,
   Boxes,
+  Building2,
+  UserCheck,
+  Inbox,
 } from 'lucide-vue-next';
 
 export type BadgeKey = 'reports' | 'deadLetter' | 'approvals';
@@ -79,6 +82,15 @@ export const useAdminNav = () => {
         { label: 'Audio Tracks', path: '/audio', icon: Music, keywords: 'music sound' },
         { label: 'Radio Stations', path: '/radio', icon: Radio, keywords: 'live stream' },
         { label: 'Books Catalog', path: '/books', icon: BookOpen, keywords: 'reader chapters' },
+      ],
+    },
+    {
+      id: 'homenet',
+      title: 'HomeNet Real Estate',
+      items: [
+        { label: 'Properties', path: '/homenet', icon: Building2, exact: true, keywords: 'real estate homes villas apartments listings' },
+        { label: 'Agents', path: '/homenet/agents', icon: UserCheck, keywords: 'realtors advisors brokers' },
+        { label: 'Viewing Leads', path: '/homenet/leads', icon: Inbox, keywords: 'inquiries viewings requests real estate' },
       ],
     },
     {
@@ -184,6 +196,7 @@ export const useAdminNav = () => {
 
   const quickActions = computed<QuickAction[]>(() =>
     [
+      { label: 'New property', hint: 'Add a HomeNet real estate listing', icon: Building2, to: '/homenet?new=1' },
       { label: 'New article', hint: 'Write a news story', icon: Newspaper, to: '/news/new', visible: isEditor.value },
       { label: 'Breaking news', hint: 'Add a story to the ticker', icon: Zap, to: '/news/breaking?new=1', visible: isEditor.value },
       { label: 'Website page', hint: 'Edit the DIRACO website', icon: Globe, to: '/sites/diraco', visible: isEditor.value },

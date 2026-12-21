@@ -1,8 +1,9 @@
 <script lang="ts">
   /**
-   * Front page of the news section (also used per category):
-   * date line + big title, section tabs, a "Recommended" strip,
-   * the cover story with the latest headlines beside it, then the rest.
+   * Front page of the news section (also used on `/` and per category):
+   * - Default (`/news`): breaking bar, date + title, section tabs, Recommended, Cover story + Latest, More stories.
+   * - `leadWithCover` (`/`): leads immediately with Cover story + Latest at the top of the screen,
+   *   then mixes Breaking, Date + News + section tabs, Recommended, and More stories below.
    */
   import type { Article } from '@arabicdiraco/sdk';
   import CoverArt from '$components/audio/CoverArt.svelte';
@@ -30,14 +31,17 @@
   export let currentPage = 1;
   export let pageSize = 12;
   export let query = '';
+  export let basePath: string | null = null;
+  export let leadWithCover = false;
 
-  $: base = categoryHref(category);
+  $: base = basePath ?? categoryHref(category);
   $: totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   $: firstPage = currentPage === 1 && !query;
   $: cover = firstPage ? articles[0] : undefined;
   $: latest = firstPage ? articles.slice(1, 6) : [];
   $: rest = firstPage ? articles.slice(6) : articles;
   $: recommended = firstPage ? featured.filter((a) => a.id !== cover?.id).slice(0, 8) : [];
+  $: coverFirst = leadWithCover && firstPage && !!cover;
 
   function pageHref(p: number): string {
     const params = new URLSearchParams();
@@ -48,32 +52,62 @@
   }
 </script>
 
-{#if firstPage && breaking.length > 0}
+{#if !coverFirst && firstPage && breaking.length > 0}
   <BreakingTicker articles={breaking} />
 {/if}
 
 <div class="au-page news">
-  <header class="au-hero">
-    <div>
-      <p class="nw-date">{todayLine()}</p>
-      <h1 class="au-hero-big">{title}</h1>
-    </div>
-  </header>
+  {#if coverFirst && cover}
+    <!-- Home screen leads directly with Cover story + Latest right below the navbar -->
+    <section class="au-section nw-top is-lead" aria-labelledby="nw-cover">
+      <div>
+        <div class="au-section-head">
+          <h1 class="au-section-title" id="nw-cover">Cover story</h1>
+        </div>
+        <CoverStory article={cover} />
+      </div>
 
-  <nav class="nw-tabs" aria-label="News sections">
-    {#each newsCategories as c}
-      <a href={categoryHref(c.slug)} class:active={c.slug === category} aria-current={c.slug === category ? 'page' : undefined}>{c.name}</a>
-    {/each}
-  </nav>
+      {#if latest.length > 0}
+        <aside aria-labelledby="nw-latest">
+          <div class="au-section-head">
+            <h2 class="au-section-title" id="nw-latest">Latest</h2>
+            {#if rest.length > 0}<a class="au-see-all" href="#nw-more">{rest.length} more stories ↓</a>{/if}
+          </div>
+          <ul class="au-list one">
+            {#each latest as a (a.id)}
+              <li class="au-row">
+                <div class="au-row-art"><CoverArt title={a.title} image={articleImage(a)} showTitle={false} /></div>
+                <div class="au-row-main">
+                  <h3 class="au-row-title wrap"><a href={articleHref(a)} {...linkAttrs(a)}>{a.title}</a></h3>
+                  <p class="au-meta">
+                    <span>{kicker(a)}</span><span class="sep"></span><span>{shortDate(a.publishedAtUtc)}</span>
+                  </p>
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </aside>
+      {/if}
+    </section>
 
-  {#if articles.length === 0}
-    <div class="nw-empty">
-      <EmptyState
-        title={query ? `Nothing found for “${query}”` : 'No stories yet'}
-        description={query ? 'Try another word, or browse the sections above.' : 'There are no stories in this section right now.'}
-      />
-    </div>
-  {:else}
+    {#if breaking.length > 0}
+      <div class="nw-breaking-inline">
+        <BreakingTicker articles={breaking} />
+      </div>
+    {/if}
+
+    <section class="au-section nw-browse" aria-labelledby="nw-browse-title">
+      <div class="nw-browse-head">
+        <p class="nw-date">{todayLine()}</p>
+        <h2 class="au-section-title" id="nw-browse-title">{title}</h2>
+      </div>
+      <nav class="nw-tabs" aria-label="News sections">
+        {#each newsCategories as c}
+          <a href={c.slug === '' && basePath ? basePath : categoryHref(c.slug)} class:active={c.slug === category} aria-current={c.slug === category ? 'page' : undefined}>{c.name}</a>
+        {/each}
+      </nav>
+    </section>
+
     {#if recommended.length > 0}
       <section class="au-section" aria-labelledby="nw-rec">
         <div class="au-section-head">
@@ -86,38 +120,75 @@
         </ul>
       </section>
     {/if}
+  {:else}
+    <header class="au-hero">
+      <div>
+        <p class="nw-date">{todayLine()}</p>
+        <h1 class="au-hero-big">{title}</h1>
+      </div>
+    </header>
 
-    {#if cover}
-      <section class="au-section nw-top" aria-labelledby="nw-cover">
-        <div>
+    <nav class="nw-tabs" aria-label="News sections">
+      {#each newsCategories as c}
+        <a href={c.slug === '' && basePath ? basePath : categoryHref(c.slug)} class:active={c.slug === category} aria-current={c.slug === category ? 'page' : undefined}>{c.name}</a>
+      {/each}
+    </nav>
+  {/if}
+
+  {#if articles.length === 0}
+    <div class="nw-empty">
+      <EmptyState
+        title={query ? `Nothing found for “${query}”` : 'No stories yet'}
+        description={query ? 'Try another word, or browse the sections above.' : 'There are no stories in this section right now.'}
+      />
+    </div>
+  {:else}
+    {#if !coverFirst}
+      {#if recommended.length > 0}
+        <section class="au-section" aria-labelledby="nw-rec">
           <div class="au-section-head">
-            <h2 class="au-section-title" id="nw-cover">Cover story</h2>
+            <h2 class="au-section-title" id="nw-rec">Recommended</h2>
           </div>
-          <CoverStory article={cover} />
-        </div>
+          <ul class="au-strip">
+            {#each recommended as a (a.id)}
+              <li><NewsThumb article={a} /></li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
 
-        {#if latest.length > 0}
-          <aside aria-labelledby="nw-latest">
+      {#if cover}
+        <section class="au-section nw-top" aria-labelledby="nw-cover">
+          <div>
             <div class="au-section-head">
-              <h2 class="au-section-title" id="nw-latest">Latest</h2>
-              {#if rest.length > 0}<a class="au-see-all" href="#nw-more">{rest.length} more stories ↓</a>{/if}
+              <h2 class="au-section-title" id="nw-cover">Cover story</h2>
             </div>
-            <ul class="au-list one">
-              {#each latest as a (a.id)}
-                <li class="au-row">
-                  <div class="au-row-art"><CoverArt title={a.title} image={articleImage(a)} showTitle={false} /></div>
-                  <div class="au-row-main">
-                    <h3 class="au-row-title wrap"><a href={articleHref(a)} {...linkAttrs(a)}>{a.title}</a></h3>
-                    <p class="au-meta">
-                      <span>{kicker(a)}</span><span class="sep"></span><span>{shortDate(a.publishedAtUtc)}</span>
-                    </p>
-                  </div>
-                </li>
-              {/each}
-            </ul>
-          </aside>
-        {/if}
-      </section>
+            <CoverStory article={cover} />
+          </div>
+
+          {#if latest.length > 0}
+            <aside aria-labelledby="nw-latest">
+              <div class="au-section-head">
+                <h2 class="au-section-title" id="nw-latest">Latest</h2>
+                {#if rest.length > 0}<a class="au-see-all" href="#nw-more">{rest.length} more stories ↓</a>{/if}
+              </div>
+              <ul class="au-list one">
+                {#each latest as a (a.id)}
+                  <li class="au-row">
+                    <div class="au-row-art"><CoverArt title={a.title} image={articleImage(a)} showTitle={false} /></div>
+                    <div class="au-row-main">
+                      <h3 class="au-row-title wrap"><a href={articleHref(a)} {...linkAttrs(a)}>{a.title}</a></h3>
+                      <p class="au-meta">
+                        <span>{kicker(a)}</span><span class="sep"></span><span>{shortDate(a.publishedAtUtc)}</span>
+                      </p>
+                    </div>
+                  </li>
+                {/each}
+              </ul>
+            </aside>
+          {/if}
+        </section>
+      {/if}
     {/if}
 
     {#if rest.length > 0}
@@ -149,6 +220,18 @@
     font-size: 0.9375rem;
     font-weight: 500;
     color: var(--ad-muted);
+  }
+
+  .nw-top.is-lead {
+    margin-top: 0;
+  }
+
+  .nw-breaking-inline {
+    margin: 2.5rem calc(-1 * var(--gutter)) 0;
+  }
+
+  .nw-browse-head {
+    margin-bottom: 1rem;
   }
 
   .nw-tabs {
@@ -185,15 +268,12 @@
     color: #ffffff;
   }
 
-
-
   .nw-top {
     display: grid;
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
     gap: 3rem;
     align-items: start;
   }
-
 
   .nw-grid {
     list-style: none;

@@ -1,6 +1,7 @@
 import { redirect, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { ContentType } from '@arabicdiraco/sdk';
+import { listSavedItems, removeSavedByIdOrContent } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   if (!locals.user) {
@@ -8,13 +9,24 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   }
 
   const type = (url.searchParams.get('type') as ContentType) || undefined;
-  const page = parseInt(url.searchParams.get('page') || '1', 10);
+  const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
 
-  const savedRes = await locals.arabicdiraco.getSavedItems(type, page, 24).catch(() => ({ items: [], totalCount: 0 }));
+  const [localSaved, apiSaved] = await Promise.all([
+    listSavedItems(locals.user.id, type, page, 24).catch(() => ({ items: [], totalCount: 0 })),
+    locals.accessToken
+      ? locals.arabicdiraco.getSavedItems(type, page, 24).catch(() => ({ items: [], totalCount: 0 }))
+      : Promise.resolve({ items: [], totalCount: 0 })
+  ]);
+
+  const seen = new Set(localSaved.items.map((i) => `${i.contentType}:${i.contentId}`));
+  const merged = [
+    ...localSaved.items,
+    ...apiSaved.items.filter((i) => !seen.has(`${i.contentType}:${i.contentId}`))
+  ];
 
   return {
-    savedItems: savedRes.items,
-    totalCount: savedRes.totalCount,
+    savedItems: merged,
+    totalCount: Math.max(localSaved.totalCount, merged.length),
     currentPage: page,
     selectedType: type
   };
@@ -34,7 +46,10 @@ export const actions: Actions = {
     }
 
     try {
-      await locals.arabicdiraco.removeSavedItem(id);
+      await removeSavedByIdOrContent(locals.user.id, id);
+      if (locals.accessToken) {
+        await locals.arabicdiraco.removeSavedItem(id).catch(() => {});
+      }
       return { success: true };
     } catch {
       return fail(500, { error: 'Failed to remove saved item' });

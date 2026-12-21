@@ -11,6 +11,7 @@ import { articleHref, articleImage, isExternal, kicker } from '$lib/news/article
 import { getCoins, getTopCoins, searchCoins } from '$lib/server/markets/crypto';
 import { getStockQuotes, searchStocks, stocksAvailable } from '$lib/server/markets/stocks';
 import { listMeetings } from '$lib/server/meetings/store';
+import { listProperties } from '$lib/server/homenetStore';
 import { byDate, getFeedNews } from '$lib/server/news/rss';
 import {
   matchScore,
@@ -18,6 +19,7 @@ import {
   type AssetSuggestion,
   type MeetingSuggestion,
   type PageSuggestion,
+  type PropertySuggestion,
   type StorySuggestion,
   type Suggestions
 } from '$lib/search/types';
@@ -127,7 +129,7 @@ function story(a: Article): StorySuggestion {
   return {
     title: a.title,
     href: articleHref(a),
-    external: isExternal(a),
+    external: false,
     source: kicker(a),
     date: a.publishedAtUtc,
     image: articleImage(a) ?? null
@@ -145,6 +147,39 @@ async function storySuggestions(q: string, client: ArabicDiracoClient | undefine
     .map(story);
 }
 
+async function propertySuggestions(q: string): Promise<PropertySuggestion[]> {
+  const nq = norm(q);
+  if (!nq) return [];
+  const all = await within(listProperties({ status: 'active' }), 1000, []);
+  const genericRealEstate = /^(homenet|home|homes|real\s*estate|property|properties|vastgoed|huis|huizen)$/.test(nq);
+  const tokens = nq.split(' ').filter(Boolean);
+
+  const matched = genericRealEstate
+    ? all
+    : all.filter((p) => {
+        const hay = norm(
+          `${p.title} ${p.city} ${p.neighborhood} ${p.address} ${p.category} ${p.purpose === 'rent' ? 'rent for rent huur' : 'buy sale for sale koop'} ${p.description} ${p.amenities.join(' ')} ${p.agent?.name ?? ''}`
+        );
+        return tokens.every((t) => hay.includes(t));
+      });
+
+  return matched.slice(0, 4).map((p) => ({
+    id: p.id,
+    title: p.title,
+    href: `/homenet/${p.slug}`,
+    purpose: p.purpose,
+    category: p.category,
+    city: p.city,
+    neighborhood: p.neighborhood,
+    price: p.price,
+    currency: p.currency,
+    pricePeriod: p.pricePeriod,
+    bedrooms: p.bedrooms,
+    bathrooms: p.bathrooms,
+    image: p.images[0] ?? null
+  }));
+}
+
 async function meetingSuggestions(q: string): Promise<MeetingSuggestion[]> {
   const nq = norm(q);
   const all = await within(listMeetings(), 1000, []);
@@ -159,7 +194,10 @@ async function meetingSuggestions(q: string): Promise<MeetingSuggestion[]> {
 }
 
 const PAGES: (PageSuggestion & { words: string })[] = [
+  { label: 'HomeNet', hint: 'Real estate to buy and rent', href: '/homenet', words: 'homenet real estate properties homes villas apartments offices rent buy vastgoed huizen' },
+  { label: 'Online Banking', hint: 'Diraco Pay, invoices & bank accounts', href: '/Banking', words: 'banking online banking diraco pay invoice payments account bank betalen' },
   { label: 'Markets', hint: 'Stocks and crypto prices', href: '/markets', words: 'markets stocks shares crypto prices beurs bourse' },
+  { label: 'Invest', hint: 'Practice stocks & Diraco app orders', href: '/invest', words: 'invest investing practice trading orders stop loss' },
   { label: 'Crypto', hint: 'Top coins by market cap', href: '/markets/crypto', words: 'crypto coins bitcoin ethereum' },
   { label: 'Stocks', hint: 'Companies and index funds', href: '/markets/stocks', words: 'stocks shares companies aandelen actions' },
   { label: 'Watchlist', hint: 'The stocks and coins you follow', href: '/markets/watchlist', words: 'watchlist favorites following' },
@@ -176,13 +214,18 @@ function pageSuggestions(q: string): PageSuggestion[] {
   const nq = norm(q);
   if (nq.length < 2) return [];
   return PAGES.filter((p) => norm(p.words).split(' ').some((w) => w.startsWith(nq)))
-    .slice(0, 2)
+    .slice(0, 3)
     .map(({ words: _w, ...p }) => p);
 }
 
 export async function getSuggestions(query: string, client?: ArabicDiracoClient): Promise<Suggestions> {
   const q = query.trim().slice(0, 60);
-  if (!norm(q)) return { q, assets: [], stories: [], meetings: [], pages: [] };
-  const [assets, stories, meetings] = await Promise.all([assetSuggestions(q), storySuggestions(q, client), meetingSuggestions(q)]);
-  return { q, assets, stories, meetings, pages: pageSuggestions(q) };
+  if (!norm(q)) return { q, assets: [], properties: [], stories: [], meetings: [], pages: [] };
+  const [assets, properties, stories, meetings] = await Promise.all([
+    assetSuggestions(q),
+    propertySuggestions(q),
+    storySuggestions(q, client),
+    meetingSuggestions(q)
+  ]);
+  return { q, assets, properties, stories, meetings, pages: pageSuggestions(q) };
 }

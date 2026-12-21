@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PublicNavigation, PublicNavigationGroup } from '@arabicdiraco/sdk';
+  import type { PublicNavigation, PublicNavigationGroup, PublicNavigationLink } from '@arabicdiraco/sdk';
 
   /** Narrow footer for sign-in and form pages (640px), wide elsewhere (1152px). */
   export let narrow = false;
@@ -41,10 +41,32 @@
     }
   ];
 
-  // The first group is the row on top; the others follow "Become a member" and "Log in".
+  const extraMoreLinks: PublicNavigationLink[] = [
+    { label: 'Overview', href: '/overview', external: false },
+    { label: 'Invest', href: '/invest', external: false },
+    { label: 'HomeNet', href: '/homenet', external: false },
+    { label: 'Markets', href: '/markets', external: false },
+    { label: 'Meetings', href: '/meetings', external: false }
+  ];
+
+  // The first group is the row on top; the others + More links follow "Become a member" and "Log in".
   $: columns = navigation?.footer ?? defaultColumns;
   $: primary = columns[0];
-  $: rest = columns.slice(1);
+  $: restLinks = (() => {
+    const seen = new Set<string>([...(primary?.links ?? []).map((l) => l.href), '/register', '/login']);
+    const out: PublicNavigationLink[] = [];
+    const push = (l: PublicNavigationLink) => {
+      if (seen.has(l.href)) return;
+      seen.add(l.href);
+      out.push(l);
+    };
+    for (const l of extraMoreLinks) push(l);
+    for (const l of navigation?.header ?? []) push(l);
+    for (const col of columns.slice(1)) {
+      for (const l of col.links) push(l);
+    }
+    return out;
+  })();
 </script>
 
 <footer class="ad-footer" class:narrow>
@@ -62,15 +84,13 @@
       <nav class="ad-footer-links" aria-label="More">
         <a href="/register" data-sveltekit-reload>Become a member</a>
         <a href="/login" data-sveltekit-reload>Log in</a>
-        {#each rest as col}
-          {#each col.links as link}
-            <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
-          {/each}
+        {#each restLinks as link}
+          <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}
       </nav>
     {/if}
 
-    <p class="ad-footer-copy">Arabic Diraco &copy; {year} &middot; Part of <a href="/about">DIRACO</a></p>
+    <p class="ad-footer-copy">&copy; {year} Arabic Diraco Inc | Arabic Diraco L.L.C S.O.C</p>
   </div>
 </footer>
 

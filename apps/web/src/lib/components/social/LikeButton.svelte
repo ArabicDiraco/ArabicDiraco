@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getBrowserClient } from '$lib/api';
+  import { page } from '$app/stores';
   import type { ContentType } from '@arabicdiraco/sdk';
 
   export let contentId: string;
@@ -11,25 +11,36 @@
 
   async function handleToggleLike() {
     if (isLoading) return;
+    if (!$page.data.user) {
+      window.location.href = `/login?redirectTo=${encodeURIComponent($page.url.pathname)}`;
+      return;
+    }
+
     isLoading = true;
+    const prevLiked = isLiked;
+    const prevCount = count;
 
     // Optimistic toggle
     isLiked = !isLiked;
     count = isLiked ? count + 1 : Math.max(0, count - 1);
 
     try {
-      const client = getBrowserClient();
-      const res = await client.toggleReaction({
-        contentId,
-        contentType,
-        reactionType: 'Like'
+      const res = await fetch('/api/social/like', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ contentId, contentType })
       });
-      isLiked = res.isLiked;
-      count = res.newCount;
+      if (res.status === 401) {
+        window.location.href = `/login?redirectTo=${encodeURIComponent($page.url.pathname)}`;
+        return;
+      }
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as { isLiked: boolean; likeCount: number };
+      isLiked = data.isLiked;
+      count = data.likeCount;
     } catch {
-      // Revert on error
-      isLiked = !isLiked;
-      count = isLiked ? count + 1 : Math.max(0, count - 1);
+      isLiked = prevLiked;
+      count = prevCount;
     } finally {
       isLoading = false;
     }

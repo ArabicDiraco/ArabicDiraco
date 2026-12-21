@@ -1,6 +1,5 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetTable from '$components/markets/AssetTable.svelte';
 
   export let data;
@@ -9,14 +8,14 @@
 <SeoHead title="Your watchlist — Markets — Arabic Diraco" description="The stocks and coins you follow." />
 
 <div class="au-page">
+  <a class="ad-back" href="/markets">← Markets</a>
+
   <header class="au-hero">
     <div>
       <p class="au-hero-small">The stocks and coins you follow</p>
       <h1 class="au-hero-big">Watchlist</h1>
     </div>
   </header>
-
-  <MarketTabs />
 
   {#if !data.available}
     <p class="mk-empty"><strong>The watchlist is not available right now</strong>Please try again later.</p>

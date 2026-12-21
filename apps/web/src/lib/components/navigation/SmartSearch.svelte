@@ -22,10 +22,12 @@
   let controller: AbortController | undefined;
   const uid = 'ss-' + Math.random().toString(36).slice(2, 8);
 
-  // keep the box in step with the results page, and close the list after any navigation
-  $: if ($page.url) {
+  // keep the box in step with the results page on real route changes only (not on every keystroke)
+  let lastHref = '';
+  $: if ($page.url.href !== lastHref) {
+    lastHref = $page.url.href;
     open = false;
-    if ($page.url.pathname === '/search') value = $page.url.searchParams.get('q') ?? value;
+    if ($page.url.pathname === '/search') value = $page.url.searchParams.get('q') ?? '';
   }
 
   interface Option {
@@ -33,19 +35,27 @@
     external: boolean;
   }
 
+  $: propList = results.properties ?? [];
   $: options = [
     ...results.assets.map((a) => ({ href: a.href, external: false })),
+    ...propList.map((p) => ({ href: p.href, external: false })),
     ...results.stories.map((s) => ({ href: s.href, external: s.external })),
     ...results.meetings.map((m) => ({ href: m.href, external: false })),
     ...results.pages.map((p) => ({ href: p.href, external: false })),
     ...(value.trim() ? [{ href: `/search?q=${encodeURIComponent(value.trim())}`, external: false }] : [])
   ] as Option[];
-  $: storyStart = results.assets.length;
+  $: propStart = results.assets.length;
+  $: storyStart = propStart + propList.length;
   $: meetingStart = storyStart + results.stories.length;
   $: pageStart = meetingStart + results.meetings.length;
   $: allIndex = pageStart + results.pages.length;
-  $: hasAny = results.assets.length + results.stories.length + results.meetings.length + results.pages.length > 0;
+  $: hasAny = results.assets.length + propList.length + results.stories.length + results.meetings.length + results.pages.length > 0;
   $: showPanel = open && value.trim().length > 0 && (hasAny || !loading);
+
+  function fmtHomePrice(price: number, currency: string, period: string) {
+    const n = price.toLocaleString('en-US', { style: 'currency', currency: currency || 'USD', maximumFractionDigits: 0 });
+    return period === 'month' ? `${n}/mo` : period === 'year' ? `${n}/yr` : n;
+  }
 
   function schedule() {
     active = -1;
@@ -148,7 +158,7 @@
     name="q"
     autocomplete="off"
     spellcheck="false"
-    placeholder="Search stocks, crypto, news…"
+    placeholder="Search stocks, crypto, homes, news…"
     aria-label="Search"
     role="combobox"
     aria-autocomplete="list"
@@ -179,6 +189,27 @@
                 {#if a.changePercent !== null}<span class="mk-{trend(a.changePercent)}">{formatPercent(a.changePercent)}</span>{/if}
               </span>
             {/if}
+          </a>
+        {/each}
+      {/if}
+
+      {#if propList.length}
+        <p class="ss-head" role="presentation">HomeNet Real Estate</p>
+        {#each propList as p, j (p.id)}
+          {@const i = propStart + j}
+          <a id={optId(i)} role="option" aria-selected={active === i} class="ss-row asset" class:active={active === i} href={p.href} on:mousedown|preventDefault on:click|preventDefault={() => follow(options[i])} on:mousemove={() => (active = i)}>
+            <span class="ss-thumb" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+              {#if p.image}<img src={p.image} alt="" loading="lazy" on:error={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />{/if}
+            </span>
+            <span class="ss-main">
+              <span class="ss-title">{p.title}</span>
+              <span class="ss-sub">{p.purpose === 'rent' ? 'For Rent' : 'For Sale'} · {p.neighborhood ? `${p.neighborhood}, ` : ''}{p.city}{#if p.bedrooms > 0} · {p.bedrooms} bd{/if}</span>
+            </span>
+            <span class="ss-price">
+              <strong>{fmtHomePrice(p.price, p.currency, p.pricePeriod)}</strong>
+              <span class="ss-sub">{p.category}</span>
+            </span>
           </a>
         {/each}
       {/if}

@@ -93,11 +93,16 @@
             <SaveButton
               contentId={book.id}
               contentType="Book"
-              isSaved={book.isSaved || false}
+              isSaved={data.social.isSaved}
+              title={book.title}
+              slug={book.slug || book.id}
+              author={Array.isArray(book.authorNames) ? book.authorNames.join(', ') : (book.authorNames || '')}
             />
             <ShareButton
               title={book.title}
-              url="https://diraco.com/books/{book.slug || book.id}"
+              contentId={book.id}
+              contentType="Book"
+              count={data.social.shareCount}
             />
           </div>
         </div>

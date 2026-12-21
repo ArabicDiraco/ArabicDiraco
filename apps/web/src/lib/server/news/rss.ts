@@ -7,6 +7,7 @@
 import type { Article } from '@arabicdiraco/sdk';
 import { cached } from '$lib/server/markets/cache';
 import type { NewsItem } from '$lib/news/articleView';
+import { enrichMissingImages, indexArticles } from '$lib/server/news/articleStore';
 
 export interface FeedSource {
   name: string;
@@ -16,14 +17,15 @@ export interface FeedSource {
 }
 
 export const FEED_SOURCES: FeedSource[] = [
-  { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/', section: 'business' },
-  { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss', section: 'business' },
-  { name: 'Decrypt', url: 'https://decrypt.co/feed', section: 'technology' },
-  { name: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines', section: 'business' },
-  { name: 'Yahoo Finance', url: 'https://finance.yahoo.com/news/rssindex', section: 'business' },
+  { name: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', section: 'world' },
+  { name: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', section: 'business' },
+  { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', section: 'world' },
+  { name: 'TechCrunch', url: 'https://techcrunch.com/feed/', section: 'technology' },
   { name: 'CNBC', url: 'https://www.cnbc.com/id/15839069/device/rss/rss.html', section: 'business' },
   { name: 'CNBC', url: 'https://www.cnbc.com/id/10000664/device/rss/rss.html', section: 'world' },
-  { name: 'MarketWatch', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories', section: 'world' }
+  { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/', section: 'business' },
+  { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss', section: 'business' },
+  { name: 'Decrypt', url: 'https://decrypt.co/feed', section: 'technology' }
 ];
 
 const SECTION_NAMES: Record<FeedSource['section'], string> = {
@@ -107,7 +109,10 @@ function imageOf(item: string): string | undefined {
   if (img) candidates.push(attr(img[0], 'src'));
   for (const c of candidates) {
     const u = c && safeUrl(c, true);
-    if (u) return u;
+    if (u) {
+      // BBC RSS thumbnails often default to 240px wide; request 976px HD variant for crisp cards
+      return u.replace(/^(https:\/\/ichef\.bbci\.co\.uk\/ace\/standard\/)240\//i, '$1976/');
+    }
   }
   return undefined;
 }
@@ -116,8 +121,24 @@ export interface RawItem {
   title: string;
   link: string;
   summary: string;
+  content?: string;
   published: string;
   image?: string;
+}
+
+function extractFeedParagraphs(raw: string): string | undefined {
+  if (!raw) return undefined;
+  let s = decodeEntities(unwrapCdata(raw));
+  s = s.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
+  s = s.replace(/<\/(p|div|li|h[1-6]|blockquote)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n');
+  s = s.replace(/<[^>]*>/g, ' ');
+  s = decodeEntities(s);
+  const paras = s
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter((p) => p.length > 0);
+  const joined = paras.join('\n\n').trim();
+  return joined || undefined;
 }
 
 /** Items of an RSS 2.0 or Atom document. Bad items are skipped, never thrown. */
@@ -143,9 +164,11 @@ export function parseFeed(xml: string): RawItem[] {
     const when = tag(b, 'pubDate') || tag(b, 'published') || tag(b, 'updated') || tag(b, 'dc:date');
     const date = new Date(plainText(when));
     if (!title || !link || Number.isNaN(date.getTime())) continue;
+    const rawBody = tag(b, 'content:encoded') || tag(b, 'content') || tag(b, 'description') || tag(b, 'summary');
+    const content = extractFeedParagraphs(rawBody);
     let summary = plainText(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content'));
     if (summary.length > 280) summary = summary.slice(0, 277).replace(/\s+\S*$/, '') + '…';
-    out.push({ title: title.slice(0, 300), link, summary, published: date.toISOString(), image: imageOf(b) });
+    out.push({ title: title.slice(0, 300), link, summary, content, published: date.toISOString(), image: imageOf(b) });
   }
   return out;
 }
@@ -165,6 +188,7 @@ export function toArticle(item: RawItem, source: FeedSource): NewsItem {
     slug: '',
     title: item.title,
     summary: item.summary || undefined,
+    content: item.content || undefined,
     heroImageUrl: item.image,
     authorId: '',
     authorName: source.name,
@@ -222,6 +246,8 @@ export async function getFeedNews(filter: FeedFilter = {}, sources = FEED_SOURCE
     titles.add(titleKey);
     out.push(a);
   }
+  await enrichMissingImages(out, 16);
+  void indexArticles(out);
   return out;
 }
 
@@ -243,6 +269,7 @@ export async function mixedPage(
   const want = Math.min(page * pageSize, maxOwn);
   const own = await loadOwn(want).catch(() => ({ items: [] as Article[], totalCount: 0 }));
   const all: NewsItem[] = [...own.items, ...feed].sort(byDate);
+  void indexArticles(own.items);
   const start = (page - 1) * pageSize;
   return { items: all.slice(start, start + pageSize), totalCount: Math.min(own.totalCount, maxOwn) + feed.length };
 }

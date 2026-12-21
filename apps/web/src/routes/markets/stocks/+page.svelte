@@ -1,6 +1,5 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetTable from '$components/markets/AssetTable.svelte';
   import { tradingDay } from '$lib/markets/format';
 
@@ -10,14 +9,14 @@
 <SeoHead title="Stocks — Markets — Arabic Diraco" description="Prices of the biggest US companies, with charts and company profiles." />
 
 <div class="au-page">
+  <a class="ad-back" href="/markets">← Markets</a>
+
   <header class="au-hero">
     <div>
       <p class="au-hero-small">US market</p>
       <h1 class="au-hero-big">Stocks</h1>
     </div>
   </header>
-
-  <MarketTabs />
 
   {#if !data.q}
     <ul class="sectors" aria-label="Sectors">

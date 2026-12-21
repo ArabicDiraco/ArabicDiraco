@@ -61,20 +61,45 @@ export function todayLine(now = new Date()): string {
   return now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-/** A story from our newsroom, or one from an outside RSS feed (then it links out). */
+/** A story from our newsroom, or one from an outside RSS feed (now rendered on-site at /article/{hash}/{id}). */
 export type NewsItem = Article & { externalUrl?: string; sourceName?: string };
 
 export function isExternal(a: Article): boolean {
   return Boolean((a as NewsItem).externalUrl);
 }
 
-export function articleHref(a: Article): string {
-  return (a as NewsItem).externalUrl || `/news/${a.slug}`;
+function fnv1a32(input: string, seed: number): number {
+  let h = seed >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
-/** Extra link attributes for stories that open on the publisher's site. */
-export function linkAttrs(a: Article): Record<string, string> {
-  return isExternal(a) ? { target: '_blank', rel: 'noopener noreferrer nofollow' } : {};
+/**
+ * Deterministic `{ hash, idNumber }` pair for any article (both CMS and RSS),
+ * producing clean on-site URLs like `/article/a4f9c12e80/58392014`.
+ */
+export function articleRouteParts(
+  a: Pick<Article, 'id' | 'slug'> & { externalUrl?: string }
+): { hash: string; idNumber: string } {
+  const key = ((a as NewsItem).externalUrl || a.slug || a.id || 'story').trim();
+  const h1 = fnv1a32(key, 2166136261);
+  const h2 = fnv1a32(`ad:${key}`, 3735928559);
+  const hash = (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 10);
+  const numeric = 10_000_000 + (((h1 ^ Math.imul(h2, 2654435761)) >>> 0) % 90_000_000);
+  return { hash, idNumber: String(numeric) };
+}
+
+export function articleHref(a: Pick<Article, 'id' | 'slug'> & { externalUrl?: string }): string {
+  const { hash, idNumber } = articleRouteParts(a);
+  return `/article/${hash}/${idNumber}`;
+}
+
+/** Articles always open on-site so the reader never leaves Arabic Diraco. */
+export function linkAttrs(_a: Article): Record<string, string> {
+  return {};
 }
 
 /** Small label above a headline: the publisher for outside stories, else the section. */

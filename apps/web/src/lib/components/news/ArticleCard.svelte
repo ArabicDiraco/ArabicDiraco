@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Article } from '@arabicdiraco/sdk';
+  import { articleHref } from '$lib/news/articleView';
 
   export let article: Article;
   export let layout: 'horizontal' | 'vertical' | 'compact' = 'vertical';
@@ -13,7 +14,7 @@
 
 <article class="article-card layout-{layout}">
   {#if article.heroImageUrl}
-    <a href="/news/{article.slug}" class="hero-image-link" tabindex="-1" aria-hidden="true">
+    <a href={articleHref(article)} class="hero-image-link" tabindex="-1" aria-hidden="true">
       <img src={article.heroImageUrl} alt="" class="hero-image" loading="lazy" />
       {#if article.isBreakingNews}
         <span class="badge badge-breaking badge-overlay">BREAKING</span>
@@ -34,7 +35,7 @@
     </div>
 
     <h3 class="headline">
-      <a href="/news/{article.slug}" class="headline-link">{article.title}</a>
+      <a href={articleHref(article)} class="headline-link">{article.title}</a>
     </h3>
 
     {#if layout !== 'compact' && (article.subheadline || article.summary)}

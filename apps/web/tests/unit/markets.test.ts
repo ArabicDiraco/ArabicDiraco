@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatCompact, formatPercent, formatPrice, seriesChange } from '$lib/markets/format';
 import { MarketError, cached, clearMarketCache } from '$lib/server/markets/cache';
-import { validAsset } from '$lib/server/markets/watchlist';
+import { addToWatchlist, getWatchlist, isWatched, removeFromWatchlist, validAsset, watchlistAvailable } from '$lib/server/markets/watchlist';
 
 describe('market formatting', () => {
   it('formats prices, changes and big numbers', () => {
@@ -44,5 +44,24 @@ describe('watchlist input', () => {
     expect(validAsset('stock', 'aapl; drop')).toBeNull();
     expect(validAsset('crypto', '../x')).toBeNull();
     expect(validAsset('bond', 'X')).toBeNull();
+  });
+
+  it('persists add, check, list and remove via local SQLite fallback', async () => {
+    const uid = `test-wl-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    expect(watchlistAvailable()).toBe(true);
+    expect(await isWatched(uid, 'crypto', 'bitcoin')).toBe(false);
+
+    await addToWatchlist(uid, 'crypto', 'bitcoin', 'Bitcoin');
+    await addToWatchlist(uid, 'stock', 'AAPL', 'Apple Inc.');
+    expect(await isWatched(uid, 'crypto', 'bitcoin')).toBe(true);
+    expect(await isWatched(uid, 'stock', 'AAPL')).toBe(true);
+
+    const list = await getWatchlist(uid);
+    expect(list.map((i) => `${i.kind}:${i.symbol}`)).toEqual(expect.arrayContaining(['crypto:bitcoin', 'stock:AAPL']));
+
+    await removeFromWatchlist(uid, 'crypto', 'bitcoin');
+    await removeFromWatchlist(uid, 'stock', 'AAPL');
+    expect(await isWatched(uid, 'crypto', 'bitcoin')).toBe(false);
+    expect(await getWatchlist(uid)).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import type { Article } from '@arabicdiraco/sdk';
+  import { articleHref } from '$lib/news/articleView';
 
   export let items: Article[] = [];
   export let articles: Article[] = [];
@@ -47,7 +48,7 @@
         <div class="ticker-run" style="--ticker-duration: {duration}s">
           <div class="ticker-items" bind:this={track}>
             {#each displayItems as item, idx}
-              <a href="/news/{item.slug}" class="ticker-link">
+              <a href={articleHref(item)} class="ticker-link">
                 <span class="ticker-title">{item.title}</span>
                 {#if moving || idx < displayItems.length - 1}
                   <span class="ticker-separator" aria-hidden="true">•</span>
@@ -59,7 +60,7 @@
             <!-- second copy so the loop runs on without a jump; hidden from screen readers -->
             <div class="ticker-items" aria-hidden="true">
               {#each displayItems as item}
-                <a href="/news/{item.slug}" class="ticker-link" tabindex="-1">
+                <a href={articleHref(item)} class="ticker-link" tabindex="-1">
                   <span class="ticker-title">{item.title}</span>
                   <span class="ticker-separator">•</span>
                 </a>

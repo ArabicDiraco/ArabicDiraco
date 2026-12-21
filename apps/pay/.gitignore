@@ -1,0 +1,26 @@
+node_modules/
+build/
+.svelte-kit/
+.env
+.env.*
+!.env.example
+.DS_Store
+.claude/
+*.log
+
+# Backend (.NET)
+bin/
+obj/
+*.user
+*.suo
+.vs/
+App_Data/
+uploads/
+backend/**/cms-install.json
+
+# local screenshots of the app
+.screens/
+
+# local test chains for the wallet (chain data, keys of the local dev nodes)
+tools/wallet-devnet/.devnet/
+tools/wallet-devnet/node_modules

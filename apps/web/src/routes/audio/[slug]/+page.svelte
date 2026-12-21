@@ -97,17 +97,22 @@
             <LikeButton
               contentId={track.id}
               contentType="AudioTrack"
-              count={track.likeCount || 0}
-              isLiked={track.isLiked || false}
+              count={data.social.likeCount}
+              isLiked={data.social.isLiked}
             />
             <SaveButton
               contentId={track.id}
               contentType="AudioTrack"
-              isSaved={track.isSaved || false}
+              isSaved={data.social.isSaved}
+              title={track.title}
+              slug={track.id}
+              author={track.artist || ''}
             />
             <ShareButton
               title={track.title}
-              url="https://diraco.com/audio/{track.id}"
+              contentId={track.id}
+              contentType="AudioTrack"
+              count={data.social.shareCount}
             />
           </div>
         </div>

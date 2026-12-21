@@ -2,7 +2,6 @@
   import { onDestroy, onMount } from 'svelte';
   import { invalidate } from '$app/navigation';
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
   import { formatPercent, formatPrice, trend } from '$lib/markets/format';
   import type { BrokerageInstrument } from '@arabicdiraco/sdk';
@@ -45,8 +44,6 @@
     </div>
     <a class="ad-btn ad-btn--auto acct" href="/invest/account">{data.signedIn ? 'Your practice account' : 'Open a practice account'}</a>
   </header>
-
-  <MarketTabs />
 
   <p class="sim" role="note">
     <strong>Simulated.</strong> Prices on these pages are made up by a practice market, not taken from a stock exchange,

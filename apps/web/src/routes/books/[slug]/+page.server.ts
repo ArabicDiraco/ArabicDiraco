@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { getContentSocial } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   try {
@@ -8,15 +9,22 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       throw error(404, { message: 'Book not found', code: 'NOT_FOUND' } as any);
     }
 
-    const [chapters, progress] = await Promise.all([
+    const [chapters, progress, social] = await Promise.all([
       locals.arabicdiraco.getBookChapters(book.id).catch(() => []),
-      locals.user ? locals.arabicdiraco.getReadingProgress(book.id).catch(() => null) : null
+      locals.user ? locals.arabicdiraco.getReadingProgress(book.id).catch(() => null) : null,
+      getContentSocial('Book', book.id, locals.user?.id).catch(() => ({
+        likeCount: 0,
+        isLiked: false,
+        isSaved: false,
+        shareCount: 0
+      }))
     ]);
 
     return {
       book,
       chapters,
-      progress
+      progress,
+      social
     };
   } catch (err: unknown) {
     if ((err as any)?.status === 404) throw err;

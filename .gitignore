@@ -6,6 +6,9 @@ obj/
 .idea/
 .vscode/
 *.db
+*.db-wal
+*.db-shm
+.claude/
 *.log
 uploads/
 .env

@@ -1,6 +1,5 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MarketTabs from '$components/markets/MarketTabs.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
   import PriceChart from '$components/markets/PriceChart.svelte';
   import WatchButton from '$components/markets/WatchButton.svelte';
@@ -18,7 +17,7 @@
 <SeoHead title="{c.name} ({c.symbol}) price — Markets — Arabic Diraco" description="{c.name} price, chart and market figures." image={c.image ?? undefined} />
 
 <div class="au-page">
-  <MarketTabs />
+  <a class="ad-back" href="/markets">← Markets</a>
 
   <header class="head">
     <AssetMark kind="crypto" symbol={c.symbol} image={c.image} size={56} />

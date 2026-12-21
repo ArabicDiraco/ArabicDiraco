@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { getContentSocial } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
   try {
@@ -8,9 +9,15 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       throw error(404, { message: 'Article not found', code: 'NOT_FOUND' } as any);
     }
 
-    const [comments, relatedRes] = await Promise.all([
+    const [comments, relatedRes, social] = await Promise.all([
       locals.arabicdiraco.getComments(article.id, 'Article').catch(() => []),
-      locals.arabicdiraco.getNews({ category: article.category?.slug, pageSize: 7 }).catch(() => ({ items: [] }))
+      locals.arabicdiraco.getNews({ category: article.category?.slug, pageSize: 7 }).catch(() => ({ items: [] })),
+      getContentSocial('Article', article.id, locals.user?.id).catch(() => ({
+        likeCount: 0,
+        isLiked: false,
+        isSaved: false,
+        shareCount: 0
+      }))
     ]);
 
     let relatedArticles = (relatedRes.items || []).filter(a => a.id !== article.id);
@@ -25,7 +32,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     return {
       article,
       comments,
-      relatedArticles
+      relatedArticles,
+      social
     };
   } catch (err: unknown) {
     if ((err as any)?.status === 404) throw err;

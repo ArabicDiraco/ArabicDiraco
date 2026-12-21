@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeEntities, mixedPage, parseFeed, plainText, safeUrl, toArticle, type FeedSource } from '../../src/lib/server/news/rss';
-import { articleHref, kicker, linkAttrs } from '../../src/lib/news/articleView';
+import { articleHref, articleRouteParts, kicker, linkAttrs } from '../../src/lib/news/articleView';
+import { deleteStoredArticle, getStoredArticle, indexArticles } from '../../src/lib/server/news/articleStore';
 
 const now = new Date();
 const iso = (minsAgo: number) => new Date(now.getTime() - minsAgo * 60_000).toUTCString();
@@ -44,12 +45,21 @@ describe('rss parsing', () => {
     expect(safeUrl('http://a.example/x', true)).toBeUndefined();
   });
 
-  it('turns items into outside stories that link out', () => {
+  it('turns items into on-site /article/{hash}/{idNumber} stories that stay on Arabic Diraco', async () => {
     const a = toArticle(parseFeed(rss)[0], source);
-    expect(articleHref(a)).toBe('https://example.com/a?x=1&y=2');
-    expect(linkAttrs(a).target).toBe('_blank');
+    const parts = articleRouteParts(a);
+    expect(parts.hash).toMatch(/^[a-f0-9]{10}$/);
+    expect(parts.idNumber).toMatch(/^\d{8}$/);
+    expect(articleHref(a)).toBe(`/article/${parts.hash}/${parts.idNumber}`);
+    expect(linkAttrs(a)).toEqual({});
     expect(kicker(a)).toBe('Example');
     expect(a.category).toEqual({ name: 'Business', slug: 'business' });
+
+    await indexArticles([a]);
+    const stored = await getStoredArticle(parts.hash, parts.idNumber);
+    expect(stored?.title).toBe('Bitcoin & ether rally');
+    expect(stored?.externalUrl).toBe('https://example.com/a?x=1&y=2');
+    await deleteStoredArticle(parts.hash, parts.idNumber);
   });
 });
 

@@ -3,7 +3,7 @@
   import ShareButton from '$components/social/ShareButton.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
   import NewsThumb from '$components/news/NewsThumb.svelte';
-  import { articleImage, categoryName, shortDate, todayLine } from '$lib/news/articleView';
+  import { articleHref, articleImage, categoryName, shortDate, todayLine } from '$lib/news/articleView';
 
   export let data;
 </script>
@@ -58,7 +58,7 @@
             <li class="au-row">
               <div class="au-row-art"><CoverArt title={a.title} image={articleImage(a)} showTitle={false} /></div>
               <div class="au-row-main">
-                <h3 class="au-row-title wrap"><a href="/news/{a.slug}">{a.title}</a></h3>
+                <h3 class="au-row-title wrap"><a href={articleHref(a)}>{a.title}</a></h3>
                 <p class="au-meta"><span>{categoryName(a) || 'News'}</span><span class="sep"></span><span>{shortDate(a.publishedAtUtc)}</span></p>
               </div>
             </li>

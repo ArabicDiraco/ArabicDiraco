@@ -27,6 +27,22 @@ export interface MeetingSuggestion {
   place: string;
 }
 
+export interface PropertySuggestion {
+  id: string;
+  title: string;
+  href: string;
+  purpose: 'buy' | 'rent';
+  category: string;
+  city: string;
+  neighborhood: string;
+  price: number;
+  currency: string;
+  pricePeriod: 'total' | 'month' | 'year';
+  bedrooms: number;
+  bathrooms: number;
+  image: string | null;
+}
+
 export interface PageSuggestion {
   label: string;
   hint: string;
@@ -36,12 +52,13 @@ export interface PageSuggestion {
 export interface Suggestions {
   q: string;
   assets: AssetSuggestion[];
+  properties: PropertySuggestion[];
   stories: StorySuggestion[];
   meetings: MeetingSuggestion[];
   pages: PageSuggestion[];
 }
 
-export const EMPTY_SUGGESTIONS: Suggestions = { q: '', assets: [], stories: [], meetings: [], pages: [] };
+export const EMPTY_SUGGESTIONS: Suggestions = { q: '', assets: [], properties: [], stories: [], meetings: [], pages: [] };
 
 /** Normalise for matching: lower case, accents and punctuation off. */
 export function norm(s: string): string {

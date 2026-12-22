@@ -139,6 +139,33 @@ export function getStockProfile(symbol: string): Promise<StockProfile | null> {
   });
 }
 
+export interface ProviderStory {
+  title: string;
+  url: string;
+  summary: string;
+  published: string;
+  image: string | null;
+  publisher: string;
+  /** The stocks the story is tagged with. */
+  tickers: string[];
+}
+
+/** News from Massive, newest first: about one stock, or about the whole market. */
+export function getProviderNews(symbol?: string): Promise<ProviderStory[]> {
+  return cached(`stocks:news:${symbol ?? ''}`, 30 * MIN, async () => {
+    const json = await call(`/v2/reference/news?order=desc&sort=published_utc&limit=50${symbol ? `&ticker=${encodeURIComponent(symbol)}` : ''}`);
+    return (json.results ?? []).map((r: any) => ({
+      title: String(r.title ?? ''),
+      url: String(r.article_url ?? ''),
+      summary: String(r.description ?? ''),
+      published: String(r.published_utc ?? ''),
+      image: r.image_url ? String(r.image_url) : null,
+      publisher: String(r.publisher?.name ?? ''),
+      tickers: Array.isArray(r.tickers) ? r.tickers.map(String) : []
+    }));
+  });
+}
+
 /** `permit` is asked before calling the provider (a cached answer needs none). */
 export function searchStocks(query: string, permit?: () => boolean): Promise<SearchHit[]> {
   const q = query.trim().slice(0, 40);

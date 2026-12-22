@@ -1,11 +1,12 @@
 /**
- * Outside news from RSS feeds (the same sources the Investments app uses), turned into
+ * Outside news from RSS feeds (the same sources the Investments app uses) and from Massive, turned into
  * Article-shaped items so the news pages can mix them with our own stories.
  * Feeds are fetched on the server only, cached for a while, and every value is cleaned:
  * no markup survives, and only http(s) links and https images are kept.
  */
 import type { Article } from '@arabicdiraco/sdk';
 import { cached } from '$lib/server/markets/cache';
+import { getProviderNews, stocksAvailable, type ProviderStory } from '$lib/server/markets/stocks';
 import type { NewsItem } from '$lib/news/articleView';
 import { enrichMissingImages, indexArticles } from '$lib/server/news/articleStore';
 
@@ -223,6 +224,45 @@ async function loadFeed(source: FeedSource): Promise<NewsItem[]> {
   });
 }
 
+// ---------- Massive ----------
+
+/** Services that pass on what companies write about themselves. */
+const PRESS_RELEASES = /globe ?newswire|pr ?newswire|business ?wire|accesswire|newsfile/i;
+/** Massive sends dozens of stock columns a day; more than this would push the other news off the page. */
+const MARKET_STORIES = { all: 2, business: 8 };
+
+/** Provider stories as news items. Press releases are only used when there is nothing else and `allowReleases` is on. */
+export function providerArticles(stories: ProviderStory[], allowReleases: boolean): NewsItem[] {
+  const written = stories.filter((s) => !PRESS_RELEASES.test(s.publisher));
+  const chosen = written.length || !allowReleases ? written : stories;
+  return chosen.flatMap((s) => {
+    const title = plainText(s.title).slice(0, 300);
+    const link = safeUrl(s.url);
+    const date = new Date(s.published);
+    if (!title || !link || !s.publisher || Number.isNaN(date.getTime())) return [];
+    const content = plainText(s.summary);
+    const summary = content.length > 280 ? content.slice(0, 277).replace(/\s+\S*$/, '') + '…' : content;
+    const image = s.image ? safeUrl(s.image, true) : undefined;
+    return [toArticle({ title, link, summary, content, published: date.toISOString(), image }, { name: s.publisher, url: '', section: 'business' })];
+  });
+}
+
+async function marketNews(max: number): Promise<NewsItem[]> {
+  return stocksAvailable() ? providerArticles(await getProviderNews(), false).slice(0, max) : [];
+}
+
+/** News about one stock. Empty when there is none or the provider doesn't answer. */
+export async function getStockNews(symbol: string, max = 6): Promise<NewsItem[]> {
+  if (!stocksAvailable()) return [];
+  const stories = await getProviderNews(symbol).catch(() => [] as ProviderStory[]);
+  // A fund that holds the stock tags it too, along with many others: stories about few stocks come first.
+  const about = stories.filter((s) => s.tickers.length <= 2);
+  const items = [...providerArticles(about, true), ...providerArticles(stories.filter((s) => !about.includes(s)), false)].slice(0, max);
+  // Stored before the reader can tap one, so its page exists.
+  await indexArticles(items).catch(() => undefined);
+  return items;
+}
+
 export interface FeedFilter {
   category?: string;
   query?: string;
@@ -231,7 +271,11 @@ export interface FeedFilter {
 /** All outside stories, newest first, one per link, optionally for one section or matching a search. */
 export async function getFeedNews(filter: FeedFilter = {}, sources = FEED_SOURCES): Promise<NewsItem[]> {
   const chosen = filter.category ? sources.filter((s) => s.section === filter.category) : sources;
-  const lists = await Promise.all(chosen.map((s) => loadFeed(s).catch(() => [] as NewsItem[])));
+  const loads = chosen.map(loadFeed);
+  if (sources === FEED_SOURCES && (!filter.category || filter.category === 'business')) {
+    loads.push(marketNews(filter.category || filter.query ? MARKET_STORIES.business : MARKET_STORIES.all));
+  }
+  const lists = await Promise.all(loads.map((l) => l.catch(() => [] as NewsItem[])));
   const cutoff = Date.now() - MAX_AGE_MS;
   const seen = new Set<string>();
   const titles = new Set<string>();

@@ -138,7 +138,7 @@ struct AssetView: View {
             let page = try await API.asset(kind: kind, symbol: symbol, range: range)
             guard !Task.isCancelled else { return }
             state = .loaded(page)
-            if stories.isEmpty, let found = try? await API.news(query: page.newsQuery), !Task.isCancelled {
+            if stories.isEmpty, let found = try? await API.news(query: page.newsQuery, stock: kind == "stock" ? symbol : nil), !Task.isCancelled {
                 stories = Array(found.stories.prefix(4))
             }
         } catch {

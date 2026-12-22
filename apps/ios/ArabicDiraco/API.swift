@@ -22,10 +22,11 @@ enum API {
         return URL(string: text, relativeTo: site)?.absoluteURL
     }
 
-    static func news(section: String = "all", query: String = "", page: Int = 1) async throws -> StoryPage {
+    static func news(section: String = "all", query: String = "", stock: String? = nil, page: Int = 1) async throws -> StoryPage {
         var items = [URLQueryItem(name: "page", value: String(page))]
         if section != "all" { items.append(URLQueryItem(name: "section", value: section)) }
         if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
+        if let stock { items.append(URLQueryItem(name: "stock", value: stock)) }
         return try await get(["news"], items, keep: query.isEmpty && page == 1)
     }
 

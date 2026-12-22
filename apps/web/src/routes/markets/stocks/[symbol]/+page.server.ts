@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { catalogEntry } from '$lib/markets/catalog';
 import { STOCK_RANGES, STOCK_SYMBOL, type StockRange } from '$lib/markets/types';
 import { getStockChart, getStockProfile, getStockQuote, stocksAvailable } from '$lib/server/markets/stocks';
+import { getStockNews } from '$lib/server/news/rss';
 import { isWatched } from '$lib/server/markets/watchlist';
 
 export const load: PageServerLoad = async ({ params, url, locals, depends }) => {
@@ -37,6 +38,8 @@ export const load: PageServerLoad = async ({ params, url, locals, depends }) => 
     profile: p,
     range,
     chart: chart.status === 'fulfilled' ? chart.value : [],
-    watched: watched.status === 'fulfilled' ? watched.value : false
+    watched: watched.status === 'fulfilled' ? watched.value : false,
+    // Asked last and sent on when it's there: the provider limits requests, and the price and company go first.
+    news: getStockNews(symbol)
   };
 };

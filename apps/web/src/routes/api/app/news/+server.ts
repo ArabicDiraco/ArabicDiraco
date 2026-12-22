@@ -1,9 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { newsCategories } from '$lib/news/articleView';
+import { STOCK_SYMBOL } from '$lib/markets/types';
 import { appHeaders, appStory } from '$lib/server/appFeed';
 import { appConfig } from '$lib/server/appConfig';
-import { getFeedNews, mixedPage } from '$lib/server/news/rss';
+import { getFeedNews, getStockNews, mixedPage } from '$lib/server/news/rss';
 
 const PAGE_SIZE = 20;
 
@@ -15,6 +16,12 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const query = url.searchParams.get('q')?.trim().slice(0, 100) || undefined;
 
   const config = await appConfig();
+  // A stock's page asks for news about that stock; the search for its name is what's left when there is none.
+  const stock = (url.searchParams.get('stock') ?? '').toUpperCase();
+  if (page === 1 && STOCK_SYMBOL.test(stock) && config?.features.outsideNews !== false) {
+    const found = await getStockNews(stock);
+    if (found.length) return json({ stories: found.map(appStory), hasMore: false }, { headers: appHeaders });
+  }
   const feed = config?.features.outsideNews === false ? [] : await getFeedNews({ category, query });
   const { items, totalCount } = await mixedPage(
     (count) => locals.arabicdiraco.getNews({ category, query, page: 1, pageSize: count }),

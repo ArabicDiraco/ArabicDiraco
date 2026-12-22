@@ -4,6 +4,7 @@
   import PriceChart from '$components/markets/PriceChart.svelte';
   import WatchButton from '$components/markets/WatchButton.svelte';
   import { formatChange, formatCompact, formatPercent, formatPrice, seriesChange, tradingDay, trend } from '$lib/markets/format';
+  import NewsThumb from '$components/news/NewsThumb.svelte';
   import { STOCK_RANGES } from '$lib/markets/types';
 
   export let data;
@@ -91,6 +92,19 @@
       </section>
     {/if}
   </div>
+
+  {#await data.news then news}
+    {#if news.length}
+      <section class="news" aria-labelledby="news-h">
+        <h2 class="au-section-title" id="news-h">In the news</h2>
+        <div class="tiles">
+          {#each news as article (article.id)}
+            <NewsThumb {article} />
+          {/each}
+        </div>
+      </section>
+    {/if}
+  {/await}
 
   <p class="mk-note disclaimer">For information only, not investment advice. Data: Massive.</p>
 </div>
@@ -288,6 +302,17 @@
     cursor: pointer;
   }
 
+  .news {
+    margin-top: 3rem;
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-top: 1rem;
+  }
+
   .disclaimer {
     margin-top: 3rem;
   }
@@ -297,6 +322,8 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

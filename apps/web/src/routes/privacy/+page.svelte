@@ -1,0 +1,159 @@
+<script lang="ts">
+  import { env } from '$env/dynamic/public';
+  import SeoHead from '$components/common/SeoHead.svelte';
+
+  // Keep this page true: change it together with the code when we store or share something new.
+  const updated = '22 December 2026';
+  const email = (env.PUBLIC_PRIVACY_EMAIL || '').trim();
+</script>
+
+<SeoHead
+  title="Privacy — Arabic Diraco"
+  description="What the Arabic Diraco website and iPhone app keep about you, why, who else is involved, and what you can ask us to do."
+/>
+
+<div class="au-page">
+  <article class="privacy">
+    <h1 class="au-hero-big">Privacy</h1>
+    <p class="muted">Last updated {updated}</p>
+
+    <p>
+      This page is about the Arabic Diraco website and iPhone app, run by Arabic Diraco Inc and Arabic Diraco L.L.C S.O.C
+      (“we”). It says what we keep about you, why, and what you can do about it.
+    </p>
+
+    <h2>In short</h2>
+    <ul>
+      <li>You can read the news without an account.</li>
+      <li>We don't show ads, use advertising trackers or sell your data.</li>
+      <li>Our cookies are only for logging in and staying logged in.</li>
+      <li>The iPhone app has no login. Stories you save in it stay on your phone.</li>
+    </ul>
+
+    <h2>When you visit the website</h2>
+    <p>
+      Our servers and hosting company receive your IP address and browser type, as with any website. We use them to send you
+      the page, keep the site safe and stop abuse. We may count page views and plays to see what is read and heard. Those
+      records can include a scrambled form of your IP address, your browser type and, if you are logged in, your account.
+    </p>
+
+    <h2>When you have an account</h2>
+    <ul>
+      <li><strong>Account:</strong> your name, email address, photo and a record of your login, including your browser type.</li>
+      <li><strong>Public profile:</strong> the username, name, photo, bio, location, website and interests you fill in. Anyone can see these.</li>
+      <li><strong>What you do here:</strong> likes, saves, shares, comments, books and media you open, your watchlist and your settings.</li>
+      <li>
+        <strong>Messages:</strong> the text of your chats and when you sent and read them. They are stored on our servers and are
+        not end-to-end encrypted, so don't send passwords or bank details.
+      </li>
+      <li>
+        <strong>Banking and investing:</strong> if you use these pages, the linked account's name, number and balance, and the
+        orders you enter.
+      </li>
+      <li><strong>HomeNet:</strong> homes and searches you save.</li>
+    </ul>
+    <p>We use this to run the parts of Diraco you use. You can turn personal recommendations off in <a href="/settings">Settings</a>.</p>
+
+    <h2>When you ask about a home</h2>
+    <p>
+      The HomeNet form asks for your name, email address, phone number, message and preferred date. You don't need an account. We
+      use it, with the agent for that home, to answer you.
+    </p>
+
+    <h2>The iPhone app</h2>
+    <p>
+      The app gets news, radio, podcasts and prices from our website, so our servers receive your IP address. Saved stories and
+      the latest lists are kept on your phone and go away when you delete the app. The app doesn't ask for your location,
+      contacts, photos, camera or microphone. Pages such as Messages and HomeNet open our website, where the rest of this page applies.
+    </p>
+
+    <h2>Cookies and storage in your browser</h2>
+    <ul>
+      <li><strong>Login cookies:</strong> keep you logged in for up to 30 days. Logging out removes them.</li>
+      <li><strong>Short login cookies:</strong> used while you log in, for 15 minutes or less.</li>
+      <li><strong>Browser storage:</strong> remembers your theme, volume, playback speed and reading settings. It is not sent to us.</li>
+    </ul>
+
+    <h2>Other companies involved</h2>
+    <p>These companies receive data because of how the site works. Each has its own privacy policy.</p>
+    <ul>
+      <li><strong>Netlify and Turso</strong> host the website and its database.</li>
+      <li><strong>ipwho.is</strong> may receive your IP address to tell us which country you are in, because some countries can't use the site.</li>
+      <li><strong>AUTHENTIC</strong> handles login when you use it.</li>
+      <li><strong>Google Fonts</strong> sends the site's lettering, so Google receives your IP address.</li>
+      <li><strong>Luma</strong> handles registration for meetings. What you type in its form goes to Luma.</li>
+      <li>
+        <strong>News, picture and audio sources:</strong> pictures, radio streams and podcasts can come straight from the publisher or
+        station, which then receives your IP address. The same happens when you open a story on a publisher's site.
+      </li>
+    </ul>
+    <p>
+      These companies may handle data in other countries. We also share data when the law requires it.
+    </p>
+
+    <h2>How long we keep it</h2>
+    <p>
+      We keep account data, messages and HomeNet requests until they are deleted or you ask us to delete them, unless the law says we
+      must keep something longer. You can remove likes, saves and saved homes yourself at any time.
+    </p>
+
+    <h2>What you can ask</h2>
+    <p>
+      You can ask to see your data, get a copy, correct it or have it deleted. You can also object to how we use it. We may ask
+      you to show that the account is yours. If you are not happy with our answer, you can complain to the data protection
+      authority where you live.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      {#if email}
+        Write to <a href="mailto:{email}">{email}</a>.
+      {:else}
+        Reach us through the <a href="/contact">contact page</a>.
+      {/if}
+      If we change this page, we change the date at the top.
+    </p>
+  </article>
+</div>
+
+<style>
+  .privacy {
+    max-width: 42rem;
+    margin-inline: auto;
+    color: var(--ad-text);
+    line-height: 1.65;
+  }
+
+  .privacy h2 {
+    margin: 2.25rem 0 0.5rem;
+    font-family: var(--ad-heading-font);
+    font-size: 1.25rem;
+    letter-spacing: -0.015em;
+    color: var(--ad-ink);
+  }
+
+  .privacy p {
+    margin: 0 0 0.75rem;
+  }
+
+  .privacy .muted {
+    margin: 0.5rem 0 1.5rem;
+    color: var(--ad-muted);
+  }
+
+  .privacy ul {
+    margin: 0 0 0.75rem;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  .privacy li {
+    margin-bottom: 0.4rem;
+  }
+
+  .privacy a {
+    color: var(--ad-palm);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+</style>

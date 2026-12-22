@@ -30,5 +30,21 @@ struct RootView: View {
             MoreView()
                 .tabItem { Label("More", systemImage: "square.grid.2x2") }
         }
+        .shrinksTabBarOnScroll()
+    }
+}
+
+private extension View {
+    /// iOS 26 draws the tab bar as floating glass by itself; this also makes it shrink while reading.
+    @ViewBuilder func shrinksTabBarOnScroll() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
     }
 }

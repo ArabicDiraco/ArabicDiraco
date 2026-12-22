@@ -5,6 +5,7 @@ import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
 import { getAuthenticSessionUser } from '$lib/server/authenticSession';
 import { secureCookies } from '$lib/server/centralAuth';
 import { ensureSiteSchema, isTursoConfigured } from '$lib/server/turso';
+import { homenetClosed } from '$lib/server/homenetAccess';
 import { ensureProfile, withSiteProfile } from '$lib/server/siteProfile';
 
 const SAFE_DOMAINS = new Set([
@@ -50,6 +51,13 @@ export const handle: Handle = async ({ event, resolve }) => {
       }
     });
   }
+  if (homenetClosed(event.route.id, event.request.method, event.url.searchParams)) {
+    return new Response(JSON.stringify({ error: 'Only administrators can do this, in Admin.' }), {
+      status: 403,
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+    });
+  }
+
   const apiUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
 
   if (isTursoConfigured()) {

@@ -155,9 +155,7 @@ struct MiniPlayer: ViewModifier {
                 .padding(.leading, 10)
                 .padding(.trailing, 6)
                 .padding(.vertical, 8)
-                .background(.white, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.line))
-                .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+                .floatingPanel()
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
             }
@@ -167,4 +165,23 @@ struct MiniPlayer: ViewModifier {
 
 extension View {
     func miniPlayer() -> some View { modifier(MiniPlayer()) }
+
+    /// Glass on iOS 26, like the tab bar below it; a white card with a soft shadow before that.
+    @ViewBuilder fileprivate func floatingPanel() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular, in: .rect(cornerRadius: 22))
+        } else {
+            whitePanel()
+        }
+        #else
+        whitePanel()
+        #endif
+    }
+
+    private func whitePanel() -> some View {
+        background(.white, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.line))
+            .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+    }
 }

@@ -64,6 +64,7 @@ struct MoreView: View {
 
                 HStack(spacing: 20) {
                     Button("About") { webPage = WebPage(url: API.page("/about")) }
+                    Button("Privacy") { webPage = WebPage(url: API.page("/privacy")) }
                     Button("Contact") { webPage = WebPage(url: API.page("/contact")) }
                 }
                 .font(.footnote)

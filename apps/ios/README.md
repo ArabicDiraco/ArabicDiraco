@@ -5,7 +5,8 @@ White and simple, with the colours, fonts and logo of the website (`/DESIGN.md`)
 
 ## Run it
 
-You need a Mac with Xcode 16 or newer. The app runs on iOS 17 and later.
+You need a Mac with Xcode 26 for the glass tab bar, which shows on iOS 26 and later. Xcode 16 also builds the app, with
+the older flat bar. The app runs on iOS 17 and later.
 
 1. Open `apps/ios/ArabicDiraco.xcodeproj`.
 2. Click the project, then **Signing & Capabilities**, and choose your team. The bundle ID is `com.diraco.app`; change it if it is taken.

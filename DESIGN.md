@@ -45,6 +45,7 @@ Shadows and greys are neutral. Never blue-tinted (`rgba(14, 42, 63, …)` is the
 - **Cards** (`.ad-card`): white, 16px corners, `--ad-card-line` hairline, `--shadow-md`; hover raises to `--shadow-lg`. No coloured hover borders.
 - **Tables** (`.mk-table`): rows separated by a 1px **dashed** `--ad-line`; numbers use tabular figures.
 - **Labels/kickers** (`.ad-kicker`): 11px, semibold, uppercase, `letter-spacing: .06em`, `--ad-muted`.
+- **Bottom navigation** (`MobileNav.svelte`): a floating glass pill like iOS 26. See-through white, `blur(20px) saturate(180%)`, a light inner edge, and a soft grey pill behind the page you are on. Glass is for this bar only, not for cards or panels. The iPhone app uses Apple's own glass tab bar.
 - **Headings**: Plus Jakarta Sans, `letter-spacing: -0.015em`.
 - **Alerts**: 12px corners, tinted background, no thick left border.
 

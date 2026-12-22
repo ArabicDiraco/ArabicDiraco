@@ -63,7 +63,9 @@ The page also warns, and asks for a tick, when a trade moves the price by 3% or 
 
 ### What was tested, and where
 
-**Swap and Earn, on a local chain with the real Uniswap v3 and Aave v3 contracts** (`src/lib/wallet/defi.integration.test.ts`, 9 tests, and in the browser at phone size): native coin to token, token to native coin, a two-pool route, exact approvals, refusal after a price move, refusal of tampered quotes, no market, too little balance, deposit, a year of interest, partial and full withdrawal, and the history.
+**Swap and Earn, on a local chain with the real Uniswap v3 and Aave v3 contracts** (`src/lib/wallet/defi.integration.test.ts`, 10 tests, and in the browser at phone size): native coin to token, token to native coin, a two-pool route, exact approvals, refusal after a price move, refusal of tampered quotes, no market, too little balance, deposit, a year of interest, partial and full withdrawal, a busy server, and the history.
+
+**Swap and Earn on Ethereum mainnet, reading only** (22 December 2026, nothing signed or sent): prices for ETH, USDT and USDC in line with CoinGecko, and the Aave rates for USDT and USDC. No real swap or deposit has been made on any public network.
 
 **Tested end to end on the local test chains** (real nodes running on this machine, real signing and broadcasting, no mocks):
 

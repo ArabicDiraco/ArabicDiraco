@@ -8,7 +8,7 @@ import { createWalletEngineWithAdapter } from '$lib/wallet-core/src/wallet/engin
 import { WdkCoreAdapter } from '$lib/wallet-core/src/wdk/wdk-core.js';
 import { MemoryStorage, PassphraseUnlock, SpyCryptoWorker } from '$lib/wallet-core/test/fakes.js';
 import type { Asset, SwapQuote, WalletEngine } from '$lib/wallet-core/src/index.js';
-import { ApprovalNeededError, InsufficientFundsError, NoSwapRouteError, PriceMovedError, UnsupportedAssetError, UnsupportedChainError } from '$lib/wallet-core/src/errors.js';
+import { ApprovalNeededError, InsufficientFundsError, NetworkUnavailableError, NoSwapRouteError, PriceMovedError, UnsupportedAssetError, UnsupportedChainError } from '$lib/wallet-core/src/errors.js';
 import { localNetwork, type NetworkDef } from './networks';
 import { createHistoryProvider } from './history';
 
@@ -162,4 +162,18 @@ run('swap and earn on a local chain', () => {
     expect(new Set(act.map((a) => a.hash)).size).toBe(act.length);
     expect(act.find((a) => a.kind === 'swap' && a.asset.token && a.bought?.asset.symbol === 'USDT')).toBeTruthy();
   }, 30_000);
+
+  it('gives up on a busy server within seconds and says the network is unreachable', async () => {
+    const http = await import('node:http');
+    const busy = http.createServer((_q, r) => void r.writeHead(429).end()).listen(0, '127.0.0.1');
+    await new Promise((r) => busy.once('listening', r));
+    const url = `http://127.0.0.1:${(busy.address() as { port: number }).port}`;
+    const cfg = net.chains.ethereum!;
+    const other = createWalletEngineWithAdapter(new WdkCoreAdapter(), { storage: new MemoryStorage(), crypto: new SpyCryptoWorker(), unlock: new PassphraseUnlock('busy test passphrase') }, { chains: { ethereum: { ...cfg, rpcUrls: [url] } as typeof cfg }, assets: net.assets });
+    await other.createWallet();
+    await other.unlock();
+    await expect(other.quoteSwap({ from: ETH, to: USDC, amount: 10n ** 17n, slippageBps: 50 })).rejects.toBeInstanceOf(NetworkUnavailableError);
+    await other.lock();
+    busy.close();
+  }, 25_000);
 });

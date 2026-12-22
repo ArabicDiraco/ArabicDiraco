@@ -13,7 +13,7 @@
  *    agreed minimum, or when that minimum is far below the market (a bad or tampered quote).
  *  - Every swap carries a deadline, so a stuck transaction can't execute hours later.
  */
-import { Interface, JsonRpcProvider, Network, solidityPacked } from "ethers";
+import { FetchRequest, Interface, JsonRpcProvider, Network, solidityPacked } from "ethers";
 import type { Asset, EarnMarket, SwapOrder, SwapQuote, SwapRequest } from "../types.js";
 import {
   ApprovalNeededError,
@@ -80,7 +80,11 @@ export class EvmDefi {
   constructor(cfg: EvmChainConfig) {
     this.#cfg = cfg;
     const net = Network.from(cfg.chainId);
-    this.#rpc = new JsonRpcProvider(cfg.rpcUrls[0], net, { staticNetwork: net, batchMaxCount: 1 });
+    // ethers retries a busy server for 5 minutes by default; tell the user much sooner.
+    const url = new FetchRequest(cfg.rpcUrls[0]!);
+    url.timeout = 15_000;
+    url.setThrottleParams({ maxAttempts: 5 }); // the pauses double each time; five tries is about 8 seconds at most
+    this.#rpc = new JsonRpcProvider(url, net, { staticNetwork: net, batchMaxCount: 1 });
     this.#rpc.pollingInterval = 1500;
   }
 

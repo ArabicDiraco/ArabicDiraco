@@ -1,0 +1,31 @@
+{
+  "name": "@arabicdiraco/homenet",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HomeNet (homenet.ae) — CMS-connected Real Estate website by Arabic Diraco.",
+  "scripts": {
+    "dev": "vite dev --port 3005",
+    "build": "vite build",
+    "start": "node build",
+    "preview": "vite preview --port 3005",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@arabicdiraco/geo-guard": "workspace:*",
+    "@arabicdiraco/sdk": "workspace:*",
+    "@authic/dotcode": "file:./vendor/authic-dotcode",
+    "@authic/login-server": "file:./vendor/authic-login-server",
+    "@libsql/client": "^0.14.0",
+    "@sveltejs/adapter-node": "^5.2.11"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "^2.16.1",
+    "@sveltejs/vite-plugin-svelte": "^4.0.4",
+    "@types/node": "^22.10.7",
+    "svelte": "^5.19.2",
+    "svelte-check": "^4.1.4",
+    "typescript": "^5.7.3",
+    "vite": "^5.4.11"
+  }
+}

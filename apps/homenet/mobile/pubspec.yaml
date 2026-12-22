@@ -1,0 +1,48 @@
+name: homenet
+description: HomeNet (homenet.ae) for Android and iPhone.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_svg: ^2.6.0
+  http: ^1.7.0
+  intl: ^0.20.3
+  material_ui: ^1.14.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/user.png
+    - assets/logo/
+    - assets/sky/
+    - assets/stickers/
+    - assets/licenses/
+  fonts:
+    - family: Inter
+      fonts:
+        - { asset: assets/fonts/Inter-400.ttf }
+        - { asset: assets/fonts/Inter-500.ttf, weight: 500 }
+        - { asset: assets/fonts/Inter-600.ttf, weight: 600 }
+        - { asset: assets/fonts/Inter-700.ttf, weight: 700 }
+    - family: PlexArabic
+      fonts:
+        - { asset: assets/fonts/PlexArabic-400.ttf }
+        - { asset: assets/fonts/PlexArabic-500.ttf, weight: 500 }
+        - { asset: assets/fonts/PlexArabic-600.ttf, weight: 600 }
+        - { asset: assets/fonts/PlexArabic-700.ttf, weight: 700 }
+    - family: Jakarta
+      fonts:
+        - { asset: assets/fonts/Jakarta-600.ttf, weight: 600 }

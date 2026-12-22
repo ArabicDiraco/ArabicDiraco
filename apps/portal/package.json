@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@arabicdiraco/geo-guard": "workspace:*",
     "@arabicdiraco/sdk": "workspace:*",
     "@sveltejs/adapter-node": "^5.2.11"
   },

@@ -8,6 +8,7 @@ obj/
 *.db
 *.db-wal
 *.db-shm
+.data/
 .claude/
 *.log
 uploads/

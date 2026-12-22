@@ -76,7 +76,10 @@ public class CorsOriginsTests
 
         Assert.True(CorsOrigins.IsAllowed("https://diraco.com", origins, allowLoopback: false));
         Assert.True(CorsOrigins.IsAllowed("https://diraco.ae", origins, allowLoopback: false));
+        Assert.True(CorsOrigins.IsAllowed("https://homenet.ae", origins, allowLoopback: false));
+        Assert.True(CorsOrigins.IsAllowed("https://www.homenet.ae", origins, allowLoopback: false));
         Assert.False(CorsOrigins.IsAllowed("http://diraco.com", origins, allowLoopback: false));
+        Assert.False(CorsOrigins.IsAllowed("http://homenet.ae", origins, allowLoopback: false));
         Assert.False(CorsOrigins.IsAllowed("https://diraco.com.evil.example", origins, allowLoopback: false));
     }
 

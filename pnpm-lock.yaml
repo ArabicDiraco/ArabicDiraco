@@ -10,6 +10,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
       '@arabicdiraco/sdk':
         specifier: workspace:*
         version: link:../../packages/arabicdiraco-sdk-typescript
@@ -53,6 +56,9 @@ importers:
 
   apps/diraco:
     dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
       '@arabicdiraco/sdk':
         specifier: workspace:*
         version: link:../../packages/arabicdiraco-sdk-typescript
@@ -88,8 +94,54 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.2)(happy-dom@17.6.3)(supports-color@10.2.2)(terser@5.51.2)
 
+  apps/homenet:
+    dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
+      '@arabicdiraco/sdk':
+        specifier: workspace:*
+        version: link:../../packages/arabicdiraco-sdk-typescript
+      '@authic/dotcode':
+        specifier: file:./vendor/authic-dotcode
+        version: file:apps/homenet/vendor/authic-dotcode
+      '@authic/login-server':
+        specifier: file:./vendor/authic-login-server
+        version: file:apps/homenet/vendor/authic-login-server
+      '@libsql/client':
+        specifier: ^0.14.0
+        version: 0.14.0
+      '@sveltejs/adapter-node':
+        specifier: ^5.2.11
+        version: 5.5.7(@sveltejs/kit@2.70.3(@sveltejs/vite-plugin-svelte@4.0.4(supports-color@10.2.2)(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))(svelte@5.57.0)(typescript@5.9.3)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))
+    devDependencies:
+      '@sveltejs/kit':
+        specifier: ^2.16.1
+        version: 2.70.3(@sveltejs/vite-plugin-svelte@4.0.4(supports-color@10.2.2)(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))(svelte@5.57.0)(typescript@5.9.3)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^4.0.4
+        version: 4.0.4(supports-color@10.2.2)(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2))
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.2
+      svelte:
+        specifier: ^5.19.2
+        version: 5.57.0
+      svelte-check:
+        specifier: ^4.1.4
+        version: 4.7.6(picomatch@4.0.7)(svelte@5.57.0)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.11
+        version: 5.4.21(@types/node@22.20.2)(terser@5.51.2)
+
   apps/pay:
     dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
       '@prysel/sso':
         specifier: file:./vendor/prysel-sso
         version: file:apps/pay/vendor/prysel-sso
@@ -169,6 +221,9 @@ importers:
 
   apps/portal:
     dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
       '@arabicdiraco/sdk':
         specifier: workspace:*
         version: link:../../packages/arabicdiraco-sdk-typescript
@@ -201,8 +256,54 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.2)(happy-dom@17.6.3)(supports-color@10.2.2)(terser@5.51.2)
 
+  apps/telebey:
+    dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
+      '@arabicdiraco/sdk':
+        specifier: workspace:*
+        version: link:../../packages/arabicdiraco-sdk-typescript
+      '@authic/dotcode':
+        specifier: file:./vendor/authic-dotcode
+        version: file:apps/telebey/vendor/authic-dotcode
+      '@authic/login-server':
+        specifier: file:./vendor/authic-login-server
+        version: file:apps/telebey/vendor/authic-login-server
+      '@libsql/client':
+        specifier: ^0.14.0
+        version: 0.14.0
+      '@sveltejs/adapter-node':
+        specifier: ^5.2.11
+        version: 5.5.7(@sveltejs/kit@2.70.3(@sveltejs/vite-plugin-svelte@4.0.4(supports-color@10.2.2)(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))(svelte@5.57.0)(typescript@5.9.3)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))
+    devDependencies:
+      '@sveltejs/kit':
+        specifier: ^2.16.1
+        version: 2.70.3(@sveltejs/vite-plugin-svelte@4.0.4(supports-color@10.2.2)(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2)))(svelte@5.57.0)(typescript@5.9.3)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2))
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^4.0.4
+        version: 4.0.4(supports-color@10.2.2)(svelte@5.57.0)(vite@5.4.21(@types/node@22.20.2)(terser@5.51.2))
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.2
+      svelte:
+        specifier: ^5.19.2
+        version: 5.57.0
+      svelte-check:
+        specifier: ^4.1.4
+        version: 4.7.6(picomatch@4.0.7)(svelte@5.57.0)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.11
+        version: 5.4.21(@types/node@22.20.2)(terser@5.51.2)
+
   apps/web:
     dependencies:
+      '@arabicdiraco/geo-guard':
+        specifier: workspace:*
+        version: link:../../packages/geo-guard
       '@arabicdiraco/sdk':
         specifier: workspace:*
         version: link:../../packages/arabicdiraco-sdk-typescript
@@ -265,6 +366,15 @@ importers:
         specifier: ^5.0.0
         version: 5.9.3
 
+  packages/geo-guard:
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.2
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
   packages/prysel-sso:
     devDependencies:
       typescript:
@@ -276,8 +386,22 @@ packages:
   '@adraffy/ens-normalize@1.11.1':
     resolution: {integrity: sha512-nhCBV3quEgesuf7c7KYfperqSS14T8bYuvJ8PcLJp6znkZpFc0AuW4qBtr8eKVyPPe/8RSr7sglCWPU5eaxwKQ==}
 
+  '@authic/dotcode@file:apps/homenet/vendor/authic-dotcode':
+    resolution: {directory: apps/homenet/vendor/authic-dotcode, type: directory}
+
+  '@authic/dotcode@file:apps/telebey/vendor/authic-dotcode':
+    resolution: {directory: apps/telebey/vendor/authic-dotcode, type: directory}
+
   '@authic/dotcode@file:apps/web/vendor/authic-dotcode':
     resolution: {directory: apps/web/vendor/authic-dotcode, type: directory}
+
+  '@authic/login-server@file:apps/homenet/vendor/authic-login-server':
+    resolution: {directory: apps/homenet/vendor/authic-login-server, type: directory}
+    engines: {node: '>=18'}
+
+  '@authic/login-server@file:apps/telebey/vendor/authic-login-server':
+    resolution: {directory: apps/telebey/vendor/authic-login-server, type: directory}
+    engines: {node: '>=18'}
 
   '@authic/login-server@file:apps/web/vendor/authic-login-server':
     resolution: {directory: apps/web/vendor/authic-login-server, type: directory}
@@ -5773,7 +5897,15 @@ snapshots:
 
   '@adraffy/ens-normalize@1.11.1': {}
 
+  '@authic/dotcode@file:apps/homenet/vendor/authic-dotcode': {}
+
+  '@authic/dotcode@file:apps/telebey/vendor/authic-dotcode': {}
+
   '@authic/dotcode@file:apps/web/vendor/authic-dotcode': {}
+
+  '@authic/login-server@file:apps/homenet/vendor/authic-login-server': {}
+
+  '@authic/login-server@file:apps/telebey/vendor/authic-login-server': {}
 
   '@authic/login-server@file:apps/web/vendor/authic-login-server': {}
 

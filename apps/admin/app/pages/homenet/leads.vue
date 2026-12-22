@@ -17,26 +17,43 @@ interface HomeNetLead {
 }
 
 const leads = ref<HomeNetLead[]>([]);
+const { problem } = useHomeNet();
 const loading = ref(true);
+const error = ref('');
+const toDelete = ref<HomeNetLead | null>(null);
 
 async function load() {
   loading.value = true;
   try {
     const res = await $fetch<{ items: HomeNetLead[] }>('/api/homenet/leads');
     leads.value = res.items || [];
+    error.value = '';
+  } catch (e) {
+    error.value = problem(e);
   } finally {
     loading.value = false;
   }
 }
 
 async function setStatus(lead: HomeNetLead, status: string) {
-  await $fetch(`/api/homenet/leads/${lead.id}`, { method: 'PATCH', body: { status } });
-  await load();
+  try {
+    await $fetch(`/api/homenet/leads/${lead.id}`, { method: 'PATCH', body: { status } });
+    await load();
+  } catch (e) {
+    error.value = problem(e);
+  }
 }
 
-async function removeLead(lead: HomeNetLead) {
-  await $fetch(`/api/homenet/leads/${lead.id}`, { method: 'DELETE' });
-  await load();
+async function removeLead() {
+  const lead = toDelete.value;
+  toDelete.value = null;
+  if (!lead) return;
+  try {
+    await $fetch(`/api/homenet/leads/${lead.id}`, { method: 'DELETE' });
+    await load();
+  } catch (e) {
+    error.value = problem(e);
+  }
 }
 
 onMounted(load);
@@ -52,6 +69,8 @@ onMounted(load);
       <button type="button" class="hn-btn" @click="load" :disabled="loading"><RefreshCw :size="15" /> Refresh</button>
     </div>
 
+    <div v-if="error" class="cms-error" role="alert">{{ error }}</div>
+
     <div class="hn-card">
       <table class="hn-table">
         <thead>
@@ -66,7 +85,7 @@ onMounted(load);
         </thead>
         <tbody>
           <tr v-if="loading"><td colspan="6" class="hn-empty">Loading leads…</td></tr>
-          <tr v-else-if="leads.length === 0"><td colspan="6" class="hn-empty">No viewing requests yet. Inquiries submitted on /homenet appear here instantly.</td></tr>
+          <tr v-else-if="leads.length === 0"><td colspan="6" class="hn-empty">No viewing requests yet. Inquiries submitted on HomeNet appear here instantly.</td></tr>
           <tr v-for="l in leads" :key="l.id">
             <td>
               <strong>{{ l.name }}</strong>
@@ -84,12 +103,14 @@ onMounted(load);
               </select>
             </td>
             <td>
-              <button type="button" class="hn-del" @click="removeLead(l)" title="Delete"><Trash2 :size="15" /></button>
+              <button type="button" class="hn-del" @click="toDelete = l" title="Delete" :aria-label="`Delete the request of ${l.name}`"><Trash2 :size="15" /></button>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <ConfirmDialog :is-open="!!toDelete" danger title="Delete this request?" :message="`The request of ${toDelete?.name} is removed for good.`" confirm-label="Delete" @confirm="removeLead" @cancel="toDelete = null" />
   </div>
 </template>
 

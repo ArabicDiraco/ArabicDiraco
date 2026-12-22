@@ -2,22 +2,25 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { createProperty, listAgents, type PropertyCategory, type PropertyPurpose } from '$lib/server/homenetStore';
 
-export const load: PageServerLoad = async () => {
-  const agents = await listAgents();
+export const load: PageServerLoad = async ({ locals }) => {
+  const agents = locals.user ? await listAgents() : [];
   return { agents };
 };
 
 const CATEGORIES: PropertyCategory[] = ['house', 'apartment', 'villa', 'office', 'plot'];
 
 export const actions: Actions = {
-  create: async ({ request }) => {
+  create: async ({ locals, request }) => {
+    if (!locals.user) {
+      return fail(401, { error: 'You must be signed in to list a property on HomeNet.' });
+    }
     const fd = await request.formData();
     const title = String(fd.get('title') ?? '').trim();
     const purpose: PropertyPurpose = fd.get('purpose') === 'rent' ? 'rent' : 'buy';
     const rawCat = String(fd.get('category') ?? 'house') as PropertyCategory;
     const category: PropertyCategory = CATEGORIES.includes(rawCat) ? rawCat : 'house';
     const price = Number(fd.get('price'));
-    const city = String(fd.get('city') ?? '').trim();
+    const city = 'Dubai';
     const neighborhood = String(fd.get('neighborhood') ?? '').trim();
     const address = String(fd.get('address') ?? '').trim();
     const bedrooms = Number(fd.get('bedrooms') ?? 0);
@@ -29,8 +32,8 @@ export const actions: Actions = {
     const amenitiesRaw = String(fd.get('amenities') ?? '');
     const agentId = String(fd.get('agentId') ?? '').trim() || undefined;
 
-    if (!title || !city || !Number.isFinite(price) || price <= 0) {
-      return fail(400, { error: 'Please fill in the property title, city, and a valid price.' });
+    if (!title || !Number.isFinite(price) || price <= 0) {
+      return fail(400, { error: 'Please fill in the property title and a valid AED price.' });
     }
 
     const amenities = amenitiesRaw
@@ -43,6 +46,7 @@ export const actions: Actions = {
       purpose,
       category,
       price,
+      currency: 'AED',
       city,
       neighborhood,
       address,

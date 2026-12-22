@@ -1,53 +1,197 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
+  import Sticker from '$lib/components/homenet/Sticker.svelte';
+  import dubaiSvg from '$lib/homenet/assets/hero-dubai.svg?raw';
+  import { dubaiSky } from '$lib/homenet/dubaiSky';
   import type { HomeNetProperty } from '$lib/server/homenetStore';
 
   export let data;
 
-  let purpose: 'all' | 'buy' | 'rent' =
-    data.initialFilter.purpose === 'buy' || data.initialFilter.purpose === 'rent' ? data.initialFilter.purpose : 'all';
-  let category = data.initialFilter.category || 'all';
-  let city = data.initialFilter.city || 'all';
+  /** The Dubai banner follows the real clock in Dubai; `?time=21:00` previews another hour. */
+  let now = new Date();
+  onMount(() => {
+    now = new Date();
+    const timer = setInterval(() => (now = new Date()), 30_000);
+    return () => clearInterval(timer);
+  });
+  $: sky = dubaiSky(now, $page.url.searchParams.get('time'));
+
+  type SearchTab = 'buy' | 'rent' | 'villa' | 'apartment' | 'office' | 'all';
+  let activeTab: SearchTab = 'all';
+  let query = '';
+  let city = 'all';
+  let lastFilterKey = '';
+
+  $: filterKey = `${data.initialFilter.purpose}|${data.initialFilter.category}|${data.initialFilter.city}|${data.initialFilter.q}`;
+  $: if (filterKey !== lastFilterKey) {
+    lastFilterKey = filterKey;
+    activeTab =
+      data.initialFilter.purpose === 'rent'
+        ? 'rent'
+        : data.initialFilter.purpose === 'buy'
+          ? 'buy'
+          : data.initialFilter.category === 'villa'
+            ? 'villa'
+            : data.initialFilter.category === 'apartment'
+              ? 'apartment'
+              : data.initialFilter.category === 'office'
+                ? 'office'
+                : 'all';
+    query = data.initialFilter.q || '';
+    city = data.initialFilter.city || 'all';
+  }
+
+  let minPrice = 0;
+  let maxPrice = 0;
   let minBeds = 0;
-  let query = data.initialFilter.q || '';
-  let savedOnly = false;
+  let showSuggest = false;
   let favs = new Set<string>(data.favoriteIds ?? []);
 
-  const CATEGORIES = [
-    { key: 'all', label: 'All types' },
+  const TABS: { key: SearchTab; label: string }[] = [
+    { key: 'all', label: 'All' },
+    { key: 'buy', label: 'Buy' },
+    { key: 'rent', label: 'Rent' },
     { key: 'villa', label: 'Villas' },
-    { key: 'house', label: 'Houses' },
     { key: 'apartment', label: 'Apartments' },
-    { key: 'office', label: 'Offices' },
-    { key: 'plot', label: 'Plots' }
+    { key: 'office', label: 'Commercial' }
   ];
 
+  const MIN_PRICES = [
+    { value: 0, label: 'From AED 0' },
+    { value: 150000, label: 'AED 150,000+' },
+    { value: 500000, label: 'AED 500,000+' },
+    { value: 2000000, label: 'AED 2,000,000+' },
+    { value: 5000000, label: 'AED 5,000,000+' },
+    { value: 10000000, label: 'AED 10,000,000+' }
+  ];
+
+  const MAX_PRICES = [
+    { value: 0, label: 'No maximum' },
+    { value: 350000, label: 'Up to AED 350,000' },
+    { value: 1500000, label: 'Up to AED 1,500,000' },
+    { value: 5000000, label: 'Up to AED 5,000,000' },
+    { value: 15000000, label: 'Up to AED 15,000,000' },
+    { value: 25000000, label: 'Up to AED 25,000,000' }
+  ];
+
+  const WHY_CARDS = [
+    {
+      title: 'Verified listings',
+      text: 'Every Dubai property is reviewed by our editorial and real estate desk before publishing.'
+    },
+    {
+      title: 'Private advisory',
+      text: 'Connect directly with RERA-licensed advisors across Palm Jumeirah, Downtown Dubai, DIFC, and Dubai Hills.'
+    },
+    {
+      title: 'Seamless handoff',
+      text: 'Schedule Dubai viewings, calculate AED mortgages, save favorites, and publish listings from one platform.'
+    }
+  ];
+
+  $: allProps = data.properties as HomeNetProperty[];
   $: needle = query.trim().toLowerCase();
-  $: filtered = (data.properties as HomeNetProperty[]).filter((p) => {
-    if (purpose !== 'all' && p.purpose !== purpose) return false;
-    if (category !== 'all' && p.category !== category) return false;
+
+  interface SuggestionItem {
+    title: string;
+    sub: string;
+    count?: number;
+    kind: 'neighborhood' | 'property';
+    slug?: string;
+  }
+
+  function applySuggestion(s: SuggestionItem) {
+    if (s.kind === 'property' && s.slug) {
+      window.location.href = `/homenet/${s.slug}`;
+      return;
+    }
+    query = s.title;
+    city = 'all';
+    showSuggest = false;
+  }
+
+  $: suggestions = (() => {
+    if (!needle) {
+      const districtCounts = new Map<string, number>();
+      for (const p of allProps) {
+        if (p.neighborhood) {
+          districtCounts.set(p.neighborhood, (districtCounts.get(p.neighborhood) ?? 0) + 1);
+        }
+      }
+      return [...districtCounts.entries()].slice(0, 7).map(
+        ([name, count]): SuggestionItem => ({
+          title: name,
+          sub: 'Dubai district',
+          count,
+          kind: 'neighborhood'
+        })
+      );
+    }
+
+    const out: SuggestionItem[] = [];
+    const seen = new Set<string>();
+
+    for (const p of allProps) {
+      if (p.neighborhood && p.neighborhood.toLowerCase().includes(needle) && !seen.has(`n:${p.neighborhood}`)) {
+        seen.add(`n:${p.neighborhood}`);
+        const count = allProps.filter((x) => x.neighborhood === p.neighborhood).length;
+        out.push({ title: p.neighborhood, sub: 'Dubai district', count, kind: 'neighborhood' });
+      }
+    }
+
+    for (const p of allProps) {
+      if (p.title.toLowerCase().includes(needle) && out.length < 7) {
+        out.push({
+          title: p.title,
+          sub: `${p.neighborhood ? `${p.neighborhood}, ` : ''}Dubai`,
+          kind: 'property',
+          slug: p.slug
+        });
+      }
+    }
+
+    return out.slice(0, 7);
+  })();
+
+  $: filtered = allProps.filter((p) => {
+    if (activeTab === 'buy' && p.purpose !== 'buy') return false;
+    if (activeTab === 'rent' && p.purpose !== 'rent') return false;
+    if (activeTab === 'villa' && p.category !== 'villa' && p.category !== 'house') return false;
+    if (activeTab === 'apartment' && p.category !== 'apartment') return false;
+    if (activeTab === 'office' && p.category !== 'office' && p.category !== 'plot') return false;
     if (city !== 'all' && p.city !== city) return false;
     if (minBeds > 0 && p.bedrooms < minBeds) return false;
-    if (savedOnly && !favs.has(p.id)) return false;
+    if (minPrice > 0 && p.price < minPrice) return false;
+    if (maxPrice > 0 && p.price > maxPrice) return false;
     if (
       needle &&
-      !`${p.title} ${p.city} ${p.neighborhood} ${p.address} ${p.category} ${p.description}`.toLowerCase().includes(needle)
+      !`${p.title} ${p.city} ${p.neighborhood} ${p.address} ${p.category} ${p.description}`
+        .toLowerCase()
+        .includes(needle)
     ) {
       return false;
     }
     return true;
   });
 
-  $: featured = filtered.filter((p) => p.featured).slice(0, 3);
+  $: featured = filtered.filter((p) => p.featured).slice(0, 2);
 
   function fmtPrice(p: HomeNetProperty): string {
-    const num = p.price.toLocaleString('en-US', { style: 'currency', currency: p.currency || 'USD', maximumFractionDigits: 0 });
+    const num = `AED ${Math.round(p.price).toLocaleString('en-US')}`;
     if (p.pricePeriod === 'month') return `${num} / mo`;
     if (p.pricePeriod === 'year') return `${num} / yr`;
     return num;
   }
 
-  async function toggleSave(propertyId: string) {
+  function sqm(sqft: number): number {
+    return Math.round(sqft * 0.092903);
+  }
+
+  async function toggleFavorite(e: MouseEvent, propertyId: string) {
+    e.preventDefault();
+    e.stopPropagation();
     if (!data.user) {
       window.location.href = `/login?redirectTo=${encodeURIComponent('/homenet')}`;
       return;
@@ -71,169 +215,269 @@
       favs = revert;
     }
   }
+
+  function scrollToResults() {
+    showSuggest = false;
+    const el = document.getElementById('listings');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 </script>
 
 <SeoHead
-  title="HomeNet — Real Estate by Arabic Diraco"
-  description="Browse verified homes, luxury villas, apartments, and commercial offices to buy or rent on HomeNet."
+  title="HomeNet (homenet.ae) | Dubai Real Estate"
+  description="Browse verified Dubai luxury villas, apartments, houses, and DIFC commercial spaces in AED on HomeNet."
 />
 
-<div class="au-page hn">
-  <header class="au-hero hn-hero">
-    <div>
-      <p class="au-hero-small">Real estate · Buy &amp; rent</p>
-      <h1 class="au-hero-big">HomeNet</h1>
-      <p class="hn-sub">
-        {data.stats.activeProperties} verified listings across {data.cities.length} cities · {data.stats.forSale} for sale · {data.stats.forRent} for rent
-      </p>
-    </div>
-    <div class="hn-hero-actions">
-      <a class="ad-btn ad-btn--auto" href="/homenet/submit">+ List a property</a>
-    </div>
-  </header>
+<svelte:window on:click={() => (showSuggest = false)} />
 
-  <!-- Search & filter toolbar -->
-  <section class="hn-search-bar" aria-label="Filter properties">
-    <div class="hn-top-row">
-      <div class="hn-seg" role="radiogroup" aria-label="Buy or rent">
-        <button type="button" role="radio" aria-checked={purpose === 'all'} on:click={() => (purpose = 'all')}>All</button>
-        <button type="button" role="radio" aria-checked={purpose === 'buy'} on:click={() => (purpose = 'buy')}>Buy</button>
-        <button type="button" role="radio" aria-checked={purpose === 'rent'} on:click={() => (purpose = 'rent')}>Rent</button>
+<div class="fn-wrap">
+  <!-- Live Animated Dubai Banner (follows real Dubai time with swaying palms) -->
+  <section class="fn-hero-wrap">
+    <div class="fn-art-wrap">
+      <div class="fn-art" style={sky} role="img" aria-label="HomeNet Dubai residences skyline">
+        {@html dubaiSvg}
+      </div>
+    </div>
+
+    <!-- Funda Amber Search Panel -->
+    <div class="fn-search-box" role="search">
+      <div class="fn-tabs" role="tablist" aria-label="Property search type">
+        {#each TABS as tab}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            class="fn-tab"
+            class:active={activeTab === tab.key}
+            on:click={() => (activeTab = tab.key)}
+          >
+            {tab.label}
+          </button>
+        {/each}
       </div>
 
-      <input
-        class="hn-input"
-        type="search"
-        bind:value={query}
-        placeholder="Search city, neighborhood, villa, apartment, office…"
-        aria-label="Search properties"
-      />
+      <form class="fn-search-row" on:submit|preventDefault={scrollToResults}>
+        <div class="fn-input-wrap" role="presentation" on:click|stopPropagation>
+          <svg class="fn-pin" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <input
+            type="text"
+            class="fn-field"
+            bind:value={query}
+            on:focus={() => (showSuggest = true)}
+            placeholder="Search Dubai district, villa, apartment or address…"
+            aria-label="Search location or property"
+          />
+          {#if query}
+            <button
+              type="button"
+              class="fn-clear"
+              aria-label="Clear search"
+              on:click={() => {
+                query = '';
+                city = 'all';
+              }}
+            >×</button>
+          {/if}
 
-      <select class="hn-select" bind:value={city} aria-label="City">
-        <option value="all">All cities</option>
-        {#each data.cities as c}
-          <option value={c}>{c}</option>
-        {/each}
-      </select>
+          {#if showSuggest && suggestions.length > 0}
+            <div class="fn-suggest" role="listbox">
+              {#each suggestions as s}
+                <button type="button" class="fn-suggest-item" on:click={() => applySuggestion(s)}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0071B3" stroke-width="2">
+                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  <span class="fn-suggest-text">
+                    <strong>{s.title}</strong>
+                    <small>{s.sub}</small>
+                  </span>
+                  {#if s.count !== undefined}
+                    <span class="fn-suggest-count">{s.count}</span>
+                  {/if}
+                </button>
+              {/each}
+            </div>
+          {/if}
+        </div>
 
-      <select class="hn-select" bind:value={minBeds} aria-label="Minimum bedrooms">
-        <option value={0}>Any beds</option>
-        <option value={1}>1+ beds</option>
-        <option value={2}>2+ beds</option>
-        <option value={3}>3+ beds</option>
-        <option value={4}>4+ beds</option>
-        <option value={5}>5+ beds</option>
-      </select>
+        <select class="fn-select" bind:value={minBeds} aria-label="Bedrooms">
+          <option value={0}>Any beds</option>
+          <option value={1}>1+ beds</option>
+          <option value={2}>2+ beds</option>
+          <option value={3}>3+ beds</option>
+          <option value={4}>4+ beds</option>
+        </select>
+
+        <select class="fn-select" bind:value={minPrice} aria-label="Minimum price">
+          {#each MIN_PRICES as p}
+            <option value={p.value}>{p.label}</option>
+          {/each}
+        </select>
+
+        <select class="fn-select" bind:value={maxPrice} aria-label="Maximum price">
+          {#each MAX_PRICES as p}
+            <option value={p.value}>{p.label}</option>
+          {/each}
+        </select>
+
+        <button type="submit" class="fn-search-btn">Search</button>
+      </form>
     </div>
 
-    <div class="hn-chips" role="radiogroup" aria-label="Property type">
-      {#each CATEGORIES as c}
-        <button type="button" role="radio" aria-checked={category === c.key} on:click={() => (category = c.key)}>
-          {c.label}
-        </button>
-      {/each}
-      {#if data.user}
-        <button type="button" class="hn-fav-filter" class:on={savedOnly} on:click={() => (savedOnly = !savedOnly)}>
-          Saved ({favs.size})
-        </button>
-      {/if}
+    <!-- Quick Action Cards Row (Swipeable on Mobile) -->
+    <div class="fn-quick-row">
+      <a href="/homenet/agents" class="fn-quick-card">
+        <div>
+          <strong>Find a verified advisor</strong>
+          <span>{data.agents.length} licensed specialists across Dubai</span>
+        </div>
+        <Sticker name="advisor" size="46px" />
+      </a>
+      <a href="/homenet/mortgage" class="fn-quick-card">
+        <div>
+          <strong>Mortgage calculator</strong>
+          <span>Estimate your AED monthly payment in Dubai</span>
+        </div>
+        <Sticker name="mortgage" size="46px" />
+      </a>
+      <a href="/homenet/wishlist" class="fn-quick-card">
+        <div>
+          <strong>Saved wishlist ({favs.size})</strong>
+          <span>Compare your favorite Dubai homes side by side</span>
+        </div>
+        <Sticker name="saved" size="46px" />
+      </a>
+      <a href="/homenet/market" class="fn-quick-card">
+        <div>
+          <strong>Dubai market figures</strong>
+          <span>Real DLD prices, AED rents &amp; net yields by area</span>
+        </div>
+        <Sticker name="market" size="46px" />
+      </a>
     </div>
   </section>
 
-  <!-- Featured spotlight -->
-  {#if featured.length > 0 && !needle && category === 'all' && city === 'all' && minBeds === 0 && !savedOnly}
-    <section class="au-section" aria-labelledby="hn-feat">
-      <div class="au-section-head">
-        <h2 class="au-section-title" id="hn-feat">Featured properties</h2>
+  <!-- Featured + "Have a question?" 3-Column Row -->
+  {#if featured.length > 0 && !needle && minPrice === 0 && maxPrice === 0 && minBeds === 0}
+    <section class="fn-section">
+      <div class="fn-sec-head">
+        <h2>Featured residences</h2>
+        <span class="fn-sec-meta">Hand-picked by HomeNet</span>
       </div>
-      <div class="hn-grid hn-grid--featured">
+
+      <div class="fn-featured-3col">
         {#each featured as p (p.id)}
-          <article class="hn-card hn-card--feat">
-            <a class="hn-media" href="/homenet/{p.slug}">
-              <img src={p.images[0]} alt={p.title} loading="lazy" />
-              <span class="hn-badge">{p.purpose === 'rent' ? 'For Rent' : 'For Sale'}</span>
-              <span class="hn-pill-feat">Featured</span>
+          <article class="fn-prop-card">
+            <a href="/homenet/{p.slug}" class="fn-prop-media">
+              <img src={p.images[0] || '/homenet/images/house.jpg'} alt={p.title} loading="lazy" />
+              <span class="fn-tag">{p.purpose === 'rent' ? 'For rent' : 'For sale'}</span>
+              <button
+                type="button"
+                class="fn-heart"
+                class:saved={favs.has(p.id)}
+                aria-label={favs.has(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                on:click={(e) => toggleFavorite(e, p.id)}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill={favs.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                </svg>
+              </button>
             </a>
-            <button
-              type="button"
-              class="hn-heart"
-              class:on={favs.has(p.id)}
-              aria-label={favs.has(p.id) ? `Remove ${p.title} from saved` : `Save ${p.title}`}
-              on:click={() => toggleSave(p.id)}
-            >
-              <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1 8 3 4.5 6.8 4.5c2.1 0 3.7 1.1 5.2 2.8 1.5-1.7 3.1-2.8 5.2-2.8C21 4.5 23 8 21.5 11.3c-2 4.4-9.5 9.2-9.5 9.2z" /></svg>
-            </button>
-            <div class="hn-card-body">
-              <div class="hn-price">{fmtPrice(p)}</div>
-              <h3 class="hn-title"><a href="/homenet/{p.slug}">{p.title}</a></h3>
-              <p class="hn-loc">{p.neighborhood ? `${p.neighborhood}, ` : ''}{p.city}</p>
-              <div class="hn-specs">
-                {#if p.bedrooms > 0}<span>{p.bedrooms} bd</span>{/if}
-                <span>{p.bathrooms} ba</span>
-                <span>{p.areaSqft.toLocaleString()} sq ft</span>
-                <span class="hn-cat">{p.category}</span>
-              </div>
+            <div class="fn-prop-info">
+              <a href="/homenet/{p.slug}" class="fn-prop-title">{p.title}</a>
+              <p class="fn-prop-loc">{p.neighborhood ? `${p.neighborhood}, ${p.city}` : p.city}</p>
+              <p class="fn-prop-price">{fmtPrice(p)} <span class="fn-kk">{p.purpose === 'buy' ? 'asking price' : ''}</span></p>
+              <p class="fn-prop-specs">
+                <span>{sqm(p.areaSqft)} m² ({p.areaSqft.toLocaleString('en-US')} sq ft)</span>
+                {#if p.bedrooms > 0}<span>· {p.bedrooms} bed</span>{/if}
+                <span>· {p.bathrooms} bath</span>
+              </p>
+              {#if p.agent}
+                <a href="/homenet/agents/{p.agent.id}" class="fn-prop-agent">{p.agent.agency || p.agent.name}</a>
+              {/if}
             </div>
           </article>
         {/each}
+
+        <aside class="fn-help-card">
+          <h3>Have a question?</h3>
+          <div class="fn-help-banner">
+            <p class="fn-help-lead">We guide you through every step of buying, leasing, or selling in Dubai.</p>
+          </div>
+          <p class="fn-help-copy">
+            Looking for floor plans, UAE Golden Visa eligibility, or a private viewing with a RERA-licensed HomeNet advisor?
+          </p>
+          <a href="/homenet/agents" class="fn-help-link">Visit Advisor Help Center ›</a>
+        </aside>
       </div>
     </section>
   {/if}
 
-  <!-- All matching properties -->
-  <section class="au-section" aria-labelledby="hn-all">
-    <div class="au-section-head">
-      <h2 class="au-section-title" id="hn-all">
-        {filtered.length} {filtered.length === 1 ? 'property' : 'properties'}
-      </h2>
-    </div>
-
-    {#if filtered.length === 0}
-      <div class="hn-empty">
-        <strong>No properties match your filters</strong>
-        <p>Try clearing a filter or searching another city.</p>
+  <!-- All Matching Listings -->
+  <section id="listings" class="fn-section">
+    <div class="fn-sec-head">
+      <div>
+        <h2>{filtered.length} {filtered.length === 1 ? 'property' : 'properties'} in Dubai</h2>
+        <span class="fn-sec-meta">Verified AED inventory</span>
+      </div>
+      {#if activeTab !== 'all' || city !== 'all' || minBeds > 0 || minPrice > 0 || maxPrice > 0 || needle}
         <button
           type="button"
-          class="ad-btn ad-btn--auto"
+          class="ad-btn ad-btn--outline"
           on:click={() => {
-            purpose = 'all';
-            category = 'all';
+            activeTab = 'all';
             city = 'all';
             minBeds = 0;
+            minPrice = 0;
+            maxPrice = 0;
             query = '';
-            savedOnly = false;
           }}
         >
           Reset filters
         </button>
+      {/if}
+    </div>
+
+    {#if filtered.length === 0}
+      <div class="fn-empty">
+        <h3>No properties match your current filters</h3>
+        <p>Try widening your AED price range, switching Buy/Rent, or clearing the search term.</p>
       </div>
     {:else}
-      <div class="hn-grid">
+      <div class="fn-grid">
         {#each filtered as p (p.id)}
-          <article class="hn-card">
-            <a class="hn-media" href="/homenet/{p.slug}">
-              <img src={p.images[0]} alt={p.title} loading="lazy" />
-              <span class="hn-badge">{p.purpose === 'rent' ? 'For Rent' : 'For Sale'}</span>
+          <article class="fn-prop-card">
+            <a href="/homenet/{p.slug}" class="fn-prop-media">
+              <img src={p.images[0] || '/homenet/images/house.jpg'} alt={p.title} loading="lazy" />
+              <span class="fn-tag">{p.purpose === 'rent' ? 'For rent' : 'For sale'}</span>
+              <span class="fn-cat">{p.category}</span>
+              <button
+                type="button"
+                class="fn-heart"
+                class:saved={favs.has(p.id)}
+                aria-label={favs.has(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                on:click={(e) => toggleFavorite(e, p.id)}
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill={favs.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                </svg>
+              </button>
             </a>
-            <button
-              type="button"
-              class="hn-heart"
-              class:on={favs.has(p.id)}
-              aria-label={favs.has(p.id) ? `Remove ${p.title} from saved` : `Save ${p.title}`}
-              on:click={() => toggleSave(p.id)}
-            >
-              <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 20.5s-7.5-4.8-9.5-9.2C1 8 3 4.5 6.8 4.5c2.1 0 3.7 1.1 5.2 2.8 1.5-1.7 3.1-2.8 5.2-2.8C21 4.5 23 8 21.5 11.3c-2 4.4-9.5 9.2-9.5 9.2z" /></svg>
-            </button>
-            <div class="hn-card-body">
-              <div class="hn-price">{fmtPrice(p)}</div>
-              <h3 class="hn-title"><a href="/homenet/{p.slug}">{p.title}</a></h3>
-              <p class="hn-loc">{p.neighborhood ? `${p.neighborhood}, ` : ''}{p.city}</p>
-              <div class="hn-specs">
-                {#if p.bedrooms > 0}<span>{p.bedrooms} bd</span>{/if}
-                <span>{p.bathrooms} ba</span>
-                <span>{p.areaSqft.toLocaleString()} sq ft</span>
-                <span class="hn-cat">{p.category}</span>
-              </div>
+            <div class="fn-prop-info">
+              <a href="/homenet/{p.slug}" class="fn-prop-title">{p.title}</a>
+              <p class="fn-prop-loc">{p.neighborhood ? `${p.neighborhood}, ${p.city}` : p.city}</p>
+              <p class="fn-prop-price">{fmtPrice(p)}</p>
+              <p class="fn-prop-specs">
+                <span>{sqm(p.areaSqft)} m² ({p.areaSqft.toLocaleString('en-US')} sq ft)</span>
+                {#if p.bedrooms > 0}<span>· {p.bedrooms} bed</span>{/if}
+                <span>· {p.bathrooms} bath</span>
+              </p>
+              {#if p.agent}
+                <a href="/homenet/agents/{p.agent.id}" class="fn-prop-agent">{p.agent.agency || p.agent.name}</a>
+              {/if}
             </div>
           </article>
         {/each}
@@ -241,385 +485,637 @@
     {/if}
   </section>
 
-  <!-- Verified Agents -->
+  <!-- Verified Advisors Strip (Swipeable on Mobile) -->
   {#if data.agents.length > 0}
-    <section class="au-section" aria-labelledby="hn-agents">
-      <div class="au-section-head">
-        <h2 class="au-section-title" id="hn-agents">Verified advisors</h2>
+    <section class="fn-section">
+      <div class="fn-sec-head">
+        <div>
+          <h2>Verified HomeNet advisors</h2>
+          <span class="fn-sec-meta">Licensed Dubai real estate partners</span>
+        </div>
+        <a href="/homenet/agents" class="fn-help-link">View all advisors ›</a>
       </div>
-      <div class="hn-agents">
-        {#each data.agents as agent (agent.id)}
-          <div class="hn-agent">
-            <img src={agent.avatarUrl} alt={agent.name} class="hn-agent-img" />
-            <div class="hn-agent-info">
-              <div class="hn-agent-head">
-                <strong>{agent.name}</strong>
-                <span class="hn-rating">★ {agent.rating.toFixed(1)}</span>
-              </div>
-              <p class="hn-agent-role">{agent.agency} · {agent.city}</p>
-              <p class="hn-agent-bio">{agent.bio}</p>
-              <div class="hn-agent-meta">
-                <span>{agent.listingsCount ?? 0} active listings</span>
-                {#if agent.phone}<a href="tel:{agent.phone}">{agent.phone}</a>{/if}
-              </div>
+
+      <div class="fn-agents-grid">
+        {#each data.agents.slice(0, 4) as a (a.id)}
+          <a href="/homenet/agents/{a.id}" class="ad-card fn-agent-card">
+            <img src={a.avatarUrl || '/homenet/art/advisor-tariq.svg'} alt={a.name} class="fn-agent-avatar" />
+            <div>
+              <h3>{a.name}</h3>
+              <p class="fn-agent-role">{a.role}</p>
+              <p class="fn-agent-meta">{a.city} · {a.listingsCount} active {a.listingsCount === 1 ? 'listing' : 'listings'}</p>
             </div>
-          </div>
+          </a>
         {/each}
       </div>
     </section>
   {/if}
+
+  <!-- Why HomeNet Cards (Swipeable on Mobile) -->
+  <section class="fn-section">
+    <div class="fn-sec-head">
+      <div>
+        <h2>Why HomeNet</h2>
+        <span class="fn-sec-meta">Direct access to verified Dubai residential and commercial listings.</span>
+      </div>
+    </div>
+
+    <div class="fn-why-cards">
+      {#each WHY_CARDS as item}
+        <article class="ad-card fn-why-card">
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+        </article>
+      {/each}
+    </div>
+  </section>
 </div>
 
 <style>
-  .hn-hero {
+  .fn-wrap {
+    padding-top: 0.75rem;
+    padding-bottom: 3rem;
+  }
+
+  .fn-hero-wrap {
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--ad-line);
+    margin-bottom: 2.25rem;
+  }
+
+  .fn-art-wrap {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px 14px 0 0;
+    margin-bottom: -6px;
+  }
+
+  .fn-art {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .fn-art :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .fn-search-box {
+    background: #f7a100;
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem 1.15rem;
+    box-shadow: 0 10px 28px rgba(16, 18, 24, 0.08);
+    position: relative;
+    z-index: 10;
+  }
+
+  .fn-tabs {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 1.5rem;
+    gap: 0.25rem;
     flex-wrap: wrap;
+    margin-bottom: 0.75rem;
   }
 
-  .hn-sub {
-    margin: 0.4rem 0 0;
-    color: var(--ad-muted);
-    font-size: 0.9375rem;
+  .fn-tab {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    cursor: pointer;
   }
 
-  .hn-search-bar {
-    margin-top: 1.5rem;
-    padding: 1rem;
-    border-radius: var(--radius-xl, 18px);
-    background: var(--ad-band);
+  .fn-tab:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .fn-tab.active {
+    background: #fff3d6;
+    color: #121417;
+  }
+
+  .fn-search-row {
     display: grid;
-    gap: 0.85rem;
-  }
-
-  .hn-top-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
+    grid-template-columns: 1.65fr 0.75fr 0.85fr 0.85fr auto;
+    gap: 0.55rem;
     align-items: center;
   }
 
-  .hn-seg {
-    display: inline-flex;
-    padding: 0.2rem;
-    border-radius: 999px;
-    background: #fff;
-    border: 1px solid var(--ad-line);
-  }
-
-  .hn-seg button {
-    border: 0;
-    background: transparent;
-    padding: 0.45rem 0.95rem;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 700;
-    color: var(--ad-muted);
-    cursor: pointer;
-  }
-
-  .hn-seg button[aria-checked='true'] {
-    background: var(--ad-ink);
-    color: #fff;
-  }
-
-  .hn-input {
-    flex: 1 1 16rem;
-    height: 2.65rem;
-    padding: 0 1rem;
-    border: 1px solid var(--ad-line);
-    border-radius: var(--radius-md, 10px);
-    background: #fff;
-    font: inherit;
-    font-size: 0.9375rem;
-    color: var(--ad-ink);
-  }
-
-  .hn-select {
-    height: 2.65rem;
-    padding: 0 0.9rem;
-    border: 1px solid var(--ad-line);
-    border-radius: var(--radius-md, 10px);
-    background: #fff;
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ad-ink);
-    cursor: pointer;
-  }
-
-  .hn-chips {
+  .fn-input-wrap {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+    align-items: center;
   }
 
-  .hn-chips button {
-    border: 0;
+  .fn-pin {
+    position: absolute;
+    left: 0.8rem;
+    color: #0071b3;
+    pointer-events: none;
+  }
+
+  .fn-field {
+    width: 100%;
+    height: 44px;
+    padding: 0 2rem 0 2.35rem;
+    border: 1px solid rgba(18, 20, 23, 0.14);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    font-size: 0.92rem;
+    color: var(--ad-ink);
+    outline: none;
+  }
+
+  .fn-field:focus {
+    border-color: #0071b3;
+    box-shadow: 0 0 0 3px rgba(0, 113, 179, 0.18);
+  }
+
+  .fn-clear {
+    position: absolute;
+    right: 0.55rem;
+    border: none;
+    background: #e5e7eb;
+    color: #121417;
+    width: 20px;
+    height: 20px;
     border-radius: 999px;
-    padding: 0.42rem 0.9rem;
-    background: #fff;
-    color: var(--ad-muted);
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 700;
+    font-size: 0.85rem;
+    line-height: 1;
     cursor: pointer;
   }
 
-  .hn-chips button[aria-checked='true'],
-  .hn-fav-filter.on {
-    background: var(--ad-ink);
-    color: #fff;
+  .fn-suggest {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1px solid var(--ad-card-line);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    z-index: 30;
   }
 
-  .hn-grid {
+  .fn-suggest-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+    border: none;
+    border-bottom: 1px solid var(--ad-line);
+    background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .fn-suggest-item:last-child {
+    border-bottom: none;
+  }
+
+  .fn-suggest-item:hover {
+    background: #f5f9fc;
+  }
+
+  .fn-suggest-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .fn-suggest-text strong {
+    font-size: 0.88rem;
+    color: var(--ad-ink);
+  }
+
+  .fn-suggest-text small {
+    font-size: 0.76rem;
+    color: var(--ad-muted);
+  }
+
+  .fn-suggest-count {
+    font-size: 0.8rem;
+    color: var(--ad-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fn-select {
+    height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid rgba(18, 20, 23, 0.14);
+    border-radius: var(--radius-sm);
+    background: #ffffff;
+    font-size: 0.88rem;
+    color: var(--ad-ink);
+    outline: none;
+  }
+
+  .fn-search-btn {
+    height: 44px;
+    padding: 0 1.45rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: #0071b3;
+    color: #ffffff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fn-search-btn:hover {
+    background: #005b92;
+  }
+
+  .fn-quick-row {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .fn-quick-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    background: #ffffff;
+    border: 1px solid var(--ad-card-line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    text-decoration: none;
+  }
+
+  .fn-quick-card:hover {
+    box-shadow: var(--shadow-lg);
+  }
+
+  .fn-quick-card strong {
+    display: block;
+    font-size: 0.9rem;
+    color: #0071b3;
+  }
+
+  .fn-quick-card span {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.76rem;
+    color: var(--ad-muted);
+  }
+
+  .fn-section {
+    margin-bottom: 2.75rem;
+  }
+
+  .fn-sec-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
+    flex-wrap: wrap;
+  }
+
+  .fn-sec-head h2 {
+    font-size: 1.45rem;
+    margin: 0;
+  }
+
+  .fn-sec-meta {
+    font-size: 0.86rem;
+    color: var(--ad-muted);
+  }
+
+  .fn-featured-3col,
+  .fn-grid,
+  .fn-why-cards {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.35rem;
   }
 
-  .hn-card {
-    position: relative;
+  .fn-prop-card {
+    background: #ffffff;
+    border: 1px solid var(--ad-card-line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
     display: flex;
     flex-direction: column;
-    border-radius: var(--radius-xl, 18px);
-    background: #fff;
-    border: 1px solid var(--ad-line);
-    overflow: hidden;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .hn-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 30px rgba(18, 20, 23, 0.08);
+  .fn-prop-card:hover {
+    box-shadow: var(--shadow-lg);
   }
 
-  .hn-media {
+  .fn-prop-media {
     position: relative;
-    display: block;
     aspect-ratio: 16 / 10;
-    background: var(--ad-band);
+    background: var(--ad-fill);
     overflow: hidden;
+    display: block;
   }
 
-  .hn-media img {
+  .fn-prop-media img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
 
-  .hn-badge {
+  .fn-tag,
+  .fn-cat {
     position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    padding: 0.28rem 0.7rem;
+    top: 10px;
+    padding: 0.25rem 0.65rem;
     border-radius: 999px;
-    background: rgba(18, 20, 23, 0.86);
-    color: #fff;
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: capitalize;
   }
 
-  .hn-pill-feat {
-    position: absolute;
-    top: 0.75rem;
-    left: 5.5rem;
-    padding: 0.28rem 0.65rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.94);
-    color: var(--ad-ink);
-    font-size: 0.75rem;
-    font-weight: 700;
+  .fn-tag {
+    left: 10px;
+    background: rgba(18, 20, 23, 0.84);
+    color: #ffffff;
   }
 
-  .hn-heart {
-    position: absolute;
-    top: 0.65rem;
-    right: 0.65rem;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 0;
-    border-radius: 50%;
+  .fn-cat {
+    left: 82px;
     background: rgba(255, 255, 255, 0.92);
     color: var(--ad-ink);
+  }
+
+  .fn-heart {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #121417;
     display: grid;
     place-items: center;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(18, 20, 23, 0.14);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   }
 
-  .hn-heart svg {
-    width: 1.1rem;
-    height: 1.1rem;
-    fill: none;
+  .fn-heart.saved {
+    color: #e11d48;
   }
 
-  .hn-heart.on {
-    color: #dc2626;
-  }
-
-  .hn-heart.on svg {
-    fill: #dc2626;
-  }
-
-  .hn-card-body {
-    padding: 1.1rem 1.15rem 1.2rem;
+  .fn-prop-info {
+    padding: 1rem 1.1rem 1.15rem;
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.28rem;
   }
 
-  .hn-price {
+  .fn-prop-title {
     font-family: var(--ad-heading-font);
-    font-size: 1.25rem;
-    font-weight: 800;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #0071b3;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+
+  .fn-prop-title:hover {
+    text-decoration: underline;
+  }
+
+  .fn-prop-loc {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--ad-muted);
+  }
+
+  .fn-prop-price {
+    margin: 0.25rem 0 0;
+    font-family: var(--ad-heading-font);
+    font-size: 1.12rem;
+    font-weight: 600;
     color: var(--ad-ink);
     font-variant-numeric: tabular-nums;
   }
 
-  .hn-title {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.3;
-    color: var(--ad-ink);
+  .fn-kk {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--ad-muted);
   }
 
-  .hn-title a {
-    color: inherit;
+  .fn-prop-specs {
+    margin: 0.25rem 0 0;
+    font-size: 0.8rem;
+    color: var(--ad-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fn-prop-agent {
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed var(--ad-line);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #0071b3;
     text-decoration: none;
   }
 
-  .hn-title a:hover {
+  .fn-prop-agent:hover {
     text-decoration: underline;
   }
 
-  .hn-loc {
+  .fn-help-card {
+    background: #ffffff;
+    border: 1px solid var(--ad-card-line);
+    border-radius: 14px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .fn-help-card h3 {
+    font-size: 1.25rem;
     margin: 0;
-    font-size: 0.875rem;
-    color: var(--ad-muted);
   }
 
-  .hn-specs {
-    margin-top: 0.45rem;
-    padding-top: 0.65rem;
-    border-top: 1px solid var(--ad-line);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem 0.8rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--ad-muted);
+  .fn-help-banner {
+    background: linear-gradient(135deg, #e7f4fb 0%, #fff4dc 100%);
+    border-radius: 10px;
+    padding: 1.25rem 1.1rem;
   }
 
-  .hn-cat {
-    margin-left: auto;
-    text-transform: capitalize;
+  .fn-help-lead {
+    margin: 0;
+    font-family: var(--ad-heading-font);
+    font-size: 1.1rem;
+    line-height: 1.35;
     color: var(--ad-ink);
   }
 
-  .hn-agents {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.15rem;
-  }
-
-  .hn-agent {
-    display: flex;
-    gap: 1rem;
-    padding: 1.15rem;
-    border-radius: var(--radius-xl, 18px);
-    background: var(--ad-band);
-    align-items: flex-start;
-  }
-
-  .hn-agent-img {
-    width: 4rem;
-    height: 4rem;
-    border-radius: 50%;
-    object-fit: cover;
-    flex: none;
-  }
-
-  .hn-agent-info {
+  .fn-help-copy {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--ad-muted);
     flex: 1;
-    min-width: 0;
   }
 
-  .hn-agent-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .hn-rating {
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: var(--ad-ink);
-  }
-
-  .hn-agent-role {
-    margin: 0.15rem 0 0;
-    font-size: 0.8125rem;
+  .fn-help-link {
+    font-size: 0.9rem;
     font-weight: 600;
-    color: var(--ad-muted);
-  }
-
-  .hn-agent-bio {
-    margin: 0.45rem 0 0;
-    font-size: 0.875rem;
-    line-height: 1.45;
-    color: var(--ad-ink);
-  }
-
-  .hn-agent-meta {
-    margin-top: 0.55rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    font-size: 0.8125rem;
-    color: var(--ad-muted);
-  }
-
-  .hn-agent-meta a {
-    color: var(--ad-ink);
-    font-weight: 600;
+    color: #0071b3;
     text-decoration: none;
   }
 
-  .hn-empty {
-    padding: 2.5rem 1.5rem;
-    text-align: center;
-    border-radius: var(--radius-xl, 18px);
-    background: var(--ad-band);
-    display: grid;
-    justify-items: center;
-    gap: 0.5rem;
+  .fn-help-link:hover {
+    text-decoration: underline;
   }
 
-  .hn-empty p {
-    margin: 0 0 0.5rem;
+  .fn-empty {
+    background: var(--ad-band);
+    padding: 2.5rem 1.5rem;
+    border-radius: var(--radius-xl);
+    text-align: center;
+  }
+
+  .fn-agents-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .fn-agent-card {
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+    text-decoration: none;
+  }
+
+  .fn-agent-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .fn-agent-card h3 {
+    font-size: 1rem;
+    margin: 0;
+    color: #0071b3;
+  }
+
+  .fn-agent-role {
+    margin: 0.2rem 0 0;
+    font-size: 0.84rem;
+    color: var(--ad-text);
+  }
+
+  .fn-agent-meta {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
     color: var(--ad-muted);
   }
 
-  @media (max-width: 960px) {
-    .hn-grid {
+  .fn-why-card {
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .fn-why-card h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .fn-why-card p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--ad-muted);
+  }
+
+  @media (max-width: 980px) {
+    .fn-search-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .fn-input-wrap,
+    .fn-search-btn {
+      grid-column: span 2;
+    }
+
+    .fn-quick-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .hn-agents {
-      grid-template-columns: 1fr;
+    .fn-featured-3col,
+    .fn-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 640px) {
-    .hn-grid {
+    .fn-search-row,
+    .fn-featured-3col,
+    .fn-grid {
       grid-template-columns: 1fr;
+    }
+
+    .fn-input-wrap,
+    .fn-search-btn {
+      grid-column: span 1;
+    }
+
+    .fn-quick-row,
+    .fn-agents-grid,
+    .fn-why-cards {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 0.75rem;
+      margin-inline: calc(var(--gutter, 1.25rem) * -1);
+      padding: 0.25rem var(--gutter, 1.25rem) 0.75rem;
+      scroll-padding-inline: var(--gutter, 1.25rem);
+    }
+
+    .fn-quick-row::-webkit-scrollbar,
+    .fn-agents-grid::-webkit-scrollbar,
+    .fn-why-cards::-webkit-scrollbar {
+      display: none;
+    }
+
+    .fn-quick-card {
+      flex: 0 0 78%;
+      min-width: 248px;
+      scroll-snap-align: start;
+    }
+
+    .fn-agent-card,
+    .fn-why-card {
+      flex: 0 0 82%;
+      min-width: 264px;
+      scroll-snap-align: start;
     }
   }
 </style>

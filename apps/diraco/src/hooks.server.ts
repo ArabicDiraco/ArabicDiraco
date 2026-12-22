@@ -1,9 +1,13 @@
 import { redirect, type Handle } from '@sveltejs/kit';
+import { checkGeoAccess } from '@arabicdiraco/geo-guard';
 import { getSessionUser } from '$lib/server/session';
 import { ARABIC_PREFIX, LANGUAGE_COOKIE, languageFromPath, localizeHref, parseLanguage, stripLanguage, textDirection } from '$lib/language';
 import { movedPath } from '$lib/redirects';
 
 export const handle: Handle = async ({ event, resolve }) => {
+  const geo = await checkGeoAccess(event, { siteName: 'DIRACO' });
+  if (geo.blockedResponse) return geo.blockedResponse;
+
   // The language is part of the address (/ar/… is Arabic), so each language has its own pages for search engines.
   // A visitor who chose Arabic with the footer switch is sent from the English homepage to the Arabic one.
   const { pathname } = event.url;
@@ -18,7 +22,10 @@ export const handle: Handle = async ({ event, resolve }) => {
   event.locals.user = await getSessionUser(event.cookies).catch(() => null);
   const lang = languageFromPath(pathname);
   event.locals.lang = lang;
-  return resolve(event, {
+  const response = await resolve(event, {
     transformPageChunk: ({ html }) => html.replace('<html lang="en">', `<html lang="${lang}" dir="${textDirection(lang)}">`)
   });
+  response.headers.set('X-Diraco-Country', geo.country);
+  response.headers.set('X-Diraco-Geo-Policy', geo.policy);
+  return response;
 };

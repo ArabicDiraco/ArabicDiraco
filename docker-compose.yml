@@ -231,6 +231,39 @@ services:
       - arabicdiraco_network
 
   # ---------------------------------------------------------------------------
+  # HomeNet Real Estate website (homenet.ae)
+  # URL: http://localhost:3005
+  # ---------------------------------------------------------------------------
+  homenet:
+    build:
+      context: .
+      dockerfile: apps/homenet/Dockerfile
+    container_name: arabicdiraco_homenet
+    restart: unless-stopped
+    ports:
+      - "3005:3005"
+    environment:
+      NODE_ENV: production
+      PORT: "3005"
+      PUBLIC_ARABICDIRACO_API_URL: "http://localhost:5000"
+      INTERNAL_ARABICDIRACO_API_URL: "http://api:5000"
+      HOMENET_SITE_KEY: "homenet"
+      PUBLIC_SITE_URL: ${HOMENET_PUBLIC_SITE_URL:-http://localhost:3005}
+      ORIGIN: ${HOMENET_PUBLIC_SITE_URL:-http://localhost:3005}
+      PUBLIC_DIRACO_URL: ${PUBLIC_SITE_URL:-http://localhost:3000}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3005/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - arabicdiraco_network
+
+  # ---------------------------------------------------------------------------
   # Backend CMS: Nuxt 4 Admin Platform (admin.diraco.com)
   # URL: http://localhost:3001
   # ---------------------------------------------------------------------------
@@ -253,6 +286,7 @@ services:
       INTERNAL_ARABICDIRACO_API_URL: "http://api:5000"
       NUXT_ARABICDIRACO_INTERNAL_API_URL: "http://api:5000"
       ARABICDIRACO_API_URL: "http://api:5000"
+      HOMENET_API_URL: "http://homenet:3005"
     depends_on:
       api:
         condition: service_healthy

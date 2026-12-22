@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="HomeNet">
+  <title>HomeNet</title>
+  <rect width="16" height="16" rx="3" fill="#14213A"/>
+  <g transform="translate(3 3) scale(1)"><path fill="#F07F62" d="M2 4L3 4L5 2L7 4L8 4L8 7L7 7L5 5L3 7L2 7Z"/><path fill="#FFFFFF" d="M0 0L3 0L3 10L0 10ZM7 0L10 0L10 10L7 10Z"/></g>
+</svg>

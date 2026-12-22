@@ -6,7 +6,6 @@
   $: payUrl = data.diracoPayUrl;
 
   let mode: 'personal' | 'business' = 'personal';
-  let activeCurrency: 'AED' | 'EUR' | 'USD' | 'GBP' = 'AED';
   let convertAmount = 1000;
   let fromCur: 'AED' | 'EUR' | 'USD' | 'GBP' = 'EUR';
   let toCur: 'AED' | 'EUR' | 'USD' | 'GBP' = 'AED';
@@ -24,16 +23,6 @@
     const inUsd = amt / RATES_USD[fromCur];
     return inUsd * RATES_USD[toCur];
   })();
-
-  const ACCOUNTS: Record<
-    'AED' | 'EUR' | 'USD' | 'GBP',
-    { label: string; symbol: string; iban: string; sample: string; routing: string }
-  > = {
-    AED: { label: 'UAE Dirham', symbol: 'AED', iban: 'AE48 0330 0000 1094 8210 001', sample: 'AED 42,850.00', routing: 'Local UAE transfers · Instant' },
-    EUR: { label: 'Euro Account', symbol: '€', iban: 'NL62 DIRA 0419 8821 04', sample: '€ 14,290.50', routing: 'SEPA Instant · Zero monthly fee' },
-    USD: { label: 'US Dollar', symbol: '$', iban: 'US84 DIRA 0021 9044 7712', sample: '$ 19,640.00', routing: 'SWIFT & ACH · Transparent FX' },
-    GBP: { label: 'British Pound', symbol: '£', iban: 'GB29 DIRA 6016 1331 9268 19', sample: '£ 8,410.00', routing: 'Faster Payments · UK sort code' }
-  };
 
   const personalFeatures = [
     {
@@ -97,110 +86,78 @@
   ];
 
   $: activeFeatures = mode === 'personal' ? personalFeatures : businessFeatures;
-  $: currentAcc = ACCOUNTS[activeCurrency];
 </script>
 
 <SeoHead
-  title="Online Banking — Arabic Diraco"
+  title="Online Banking | Arabic Diraco"
   description="Arabic Diraco Online Banking for Personal and Business: multi-currency IBAN accounts in AED, EUR, USD and GBP, smart cards, global transfers, and AUTHENTIC security."
 />
 
 <div class="bk">
-  <!-- Hero -->
-  <section class="bk-hero">
-    <div class="bk-hero-copy">
-      <div class="bk-switch" role="tablist" aria-label="Banking type">
-        <button type="button" role="tab" aria-selected={mode === 'personal'} on:click={() => (mode = 'personal')}>
-          Personal Banking
-        </button>
-        <button type="button" role="tab" aria-selected={mode === 'business'} on:click={() => (mode = 'business')}>
-          Business Banking
-        </button>
-      </div>
+  <!-- Hero (matching DiracoPay design: text + store badges left, dashed grid + real app phone right) -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>Online banking in one app.</h1>
+      <p class="lead">
+        Accounts in dirham, euro, dollar and pound with physical and virtual cards, instant transfers, and biometric AUTHENTIC security.
+      </p>
+      <p class="lead">
+        Connected directly to your Arabic Diraco profile and investments.
+      </p>
 
-      {#if mode === 'personal'}
-        <h1>Modern banking across four currencies.</h1>
-        <p class="bk-lead">
-          Personal accounts in AED, EUR, USD and GBP with virtual &amp; physical cards, instant transfers, and biometric AUTHENTIC security — connected directly to your Arabic Diraco profile and investments.
-        </p>
-      {:else}
-        <h1>Treasury, cards and payouts for growing companies.</h1>
-        <p class="bk-lead">
-          Accept customer payments by link or QR, issue controlled team cards, pay global suppliers in their currency, and manage approvals in one unified workspace.
-        </p>
-      {/if}
-
-      <div class="bk-cta-row">
-        <a
-          class="ad-btn ad-btn--auto"
-          href={mode === 'personal' ? `${payUrl}/dashboard` : `${payUrl}/dashboard/business`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {data.signedIn ? 'Open Banking Dashboard' : mode === 'personal' ? 'Open Personal Account' : 'Open Business Account'}
-        </a>
-        <a class="ad-btn ad-btn--outline ad-btn--auto" href="/invest">Connect with Invest</a>
-      </div>
-
-      <!-- App Store & Google Play download badges -->
-      <div class="store-badges" aria-label="Download the Diraco Banking app">
-        <a href="{payUrl}/app" target="_blank" rel="noopener noreferrer" class="store-badge" aria-label="Download on the App Store">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+      <div class="store-badges" aria-label="Download Diraco Banking">
+        <a href="{payUrl}/app" target="_blank" rel="noopener noreferrer" class="store-badge" dir="ltr" aria-label="Download on the App Store">
+          <svg class="store-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3Z" />
           </svg>
-          <span><small>Download on the</small><strong>App Store</strong></span>
+          <span class="store-text">
+            <small>Download on the</small>
+            <strong>App Store</strong>
+          </span>
         </a>
-        <a href="{payUrl}/app" target="_blank" rel="noopener noreferrer" class="store-badge" aria-label="Get it on Google Play">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <a href="{payUrl}/app" target="_blank" rel="noopener noreferrer" class="store-badge" dir="ltr" aria-label="Get it on Google Play">
+          <svg class="store-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1Z" />
             <path fill="#34A853" d="m16 15.6-3.1-3.1v-.2L16 9.2l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0Z" />
             <path fill="#FBBC05" d="m16.1 15.5-3.2-3.2-9.3 9.3c.3.4.9.4 1.6 0l10.9-6.1Z" />
             <path fill="#EA4335" d="M16.1 9.3 5.2 3.2c-.7-.4-1.3-.3-1.6 0l9.3 9.3 3.2-3.2Z" />
           </svg>
-          <span><small>GET IT ON</small><strong>Google Play</strong></span>
+          <span class="store-text">
+            <small>GET IT ON</small>
+            <strong>Google Play</strong>
+          </span>
         </a>
       </div>
     </div>
 
-    <!-- Interactive Account & Card Preview -->
-    <div class="bk-stage">
-      <div class="bk-card-stack">
-        <div class="bk-metal-card" aria-label="Diraco Card preview">
-          <div class="bk-card-top">
-            <span class="bk-card-brand">ARABIC DIRACO</span>
-            <span class="bk-card-tier">{mode === 'personal' ? 'PERSONAL' : 'BUSINESS'}</span>
-          </div>
-          <div class="bk-card-chip" aria-hidden="true"></div>
-          <div class="bk-card-num">•••• &nbsp;•••• &nbsp;•••• &nbsp;4821</div>
-          <div class="bk-card-bot">
-            <span>{data.user?.displayName || 'Account Holder'}</span>
-            <span>MULTI-CURRENCY</span>
-          </div>
-        </div>
-
-        <div class="bk-acc-panel">
-          <div class="bk-cur-tabs" role="tablist" aria-label="Account currency">
-            {#each ['AED', 'EUR', 'USD', 'GBP'] as cur}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeCurrency === cur}
-                on:click={() => (activeCurrency = cur as 'AED' | 'EUR' | 'USD' | 'GBP')}
-              >
-                {cur}
-              </button>
-            {/each}
-          </div>
-          <div class="bk-acc-main">
-            <span class="bk-acc-label">{currentAcc.label}</span>
-            <strong class="bk-acc-bal">{currentAcc.sample}</strong>
-            <code class="bk-acc-iban">{currentAcc.iban}</code>
-            <span class="bk-acc-route">{currentAcc.routing}</span>
-          </div>
-        </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="grid-lines">
+        <span class="gl gl-1"></span><span class="gl gl-2"></span><span class="gl gl-3"></span>
+        <span class="gl gl-4"></span><span class="gl gl-5"></span><span class="gl gl-6"></span>
+      </div>
+      <div class="phone">
+        <img class="app-screen" src="/banking/app/home.webp" alt="" width="786" height="1704" loading="eager" decoding="async" />
       </div>
     </div>
   </section>
+
+  <!-- Account Mode Strip -->
+  <div class="bk-mode-bar">
+    <div class="bk-switch" role="tablist" aria-label="Banking type">
+      <button type="button" role="tab" aria-selected={mode === 'personal'} on:click={() => (mode = 'personal')}>
+        Personal
+      </button>
+      <button type="button" role="tab" aria-selected={mode === 'business'} on:click={() => (mode = 'business')}>
+        Business
+      </button>
+    </div>
+    <div class="bk-mode-links">
+      <a href={mode === 'personal' ? `${payUrl}/dashboard` : `${payUrl}/dashboard/business`} target="_blank" rel="noopener noreferrer" class="ad-btn ad-btn--auto">
+        {data.signedIn ? 'Open Dashboard' : mode === 'personal' ? 'Open Personal Account' : 'Open Business Account'}
+      </a>
+      <a href="/invest" class="ad-btn ad-btn--outline ad-btn--auto">Connect with Invest</a>
+    </div>
+  </div>
 
   <!-- Live FX & Capabilities Bar -->
   <section class="bk-fx-strip" aria-label="Live currency converter">
@@ -295,33 +252,157 @@
     color: var(--ad-ink);
   }
 
-  .bk-hero {
+  /* ---------- Hero (DiracoPay exact design) ---------- */
+  .hero {
     display: grid;
-    grid-template-columns: 1.1fr 0.95fr;
-    gap: 2.5rem;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
-    padding: 3.25rem var(--gutter) 3.75rem;
+    gap: 2rem;
+    min-height: 32rem;
+    padding: 0 var(--gutter);
     background: var(--ad-band);
     border-bottom: 1px solid var(--ad-line);
+    overflow: hidden;
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-family: var(--ad-heading-font);
+    font-size: clamp(2.5rem, 4.6vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    color: var(--ad-ink);
+  }
+
+  .lead {
+    margin: 1.25rem 0 0;
+    max-width: 26rem;
+    color: var(--ad-text);
+    line-height: 1.55;
+  }
+
+  .store-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .store-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 1.1rem;
+    min-height: 3.25rem;
+    border-radius: 10px;
+    background: #0b0d10;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    text-decoration: none;
+    transition: transform 140ms ease, background-color 140ms ease;
+  }
+
+  .store-badge:hover {
+    background: #1b1f25;
+    transform: translateY(-1px);
+  }
+
+  .store-icon {
+    flex: none;
+    display: block;
+  }
+
+  .store-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    text-align: left;
+  }
+
+  .store-text small {
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    opacity: 0.85;
+  }
+
+  .store-text strong {
+    font-family: var(--ad-heading-font);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-top: 0.1rem;
+  }
+
+  .hero-art {
+    position: relative;
+    align-self: stretch;
+    display: flex;
+    justify-content: center;
+    padding-top: 3.5rem;
+  }
+
+  .grid-lines {
+    position: absolute;
+    inset: 2.5rem -2rem 0;
+  }
+
+  .gl {
+    position: absolute;
+    border: 1px dashed #d9dade;
+    border-radius: 2px;
+  }
+
+  .gl-1 { left: 0; top: 0; width: 34%; height: 34%; }
+  .gl-2 { left: 14%; top: 18%; width: 30%; height: 40%; border-radius: 50%; }
+  .gl-3 { right: 0; top: 6%; width: 28%; height: 30%; }
+  .gl-4 { left: 4%; top: 52%; width: 40%; height: 30%; }
+  .gl-5 { right: 6%; top: 44%; width: 26%; height: 40%; }
+  .gl-6 { right: 18%; top: 22%; width: 22%; height: 22%; border-radius: 50%; }
+
+  .phone {
+    position: relative;
+    width: 18.5rem;
+    height: 30rem;
+    padding: 0 0.5rem;
+    overflow: hidden;
+    margin-bottom: -1px;
+  }
+
+  .app-screen {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 0 0.5px rgba(16, 24, 40, 0.45));
+  }
+
+  .bk-mode-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.25rem var(--gutter);
+    border-bottom: 1px solid var(--ad-line);
+    background: #ffffff;
   }
 
   .bk-switch {
     display: inline-flex;
     padding: 0.22rem;
     border-radius: 999px;
-    background: #ffffff;
+    background: var(--ad-band);
     border: 1px solid var(--ad-line);
-    margin-bottom: 1.4rem;
   }
 
   .bk-switch button {
     border: 0;
     background: transparent;
-    padding: 0.45rem 1rem;
+    padding: 0.45rem 1.05rem;
     border-radius: 999px;
     font: inherit;
     font-size: 0.85rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--ad-muted);
     cursor: pointer;
   }
@@ -331,189 +412,10 @@
     color: #ffffff;
   }
 
-  .bk-hero h1 {
-    margin: 0;
-    font-family: var(--ad-heading-font);
-    font-size: clamp(2.2rem, 4.1vw, 3.25rem);
-    font-weight: 800;
-    line-height: 1.06;
-    letter-spacing: -0.03em;
-    color: var(--ad-ink);
-  }
-
-  .bk-lead {
-    margin: 1.15rem 0 0;
-    max-width: 31rem;
-    font-size: 1.02rem;
-    line-height: 1.6;
-    color: var(--ad-muted);
-  }
-
-  .bk-cta-row {
+  .bk-mode-links {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.7rem;
-    margin-top: 1.75rem;
-  }
-
-  .store-badges {
-    display: flex;
-    flex-wrap: wrap;
     gap: 0.65rem;
-    margin-top: 1.25rem;
-  }
-
-  .store-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.48rem 1rem;
-    min-height: 3rem;
-    border-radius: var(--radius-md, 10px);
-    background: #121417;
-    color: #ffffff;
-    text-decoration: none;
-    transition: transform 0.14s ease, background 0.14s ease;
-  }
-
-  .store-badge:hover {
-    background: #23272e;
-    transform: translateY(-1px);
-  }
-
-  .store-badge span {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.1;
-  }
-
-  .store-badge small {
-    font-size: 0.6rem;
-    opacity: 0.82;
-  }
-
-  .store-badge strong {
-    font-family: var(--ad-heading-font);
-    font-size: 0.95rem;
-    margin-top: 0.08rem;
-  }
-
-  /* Interactive Card & Account Stage */
-  .bk-stage {
-    display: flex;
-    justify-content: center;
-  }
-
-  .bk-card-stack {
-    width: 100%;
-    max-width: 24.5rem;
-    display: grid;
-    gap: 1rem;
-  }
-
-  .bk-metal-card {
-    padding: 1.45rem 1.5rem;
-    border-radius: var(--radius-xl, 18px);
-    background: linear-gradient(135deg, #121417 0%, #262b33 100%);
-    color: #ffffff;
-    display: grid;
-    gap: 1.15rem;
-    box-shadow: 0 18px 36px rgba(18, 20, 23, 0.18);
-  }
-
-  .bk-card-top,
-  .bk-card-bot {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    opacity: 0.85;
-  }
-
-  .bk-card-chip {
-    width: 2.5rem;
-    height: 1.85rem;
-    border-radius: 6px;
-    background: linear-gradient(135deg, #e2d1a7, #b99b5b);
-  }
-
-  .bk-card-num {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 1.05rem;
-    letter-spacing: 0.12em;
-  }
-
-  .bk-acc-panel {
-    padding: 1.15rem 1.25rem;
-    border-radius: var(--radius-xl, 18px);
-    background: #ffffff;
-    border: 1px solid var(--ad-line);
-    display: grid;
-    gap: 0.9rem;
-  }
-
-  .bk-cur-tabs {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.35rem;
-    padding: 0.2rem;
-    border-radius: 999px;
-    background: var(--ad-band);
-  }
-
-  .bk-cur-tabs button {
-    border: 0;
-    background: transparent;
-    padding: 0.35rem 0.5rem;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--ad-muted);
-    cursor: pointer;
-  }
-
-  .bk-cur-tabs button[aria-selected='true'] {
-    background: var(--ad-ink);
-    color: #ffffff;
-  }
-
-  .bk-acc-main {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .bk-acc-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--ad-muted);
-  }
-
-  .bk-acc-bal {
-    font-family: var(--ad-heading-font);
-    font-size: 1.65rem;
-    font-weight: 800;
-    color: var(--ad-ink);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .bk-acc-iban {
-    font-size: 0.78rem;
-    color: var(--ad-muted);
-    background: var(--ad-band);
-    padding: 0.3rem 0.55rem;
-    border-radius: 6px;
-    width: fit-content;
-    margin-top: 0.2rem;
-  }
-
-  .bk-acc-route {
-    font-size: 0.8rem;
-    color: #16a34a;
-    font-weight: 600;
-    margin-top: 0.2rem;
+    flex-wrap: wrap;
   }
 
   /* FX Strip */
@@ -776,10 +678,22 @@
   }
 
   @media (max-width: 900px) {
-    .bk-hero,
+    .hero,
     .bk-fx-strip,
     .bk-feature {
       grid-template-columns: 1fr;
+    }
+
+    .hero {
+      padding-top: 2.75rem;
+    }
+
+    .hero-art {
+      padding-top: 1.5rem;
+    }
+
+    .phone {
+      height: 24rem;
     }
 
     .bk-feature.reverse .bk-feature-art {

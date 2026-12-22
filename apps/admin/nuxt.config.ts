@@ -33,6 +33,8 @@ export default defineNuxtConfig({
     arabicDiracoInternalApiUrl: process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.ARABICDIRACO_API_URL || 'http://localhost:5000',
     public: {
       arabicDiracoApiUrl: process.env.NUXT_PUBLIC_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000',
+      homenetUrl: process.env.NUXT_PUBLIC_HOMENET_URL || 'http://localhost:3005',
+      telebeyUrl: process.env.NUXT_PUBLIC_TELEBEY_URL || 'http://localhost:3006',
     },
   },
 

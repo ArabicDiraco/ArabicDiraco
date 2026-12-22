@@ -1,4 +1,5 @@
 import type { Handle } from '@sveltejs/kit';
+import { checkGeoAccess } from '@arabicdiraco/geo-guard';
 import { products } from '$lib/server/api';
 import { isLocalHost, RegistryUnavailable } from '$lib/server/products';
 import { statusPage } from '$lib/server/status-page';
@@ -13,6 +14,9 @@ const OPEN_PATHS = new Set(['/.well-known/diraco-portal', '/healthz']);
  */
 export const handle: Handle = async ({ event, resolve }) => {
   if (OPEN_PATHS.has(event.url.pathname)) return resolve(event);
+
+  const geo = await checkGeoAccess(event, { siteName: 'DIRACO Portal' });
+  if (geo.blockedResponse) return geo.blockedResponse;
 
   let resolution;
   try {
@@ -51,6 +55,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   });
   const csp = response.headers.get('content-security-policy');
   if (csp && event.locals.mainSiteOrigin) response.headers.set('content-security-policy', allowFormTarget(csp, event.locals.mainSiteOrigin));
+  response.headers.set('X-Diraco-Country', geo.country);
+  response.headers.set('X-Diraco-Geo-Policy', geo.policy);
   response.headers.set('x-content-type-options', 'nosniff');
   response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
   response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');

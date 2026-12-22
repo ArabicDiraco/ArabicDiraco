@@ -1,14 +1,54 @@
 import type { Handle } from '@sveltejs/kit';
 import { ArabicDiracoClient } from '@arabicdiraco/sdk';
+import { checkGeoAccess } from '@arabicdiraco/geo-guard';
 import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
 import { getAuthenticSessionUser } from '$lib/server/authenticSession';
 import { secureCookies } from '$lib/server/centralAuth';
 import { ensureSiteSchema, isTursoConfigured } from '$lib/server/turso';
 import { ensureProfile, withSiteProfile } from '$lib/server/siteProfile';
 
+const SAFE_DOMAINS = new Set([
+  'diraco.com',
+  'www.diraco.com',
+  'diraco.ae',
+  'www.diraco.ae',
+  'homenet.ae',
+  'www.homenet.ae'
+]);
+
+function isSafeOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === 'https:' && SAFE_DOMAINS.has(parsed.hostname.toLowerCase())) return true;
+    if (process.env.NODE_ENV !== 'production' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
+  const geo = await checkGeoAccess(event, { siteName: 'Arabic Diraco' });
+  if (geo.blockedResponse) return geo.blockedResponse;
+
   if (event.url.pathname === '/banking') {
     return new Response(null, { status: 308, headers: { location: `/Banking${event.url.search}` } });
+  }
+
+  const reqOrigin = event.request.headers.get('origin');
+  const safeCors = event.url.pathname.startsWith('/api/homenet/') && isSafeOrigin(reqOrigin);
+  if (safeCors && event.request.method === 'OPTIONS') {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'access-control-allow-origin': reqOrigin!,
+        'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+        'access-control-allow-headers': 'Content-Type, Authorization',
+        'access-control-allow-credentials': 'true',
+        vary: 'Origin'
+      }
+    });
   }
   const apiUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
 
@@ -71,6 +111,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   const response = await resolve(event);
 
+  if (safeCors && reqOrigin) {
+    response.headers.set('Access-Control-Allow-Origin', reqOrigin);
+    response.headers.set('Access-Control-Allow-Credentials', 'true');
+    response.headers.append('Vary', 'Origin');
+  }
+
+  response.headers.set('X-Diraco-Country', geo.country);
+  response.headers.set('X-Diraco-Geo-Policy', geo.policy);
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

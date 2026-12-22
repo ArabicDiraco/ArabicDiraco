@@ -14,6 +14,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@arabicdiraco/geo-guard": "workspace:*",
     "@authic/dotcode": "file:./vendor/authic-dotcode",
     "@authic/login-server": "file:./vendor/authic-login-server",
     "@libsql/client": "^0.14.0",

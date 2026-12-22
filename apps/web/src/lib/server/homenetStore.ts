@@ -2,11 +2,17 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { createClient, type Client } from '@libsql/client';
-import { getTurso, isTursoConfigured } from './turso';
+import {
+  fetchRemoteAgents,
+  fetchRemoteNews,
+  fetchRemoteProperties,
+  fetchRemotePropertyById,
+  postRemoteLead
+} from './homenetRemote';
 
 /**
- * HomeNet Real Estate backend store (SQLite locally at `.data/social.db`, or Turso in production).
- * Shared by the HomeNet web app (`/homenet`), the Admin CMS (`apps/admin`), and the Flutter mobile app (`apps/homenet-mobile`).
+ * Standalone HomeNet Real Estate backend store (SQLite locally at `apps/homenet/.data/homenet.db`, or Turso in production).
+ * Shared by the HomeNet website (`apps/homenet`), the Admin CMS (`apps/admin`), and the OnProperty Flutter mobile app (`apps/homenet/mobile`).
  */
 
 export type PropertyPurpose = 'buy' | 'rent';
@@ -90,9 +96,14 @@ let localClient: Client | null = null;
 let readyPromise: Promise<void> | null = null;
 
 function dbClient(): Client {
-  if (isTursoConfigured()) return getTurso();
   if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
+  const tursoUrl = (process.env.TURSO_DATABASE_URL || '').trim();
+  const tursoToken = (process.env.TURSO_AUTH_TOKEN || '').trim();
+  if (tursoUrl) {
+    localClient = createClient({ url: tursoUrl, authToken: tursoToken || undefined });
+    return localClient;
+  }
+  const dbPath = resolve(process.cwd(), '.data', 'homenet.db');
   mkdirSync(dirname(dbPath), { recursive: true });
   localClient = createClient({ url: `file:${dbPath}` });
   return localClient;
@@ -117,52 +128,52 @@ const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount'>[] = [
     id: 'agt_layla',
     name: 'Layla Al-Mansoor',
     agency: 'HomeNet Prime Dubai',
-    role: 'Senior Luxury Advisor',
+    role: 'Senior Luxury Advisor · Palm Jumeirah',
     phone: '+971 50 412 8890',
-    email: 'layla@homenet.diraco.com',
+    email: 'layla@homenet.ae',
     city: 'Dubai',
-    bio: 'Waterfront villas, Palm Jumeirah residences, and investment-grade off-plan portfolios.',
-    avatarUrl: '/homenet/images/person2.jpeg',
+    bio: 'Waterfront villas on Palm Jumeirah, Jumeirah Bay Island residences, and investment-grade Dubai off-plan portfolios.',
+    avatarUrl: '/homenet/art/advisor-layla.svg',
     rating: 4.9,
     verified: true
   },
   {
     id: 'agt_tariq',
     name: 'Tariq Al-Harbi',
-    agency: 'HomeNet Capital Riyadh',
-    role: 'Commercial & Residential Director',
-    phone: '+966 55 890 3412',
-    email: 'tariq@homenet.diraco.com',
-    city: 'Riyadh',
-    bio: 'Grade-A commercial offices in KAFD and modern family compounds across northern Riyadh.',
-    avatarUrl: '/homenet/images/person1.jpg',
+    agency: 'HomeNet Commercial Dubai',
+    role: 'Commercial & DIFC Director',
+    phone: '+971 55 890 3412',
+    email: 'tariq@homenet.ae',
+    city: 'Dubai',
+    bio: 'Grade-A freehold and leased office floors in DIFC, Business Bay, and Downtown Dubai.',
+    avatarUrl: '/homenet/art/advisor-tariq.svg',
     rating: 4.8,
     verified: true
   },
   {
     id: 'agt_nadia',
     name: 'Nadia Haddad',
-    agency: 'HomeNet Coastal Abu Dhabi',
+    agency: 'HomeNet Dubai Hills & Marina',
     role: 'Private Client Specialist',
     phone: '+971 52 773 1904',
-    email: 'nadia@homenet.diraco.com',
-    city: 'Abu Dhabi',
-    bio: 'Saadiyat Island beachfront homes and high-yield modern apartments.',
-    avatarUrl: '/homenet/images/person4.jpg',
+    email: 'nadia@homenet.ae',
+    city: 'Dubai',
+    bio: 'Dubai Hills Estate family villas, Dubai Marina waterfront apartments, and UAE Golden Visa acquisitions.',
+    avatarUrl: '/homenet/art/advisor-nadia.svg',
     rating: 4.9,
     verified: true
   },
   {
     id: 'agt_omar',
     name: 'Omar Farooq',
-    agency: 'HomeNet International',
-    role: 'Cross-Border Property Advisor',
-    phone: '+44 20 7946 0821',
-    email: 'omar@homenet.diraco.com',
-    city: 'London',
-    bio: 'Prime central London townhouses, managed rental apartments, and GCC investor services.',
-    avatarUrl: '/homenet/images/person6.jpeg',
-    rating: 4.7,
+    agency: 'HomeNet Private Desk Dubai',
+    role: 'Downtown & Emirates Hills Advisor',
+    phone: '+971 56 340 9921',
+    email: 'omar@homenet.ae',
+    city: 'Dubai',
+    bio: 'Burj Khalifa view penthouses, Emirates Hills estates, and turnkey executive rentals across Dubai.',
+    avatarUrl: '/homenet/art/advisor-omar.svg',
+    rating: 4.8,
     verified: true
   }
 ];
@@ -174,8 +185,8 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     title: 'Palm Jumeirah Signature Waterfront Villa',
     purpose: 'buy',
     category: 'villa',
-    price: 4850000,
-    currency: 'USD',
+    price: 17800000,
+    currency: 'AED',
     pricePeriod: 'total',
     city: 'Dubai',
     neighborhood: 'Palm Jumeirah',
@@ -188,7 +199,7 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: true,
     status: 'active',
     description:
-      'Architectural waterfront villa with private beach frontage, infinity pool overlooking the skyline, floor-to-ceiling glazing, smart home automation, and bespoke Italian marble finishes throughout.',
+      'Architectural waterfront villa with private beach frontage, infinity pool overlooking the Dubai Marina skyline, floor-to-ceiling glazing, smart home automation, and bespoke Italian marble finishes throughout.',
     amenities: ['Private Beach', 'Infinity Pool', 'Smart Home', 'Private Garage', 'Sea View', '24/7 Security'],
     images: ['/homenet/images/house.jpg', '/homenet/images/carousal1.jpg', '/homenet/images/decor.jpg', '/homenet/images/room1.jpg'],
     agentId: 'agt_layla',
@@ -196,17 +207,17 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     lng: 55.139
   },
   {
-    id: 'prop_saadiyat_res',
-    slug: 'saadiyat-island-modern-glass-residence',
-    title: 'Saadiyat Island Modern Glass Residence',
+    id: 'prop_dubai_hills_res',
+    slug: 'dubai-hills-estate-modern-glass-villa',
+    title: 'Dubai Hills Estate Modern Glass Villa',
     purpose: 'buy',
-    category: 'house',
-    price: 2390000,
-    currency: 'USD',
+    category: 'villa',
+    price: 8950000,
+    currency: 'AED',
     pricePeriod: 'total',
-    city: 'Abu Dhabi',
-    neighborhood: 'Saadiyat Island',
-    address: 'Cultural District, Saadiyat Island, Abu Dhabi',
+    city: 'Dubai',
+    neighborhood: 'Dubai Hills Estate',
+    address: 'Parkway Vistas, Dubai Hills Estate, Dubai',
     bedrooms: 4,
     bathrooms: 5,
     kitchens: 1,
@@ -215,22 +226,22 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: true,
     status: 'active',
     description:
-      'Sun-drenched contemporary family home minutes from Louvre Abu Dhabi and white-sand beaches. Features a shaded courtyard pool, double-height living gallery, and landscaped garden.',
-    amenities: ['Swimming Pool', 'Landscaped Garden', 'Maid Room', 'Covered Parking', 'Solar Ready'],
+      'Sun-drenched contemporary family villa overlooking the Dubai Hills championship golf course. Features a shaded courtyard pool, double-height living gallery, and landscaped private garden.',
+    amenities: ['Golf View', 'Swimming Pool', 'Landscaped Garden', 'Maid Room', 'Covered Parking'],
     images: ['/homenet/images/house1.jpg', '/homenet/images/house2.jpg', '/homenet/images/decor.jpg'],
     agentId: 'agt_nadia',
-    lat: 24.5403,
-    lng: 54.4347
+    lat: 25.1318,
+    lng: 55.2422
   },
   {
     id: 'prop_downtown_pent',
     slug: 'downtown-skyline-duplex-apartment',
-    title: 'Downtown Skyline Duplex Apartment',
+    title: 'Downtown Dubai Skyline Duplex Apartment',
     purpose: 'rent',
     category: 'apartment',
-    price: 6800,
-    currency: 'USD',
-    pricePeriod: 'month',
+    price: 320000,
+    currency: 'AED',
+    pricePeriod: 'year',
     city: 'Dubai',
     neighborhood: 'Downtown Dubai',
     address: 'Boulevard Plaza Residences, Downtown Dubai',
@@ -242,25 +253,25 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: true,
     status: 'active',
     description:
-      'High-floor duplex with uninterrupted city views, wraparound terrace, chef-grade integrated kitchen, concierge service, and direct indoor access to dining and retail.',
-    amenities: ['Concierge', 'Gym & Spa', 'Balcony', 'Valet Parking', 'High-Speed Fiber'],
+      'High-floor duplex with uninterrupted Burj Khalifa and Fountain views, wraparound terrace, chef-grade integrated kitchen, concierge service, and direct indoor access to Dubai Mall.',
+    amenities: ['Burj Khalifa View', 'Concierge', 'Gym & Spa', 'Balcony', 'Valet Parking'],
     images: ['/homenet/images/apartement.jpg', '/homenet/images/carousal2.jpg', '/homenet/images/room1.jpg'],
-    agentId: 'agt_layla',
+    agentId: 'agt_omar',
     lat: 25.1972,
     lng: 55.2744
   },
   {
-    id: 'prop_kafd_office',
-    slug: 'kafd-grade-a-executive-office-floor',
-    title: 'KAFD Grade-A Executive Office Floor',
+    id: 'prop_difc_floor',
+    slug: 'difc-grade-a-executive-office-floor',
+    title: 'DIFC Gate Avenue Executive Office Floor',
     purpose: 'rent',
     category: 'office',
-    price: 14500,
-    currency: 'USD',
-    pricePeriod: 'month',
-    city: 'Riyadh',
-    neighborhood: 'KAFD',
-    address: 'Tower 4, King Abdullah Financial District, Riyadh',
+    price: 960000,
+    currency: 'AED',
+    pricePeriod: 'year',
+    city: 'Dubai',
+    neighborhood: 'DIFC',
+    address: 'Gate Avenue South, DIFC, Dubai',
     bedrooms: 0,
     bathrooms: 4,
     kitchens: 1,
@@ -269,66 +280,66 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: true,
     status: 'active',
     description:
-      'Turnkey headquarters floor in Riyadh’s premier financial hub. Includes glass boardrooms, reception lounge, dedicated server room, and 14 underground executive parking bays.',
+      'Turnkey headquarters floor in Dubai International Financial Centre. Includes glass boardrooms, reception lounge, dedicated server room, and 14 underground executive parking bays.',
     amenities: ['Boardrooms', '24/7 Access', 'Underground Parking', 'Fiber Backbone', 'LEED Gold'],
     images: ['/homenet/images/office1.jpg', '/homenet/images/office2.jpg', '/homenet/images/office3.jpg'],
     agentId: 'agt_tariq',
-    lat: 24.7654,
-    lng: 46.6416
+    lat: 25.2119,
+    lng: 55.2804
   },
   {
-    id: 'prop_kensington_town',
-    slug: 'kensington-garden-square-townhouse',
-    title: 'Kensington Garden Square Townhouse',
+    id: 'prop_emirates_hills',
+    slug: 'emirates-hills-garden-estate-villa',
+    title: 'Emirates Hills Private Garden Estate',
     purpose: 'buy',
     category: 'house',
-    price: 3650000,
-    currency: 'USD',
+    price: 14500000,
+    currency: 'AED',
     pricePeriod: 'total',
-    city: 'London',
-    neighborhood: 'South Kensington',
-    address: '18 Queens Gate Mews, London SW7',
-    bedrooms: 4,
-    bathrooms: 4,
-    kitchens: 1,
-    areaSqft: 3180,
-    yearBuilt: 2022,
-    featured: false,
-    status: 'active',
-    description:
-      'Restored period facade paired with a minimalist contemporary interior, south-facing roof terrace, underfloor heating, and bespoke oak millwork moments from Hyde Park.',
-    amenities: ['Roof Terrace', 'Underfloor Heating', 'Private Entry', 'Wine Cellar', 'Security System'],
-    images: ['/homenet/images/house4.jpg', '/homenet/images/house5.jpg', '/homenet/images/decor.jpg'],
-    agentId: 'agt_omar',
-    lat: 51.4975,
-    lng: -0.1788
-  },
-  {
-    id: 'prop_riyadh_compound',
-    slug: 'al-malqa-architectural-courtyard-villa',
-    title: 'Al Malqa Architectural Courtyard Villa',
-    purpose: 'buy',
-    category: 'villa',
-    price: 1420000,
-    currency: 'USD',
-    pricePeriod: 'total',
-    city: 'Riyadh',
-    neighborhood: 'Al Malqa',
-    address: 'Northern Ring Corridor, Al Malqa, Riyadh',
+    city: 'Dubai',
+    neighborhood: 'Emirates Hills',
+    address: 'Sector E, Emirates Hills, Dubai',
     bedrooms: 5,
     bathrooms: 6,
     kitchens: 2,
-    areaSqft: 5100,
+    areaSqft: 6180,
+    yearBuilt: 2023,
+    featured: false,
+    status: 'active',
+    description:
+      'Refined contemporary residence in Dubai’s premier gated community featuring a sunlit terrace, private cinema, landscaped gardens, and resort-style pool overlooking Address Montgomerie.',
+    amenities: ['Gated Community', 'Private Pool', 'Home Cinema', 'Driver Suite', 'Security System'],
+    images: ['/homenet/images/house4.jpg', '/homenet/images/house5.jpg', '/homenet/images/decor.jpg'],
+    agentId: 'agt_omar',
+    lat: 25.0706,
+    lng: 55.1654
+  },
+  {
+    id: 'prop_jumeirah_bay',
+    slug: 'jumeirah-bay-island-courtyard-villa',
+    title: 'Jumeirah Bay Island Courtyard Villa',
+    purpose: 'buy',
+    category: 'villa',
+    price: 22400000,
+    currency: 'AED',
+    pricePeriod: 'total',
+    city: 'Dubai',
+    neighborhood: 'Jumeirah Bay Island',
+    address: 'Seafront Boulevard, Jumeirah Bay Island, Dubai',
+    bedrooms: 5,
+    bathrooms: 6,
+    kitchens: 2,
+    areaSqft: 5900,
     yearBuilt: 2025,
     featured: false,
     status: 'active',
     description:
-      'Contemporary desert-modern villa crafted in limestone and warm cedar, featuring a private majlis, shaded plunge pool, and dual gourmet + prep kitchens.',
-    amenities: ['Private Majlis', 'Plunge Pool', 'Smart Climate', 'Driver Suite', 'Solar Panels'],
+      'Contemporary coastal-modern villa crafted in limestone and warm cedar moments from Bulgari Resort Dubai, featuring a private majlis, shaded plunge pool, and dual gourmet + prep kitchens.',
+    amenities: ['Private Majlis', 'Marina Access', 'Plunge Pool', 'Smart Climate', 'Solar Panels'],
     images: ['/homenet/images/house6.jpg', '/homenet/images/house7.jpg', '/homenet/images/carousal3.jpg'],
-    agentId: 'agt_tariq',
-    lat: 24.805,
-    lng: 46.609
+    agentId: 'agt_layla',
+    lat: 25.2156,
+    lng: 55.2367
   },
   {
     id: 'prop_marina_loft',
@@ -336,9 +347,9 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     title: 'Dubai Marina Harbour-View Loft',
     purpose: 'rent',
     category: 'apartment',
-    price: 3900,
-    currency: 'USD',
-    pricePeriod: 'month',
+    price: 185000,
+    currency: 'AED',
+    pricePeriod: 'year',
     city: 'Dubai',
     neighborhood: 'Dubai Marina',
     address: 'Marina Promenade, Dubai Marina',
@@ -350,25 +361,25 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: false,
     status: 'active',
     description:
-      'Bright corner residence with panoramic yacht harbour views, open-plan living, walk-in closets, and immediate access to the marina promenade and tram.',
+      'Bright corner residence with panoramic yacht harbour views, open-plan living, walk-in closets, and immediate access to Dubai Marina Walk and the tram.',
     amenities: ['Marina View', 'Pool & Gym', 'Furnished', 'Covered Parking', 'Pet Friendly'],
     images: ['/homenet/images/la_height.jpg', '/homenet/images/room1.jpg', '/homenet/images/apartement.jpg'],
-    agentId: 'agt_layla',
+    agentId: 'agt_nadia',
     lat: 25.0772,
     lng: 55.1342
   },
   {
-    id: 'prop_yas_family',
-    slug: 'yas-acres-golf-course-family-home',
-    title: 'Yas Acres Golf-Course Family Home',
+    id: 'prop_arabian_ranches',
+    slug: 'arabian-ranches-golf-course-family-home',
+    title: 'Arabian Ranches Golf-Course Family Home',
     purpose: 'rent',
     category: 'house',
-    price: 4950,
-    currency: 'USD',
-    pricePeriod: 'month',
-    city: 'Abu Dhabi',
-    neighborhood: 'Yas Island',
-    address: 'Fairway Drive, Yas Acres, Abu Dhabi',
+    price: 265000,
+    currency: 'AED',
+    pricePeriod: 'year',
+    city: 'Dubai',
+    neighborhood: 'Arabian Ranches',
+    address: 'Fairway Drive, Arabian Ranches, Dubai',
     bedrooms: 4,
     bathrooms: 4,
     kitchens: 1,
@@ -377,12 +388,12 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: false,
     status: 'active',
     description:
-      'Corner family villa overlooking the championship golf greens with generous shaded patio, community beach club access, and international schools nearby.',
+      'Corner family villa overlooking the Arabian Ranches golf greens with generous shaded patio, community club access, and leading Dubai international schools nearby.',
     amenities: ['Golf View', 'Community Pool', 'Garden', 'Maid Room', 'Kids Play Area'],
     images: ['/homenet/images/house8.jpg', '/homenet/images/house9.jpg', '/homenet/images/house3.jpg'],
     agentId: 'agt_nadia',
-    lat: 24.5015,
-    lng: 54.6025
+    lat: 25.0558,
+    lng: 55.2654
   },
   {
     id: 'prop_difc_studio',
@@ -390,8 +401,8 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     title: 'DIFC Boutique Investment Office Suite',
     purpose: 'buy',
     category: 'office',
-    price: 1950000,
-    currency: 'USD',
+    price: 7200000,
+    currency: 'AED',
     pricePeriod: 'total',
     city: 'Dubai',
     neighborhood: 'DIFC',
@@ -404,10 +415,10 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     featured: false,
     status: 'active',
     description:
-      'Freehold commercial suite tailored for family offices, fintech founders, or wealth advisors in the heart of DIFC with panoramic skyline glazing.',
+      'Freehold commercial suite tailored for family offices, fintech founders, or wealth advisors in the heart of DIFC with panoramic Dubai skyline glazing.',
     amenities: ['Freehold DIFC', 'Executive Lounge', 'Valet Parking', 'High-Speed Fiber', 'Security'],
     images: ['/homenet/images/office3.jpg', '/homenet/images/office4.jpeg', '/homenet/images/office5.jpg'],
-    agentId: 'agt_layla',
+    agentId: 'agt_tariq',
     lat: 25.2119,
     lng: 55.2804
   }
@@ -440,7 +451,7 @@ async function ensureHomeNetSchema(): Promise<void> {
           purpose TEXT NOT NULL CHECK (purpose IN ('buy', 'rent')),
           category TEXT NOT NULL CHECK (category IN ('house', 'apartment', 'villa', 'office', 'plot')),
           price REAL NOT NULL,
-          currency TEXT NOT NULL DEFAULT 'USD',
+          currency TEXT NOT NULL DEFAULT 'AED',
           price_period TEXT NOT NULL DEFAULT 'total',
           city TEXT NOT NULL,
           neighborhood TEXT NOT NULL DEFAULT '',
@@ -544,6 +555,105 @@ async function ensureHomeNetSchema(): Promise<void> {
           });
         }
       }
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS homenet_saved_searches (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          label TEXT NOT NULL,
+          purpose TEXT NOT NULL DEFAULT 'all',
+          category TEXT NOT NULL DEFAULT 'all',
+          city TEXT NOT NULL DEFAULT '',
+          query TEXT NOT NULL DEFAULT '',
+          min_beds INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        )
+      `);
+
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS homenet_news (
+          id TEXT PRIMARY KEY,
+          slug TEXT UNIQUE NOT NULL,
+          title TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'Market Insights',
+          summary TEXT NOT NULL DEFAULT '',
+          body TEXT NOT NULL DEFAULT '',
+          image_url TEXT NOT NULL DEFAULT '/homenet/images/carousal1.jpg',
+          author TEXT NOT NULL DEFAULT 'HomeNet Research Desk',
+          published_at TEXT NOT NULL
+        )
+      `);
+
+      const newsCountRes = await db.execute('SELECT COUNT(*) AS n FROM homenet_news');
+      const newsCount = Number((newsCountRes.rows[0] as unknown as Record<string, unknown>)?.n ?? 0);
+      if (newsCount === 0) {
+        const seedNews = [
+          {
+            id: 'hnn_dubai_prime',
+            slug: 'dubai-waterfront-residences-outlook-2026',
+            title: 'Palm Jumeirah & Jumeirah Bay Villas Lead Dubai Demand in 2026',
+            category: 'Dubai Market',
+            summary: 'Waterfront villas in Dubai continue to attract long-term residents and family offices with AED 15M+ budgets.',
+            body: 'Prime waterfront inventory across Dubai remains tightly supplied as international relocations and infrastructure expansion lift residential demand.\n\nHomeNet Dubai advisors report sustained interest in turnkey 4- to 6-bedroom villas with private beach access, smart energy controls, and direct marina moorings.',
+            imageUrl: '/homenet/images/house1.jpg',
+            author: 'Layla Al-Mansoor'
+          },
+          {
+            id: 'hnn_difc_grade_a',
+            slug: 'difc-grade-a-commercial-leasing-surge',
+            title: 'DIFC & Business Bay Grade-A Offices Hit Record Occupancy',
+            category: 'Commercial Dubai',
+            summary: 'Financial institutions and regional headquarters drive strong leasing demand for fitted floors in DIFC.',
+            body: 'Firms establishing regional hubs in Dubai have compressed Grade-A office vacancy across DIFC and Downtown Dubai to multi-year lows.\n\nHomeNet Commercial tracks verified fitted floors with immediate handover across DIFC, Business Bay, and Dubai Media City.',
+            imageUrl: '/homenet/images/office1.jpg',
+            author: 'Tariq Al-Harbi'
+          },
+          {
+            id: 'hnn_dubai_hills_guide',
+            slug: 'dubai-hills-estate-family-villas-guide',
+            title: 'Buyer Guide: Dubai Hills Estate & Arabian Ranches Communities',
+            category: 'Buyer Guide',
+            summary: 'Comparing golf-course villas, international school proximity, and AED 2M+ UAE Golden Visa eligibility in Dubai.',
+            body: 'Master-planned Dubai villa communities combine greenery, golf courses, and direct highway links to Downtown Dubai and DXB airport.\n\nHomeNet compiles verified DLD service-charge schedules, floor plans, and rental yield benchmarks for every active Dubai listing.',
+            imageUrl: '/homenet/images/house4.jpg',
+            author: 'Nadia Haddad'
+          },
+          {
+            id: 'hnn_downtown_marina',
+            slug: 'downtown-dubai-vs-dubai-marina-rental-yields',
+            title: 'Downtown Dubai vs. Dubai Marina: 2026 AED Rental Yields',
+            category: 'Investor Desk',
+            summary: 'Annual AED rental benchmarks, Ejari trends, and net yields for luxury apartments in Dubai’s top districts.',
+            body: 'Both Downtown Dubai and Dubai Marina maintain strong annual occupancy backed by year-round tourism and corporate relocations.\n\nHomeNet advisors provide district-by-district AED yield comparisons and DLD transfer estimates for every apartment.',
+            imageUrl: '/homenet/images/la_height.jpg',
+            author: 'Omar Farooq'
+          }
+        ];
+        for (let i = 0; i < seedNews.length; i++) {
+          const n = seedNews[i];
+          const ts = new Date(Date.now() - i * 86_400_000).toISOString();
+          await db.execute({
+            sql: `INSERT OR IGNORE INTO homenet_news
+                  (id, slug, title, category, summary, body, image_url, author, published_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [n.id, n.slug, n.title, n.category, n.summary, n.body, n.imageUrl, n.author, ts]
+          });
+        }
+      }
+
+      // Migrate legacy template advisor portraits to the new HomeNet SVG artwork.
+      const legacyAdvisorAvatars: Record<string, string> = {
+        '/homenet/images/person1.jpg': '/homenet/art/advisor-tariq.svg',
+        '/homenet/images/person2.jpeg': '/homenet/art/advisor-layla.svg',
+        '/homenet/images/person4.jpg': '/homenet/art/advisor-nadia.svg',
+        '/homenet/images/person6.jpeg': '/homenet/art/advisor-omar.svg'
+      };
+      for (const [from, to] of Object.entries(legacyAdvisorAvatars)) {
+        await db.execute({
+          sql: `UPDATE homenet_agents SET avatar_url = ? WHERE avatar_url = ?`,
+          args: [to, from]
+        });
+      }
     })().catch((err) => {
       readyPromise = null;
       throw err;
@@ -572,7 +682,7 @@ function rowToAgent(row: Record<string, unknown>): HomeNetAgent {
     email: String(row.email || ''),
     city: String(row.city || ''),
     bio: String(row.bio || ''),
-    avatarUrl: String(row.avatar_url || '/homenet/images/person1.jpg'),
+    avatarUrl: String(row.avatar_url || '/homenet/art/advisor-tariq.svg'),
     rating: Number(row.rating ?? 4.8),
     verified: Boolean(row.verified),
     listingsCount: row.listings_count != null ? Number(row.listings_count) : undefined,
@@ -642,6 +752,8 @@ function rowToLead(row: Record<string, unknown>): HomeNetLead {
 // ---------- Agents ----------
 
 export async function listAgents(): Promise<HomeNetAgent[]> {
+  const remote = await fetchRemoteAgents();
+  if (remote) return remote;
   await ensureHomeNetSchema();
   const db = dbClient();
   const res = await db.execute(`
@@ -681,7 +793,7 @@ export async function createAgent(input: {
       (input.email || '').trim(),
       (input.city || '').trim(),
       (input.bio || '').trim(),
-      (input.avatarUrl || '/homenet/images/person1.jpg').trim(),
+      (input.avatarUrl || '/homenet/art/advisor-tariq.svg').trim(),
       Number.isFinite(input.rating) ? Number(input.rating) : 4.8,
       input.verified === false ? 0 : 1,
       now
@@ -744,6 +856,10 @@ export interface PropertyFilter {
 }
 
 export async function listProperties(filter: PropertyFilter = {}): Promise<HomeNetProperty[]> {
+  if (!filter.includeAllStatuses && (!filter.status || filter.status === 'active')) {
+    const remote = await fetchRemoteProperties(filter);
+    if (remote) return remote;
+  }
   await ensureHomeNetSchema();
   const db = dbClient();
   const [propRes, agents] = await Promise.all([
@@ -791,6 +907,9 @@ export async function listProperties(filter: PropertyFilter = {}): Promise<HomeN
 }
 
 export async function getPropertyByIdOrSlug(idOrSlug: string): Promise<HomeNetProperty | null> {
+  const remote = await fetchRemotePropertyById(idOrSlug);
+  if (remote === 'not_found') return null;
+  if (remote) return remote;
   await ensureHomeNetSchema();
   const db = dbClient();
   const res = await db.execute({
@@ -951,6 +1070,8 @@ export async function createLead(input: {
   message?: string;
   preferredDate?: string | null;
 }): Promise<HomeNetLead> {
+  const remote = await postRemoteLead(input);
+  if (remote) return remote;
   await ensureHomeNetSchema();
   const db = dbClient();
   const id = makeId('lead');
@@ -1026,6 +1147,21 @@ export async function toggleFavorite(userId: string, propertyId: string): Promis
 // ---------- Stats ----------
 
 export async function getHomeNetStats(): Promise<HomeNetStats> {
+  const [remoteProps, remoteAgents] = await Promise.all([fetchRemoteProperties(), fetchRemoteAgents()]);
+  if (remoteProps && remoteAgents) {
+    const active = remoteProps.filter((p) => p.status === 'active');
+    return {
+      totalProperties: remoteProps.length,
+      activeProperties: active.length,
+      forSale: active.filter((p) => p.purpose === 'buy').length,
+      forRent: active.filter((p) => p.purpose === 'rent').length,
+      featuredProperties: remoteProps.filter((p) => p.featured).length,
+      totalAgents: remoteAgents.length,
+      totalLeads: 0,
+      newLeads: 0,
+      portfolioValue: active.filter((p) => p.purpose === 'buy').reduce((sum, p) => sum + p.price, 0)
+    };
+  }
   await ensureHomeNetSchema();
   const [props, agents, leads] = await Promise.all([
     listProperties({ includeAllStatuses: true }),
@@ -1044,4 +1180,182 @@ export async function getHomeNetStats(): Promise<HomeNetStats> {
     newLeads: leads.filter((l) => l.status === 'new').length,
     portfolioValue: active.filter((p) => p.purpose === 'buy').reduce((sum, p) => sum + p.price, 0)
   };
+}
+
+// ---------- Saved Searches (OnProperty Saved Searches) ----------
+
+export interface HomeNetSavedSearch {
+  id: string;
+  userId: string;
+  label: string;
+  purpose: string;
+  category: string;
+  city: string;
+  query: string;
+  minBeds: number;
+  createdAt: string;
+}
+
+export async function listSavedSearches(userId: string): Promise<HomeNetSavedSearch[]> {
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  const res = await db.execute({
+    sql: 'SELECT * FROM homenet_saved_searches WHERE user_id = ? ORDER BY created_at DESC',
+    args: [userId]
+  });
+  return res.rows.map((r) => {
+    const row = r as unknown as Record<string, unknown>;
+    return {
+      id: String(row.id),
+      userId: String(row.user_id),
+      label: String(row.label),
+      purpose: String(row.purpose || 'all'),
+      category: String(row.category || 'all'),
+      city: String(row.city || ''),
+      query: String(row.query || ''),
+      minBeds: Number(row.min_beds ?? 0),
+      createdAt: String(row.created_at)
+    };
+  });
+}
+
+export async function createSavedSearch(input: {
+  userId: string;
+  label: string;
+  purpose?: string;
+  category?: string;
+  city?: string;
+  query?: string;
+  minBeds?: number;
+}): Promise<HomeNetSavedSearch> {
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  const id = makeId('srch');
+  const now = new Date().toISOString();
+  await db.execute({
+    sql: `INSERT INTO homenet_saved_searches (id, user_id, label, purpose, category, city, query, min_beds, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      id,
+      input.userId,
+      input.label.trim(),
+      input.purpose || 'all',
+      input.category || 'all',
+      input.city || '',
+      input.query || '',
+      Math.max(0, Math.round(Number(input.minBeds ?? 0))),
+      now
+    ]
+  });
+  return {
+    id,
+    userId: input.userId,
+    label: input.label.trim(),
+    purpose: input.purpose || 'all',
+    category: input.category || 'all',
+    city: input.city || '',
+    query: input.query || '',
+    minBeds: Math.max(0, Math.round(Number(input.minBeds ?? 0))),
+    createdAt: now
+  };
+}
+
+export async function deleteSavedSearch(id: string, userId: string): Promise<void> {
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  await db.execute({ sql: 'DELETE FROM homenet_saved_searches WHERE id = ? AND user_id = ?', args: [id, userId] });
+}
+
+// ---------- Real Estate News & Blog (OnProperty News & Blog) ----------
+
+export interface HomeNetNewsItem {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  summary: string;
+  body: string;
+  imageUrl: string;
+  author: string;
+  publishedAt: string;
+}
+
+function rowToNews(row: Record<string, unknown>): HomeNetNewsItem {
+  return {
+    id: String(row.id),
+    slug: String(row.slug),
+    title: String(row.title),
+    category: String(row.category || 'Market Insights'),
+    summary: String(row.summary || ''),
+    body: String(row.body || ''),
+    imageUrl: String(row.image_url || '/homenet/images/carousal1.jpg'),
+    author: String(row.author || 'HomeNet Research Desk'),
+    publishedAt: String(row.published_at || '')
+  };
+}
+
+export async function listNews(): Promise<HomeNetNewsItem[]> {
+  const remote = await fetchRemoteNews();
+  if (remote) return remote;
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  const res = await db.execute('SELECT * FROM homenet_news ORDER BY published_at DESC');
+  return res.rows.map((r) => rowToNews(r as unknown as Record<string, unknown>));
+}
+
+export async function getNewsByIdOrSlug(idOrSlug: string): Promise<HomeNetNewsItem | null> {
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  const res = await db.execute({
+    sql: 'SELECT * FROM homenet_news WHERE id = ? OR slug = ? LIMIT 1',
+    args: [idOrSlug, idOrSlug]
+  });
+  return res.rows[0] ? rowToNews(res.rows[0] as unknown as Record<string, unknown>) : null;
+}
+
+export async function createNews(input: {
+  title: string;
+  category?: string;
+  summary?: string;
+  body?: string;
+  imageUrl?: string;
+  author?: string;
+}): Promise<HomeNetNewsItem> {
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  const id = makeId('hnn');
+  const slug = `${slugify(input.title)}-${randomBytes(2).toString('hex')}`;
+  const now = new Date().toISOString();
+  await db.execute({
+    sql: `INSERT INTO homenet_news (id, slug, title, category, summary, body, image_url, author, published_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      id,
+      slug,
+      input.title.trim(),
+      (input.category || 'Market Insights').trim(),
+      (input.summary || '').trim(),
+      (input.body || '').trim(),
+      (input.imageUrl || '/homenet/images/carousal1.jpg').trim(),
+      (input.author || 'HomeNet Research Desk').trim(),
+      now
+    ]
+  });
+  return {
+    id,
+    slug,
+    title: input.title.trim(),
+    category: (input.category || 'Market Insights').trim(),
+    summary: (input.summary || '').trim(),
+    body: (input.body || '').trim(),
+    imageUrl: (input.imageUrl || '/homenet/images/carousal1.jpg').trim(),
+    author: (input.author || 'HomeNet Research Desk').trim(),
+    publishedAt: now
+  };
+}
+
+export async function deleteNews(id: string): Promise<void> {
+  await ensureHomeNetSchema();
+  const db = dbClient();
+  await db.execute({ sql: 'DELETE FROM homenet_news WHERE id = ?', args: [id] });
 }

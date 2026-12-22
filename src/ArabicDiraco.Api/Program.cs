@@ -394,10 +394,12 @@ try
                     Log.Information("Database is empty. Complete first-run setup at the admin install screen.");
                 }
 
-                // Starting content for the DIRACO corporate website (only when it does not exist yet).
+                // Starting content for the DIRACO, HomeNet & Telebey websites (only when they do not exist yet).
                 if (DatabaseBootstrap.HasUsersTable(db))
                 {
                     DiracoSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
+                    HomeNetSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
+                    TelebeySiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
                     // DIRACO is an investment company and holding group, not an insurance company:
                     // report published content that still says otherwise, so editors can correct it.
                     foreach (var item in DiracoSiteUpgrade.FindOutdatedWording(db).GetAwaiter().GetResult())

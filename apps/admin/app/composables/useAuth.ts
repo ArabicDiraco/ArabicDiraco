@@ -12,7 +12,7 @@ const roleNames = ['User', 'Creator', 'Journalist', 'Editor', 'Moderator', 'Admi
 export const normalizeRole = (role: unknown): string => {
   if (typeof role === 'number') return roleNames[role] ?? String(role);
   if (typeof role === 'string' && /^\d+$/.test(role)) return roleNames[Number(role)] ?? role;
-  return typeof role === 'string' && role ? role : 'Admin';
+  return typeof role === 'string' && role ? role : 'User';
 };
 
 export const useAuth = () => {

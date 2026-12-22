@@ -29,6 +29,11 @@ import {
   Building2,
   UserCheck,
   Inbox,
+  Server,
+  Smartphone,
+  Wifi,
+  Cpu,
+  Receipt,
 } from 'lucide-vue-next';
 
 export type BadgeKey = 'reports' | 'deadLetter' | 'approvals';
@@ -87,10 +92,28 @@ export const useAdminNav = () => {
     {
       id: 'homenet',
       title: 'HomeNet Real Estate',
+      visible: isAdmin.value,
       items: [
         { label: 'Properties', path: '/homenet', icon: Building2, exact: true, keywords: 'real estate homes villas apartments listings' },
         { label: 'Agents', path: '/homenet/agents', icon: UserCheck, keywords: 'realtors advisors brokers' },
         { label: 'Viewing Leads', path: '/homenet/leads', icon: Inbox, keywords: 'inquiries viewings requests real estate' },
+        { label: 'News & Blog', path: '/homenet/news', icon: Newspaper, keywords: 'homenet real estate news blog articles' },
+        { label: 'Look & Menu', path: '/homenet/site', icon: Image, keywords: 'homenet banner colours logo cards menu home page design' },
+        { label: 'Texts', path: '/homenet/texts', icon: BookOpen, keywords: 'homenet wording translations english arabic' },
+      ],
+    },
+    {
+      id: 'telebey',
+      title: 'Telebey ApiGate & Router',
+      visible: isAdmin.value,
+      items: [
+        { label: 'ApiGate Overview', path: '/telebey', icon: Server, exact: true, keywords: 'telebey apigate health status audit logs 5g isp' },
+        { label: 'Mobile Plans', path: '/telebey/plans', icon: Wifi, keywords: 'telebey 5g plans pricing data bundles' },
+        { label: 'SIM & eSIMs', path: '/telebey/sims', icon: Smartphone, keywords: 'telebey sim esim iccid imsi activate block' },
+        { label: 'Router & 5G Core', path: '/telebey/router', icon: Cpu, keywords: 'open5gs router dashboard subscribers profiles imsi apn qos slice' },
+        { label: 'Shop & Stores', path: '/telebey/catalog', icon: Boxes, keywords: 'telebey shop products phones routers stores locator' },
+        { label: 'Community & Inbox', path: '/telebey/community', icon: MessageSquare, keywords: 'telebey community posts discussions support messages homenet requests' },
+        { label: 'Orders & Billing', path: '/telebey/orders', icon: Receipt, keywords: 'telebey orders invoices payments' },
       ],
     },
     {
@@ -99,6 +122,8 @@ export const useAdminNav = () => {
       // Per item: product managers who are not editors still see Products here (added from the registry).
       items: [
         { label: 'DIRACO Website', path: '/sites/diraco', icon: Globe, keywords: 'corporate pages about', visible: isEditor.value },
+        { label: 'HomeNet Website', path: '/sites/homenet', icon: Globe, keywords: 'homenet real estate pages site homenet.ae', visible: isEditor.value },
+        { label: 'Telebey Website', path: '/sites/telebey', icon: Globe, keywords: 'telebey pages site website', visible: isEditor.value },
         { label: 'All Websites', path: '/sites', icon: Layers, exact: true, keywords: 'sites', visible: isEditor.value },
       ],
     },
@@ -142,6 +167,7 @@ export const useAdminNav = () => {
       items: [
         { label: 'Background Jobs', path: '/system/jobs', icon: ListChecks, keywords: 'outbox queue', visible: isAdmin.value },
         { label: 'System Health', path: '/system/health', icon: HeartPulse, keywords: 'status api database redis' },
+        { label: 'Geo & Country Rules', path: '/system/geo', icon: Globe, keywords: 'country detect redirect geo block dubai uae iran china asia', visible: isAdmin.value },
         { label: 'Audit Trail', path: '/system/audit', icon: ScrollText, keywords: 'log history' },
         { label: 'Settings', path: '/settings', icon: Settings, keywords: 'configuration environment' },
       ],
@@ -196,7 +222,7 @@ export const useAdminNav = () => {
 
   const quickActions = computed<QuickAction[]>(() =>
     [
-      { label: 'New property', hint: 'Add a HomeNet real estate listing', icon: Building2, to: '/homenet?new=1' },
+      { label: 'New property', hint: 'Add a HomeNet real estate listing', icon: Building2, to: '/homenet?new=1', visible: isAdmin.value },
       { label: 'New article', hint: 'Write a news story', icon: Newspaper, to: '/news/new', visible: isEditor.value },
       { label: 'Breaking news', hint: 'Add a story to the ticker', icon: Zap, to: '/news/breaking?new=1', visible: isEditor.value },
       { label: 'Website page', hint: 'Edit the DIRACO website', icon: Globe, to: '/sites/diraco', visible: isEditor.value },

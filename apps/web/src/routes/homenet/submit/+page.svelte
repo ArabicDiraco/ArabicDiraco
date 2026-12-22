@@ -3,217 +3,206 @@
 
   export let data;
   export let form;
-
-  const PRESET_PHOTOS = [
-    { label: 'Luxury Villa', url: '/homenet/images/house.jpg' },
-    { label: 'Modern House', url: '/homenet/images/house1.jpg' },
-    { label: 'Contemporary Villa', url: '/homenet/images/house6.jpg' },
-    { label: 'City Apartment', url: '/homenet/images/apartement.jpg' },
-    { label: 'Executive Office', url: '/homenet/images/office1.jpg' },
-    { label: 'Interior Living', url: '/homenet/images/decor.jpg' }
-  ];
-
-  let selectedPhoto = PRESET_PHOTOS[0].url;
 </script>
 
-<SeoHead title="List a Property — HomeNet — Arabic Diraco" description="Publish a new real estate listing on HomeNet." />
+<SeoHead title="List a Property | HomeNet (homenet.ae)" description="Publish a Dubai residential or commercial property in AED on HomeNet." />
 
-<div class="au-page hns">
-  <a class="ad-back" href="/homenet">← HomeNet</a>
+<div class="hn-submit-page">
+  <a class="hn-back" href="/homenet">← Back to HomeNet</a>
+  <p class="ad-kicker">HomeNet Listings · homenet.ae</p>
+  <h1>List a property</h1>
 
-  <header class="au-hero">
-    <div>
-      <p class="au-hero-small">HomeNet Real Estate</p>
-      <h1 class="au-hero-big">List a property</h1>
+  {#if !data.user}
+    <div class="ad-card hn-login-gate">
+      <h2>Sign in required</h2>
+      <p>
+        Only signed-in Arabic Diraco members and verified advisors can publish property listings on HomeNet.
+        Sign in with your account to submit a Dubai residence or commercial listing.
+      </p>
+      <div class="hn-gate-actions">
+        <a class="ad-btn" href="/login?redirectTo=%2Fhomenet%2Fsubmit">Sign in to continue</a>
+        <a class="ad-btn ad-btn--outline" href="/homenet/agents">Visit Advisor Help Center</a>
+      </div>
     </div>
-  </header>
+  {:else}
+    <p class="hn-sub">
+      Signed in as <strong>{data.user.displayName}</strong>. Submit a Dubai property priced in AED to publish on HomeNet.
+    </p>
 
-  {#if form?.error}
-    <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
+    {#if form?.error}
+      <div class="ad-alert ad-alert--error">{form.error}</div>
+    {/if}
+
+    <form method="POST" action="?/create" class="ad-card hn-submit-form">
+      <div class="hn-form-grid">
+        <label class="span-2">
+          <span>Listing title</span>
+          <input class="ad-input" name="title" required placeholder="e.g. Palm Jumeirah Signature Waterfront Villa" />
+        </label>
+        <label>
+          <span>Purpose</span>
+          <select class="ad-input" name="purpose">
+            <option value="buy">For sale</option>
+            <option value="rent">For rent</option>
+          </select>
+        </label>
+        <label>
+          <span>Category</span>
+          <select class="ad-input" name="category">
+            <option value="villa">Villa</option>
+            <option value="apartment">Apartment</option>
+            <option value="house">House</option>
+            <option value="office">Office</option>
+            <option value="plot">Plot</option>
+          </select>
+        </label>
+        <label>
+          <span>Price (AED)</span>
+          <input class="ad-input" type="number" name="price" min="1" required placeholder="4500000" />
+        </label>
+        <label>
+          <span>Emirate / City</span>
+          <input class="ad-input" name="city" value="Dubai" readonly />
+        </label>
+        <label>
+          <span>Dubai district</span>
+          <input class="ad-input" name="neighborhood" placeholder="Palm Jumeirah" />
+        </label>
+        <label>
+          <span>Street / Address</span>
+          <input class="ad-input" name="address" placeholder="Frond N, Crescent West" />
+        </label>
+        <label>
+          <span>Bedrooms</span>
+          <input class="ad-input" type="number" name="bedrooms" min="0" value="3" />
+        </label>
+        <label>
+          <span>Bathrooms</span>
+          <input class="ad-input" type="number" name="bathrooms" min="0" value="3" />
+        </label>
+        <label>
+          <span>Area (sq ft)</span>
+          <input class="ad-input" type="number" name="areaSqft" min="0" value="2800" />
+        </label>
+        <label>
+          <span>Advisor</span>
+          <select class="ad-input" name="agentId">
+            <option value="">Assign automatically</option>
+            {#each data.agents as a}
+              <option value={a.id}>{a.name} ({a.city})</option>
+            {/each}
+          </select>
+        </label>
+        <label class="span-2">
+          <span>Cover photo URL (optional)</span>
+          <input class="ad-input" name="image" placeholder="/homenet/images/house.jpg" />
+        </label>
+        <label class="span-2">
+          <span>Amenities (comma-separated)</span>
+          <input class="ad-input" name="amenities" placeholder="Private Pool, Sea View, Smart Home, Concierge" />
+        </label>
+        <label class="span-2">
+          <span>Description</span>
+          <textarea class="ad-input" name="description" rows="4" placeholder="Describe architecture, finishes, views, and district…"></textarea>
+        </label>
+      </div>
+
+      <div class="hn-form-actions">
+        <button type="submit" class="ad-btn">Publish listing</button>
+        <a href="/homenet" class="ad-btn ad-btn--outline">Cancel</a>
+      </div>
+    </form>
   {/if}
-
-  <form method="POST" action="?/create" class="hns-form">
-    <div class="hns-grid">
-      <label class="span-2">
-        <span>Property title *</span>
-        <input class="ad-input" name="title" required placeholder="e.g. Marina View 3-Bedroom Residence" />
-      </label>
-
-      <label>
-        <span>Listing type</span>
-        <select class="ad-input" name="purpose">
-          <option value="buy">For Sale</option>
-          <option value="rent">For Rent (monthly)</option>
-        </select>
-      </label>
-
-      <label>
-        <span>Category</span>
-        <select class="ad-input" name="category">
-          <option value="villa">Villa</option>
-          <option value="house">House</option>
-          <option value="apartment">Apartment</option>
-          <option value="office">Office</option>
-          <option value="plot">Plot</option>
-        </select>
-      </label>
-
-      <label>
-        <span>Price (USD) *</span>
-        <input class="ad-input" type="number" name="price" min="1" step="any" required placeholder="1250000" />
-      </label>
-
-      <label>
-        <span>City *</span>
-        <input class="ad-input" name="city" required placeholder="Dubai" />
-      </label>
-
-      <label>
-        <span>Neighborhood</span>
-        <input class="ad-input" name="neighborhood" placeholder="Palm Jumeirah" />
-      </label>
-
-      <label>
-        <span>Street address</span>
-        <input class="ad-input" name="address" placeholder="Frond N, Dubai" />
-      </label>
-
-      <label>
-        <span>Bedrooms</span>
-        <input class="ad-input" type="number" name="bedrooms" min="0" value="3" />
-      </label>
-
-      <label>
-        <span>Bathrooms</span>
-        <input class="ad-input" type="number" name="bathrooms" min="0" value="3" />
-      </label>
-
-      <label>
-        <span>Area (sq ft)</span>
-        <input class="ad-input" type="number" name="areaSqft" min="0" value="2400" />
-      </label>
-
-      <label>
-        <span>Assigned advisor</span>
-        <select class="ad-input" name="agentId">
-          {#each data.agents as a}
-            <option value={a.id}>{a.name} ({a.city})</option>
-          {/each}
-        </select>
-      </label>
-
-      <label class="span-2">
-        <span>Cover photo</span>
-        <input class="ad-input" name="image" bind:value={selectedPhoto} placeholder="/homenet/images/house1.jpg" />
-        <div class="hns-photos">
-          {#each PRESET_PHOTOS as ph}
-            <button type="button" class:on={selectedPhoto === ph.url} on:click={() => (selectedPhoto = ph.url)}>
-              <img src={ph.url} alt={ph.label} />
-              <span>{ph.label}</span>
-            </button>
-          {/each}
-        </div>
-      </label>
-
-      <label class="span-2">
-        <span>Amenities (comma separated)</span>
-        <input class="ad-input" name="amenities" placeholder="Pool, Smart Home, Parking, Sea View" />
-      </label>
-
-      <label class="span-2">
-        <span>Description</span>
-        <textarea class="ad-input hns-ta" name="description" rows="4" placeholder="Describe the architecture, finishes, location and highlights…"></textarea>
-      </label>
-    </div>
-
-    <div class="hns-actions">
-      <a class="ad-btn ad-btn--outline ad-btn--auto" href="/homenet">Cancel</a>
-      <button type="submit" class="ad-btn ad-btn--auto">Publish listing</button>
-    </div>
-  </form>
 </div>
 
 <style>
-  .hns-form {
-    margin-top: 1.5rem;
-    max-width: 52rem;
-    padding: 1.5rem;
-    border-radius: var(--radius-xl, 18px);
-    background: #fff;
-    border: 1px solid var(--ad-line);
+  .hn-submit-page {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 820px;
+    margin: 0 auto;
   }
 
-  .hns-grid {
+  .hn-back {
+    display: inline-block;
+    font-size: 0.88rem;
+    color: var(--ad-muted);
+    margin-bottom: 1rem;
+    text-decoration: none;
+  }
+
+  .hn-submit-page h1 {
+    margin: 0.35rem 0 0;
+    font-size: clamp(1.8rem, 3.2vw, 2.35rem);
+  }
+
+  .hn-sub {
+    margin: 0.55rem 0 1.5rem;
+    color: var(--ad-muted);
+  }
+
+  .hn-login-gate {
+    margin-top: 1.5rem;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .hn-login-gate h2 {
+    margin: 0;
+    font-size: 1.35rem;
+  }
+
+  .hn-login-gate p {
+    margin: 0;
+    color: var(--ad-muted);
+    line-height: 1.6;
+  }
+
+  .hn-gate-actions {
+    margin-top: 0.5rem;
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .hn-submit-form {
+    padding: 1.75rem;
+  }
+
+  .hn-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 
-  .hns-grid label {
-    display: grid;
+  .hn-form-grid label {
+    display: flex;
+    flex-direction: column;
     gap: 0.35rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--ad-ink);
-  }
-
-  .span-2 {
-    grid-column: 1 / -1;
-  }
-
-  .hns-ta {
-    height: auto;
-    padding: 0.7rem 0.9rem;
-    resize: vertical;
-  }
-
-  .hns-photos {
-    margin-top: 0.5rem;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .hns-photos button {
-    padding: 0.25rem;
-    border: 2px solid transparent;
-    border-radius: var(--radius-md, 10px);
-    background: var(--ad-band);
-    cursor: pointer;
-    display: grid;
-    gap: 0.25rem;
-    font: inherit;
-    font-size: 0.7rem;
+    font-size: 0.82rem;
+    font-weight: 500;
     color: var(--ad-muted);
   }
 
-  .hns-photos button.on {
-    border-color: var(--ad-ink);
-    color: var(--ad-ink);
-    font-weight: 700;
+  .span-2 {
+    grid-column: span 2;
   }
 
-  .hns-photos img {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    border-radius: 6px;
-  }
-
-  .hns-actions {
+  .hn-form-actions {
     margin-top: 1.5rem;
     display: flex;
-    justify-content: flex-end;
     gap: 0.75rem;
   }
 
   @media (max-width: 640px) {
-    .hns-grid {
+    .hn-form-grid {
       grid-template-columns: 1fr;
     }
 
-    .hns-photos {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .span-2 {
+      grid-column: span 1;
     }
   }
 </style>

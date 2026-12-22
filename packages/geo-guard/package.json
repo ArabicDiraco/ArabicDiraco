@@ -1,0 +1,22 @@
+{
+  "name": "@arabicdiraco/geo-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Country Detect, Redirect & Regional Access Control (Dubai/UAE focus) for all Arabic Diraco websites.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "typescript": "^5.7.3"
+  }
+}

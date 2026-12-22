@@ -51,10 +51,10 @@
 
       <div class="metrics">
         {#if article.likeCount > 0}
-          <span title="{article.likeCount} likes">❤️ {article.likeCount}</span>
+          <span title="{article.likeCount} likes"><svg class="count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1C21 12 19 15 12 20z" /></svg> {article.likeCount}</span>
         {/if}
         {#if article.commentCount > 0}
-          <span title="{article.commentCount} comments">💬 {article.commentCount}</span>
+          <span title="{article.commentCount} comments"><svg class="count-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" /></svg> {article.commentCount}</span>
         {/if}
       </div>
     </div>
@@ -199,5 +199,11 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
+  }
+
+  .count-icon {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
   }
 </style>

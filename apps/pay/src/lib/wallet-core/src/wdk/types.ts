@@ -10,7 +10,19 @@
  * against a hand-written fake `WdkAdapter`.
  */
 
-import type { ChainId, FeePreference, FeeQuote, TxIntent, TxResult } from "../types.js";
+import type {
+  Amount,
+  Asset,
+  ChainId,
+  EarnMarket,
+  FeePreference,
+  FeeQuote,
+  SwapOrder,
+  SwapQuote,
+  SwapRequest,
+  TxIntent,
+  TxResult,
+} from "../types.js";
 
 /** EVM chains share one WDK manager; they differ only by chainId + RPC list. */
 export interface EvmChainConfig {
@@ -23,7 +35,29 @@ export interface EvmChainConfig {
    * failover list, so we do not ship `@tetherto/wdk-failover-provider`.
    */
   readonly rpcUrls: readonly string[];
+  /** Diraco Pay addition: the only DeFi contracts the signer will ever call on this chain. */
+  readonly defi?: {
+    readonly uniswap?: { readonly quoter: string; readonly router: string; readonly wrappedNative: string };
+    readonly aave?: { readonly pool: string; readonly assets: readonly Asset[] };
+  };
 }
+
+/**
+ * Diraco Pay addition: the DeFi actions the signer accepts. Deliberately no calldata, contract
+ * address or receiver: those are chosen where the key lives (see defi.ts).
+ */
+export type DefiRequest =
+  | { readonly op: "quoteSwap"; readonly request: SwapRequest }
+  | { readonly op: "swap"; readonly order: SwapOrder }
+  | { readonly op: "approve"; readonly asset: Asset; readonly amount: Amount; readonly use: "swap" | "earn" }
+  | { readonly op: "earnMarkets" }
+  | { readonly op: "supply"; readonly asset: Asset; readonly amount: Amount }
+  | { readonly op: "withdraw"; readonly asset: Asset; readonly amount: Amount | "all" };
+
+export type DefiResult =
+  | { readonly op: "quoteSwap"; readonly quote: SwapQuote }
+  | { readonly op: "earnMarkets"; readonly markets: readonly EarnMarket[] }
+  | { readonly op: "swap" | "approve" | "supply" | "withdraw"; readonly hash: string };
 
 /** Bitcoin uses an Electrum-over-WebSocket transport (browser-safe). */
 export interface BtcChainConfig {
@@ -109,6 +143,8 @@ export interface WdkSigner {
     accountIndex: number,
     feePreference?: FeePreference,
   ): Promise<TxResult>;
+  /** Diraco Pay addition: one DeFi action from the HD account at `accountIndex` (EVM chains). */
+  defi(chain: ChainId, request: DefiRequest, accountIndex: number): Promise<DefiResult>;
   /** Re-encrypt the underlying seed phrase under a new key. */
   reencrypt(newKey: CryptoKey): Promise<Uint8Array>;
   /** Zeroise the seed + WDK manager. Async for the worker-backed proxy. */

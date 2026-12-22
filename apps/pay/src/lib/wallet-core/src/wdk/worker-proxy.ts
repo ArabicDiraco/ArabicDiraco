@@ -8,7 +8,7 @@
  * callers' `instanceof`-style branches keep working across the worker edge.
  */
 import type { ChainId, FeePreference, FeeQuote, TxIntent, TxResult } from "../types.js";
-import type { ChainRegistry, WdkAdapter, WdkBalanceReader, WdkSigner } from "./types.js";
+import type { ChainRegistry, DefiRequest, DefiResult, WdkAdapter, WdkBalanceReader, WdkSigner } from "./types.js";
 import type { TxStatus, WorkerRequest, WorkerResponse } from "./worker-protocol.js";
 import { rehydrateError } from "./worker-protocol.js";
 
@@ -162,6 +162,18 @@ class WorkerSigner implements WdkSigner {
       ...(feePreference ? { feePreference } : {}),
     }));
     return txResult;
+  }
+
+  async defi(chain: ChainId, request: DefiRequest, accountIndex: number): Promise<DefiResult> {
+    const { defi } = await this.#a.rpc<{ defi: DefiResult }>((id) => ({
+      id,
+      kind: "signer.defi",
+      handle: this.#h,
+      chain,
+      request,
+      accountIndex,
+    }));
+    return defi;
   }
 
   async reencrypt(newKey: CryptoKey): Promise<Uint8Array> {

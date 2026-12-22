@@ -184,3 +184,35 @@ export class FeeLimitError extends WalletError {
     super("the network fee is above this wallet's safety limit; nothing was sent");
   }
 }
+
+/** No Uniswap pool can make this trade (or the amount is too small or too large for it). */
+export class NoSwapRouteError extends WalletError {
+  override name = "NoSwapRouteError";
+  constructor() {
+    super("there is no market for this swap; nothing was sent");
+  }
+}
+
+/** The market no longer gives the agreed minimum, so the wallet refused to sign. */
+export class PriceMovedError extends WalletError {
+  override name = "PriceMovedError";
+  constructor() {
+    super("the price moved; nothing was sent");
+  }
+}
+
+/** The contract is not (or no longer) allowed to take the token for this action. */
+export class ApprovalNeededError extends WalletError {
+  override name = "ApprovalNeededError";
+  constructor() {
+    super("this token must be approved first; nothing was sent");
+  }
+}
+
+/** The chain included the transaction but it failed; only the network fee was spent. */
+export class TransactionFailedError extends WalletError {
+  override name = "TransactionFailedError";
+  constructor() {
+    super("the transaction failed on the chain; only the network fee was spent");
+  }
+}

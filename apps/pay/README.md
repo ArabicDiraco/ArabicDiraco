@@ -76,7 +76,7 @@ The banking pages call the backend's banking API (`/api/v1/banking/...`) from th
 
 ## Crypto wallet (self-custodial)
 
-**Dashboard → Wallet** is a real multi-chain wallet: Bitcoin, Ethereum, Polygon, Arbitrum, Solana and TRON with USDT, USDC, the native coins and any token you add. The keys are made and kept encrypted in the payer's browser (Tether's WDK in a Web Worker); nothing about them reaches DIRACO's servers. For now it runs only on test networks and on local test chains; mainnet is locked. Details, what was tested, dependencies and what's still missing: [WALLET.md](WALLET.md).
+**Dashboard → Wallet** is a real multi-chain wallet: Bitcoin, Ethereum, Polygon, Arbitrum, Base, BNB Chain, Solana and TRON with USDT, USDC, the native coins and any token you add. Payers can also swap coins (Uniswap v3) and earn interest on USDC and USDT (Aave v3). The keys are made and kept encrypted in the payer's browser (Tether's WDK in a Web Worker); nothing about them reaches DIRACO's servers. For now it runs only on test networks and on local test chains; mainnet is locked. Details, what was tested, dependencies and what's still missing: [WALLET.md](WALLET.md).
 
 ## AUTHENTIC (companion security & identity app)
 

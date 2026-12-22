@@ -30,8 +30,9 @@ export {
   POL_NATIVE,
   SOL_NATIVE,
   TRX_NATIVE,
+  BNB_NATIVE,
 } from "./chains/index.js";
-export type { ChainRegistry, ChainConfig } from "./wdk/types.js";
+export type { ChainRegistry, ChainConfig, EvmChainConfig } from "./wdk/types.js";
 export type { BuildChainsOptions } from "./chains/index.js";
 
 // Passphrase key-derivation (pure WebCrypto, no @tetherto): the building
@@ -56,4 +57,8 @@ export {
   InsufficientFundsError,
   NetworkUnavailableError,
   FeeLimitError,
+  NoSwapRouteError,
+  PriceMovedError,
+  ApprovalNeededError,
+  TransactionFailedError,
 } from "./errors.js";

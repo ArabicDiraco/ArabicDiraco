@@ -17,7 +17,10 @@ export type ChainId =
   | "plasma"
   | "solana"
   /** Diraco Pay addition: TRON (TRX + TRC-20) via @tetherto/wdk-wallet-tron. */
-  | "tron";
+  | "tron"
+  /** Diraco Pay addition: BNB Chain and Base (EVM). */
+  | "bnb"
+  | "base";
 
 export interface Asset {
   /**
@@ -97,6 +100,54 @@ export interface ActivityItem {
   readonly confirmations?: number;
   /** Diraco Pay addition: the other side of the transfer, when known. */
   readonly counterparty?: string;
+  /** Diraco Pay addition: what the transaction did, when it was not a plain transfer. */
+  readonly kind?: "swap" | "supply" | "withdraw";
+  /** Diraco Pay addition: for a swap, what was bought (`amount` is the guaranteed minimum). */
+  readonly bought?: { readonly asset: Asset; readonly amount: Amount };
+}
+
+/* ---- Diraco Pay addition: DeFi ----------------------------------------- */
+
+export interface SwapRequest {
+  readonly from: Asset;
+  readonly to: Asset;
+  readonly amount: Amount;
+  /** Accepted price change between quote and execution, in 1/100 of a percent (50 = 0.5%). */
+  readonly slippageBps: number;
+}
+
+/** What gets signed: sell exactly `amount`, receive at least `minOut` or nothing happens. */
+export interface SwapOrder {
+  readonly from: Asset;
+  readonly to: Asset;
+  readonly amount: Amount;
+  readonly minOut: Amount;
+  /** Uniswap v3 encoded route. */
+  readonly path: string;
+}
+
+export interface SwapQuote extends SwapOrder {
+  readonly amountOut: Amount;
+  /** Pool fees on the route, in 1/1,000,000 (3000 = 0.3%); already part of `amountOut`. */
+  readonly poolFees: readonly number[];
+  /** How much this trade moves the price, in 1/100 of a percent; null when it can't be measured. */
+  readonly priceImpactBps: number | null;
+  /** The router must first be allowed to take exactly `amount` of the sold token. */
+  readonly needsApproval: boolean;
+  /** Estimated network fee in the chain's native coin (including the approval, if needed). */
+  readonly fee: Amount;
+}
+
+export interface EarnMarket {
+  readonly asset: Asset;
+  /** The account's deposit including interest so far. */
+  readonly supplied: Amount;
+  /** Current yearly rate as a fraction (0.04 = 4%). It changes all the time. */
+  readonly apy: number;
+  /** What the market can pay out right now; the rest is lent to borrowers. */
+  readonly available: Amount;
+  readonly canSupply: boolean;
+  readonly canWithdraw: boolean;
 }
 
 /* ---- Injected host ports (the testability + reuse seam) ---------------- */
@@ -204,6 +255,16 @@ export interface WalletEngine {
 
   quoteSend(intent: TxIntent, feePreference?: FeePreference): Promise<FeeQuote>;
   send(intent: TxIntent, feePreference?: FeePreference): Promise<TxResult>;
+
+  /** Diraco Pay addition: swap through Uniswap v3 and earn through Aave v3 (EVM chains). */
+  quoteSwap(request: SwapRequest): Promise<SwapQuote>;
+  swap(order: SwapOrder): Promise<TxResult>;
+  /** Allow exactly `amount` for one swap or deposit; resolves when the chain has confirmed it. */
+  approve(asset: Asset, amount: Amount, use: "swap" | "earn"): Promise<TxResult>;
+  getEarnMarkets(chain: ChainId): Promise<readonly EarnMarket[]>;
+  supply(asset: Asset, amount: Amount): Promise<TxResult>;
+  /** `all` empties the deposit, interest included; `amount` is then only used for the local history. */
+  withdraw(asset: Asset, amount: Amount, all?: boolean): Promise<TxResult>;
 
   /**
    * Diraco Pay addition (backup): decrypt and return the active wallet's

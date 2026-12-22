@@ -12,3 +12,9 @@
 .wl-muted { color: var(--ad-muted); font-size: 0.875rem; margin: 0; }
 .wl-link { background: none; border: 0; padding: 0; color: var(--ad-ink); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wl-danger { border-color: #e7b4ae; }
+/* Rows whose words matter more than one-line neatness: wrap instead of cutting off. */
+.wl-wrap .bk-what b, .wl-wrap .bk-what em { white-space: normal; overflow: visible; }
+.wl-wrap .bk-amt { white-space: nowrap; }
+@media (max-width: 640px) {
+  .wl-wrap .wl-row-actions { grid-column: 2 / -1; }
+}

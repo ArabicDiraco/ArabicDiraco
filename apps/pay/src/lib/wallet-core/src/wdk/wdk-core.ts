@@ -30,12 +30,14 @@ import {
   FeeLimitError,
   InsufficientFundsError,
   NetworkUnavailableError,
+  PriceMovedError,
   UnsupportedAssetError,
   UnsupportedChainError,
   WalletError,
   WalletLockedError,
 } from "../errors.js";
 import {
+  BNB_NATIVE,
   BTC_NATIVE,
   ETH_NATIVE,
   POL_NATIVE,
@@ -44,9 +46,12 @@ import {
   XPL_NATIVE,
 } from "../chains/index.js";
 import { openSeed, sealSeed } from "../secrets/index.js";
+import { EvmDefi, type EvmAccount } from "./defi.js";
 import type {
   BtcChainConfig,
   ChainRegistry,
+  DefiRequest,
+  DefiResult,
   EvmChainConfig,
   SolanaChainConfig,
   TronChainConfig,
@@ -74,8 +79,9 @@ function requireChain(chains: ChainRegistry, chain: ChainId) {
  * rather than a mislabelled fee asset.
  */
 function feeAssetFor(chain: ChainId) {
-  if (chain === "ethereum" || chain === "arbitrum") return ETH_NATIVE;
+  if (chain === "ethereum" || chain === "arbitrum" || chain === "base") return ETH_NATIVE;
   if (chain === "polygon") return POL_NATIVE;
+  if (chain === "bnb") return BNB_NATIVE;
   if (chain === "plasma") return XPL_NATIVE;
   if (chain === "bitcoin") return BTC_NATIVE;
   // A Solana fee (incl. an SPL USD₮ transfer) is paid in SOL — same rule as
@@ -227,6 +233,9 @@ function tronWalletConfig(cfg: TronChainConfig) {
  */
 function translateSendError(e: unknown): unknown {
   if (e instanceof WalletError) return e;
+  // Diraco Pay: Uniswap's own revert when the output falls under the minimum, or the deadline passed.
+  const reason = e instanceof Error ? e.message : String(e);
+  if (/Too little received|Transaction too old/i.test(reason)) return new PriceMovedError();
   const msg = e instanceof Error ? e.message : String(e);
   if (/insufficient|not enough|exceeds (the )?balance|balance is not sufficient|BALANCE_NOT_SUFFICIENT|Account resource insufficient|does not exist/i.test(msg)) {
     return new InsufficientFundsError();
@@ -245,6 +254,7 @@ class WdkSignerImpl implements WdkSigner {
   // enrollment). Dropped on dispose() so it does not outlive the unlocked
   // session. NOT readonly for exactly that reason.
   #seedPhrase: string | null;
+  readonly #defi = new Map<ChainId, EvmDefi>();
 
   constructor(seedPhrase: string, chains: ChainRegistry) {
     this.#chains = chains;
@@ -307,6 +317,19 @@ class WdkSignerImpl implements WdkSigner {
     }
   }
 
+  async defi(chain: ChainId, request: DefiRequest, accountIndex: number): Promise<DefiResult> {
+    const cfg = requireChain(this.#chains, chain);
+    if (cfg.kind !== "evm" || !cfg.defi) throw new UnsupportedChainError(chain);
+    let desk = this.#defi.get(chain);
+    if (!desk) this.#defi.set(chain, (desk = new EvmDefi(cfg)));
+    const account = (await this.#wdk.getAccount(chain, accountIndex)) as unknown as EvmAccount;
+    try {
+      return await desk.run(account, request);
+    } catch (e) {
+      throw translateSendError(e);
+    }
+  }
+
   async reencrypt(newKey: CryptoKey): Promise<Uint8Array> {
     // After dispose() our seed reference is gone, so re-sealing is impossible —
     // surface the same typed "locked" state the engine uses elsewhere rather
@@ -321,6 +344,8 @@ class WdkSignerImpl implements WdkSigner {
     // JS strings are immutable, so this releases the reference for GC rather
     // than wiping the bytes in place (see docs/SECURITY.md).
     this.#seedPhrase = null;
+    for (const d of this.#defi.values()) d.dispose();
+    this.#defi.clear();
     this.#wdk.dispose();
   }
 }

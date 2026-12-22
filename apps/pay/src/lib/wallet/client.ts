@@ -5,7 +5,7 @@
  * Nothing here talks to the Diraco backend: keys, seed and balances stay in the browser.
  */
 import { createWalletEngine } from '$lib/wallet-core/src/index.js';
-import type { ActivityItem, Asset, Balance, ChainId, FeeQuote, TxResult, WalletEngine } from '$lib/wallet-core/src/index.js';
+import type { ActivityItem, Asset, Balance, ChainId, EarnMarket, FeeQuote, SwapOrder, SwapQuote, TxResult, WalletEngine } from '$lib/wallet-core/src/index.js';
 import { assetKey, buildNetwork, type NetworkDef, type NetworkMode, type WalletSettings } from './networks';
 import { IndexedDbStorage, walletDbName } from './storage';
 import { PassphraseUnlock, noopCryptoWorker } from './unlock';
@@ -139,6 +139,14 @@ export class WalletController {
   activity = (asset?: Asset): Promise<readonly ActivityItem[]> => this.engine.getActivity(asset);
   quote = (asset: Asset, to: string, amount: bigint): Promise<FeeQuote> => this.engine.quoteSend({ asset, to, amount });
   send = (asset: Asset, to: string, amount: bigint): Promise<TxResult> => this.engine.send({ asset, to, amount });
+
+  /* DeFi: the worker builds and checks every call itself (see wallet-core/src/wdk/defi.ts) */
+  quoteSwap = (from: Asset, to: Asset, amount: bigint, slippageBps: number): Promise<SwapQuote> => this.engine.quoteSwap({ from, to, amount, slippageBps });
+  swap = (order: SwapOrder): Promise<TxResult> => this.engine.swap(order);
+  approve = (asset: Asset, amount: bigint, use: 'swap' | 'earn'): Promise<TxResult> => this.engine.approve(asset, amount, use);
+  earnMarkets = (chain: ChainId): Promise<readonly EarnMarket[]> => this.engine.getEarnMarkets(chain);
+  supply = (asset: Asset, amount: bigint): Promise<TxResult> => this.engine.supply(asset, amount);
+  withdraw = (asset: Asset, amount: bigint, all: boolean): Promise<TxResult> => this.engine.withdraw(asset, amount, all);
 
   async addToken(t: Asset): Promise<void> {
     const key = assetKey(t);

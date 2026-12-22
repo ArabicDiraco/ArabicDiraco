@@ -19,6 +19,8 @@ import type {
 } from "../src/types.js";
 import type {
   ChainRegistry,
+  DefiRequest,
+  DefiResult,
   WdkAdapter,
   WdkBalanceReader,
   WdkSigner,
@@ -134,6 +136,15 @@ class FakeSigner implements WdkSigner {
       `${this.seedPhrase}|${intent.asset.chain}|${accountIndex}|${intent.to}|${intent.amount}`,
     )}`;
     return { hash, chain: intent.asset.chain };
+  }
+  /** Every defi() call, so a test can assert what reached the signer. */
+  readonly defiCalls: { chain: ChainId; request: DefiRequest; accountIndex: number }[] = [];
+  async defi(chain: ChainId, request: DefiRequest, accountIndex: number): Promise<DefiResult> {
+    if (this.disposed) throw new Error("signer disposed");
+    this.defiCalls.push({ chain, request, accountIndex });
+    if (request.op === "earnMarkets") return { op: request.op, markets: [] };
+    if (request.op === "quoteSwap") throw new Error("the fake has no prices");
+    return { op: request.op, hash: `0x${fnv1aHex(`${request.op}|${this.defiCalls.length}`)}` };
   }
   async reencrypt(newKey: CryptoKey): Promise<Uint8Array> {
     if (this.disposed) throw new Error("signer disposed");

@@ -7,7 +7,7 @@
  */
 import type { Asset, ChainId } from '$lib/wallet-core/src/index.js';
 
-const ADDRESS_NAME: Record<string, string> = { bitcoin: 'Bitcoin', ethereum: 'Ethereum (EVM)', polygon: 'Polygon (EVM)', arbitrum: 'Arbitrum (EVM)', solana: 'Solana', tron: 'TRON' };
+const ADDRESS_NAME: Record<string, string> = { bitcoin: 'Bitcoin', ethereum: 'Ethereum (EVM)', polygon: 'Polygon (EVM)', arbitrum: 'Arbitrum (EVM)', base: 'Base (EVM)', bnb: 'BNB Chain (EVM)', solana: 'Solana', tron: 'TRON' };
 
 export class AmountError extends Error {}
 export class RecipientError extends Error {}

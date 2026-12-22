@@ -3,11 +3,13 @@
   import type { PageData } from './$types';
   import type { ActivityItem, Balance, ChainId } from '$lib/wallet-core/src/index.js';
   import { WalletController } from '$lib/wallet/client';
-  import { assetKey, chainLabel, type NetworkMode } from '$lib/wallet/networks';
+  import { assetKey, chainLabel, earnChains, swapChains, type NetworkMode } from '$lib/wallet/networks';
   import { fromUnits } from '$lib/wallet/payment';
   import WalletSetup from '$lib/components/wallet/WalletSetup.svelte';
   import WalletUnlock from '$lib/components/wallet/WalletUnlock.svelte';
   import WalletSend from '$lib/components/wallet/WalletSend.svelte';
+  import WalletSwap from '$lib/components/wallet/WalletSwap.svelte';
+  import WalletEarn from '$lib/components/wallet/WalletEarn.svelte';
   import WalletReceive from '$lib/components/wallet/WalletReceive.svelte';
   import WalletActivity from '$lib/components/wallet/WalletActivity.svelte';
   import WalletTokens from '$lib/components/wallet/WalletTokens.svelte';
@@ -26,7 +28,7 @@
   let mode: NetworkMode = data.wallet.modes[0] ?? 'testnet';
   let ctl: WalletController | null = null;
   let phase: 'loading' | 'setup' | 'locked' | 'open' | 'adding' | 'off' = 'loading';
-  type View = 'home' | 'send' | 'receive' | 'activity' | 'tokens' | 'settings';
+  type View = 'home' | 'send' | 'receive' | 'swap' | 'earn' | 'activity' | 'tokens' | 'settings';
   let view: View = 'home';
   let sendKey: string | null = null;
   let balances: readonly Balance[] = [];
@@ -135,7 +137,10 @@
     await open(mode);
   }
 
-  const tabs: [View, string][] = [['home', 'Portfolio'], ['send', 'Send'], ['receive', 'Receive'], ['activity', 'History'], ['tokens', 'Tokens'], ['settings', 'Settings']];
+  let tabs: [View, string][];
+  $: canSwap = !!ctl && swapChains(ctl.net).length > 0;
+  $: canEarn = !!ctl && earnChains(ctl.net).length > 0;
+  $: tabs = [['home', 'Portfolio'], ['send', 'Send'], ['receive', 'Receive'], ...(canSwap ? [['swap', 'Swap'] as [View, string]] : []), ...(canEarn ? [['earn', 'Earn'] as [View, string]] : []), ['activity', 'History'], ['tokens', 'Tokens'], ['settings', 'Settings']];
   $: visible = balances.filter((b) => b.unavailable || b.amount > 0n || !b.asset.token);
   $: chainsDown = [...new Set(balances.filter((b) => b.unavailable).map((b) => chainLabel(b.asset.chain)))];
 </script>
@@ -226,11 +231,16 @@
           <div class="wl-actions" style="margin-top:1rem">
             <button type="button" class="btn btn--sm" on:click={() => ((sendKey = null), (view = 'send'))}>Send</button>
             <button type="button" class="btn btn--secondary btn--sm" on:click={() => (view = 'receive')}>Receive</button>
+            {#if canSwap}<button type="button" class="btn btn--secondary btn--sm" on:click={() => (view = 'swap')}>Swap</button>{/if}
           </div>
         </div>
       </section>
     {:else if view === 'send'}
       <WalletSend {ctl} {balances} initial={sendKey} on:sent={refresh} />
+    {:else if view === 'swap'}
+      <WalletSwap {ctl} {balances} on:sent={refresh} />
+    {:else if view === 'earn'}
+      <WalletEarn {ctl} {balances} on:sent={refresh} />
     {:else if view === 'receive'}
       <WalletReceive {ctl} {addresses} />
     {:else if view === 'activity'}

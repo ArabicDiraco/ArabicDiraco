@@ -151,6 +151,8 @@ export const XPL_NATIVE: Asset = { symbol: "XPL", chain: "plasma", decimals: 18 
 export const SOL_NATIVE: Asset = { symbol: "SOL", chain: "solana", decimals: 9 };
 /** Diraco Pay addition: TRX, 1 TRX = 1_000_000 sun (6 decimals). */
 export const TRX_NATIVE: Asset = { symbol: "TRX", chain: "tron", decimals: 6 };
+/** Diraco Pay addition: BNB pays the fees on BNB Chain. */
+export const BNB_NATIVE: Asset = { symbol: "BNB", chain: "bnb", decimals: 18 };
 
 /* ---- Chain registry ---------------------------------------------------- */
 

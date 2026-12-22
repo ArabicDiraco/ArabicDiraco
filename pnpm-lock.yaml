@@ -169,6 +169,9 @@ importers:
       buffer:
         specifier: ^6.0.3
         version: 6.0.3
+      ethers:
+        specifier: 6.17.0
+        version: 6.17.0
       events:
         specifier: 3.3.0
         version: 3.3.0

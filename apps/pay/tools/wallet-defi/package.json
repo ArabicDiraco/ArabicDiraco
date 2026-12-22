@@ -1,0 +1,15 @@
+{
+  "name": "diraco-wallet-defi-test",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aave/core-v3": "1.19.3",
+    "@bgd-labs/aave-address-book": "4.44.22",
+    "@foundry-rs/anvil": "1.7.1",
+    "@uniswap/sdk-core": "7.22.1",
+    "@uniswap/swap-router-contracts": "1.3.1",
+    "@uniswap/v3-core": "1.0.1",
+    "@uniswap/v3-periphery": "1.4.4",
+    "ethers": "6.15.0"
+  }
+}

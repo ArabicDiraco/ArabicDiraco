@@ -30,18 +30,23 @@
  */
 import type {
   ActivityItem,
+  Amount,
   Asset,
   Balance,
   ChainId,
+  EarnMarket,
   FeePreference,
   FeeQuote,
   StorageAdapter,
+  SwapOrder,
+  SwapQuote,
+  SwapRequest,
   TxIntent,
   TxResult,
   WalletEngine,
   WalletEngineDeps,
 } from "../types.js";
-import type { ChainRegistry, WdkAdapter, WdkBalanceReader, WdkSigner } from "../wdk/types.js";
+import type { ChainRegistry, DefiRequest, WdkAdapter, WdkBalanceReader, WdkSigner } from "../wdk/types.js";
 import { DEFAULT_ASSETS, DEFAULT_CHAINS } from "../chains/index.js";
 import { openSeed, sealSeed } from "../secrets/index.js";
 import { appendSend, readLog, writeLog } from "./activity-log.js";
@@ -314,6 +319,24 @@ function buildEngine(
     if (w >= count) await saveWalletCount(deps.storage, w + 1);
   }
 
+  /** Diraco Pay: one signed DeFi action, then a best-effort note in the local history (as in send()). */
+  async function defiTx(chain: ChainId, req: DefiRequest, note?: Omit<ActivityItem, "hash" | "timestamp" | "status">): Promise<TxResult> {
+    const { signer: s } = ensureUnlocked();
+    const w = await currentWallet();
+    const acct = await currentAccount();
+    const from = await s.deriveAddress(chain, acct);
+    const r = await s.defi(chain, req, acct);
+    if (!("hash" in r)) throw new Error("unexpected signer answer");
+    if (note) {
+      try {
+        await appendSend(deps.storage, { ...note, hash: r.hash, timestamp: Date.now(), status: "pending", from }, w, acct);
+      } catch {
+        /* already broadcast; the chain is the source of truth */
+      }
+    }
+    return { hash: r.hash, chain };
+  }
+
   return {
     async createWallet(): Promise<{ seedPhrase: string }> {
       if (await this.hasWallet()) throw new WalletExistsError();
@@ -507,6 +530,19 @@ function buildEngine(
         const itemKey = (item: ActivityItem) =>
           `${item.asset.chain}:${item.hash.toLowerCase()}`;
 
+        // Diraco Pay: an indexer only sees a swap or deposit as token transfers. Keep this
+        // wallet's own description of it, with the indexer's status and confirmations.
+        const own = new Map(items.filter((it) => it.kind).map((it) => [itemKey(it), it]));
+        for (const it of indexerItems) {
+          const mine = own.get(itemKey(it));
+          if (!mine) continue;
+          own.set(itemKey(it), { ...mine, status: it.status, ...(it.confirmations !== undefined ? { confirmations: it.confirmations } : {}) });
+        }
+        for (const [key, it] of own) {
+          seen.add(key);
+          merged.push(it);
+        }
+
         // Prefer indexer items (actual on-chain state)
         for (const it of indexerItems) {
           const key = itemKey(it);
@@ -551,6 +587,8 @@ function buildEngine(
             status: it.status,
             ...(it.confirmations !== undefined ? { confirmations: it.confirmations } : {}),
             ...(it.counterparty !== undefined ? { counterparty: it.counterparty } : {}),
+            ...(it.kind !== undefined ? { kind: it.kind } : {}),
+            ...(it.bought !== undefined ? { bought: it.bought } : {}),
           }),
         );
     },
@@ -605,6 +643,43 @@ function buildEngine(
         /* best-effort: the send already succeeded; never re-throw past a broadcast */
       }
       return result;
+    },
+
+    async quoteSwap(request: SwapRequest): Promise<SwapQuote> {
+      const { signer: s } = ensureUnlocked();
+      const r = await s.defi(request.from.chain, { op: "quoteSwap", request }, await currentAccount());
+      if (r.op !== "quoteSwap") throw new Error("unexpected signer answer");
+      return r.quote;
+    },
+
+    async swap(o: SwapOrder): Promise<TxResult> {
+      const order: SwapOrder = { from: o.from, to: o.to, amount: o.amount, minOut: o.minOut, path: o.path };
+      return defiTx(o.from.chain, { op: "swap", order }, {
+        asset: o.from,
+        amount: o.amount,
+        direction: "out",
+        kind: "swap",
+        bought: { asset: o.to, amount: o.minOut },
+      });
+    },
+
+    async approve(asset: Asset, amount: Amount, use: "swap" | "earn"): Promise<TxResult> {
+      return defiTx(asset.chain, { op: "approve", asset, amount, use });
+    },
+
+    async getEarnMarkets(chain: ChainId): Promise<readonly EarnMarket[]> {
+      const { signer: s } = ensureUnlocked();
+      const r = await s.defi(chain, { op: "earnMarkets" }, await currentAccount());
+      if (r.op !== "earnMarkets") throw new Error("unexpected signer answer");
+      return r.markets;
+    },
+
+    async supply(asset: Asset, amount: Amount): Promise<TxResult> {
+      return defiTx(asset.chain, { op: "supply", asset, amount }, { asset, amount, direction: "out", kind: "supply" });
+    },
+
+    async withdraw(asset: Asset, amount: Amount, all = false): Promise<TxResult> {
+      return defiTx(asset.chain, { op: "withdraw", asset, amount: all ? "all" : amount }, { asset, amount, direction: "in", kind: "withdraw" });
     },
 
     async getWalletCount(): Promise<number> {

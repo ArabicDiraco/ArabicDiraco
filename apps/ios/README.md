@@ -38,6 +38,19 @@ last settings it got, or the ones in `AppSettings.swift`. Keep those the same as
 **Diraco Pay** has a screen with one button, which opens the App Store. Fill in its App Store address in the admin; until then
 the screen says "Coming soon".
 
+## Screenshots for the website
+
+The website's `/app` page shows the app. Until there are real screenshots it shows drawings and says "Design preview".
+On a Mac with Xcode, once the website is live:
+
+```bash
+apps/ios/screenshots.sh
+```
+
+This builds the app, opens eight screens in the iPhone simulator with real content and saves them in
+`apps/web/src/lib/app-screens/real`. The page uses them from the next deploy, and the "Design preview" note goes away
+when all eight are there.
+
 ## Login
 
 The app opens the website's `/app-login` in the system's login window. After the person agrees, the website sends a code to

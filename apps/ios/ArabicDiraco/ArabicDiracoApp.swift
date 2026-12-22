@@ -63,13 +63,30 @@ struct RootView: View {
                 openURL(url)
             }
         } else {
-            TabView {
-                ForEach(config.tabs.filter(\.visible)) { tab in
-                    screen(tab).tabItem { Label(tab.label, systemImage: icon(tab.key)) }
-                }
+            #if DEBUG
+            if let shot = Shot.name {
+                TabView(selection: .constant(Shot.tab(shot))) { tabs(config) }
+            } else {
+                TabView { tabs(config) }.shrinksTabBarOnScroll()
             }
-            .shrinksTabBarOnScroll()
+            #else
+            TabView { tabs(config) }.shrinksTabBarOnScroll()
+            #endif
         }
+    }
+
+    private func tabs(_ config: AppConfig) -> some View {
+        ForEach(config.tabs.filter(\.visible)) { tab in
+            page(tab).tabItem { Label(tab.label, systemImage: icon(tab.key)) }.tag(tab.key)
+        }
+    }
+
+    @ViewBuilder private func page(_ tab: AppConfig.Item) -> some View {
+        #if DEBUG
+        if let shot = Shot.name, shot != tab.key, Shot.tab(shot) == tab.key { Shot.screen(shot) } else { screen(tab) }
+        #else
+        screen(tab)
+        #endif
     }
 
     @ViewBuilder private func screen(_ tab: AppConfig.Item) -> some View {

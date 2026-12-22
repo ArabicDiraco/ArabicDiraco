@@ -52,6 +52,7 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
     `- [Books](${origin}/books): Digital books and editorial publications.`,
     `- [Meetings & Events](${origin}/meetings): Upcoming community events and briefings.`,
     `- [All Sections](${origin}/overview): Directory of every part of the site, with featured stories.`,
+    `- [iPhone app](${origin}/app): What the Arabic Diraco iPhone app does.`,
     `- [Stickers](${origin}/stickers): The Diraco sticker pack, free to download.`,
     '',
     '## Public Machine-Readable APIs',

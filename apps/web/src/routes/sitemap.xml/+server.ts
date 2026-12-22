@@ -33,6 +33,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     { path: '/books', priority: '0.7', changefreq: 'daily' },
     { path: '/meetings', priority: '0.7', changefreq: 'daily' },
     { path: '/overview', priority: '0.7', changefreq: 'daily' },
+    { path: '/app', priority: '0.6', changefreq: 'monthly' },
     { path: '/stickers', priority: '0.4', changefreq: 'monthly' },
     { path: '/privacy', priority: '0.3', changefreq: 'yearly' },
     { path: '/discover', priority: '0.7', changefreq: 'hourly' },

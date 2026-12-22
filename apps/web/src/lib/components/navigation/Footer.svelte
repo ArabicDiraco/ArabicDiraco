@@ -47,6 +47,7 @@
     { label: 'HomeNet', href: '/homenet', external: false },
     { label: 'Markets', href: '/markets', external: false },
     { label: 'Meetings', href: '/meetings', external: false },
+    { label: 'iPhone app', href: '/app', external: false },
     { label: 'Stickers', href: '/stickers', external: false },
     { label: 'Privacy', href: '/privacy', external: false }
   ];

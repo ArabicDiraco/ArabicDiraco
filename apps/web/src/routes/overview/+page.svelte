@@ -1,7 +1,7 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import EditorialHeader, { type HeaderCard } from '$components/home/EditorialHeader.svelte';
-  import FoundationHub from '$components/home/FoundationHub.svelte';
+  import CoverArt from '$components/audio/CoverArt.svelte';
+  import Directory from '$components/home/Directory.svelte';
   import ContentHeader from '$components/home/ContentHeader.svelte';
   import StationCard from '$components/home/StationCard.svelte';
   import BreakingTicker from '$components/news/BreakingTicker.svelte';
@@ -39,43 +39,14 @@
   $: hasRadioInFeed = feedSections.some((section) => section.layout === 'radio');
   $: hasTrendingInFeed = feedSections.some((section) => section.title.toLowerCase().includes('trending'));
 
-  // Cards for the header: the newest feed items that have a picture, one per section
-  // in turn, topped up with channel cards so the row is always full.
-  const channelCards: HeaderCard[] = [
-    { label: 'Live Events', title: 'Conversations on stage', href: '/discover', image: '/images/conference.jpg' },
-    { label: 'Podcasts', title: 'Stories worth hearing', href: '/podcasts', tint: '#4d74a4', icon: 'podcast' },
-    { label: 'Foundation', title: 'Children of the Tropics', href: '/discover', image: '/images/hero-children-bg.jpg' },
-    { label: 'Live Radio', title: 'On air around the clock', href: '/radio', tint: '#6295d1', icon: 'radio' },
-    { label: 'Books', title: 'Digital reading room', href: '/books', tint: '#0e2a3f', icon: 'book' },
-    { label: 'Creators', title: 'Voices we publish', href: '/creators', image: '/images/mother-daughter.jpg' },
-    { label: 'Audio', title: 'High-fidelity listening', href: '/audio', tint: '#b08d57', icon: 'audio' }
-  ];
-
-  $: headerCards = (() => {
-    const pools = feedSections.map((section) => ({
-      label: section.kicker || section.title,
-      items: section.items.filter((item: { imageUrl?: string }) => item.imageUrl)
-    }));
-    const picked: HeaderCard[] = [];
-    for (let round = 0; picked.length < 7 && pools.some((p) => p.items.length > round); round++) {
-      for (const pool of pools) {
-        const item = pool.items[round];
-        if (item && picked.length < 7) {
-          picked.push({ label: pool.label, title: item.title, href: itemHref(item), image: item.imageUrl });
-        }
-      }
-    }
-    return [...picked, ...channelCards].slice(0, 7);
-  })();
-
   function trendingHref(type: string, id: string): string {
     return itemHref({ type, id });
   }
 </script>
 
 <SeoHead
-  title="Global Media Platform"
-  description="The home for global news, investigative journalism, immersive podcasts, high-fidelity audio, live radio, and digital books."
+  title="All sections — Arabic Diraco"
+  description="Every part of Arabic Diraco on one page: news, podcasts, radio, TV, books, markets, banking, HomeNet and meetings."
   schema={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -89,9 +60,7 @@
   }}
 />
 
-<EditorialHeader cards={headerCards} />
-
-<FoundationHub />
+<Directory />
 
 {#if data.breakingNews && data.breakingNews.length > 0}
   <BreakingTicker articles={data.breakingNews} />
@@ -106,14 +75,14 @@
             {#if heroArticle.coverImageUrl || heroArticle.heroImageUrl}
               <img src={heroArticle.coverImageUrl || heroArticle.heroImageUrl} alt={heroArticle.title} class="hero-img" />
             {:else}
-              <div class="hero-placeholder"></div>
+              <CoverArt title={heroArticle.title} ratio="16 / 9" showTitle={false} />
             {/if}
             <span class="hero-badge">{heroArticle.category?.name || 'Top Story'}</span>
           </a>
           <div class="hero-content">
-            <h1 class="hero-title">
+            <h2 class="hero-title">
               <a href={articleHref(heroArticle)}>{heroArticle.title}</a>
-            </h1>
+            </h2>
             {#if heroArticle.summary}
               <p class="hero-summary">{heroArticle.summary}</p>
             {/if}
@@ -133,7 +102,7 @@
 
         {#if subFeatured.length > 0}
           <div class="hero-sub">
-            <p class="sub-kicker">Most read</p>
+            <p class="sub-kicker">Also featured</p>
             <div class="sub-list">
               {#each subFeatured as item}
                 <article class="sub-card">
@@ -178,7 +147,7 @@
                   {#if lead.imageUrl}
                     <img src={lead.imageUrl} alt="" loading="lazy" />
                   {:else}
-                    <div class="thumb-fallback"></div>
+                    <CoverArt title={lead.title} ratio="16 / 10" showTitle={false} />
                   {/if}
                 </a>
                 <h3 class="story-lead-title">
@@ -206,7 +175,7 @@
                       {#if item.imageUrl}
                         <img src={item.imageUrl} alt="" loading="lazy" />
                       {:else}
-                        <div class="thumb-fallback"></div>
+                        <CoverArt title={item.title} ratio="92 / 72" showTitle={false} />
                       {/if}
                     </div>
                     <div class="story-row-body">
@@ -236,7 +205,7 @@
                   {#if item.imageUrl}
                     <img src={item.imageUrl} alt="" loading="lazy" />
                   {:else}
-                    <div class="thumb-fallback"></div>
+                    <CoverArt title={item.title} ratio="92 / 72" showTitle={false} />
                   {/if}
                 </div>
                 <div class="story-row-body">
@@ -281,7 +250,7 @@
 
   {#if !hasRadioInFeed && data.radioStations && data.radioStations.length > 0}
     <section class="home-section" aria-labelledby="radio-heading">
-      <ContentHeader kicker="On air" title="Live radio" href="/radio" headingId="radio-heading" />
+      <ContentHeader title="Live radio" href="/radio" headingId="radio-heading" />
       <div class="radio-grid ad-swipe">
         {#each data.radioStations.slice(0, 4) as station}
           <StationCard {station} />
@@ -292,7 +261,7 @@
 
   {#if !hasTrendingInFeed && data.trending && data.trending.length > 0}
     <section class="home-section" aria-labelledby="trending-heading">
-      <ContentHeader kicker="Trending" title="What audiences are into now" href="/discover" headingId="trending-heading" />
+      <ContentHeader title="Trending" href="/discover" headingId="trending-heading" />
       <div class="story-list">
         {#each data.trending.slice(0, 6) as trend}
           <a class="story-row" href={trendingHref(trend.type, trend.id)}>
@@ -300,7 +269,7 @@
               {#if trend.imageUrl}
                 <img src={trend.imageUrl} alt="" loading="lazy" />
               {:else}
-                <div class="thumb-fallback"></div>
+                <CoverArt title={trend.title} ratio="92 / 72" showTitle={false} />
               {/if}
             </div>
             <div class="story-row-body">
@@ -365,12 +334,6 @@
 
   .hero-media:hover .hero-img {
     transform: scale(1.02);
-  }
-
-  .hero-placeholder {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
   }
 
   .hero-badge {
@@ -527,8 +490,7 @@
   }
 
   .story-lead-media img,
-  .story-thumb img,
-  .thumb-fallback {
+  .story-thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -588,10 +550,6 @@
     border-radius: 8px;
     overflow: hidden;
     background: var(--bg-tertiary);
-  }
-
-  .thumb-fallback {
-    background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
   }
 
   .story-row-body h3 {

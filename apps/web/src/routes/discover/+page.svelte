@@ -10,13 +10,13 @@
 
 <SeoHead
   title="Discover — Cross-Format Media Explorer | Arabic Diraco"
-  description="Explore trending journalism, podcasts, master audio tracks, and digital books curated across the Arabic Diraco ecosystem."
+  description="What people are reading and playing on Arabic Diraco."
 />
 
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Discover Arabic Diraco</h1>
-    <p class="ad-subtitle">Curated stories, sound, and literature brought together in one unified feed.</p>
+    <p class="ad-subtitle">What people are reading and playing right now.</p>
   </div>
 </div>
 
@@ -88,8 +88,11 @@
 
   {#if (!feed?.featured || feed.featured.length === 0) && (!data.trending || data.trending.length === 0)}
     <EmptyState
-      title="Discoveries Incoming"
-      description="We're compiling fresh highlights across the platform. Check back shortly."
+      sticker="discover"
+      title="Nothing to show yet"
+      description="Popular stories, shows and books appear here."
+      actionLabel="Read the news"
+      actionHref="/news"
     />
   {/if}
 </div>

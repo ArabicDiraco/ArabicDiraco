@@ -124,8 +124,9 @@
       </ul>
     {:else}
       <EmptyState
-        title="No Episodes Released"
-        description="This show has not published any episodes yet. Subscribe to be notified of new releases."
+        sticker="podcast"
+        title="No episodes yet"
+        description="Follow this show to hear when the first one is out."
       />
     {/if}
   </section>

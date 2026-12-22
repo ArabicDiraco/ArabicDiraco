@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * Square artwork for podcasts, episodes and radio stations.
-   * Uses the real image when there is one; otherwise draws an abstract
-   * cover in the house colours with the title on it, so lists never show
+   * Uses the real image when there is one; otherwise draws an
+   * eight-pointed star in the house colours with the title on it, so lists never show
    * empty grey boxes.
    */
   export let title = '';
@@ -17,9 +17,9 @@
   const palettes = [
     { bg: '#dfe7dc', a: '#a9bb9d', b: '#7f9a72', ink: '#5a4a1f' },
     { bg: '#e7dfd3', a: '#d1b48c', b: '#b08d57', ink: '#3d2f14' },
-    { bg: '#dbe5f1', a: '#9db8dc', b: '#6295d1', ink: '#0e2a3f' },
+    { bg: '#dbe5f1', a: '#9db8dc', b: '#6295d1', ink: '#121417' },
     { bg: '#e9dcdc', a: '#d4a5a0', b: '#b56b62', ink: '#4a1f1a' },
-    { bg: '#d9dee6', a: '#8ea0b8', b: '#4d74a4', ink: '#0e2a3f' }
+    { bg: '#d9dee6', a: '#8ea0b8', b: '#4d74a4', ink: '#121417' }
   ];
 
   function hash(s: string): number {
@@ -52,14 +52,14 @@
   {:else}
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="100" height="100" fill={pal.bg} />
-      <g transform={flip ? 'translate(100 0) scale(-1 1)' : ''}>
-        <path d="M-5 78C18 60 30 84 52 70s30-34 58-28v65H-5z" fill={pal.a} />
-        <path d="M40 112c4-22 22-30 40-26s26-8 30-20v58z" fill={pal.b} opacity="0.85" />
-        <circle cx="18" cy="22" r="16" fill={pal.a} opacity="0.55" />
-        <g fill="none" stroke={pal.b} stroke-width="1.4" stroke-linecap="round" opacity="0.8">
-          <path d="M70 6c6 8 10 16 10 26" />
-          <path d="M72 12l6-4M74 18l7-3M76 24l7-2M73 14l-5-2M75 20l-6-1M77 26l-6 0" />
-        </g>
+      <!-- khatim: two squares turned over each other, cropped differently per title -->
+      <g transform="translate({flip ? 24 : 76} {h % 3 === 0 ? 30 : 72})">
+        {#each [62, 44, 26] as r, n}
+          <g fill={n === 1 ? pal.b : pal.a} stroke={pal.bg} stroke-width="2.5">
+            <rect x={-r / 1.414} y={-r / 1.414} width={r * 1.414} height={r * 1.414} />
+            <rect x={-r / 1.414} y={-r / 1.414} width={r * 1.414} height={r * 1.414} transform="rotate(45)" />
+          </g>
+        {/each}
       </g>
     </svg>
     {#if $$slots.icon}
@@ -106,8 +106,8 @@
     justify-content: center;
     padding: 0 10%;
     text-align: center;
-    font-family: Georgia, 'Times New Roman', serif;
-    font-weight: 700;
+    font-family: var(--ad-heading-font);
+    font-weight: 800;
     font-size: clamp(0.5rem, 13cqi, 2.75rem);
     line-height: 1.05;
     letter-spacing: 0.02em;

@@ -1,6 +1,6 @@
 <script lang="ts">
   export let title: string = 'Global Media Platform';
-  export let description: string = 'Arabic Diraco is an open, global media platform for news, podcasts, high-fidelity audio, live broadcast radio, and digital literature.';
+  export let description: string = 'News, podcasts, live radio, books, markets, online banking and homes from Arabic Diraco.';
   export let canonicalUrl: string = 'https://diraco.com';
   export let ogImage: string = 'https://diraco.com/og-default.png';
   export let ogType: string = 'website';

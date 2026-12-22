@@ -4,6 +4,7 @@
   import { page } from '$app/stores';
   import ChatAvatar from '$components/chat/ChatAvatar.svelte';
   import { shortAge } from '$lib/chat/format';
+  import { messagePreview } from '$lib/stickers';
 
   export let data;
 
@@ -90,7 +91,7 @@
                 <span class="ci-name">{c.other.displayName}</span>
                 <span class="ci-last">
                   {#if c.lastMessage}
-                    <span class="ci-text">{c.lastMessage.mine ? 'You: ' : ''}{c.lastMessage.body}</span>
+                    <span class="ci-text">{c.lastMessage.mine ? 'You: ' : ''}{messagePreview(c.lastMessage.body)}</span>
                     <span class="ci-age">· {shortAge(c.lastMessage.createdAt, now)}</span>
                   {:else}
                     <span class="ci-text">Say hi to {c.other.displayName.split(' ')[0]}</span>

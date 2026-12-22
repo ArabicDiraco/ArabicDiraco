@@ -7,6 +7,7 @@
    */
   import type { Article } from '@arabicdiraco/sdk';
   import CoverArt from '$components/audio/CoverArt.svelte';
+  import SectionShelf from '$components/home/SectionShelf.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import BreakingTicker from './BreakingTicker.svelte';
   import CoverStory from './CoverStory.svelte';
@@ -96,6 +97,8 @@
       </div>
     {/if}
 
+    <SectionShelf />
+
     <section class="au-section nw-browse" aria-labelledby="nw-browse-title">
       <div class="nw-browse-head">
         <p class="nw-date">{todayLine()}</p>
@@ -138,10 +141,12 @@
   {#if articles.length === 0}
     <div class="nw-empty">
       <EmptyState
+        sticker={query ? 'search' : 'news'}
         title={query ? `Nothing found for “${query}”` : 'No stories yet'}
         description={query ? 'Try another word, or browse the sections above.' : 'There are no stories in this section right now.'}
       />
     </div>
+    {#if leadWithCover && !query}<SectionShelf />{/if}
   {:else}
     {#if !coverFirst}
       {#if recommended.length > 0}

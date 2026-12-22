@@ -18,14 +18,14 @@
 
 <SeoHead
   title="Saved Content & Bookmarks — Arabic Diraco"
-  description="Access your saved articles, episodes, and books."
+  description="Your saved stories, episodes and books."
   noIndex={true}
 />
 
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Saved Content</h1>
-    <p class="ad-subtitle">Your personal archive of stories, episodes, and books saved for later.</p>
+    <p class="ad-subtitle">Stories, episodes and books you kept for later.</p>
 
     <!-- Type Pills -->
     <nav class="ad-chips" aria-label="Filter saved content by type">
@@ -76,8 +76,9 @@
     </div>
   {:else}
     <EmptyState
-      title="No Saved Content"
-      description="You haven't saved any items {data.selectedType ? `under ${data.selectedType}` : ''} yet. Click the bookmark icon on any story, show, or book to save it."
+      sticker="saved"
+      title="Nothing saved yet"
+      description="Use the bookmark on any story, show or book to keep it here."
     />
   {/if}
 </div>

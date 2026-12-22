@@ -50,15 +50,14 @@
 
 <SeoHead
   title="Live Radio Broadcasts — Arabic Diraco"
-  description="Tune in to live 24/7 radio stations broadcasting global news, cultural analysis, ambient sound, and independent music."
+  description="Listen to live radio stations on Arabic Diraco."
 />
 
 <div class="au-page">
   <header class="au-hero">
     <div>
       <img class="live-badge" src="/badges/live-radio.svg" alt="" width="180" height="40" />
-      <p class="au-hero-small">Tune in to</p>
-      <h1 class="au-hero-big">LIVE RADIO</h1>
+      <h1 class="au-hero-big">Live radio</h1>
     </div>
 
   </header>
@@ -142,8 +141,9 @@
       </ul>
     {:else}
       <EmptyState
-        title="No Broadcasts Available"
-        description={q || genre ? 'No station matches this search.' : 'There are currently no active radio stations broadcasting on Arabic Diraco.'}
+        sticker="radio"
+        title={q || genre ? 'No matching stations' : 'Nothing on air right now'}
+        description={q || genre ? 'No station matches this search.' : 'Stations appear here when they start broadcasting.'}
       />
     {/if}
   </section>

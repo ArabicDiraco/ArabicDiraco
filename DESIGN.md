@@ -48,6 +48,23 @@ Shadows and greys are neutral. Never blue-tinted (`rgba(14, 42, 63, …)` is the
 - **Headings**: Plus Jakarta Sans, `letter-spacing: -0.015em`.
 - **Alerts**: 12px corners, tinted background, no thick left border.
 
+## Stickers
+
+The site has its own sticker pack instead of stock photos and generic icon tiles. The
+main character is a small winged messenger in a ghutra and agal, after the figure in the logo.
+
+- Show one with `<Sticker name="radio" size="4.5rem" />` (`$components/common/Sticker.svelte`). Names and labels are in `src/lib/stickers.ts`, all of them are on `/stickers`.
+- Drawings are written by `node scripts/build-stickers.mjs` (in `apps/web`). Change the script, never the files in `static/stickers`. Ink outline 4 wide on a 128 sheet, flat colours, no gradients; the script adds the white die-cut edge.
+- The sticker colours (date red, gold, leaf green, …) belong to the drawings. Don't use them for buttons, text or backgrounds.
+- Where they go: links to a section, empty pages (`EmptyState`), errors (`ErrorState`), chat. One per item, on white or `--ad-band`, no box or circle around it. Not inside news stories, prices, orders or banking forms.
+- HomeNet pages keep their own pack (`$components/homenet/Sticker.svelte`).
+
+## Words
+
+- Say what is on the page, in plain words: "Music and recordings to play while you browse."
+- No filler such as "immersive", "curated", "seamless", "high-fidelity" or "ecosystem".
+- Never show made-up stories, numbers or a "live" badge when there is nothing live. Use an empty state.
+
 ## Mobile (≤ 640px)
 
 - Page gutter is `1.25rem` (20px). Text, cards and controls start on that line.

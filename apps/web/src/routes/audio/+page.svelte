@@ -36,8 +36,8 @@
 </script>
 
 <SeoHead
-  title="High-Fidelity Audio & Music — Arabic Diraco"
-  description="Stream studio-master audio tracks, ambient soundscapes, orchestral works, and independent music on Arabic Diraco."
+  title="Audio — Arabic Diraco"
+  description="Music and recordings to play on Arabic Diraco."
 />
 
 <div class="ad-band">
@@ -45,7 +45,7 @@
     <div class="header-main">
       <div>
         <h1 class="ad-title">Audio & Music</h1>
-        <p class="ad-subtitle">Studio-quality audio, soundtracks, and independent productions delivered in uncompressed high-fidelity.</p>
+        <p class="ad-subtitle">Music and recordings to play while you browse.</p>
       </div>
 
       {#if data.tracks && data.tracks.length > 0}
@@ -108,8 +108,9 @@
     {/if}
   {:else}
     <EmptyState
-      title="No Audio Tracks Found"
-      description="There are currently no audio tracks found matching your selection."
+      sticker="oud"
+      title="No tracks here yet"
+      description="Try another genre, or come back later."
     />
   {/if}
 </div>

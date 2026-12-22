@@ -254,13 +254,13 @@
       </div>
     {:else}
       <EmptyState
-        title="No Results Found"
-        description="We couldn't find anything matching &quot;{data.query}&quot;. Try different keywords or browse categories."
+        title="Nothing found"
+        description="Nothing matches &quot;{data.query}&quot;. Try another word."
       />
     {/if}
   {:else}
     <div class="search-initial">
-      <p class="search-prompt">Type in a search term above to explore news, podcasts, audio tracks, and literature.</p>
+      <EmptyState title="What are you looking for?" description="Search stocks, coins, homes, news, podcasts, books and people." />
     </div>
   {/if}
 </div>

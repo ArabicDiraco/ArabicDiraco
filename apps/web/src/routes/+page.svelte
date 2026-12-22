@@ -6,8 +6,8 @@
 </script>
 
 <SeoHead
-  title="Global Media Platform"
-  description="The home for global news, investigative journalism, immersive podcasts, high-fidelity audio, live radio, and digital books."
+  title="Arabic Diraco: news, radio, markets and homes"
+  description="News, podcasts, live radio, books, markets, online banking and homes from Arabic Diraco."
   schema={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',

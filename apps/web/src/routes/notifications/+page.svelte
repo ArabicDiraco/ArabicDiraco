@@ -55,7 +55,7 @@
 
 <SeoHead
   title="Notifications — Arabic Diraco"
-  description="Stay updated with new publications, replies, and system alerts on Arabic Diraco."
+  description="Your notifications on Arabic Diraco."
   noIndex={true}
 />
 
@@ -64,7 +64,7 @@
     <div class="header-row">
       <div>
         <h1 class="ad-title">Notifications</h1>
-        <p class="ad-subtitle">Alerts, mentions, and updates from creators you follow.</p>
+        <p class="ad-subtitle">Replies, mentions and new work from people you follow.</p>
       </div>
 
       {#if notificationsList.some((n) => !n.isRead)}
@@ -117,8 +117,9 @@
     </div>
   {:else}
     <EmptyState
-      title="All Caught Up"
-      description="You have no notifications right now. When creators you follow publish new content or users reply to your comments, you'll see it here."
+      sticker="sleepy"
+      title="Nothing new"
+      description="Replies to your comments and new work from people you follow appear here."
     />
   {/if}
 </div>

@@ -42,11 +42,12 @@
   ];
 
   const extraMoreLinks: PublicNavigationLink[] = [
-    { label: 'Overview', href: '/overview', external: false },
+    { label: 'All sections', href: '/overview', external: false },
     { label: 'Invest', href: '/invest', external: false },
     { label: 'HomeNet', href: '/homenet', external: false },
     { label: 'Markets', href: '/markets', external: false },
-    { label: 'Meetings', href: '/meetings', external: false }
+    { label: 'Meetings', href: '/meetings', external: false },
+    { label: 'Stickers', href: '/stickers', external: false }
   ];
 
   // The first group is the row on top; the others + More links follow "Become a member" and "Log in".

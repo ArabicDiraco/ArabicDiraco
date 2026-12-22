@@ -20,7 +20,7 @@
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Settings</h1>
-    <p class="ad-subtitle">Configure your public presence, playback behavior, and account security.</p>
+    <p class="ad-subtitle">Your profile, playback and account security.</p>
   </div>
 </div>
 

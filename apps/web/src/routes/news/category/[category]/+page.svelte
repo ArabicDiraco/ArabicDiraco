@@ -11,7 +11,7 @@
 
 <SeoHead
   title="{categoryName} News & Analysis — Arabic Diraco"
-  description="The latest {categoryName} news, in-depth reports, investigative features, and editorial perspectives from Arabic Diraco."
+  description="The latest {categoryName} news on Arabic Diraco."
 />
 
 <NewsFront

@@ -1,5 +1,6 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
+  import EmptyState from '$components/common/EmptyState.svelte';
   import MeetingCard from '$components/meetings/MeetingCard.svelte';
 
   export let data;
@@ -17,10 +18,11 @@
   </header>
 
   {#if data.upcoming.length === 0}
-    <div class="mt-empty">
-      <strong>No upcoming meetings</strong>
-      {data.available ? 'New meetings in and around Dubai appear here as soon as they are on Luma.' : 'Meetings are not available right now. Please try again later.'}
-    </div>
+    <EmptyState
+      sticker="meetings"
+      title="No upcoming meetings"
+      description={data.available ? 'New meetings in and around Dubai appear here as soon as they are on Luma.' : 'Meetings are not available right now. Please try again later.'}
+    />
   {:else}
     <section class="au-section" aria-labelledby="mt-up">
       <div class="au-section-head"><h2 class="au-section-title" id="mt-up">Upcoming</h2></div>
@@ -66,21 +68,5 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
     gap: 1rem 1.5rem;
-  }
-
-  .mt-empty {
-    margin: 2rem 0;
-    padding: 2.5rem 1.5rem;
-    border-radius: 1.5rem;
-    background: var(--ad-surface-2, #f4f5f7);
-    text-align: center;
-    color: var(--ad-muted);
-  }
-
-  .mt-empty strong {
-    display: block;
-    margin-bottom: 0.375rem;
-    font-size: 1.125rem;
-    color: var(--ad-navy);
   }
 </style>

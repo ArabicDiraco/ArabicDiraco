@@ -37,7 +37,7 @@
 
 <SeoHead
   title="{track.title} — {track.artist || 'Arabic Diraco Audio'}"
-  description="{track.title} by {track.artist || 'Arabic Diraco Artist'}. Stream in studio-quality sound on Arabic Diraco."
+  description="{track.title} by {track.artist || 'Arabic Diraco Artist'}. Listen on Arabic Diraco."
   image={track.coverImageUrl}
   type="music.song"
 />

@@ -1,7 +1,11 @@
 <script lang="ts">
-  export let title: string = 'No content found';
-  export let message: string = 'There is currently nothing to display here.';
+  import Sticker from './Sticker.svelte';
+  import type { StickerName } from '$lib/stickers';
+
+  export let title: string = 'Nothing here yet';
+  export let message: string = '';
   export let description: string | undefined = undefined;
+  export let sticker: StickerName = 'search';
   export let actionLabel: string | undefined = undefined;
   export let actionHref: string | undefined = undefined;
 
@@ -9,19 +13,12 @@
 </script>
 
 <div class="empty-state">
-  <div class="icon-circle" aria-hidden="true">
-    <slot name="icon">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <circle cx="12" cy="12" r="10" />
-        <line x1="8" y1="12" x2="16" y2="12" />
-      </svg>
-    </slot>
-  </div>
+  <Sticker name={sticker} size="8rem" />
   <h3 class="title">{title}</h3>
-  <p class="message">{displayMessage}</p>
+  {#if displayMessage}<p class="message">{displayMessage}</p>{/if}
 
   {#if actionLabel && actionHref}
-    <a href={actionHref} class="action-btn">{actionLabel}</a>
+    <a href={actionHref} class="ad-btn ad-btn--auto">{actionLabel}</a>
   {:else}
     <slot name="action" />
   {/if}
@@ -32,57 +29,24 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 3.5rem 1.5rem;
+    gap: 0.375rem;
+    padding: 2rem 1.25rem 2.5rem;
     text-align: center;
-    background: #ffffff;
-    border: 1px solid var(--ad-line);
-    border-radius: 12px;
-    margin: 1.5rem 0;
-  }
-
-  .icon-circle {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--ad-icon-bg);
-    color: var(--ad-palm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1rem;
   }
 
   .title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 1.25rem;
   }
 
   .message {
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    max-width: 420px;
+    max-width: 26rem;
+    font-size: 0.9375rem;
     line-height: 1.5;
-    margin-bottom: 1.25rem;
+    color: var(--ad-muted);
   }
 
-  .action-btn {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.5rem 1.25rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    min-height: 3rem;
-    justify-content: center;
-    background: var(--accent);
-    color: #FFFFFF;
-    border-radius: var(--radius-md);
-    transition: background 0.15s ease;
-  }
-
-  .action-btn:hover {
-    background: var(--accent-hover);
+  .ad-btn {
+    margin-top: 1rem;
   }
 </style>

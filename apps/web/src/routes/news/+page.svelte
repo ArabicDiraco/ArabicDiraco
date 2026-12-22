@@ -7,7 +7,7 @@
 
 <SeoHead
   title="News & Editorial Reporting — Arabic Diraco"
-  description="Independent global journalism, investigative reporting, deep analysis, and breaking world events."
+  description="The latest news from Arabic Diraco and selected publishers."
 />
 
 <NewsFront

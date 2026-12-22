@@ -10,13 +10,13 @@
 
 <SeoHead
   title="Creators & Journalists Directory — Arabic Diraco"
-  description="Discover independent journalists, podcast hosts, writers, and artists publishing on Arabic Diraco."
+  description="The writers, hosts and artists who publish on Arabic Diraco."
 />
 
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Creators & Authors</h1>
-    <p class="ad-subtitle">Independent thinkers, investigative reporters, and storytellers from around the globe.</p>
+    <p class="ad-subtitle">The writers, hosts and artists who publish here.</p>
   </div>
 </div>
 
@@ -82,8 +82,9 @@
     {/if}
   {:else}
     <EmptyState
-      title="No Creators Found"
-      description="There are currently no creator profiles available."
+      sticker="creators"
+      title="No creators yet"
+      description="Profiles appear here once people start publishing."
     />
   {/if}
 </div>

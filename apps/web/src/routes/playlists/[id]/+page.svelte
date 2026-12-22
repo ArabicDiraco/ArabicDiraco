@@ -89,8 +89,9 @@
     </div>
   {:else}
     <EmptyState
-      title="Playlist is Empty"
-      description="This playlist doesn't contain any tracks or episodes yet. Browse audio or podcasts to add media."
+      sticker="oud"
+      title="This playlist is empty"
+      description="Add tracks and episodes from Audio or Podcasts."
     />
   {/if}
 </div>

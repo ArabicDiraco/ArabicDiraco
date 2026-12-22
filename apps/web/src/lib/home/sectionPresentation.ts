@@ -35,19 +35,19 @@ export function editorialCopy(section: Pick<HomeFeedSection, 'title' | 'contentT
   const title = section.title.toLowerCase();
   const type = section.contentType.toLowerCase();
 
-  if (title.includes('breaking')) return { kicker: 'Live', heading: 'Breaking news' };
+  if (title.includes('breaking')) return { kicker: '', heading: 'Breaking news' };
   if (title.includes('recommended news') || (type === 'article' && !title.includes('breaking'))) {
-    return { kicker: 'News', heading: 'The stories defining our week' };
+    return { kicker: '', heading: 'Latest stories' };
   }
-  if (title.includes('podcast')) return { kicker: 'Podcasts', heading: 'Listen to our latest briefings' };
-  if (title.includes('trending')) return { kicker: 'Trending', heading: 'What audiences are into now' };
-  if (title.includes('featured')) return { kicker: 'Featured', heading: 'Curated editorials & deep dives' };
+  if (title.includes('podcast')) return { kicker: '', heading: 'Podcasts' };
+  if (title.includes('trending')) return { kicker: '', heading: 'Trending' };
+  if (title.includes('featured')) return { kicker: '', heading: 'Featured' };
   if (title.includes('continue listening')) return { kicker: 'For you', heading: 'Continue listening' };
   if (title.includes('continue reading')) return { kicker: 'For you', heading: 'Continue reading' };
-  if (title.includes('creator')) return { kicker: 'Creators', heading: 'New from creators' };
-  if (title.includes('audio') || type === 'audiotrack') return { kicker: 'Audio', heading: 'Audio to play next' };
-  if (title.includes('book') || type === 'book') return { kicker: 'Books', heading: 'Books worth your time' };
-  if (title.includes('radio') || type === 'radiostation') return { kicker: 'On air', heading: 'Live radio' };
+  if (title.includes('creator')) return { kicker: '', heading: 'New from creators' };
+  if (title.includes('audio') || type === 'audiotrack') return { kicker: '', heading: 'Audio' };
+  if (title.includes('book') || type === 'book') return { kicker: '', heading: 'Books' };
+  if (title.includes('radio') || type === 'radiostation') return { kicker: '', heading: 'Live radio' };
   return { kicker: '', heading: section.title };
 }
 

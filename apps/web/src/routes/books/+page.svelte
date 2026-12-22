@@ -20,13 +20,13 @@
 
 <SeoHead
   title="Digital Books & Longform Literature — Arabic Diraco"
-  description="Explore independent digital books, essays, monographs, and longform literature on Arabic Diraco."
+  description="Books you can read online on Arabic Diraco."
 />
 
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Digital Books & Literature</h1>
-    <p class="ad-subtitle">Longform thinking, investigative monographs, essays, and literature formatted for an effortless reading experience.</p>
+    <p class="ad-subtitle">Read online, chapter by chapter. Your place is kept.</p>
 
     <!-- Genre Filter Pills -->
     <nav class="ad-chips" aria-label="Book Genres">
@@ -76,8 +76,9 @@
     {/if}
   {:else}
     <EmptyState
-      title="No Books Found"
-      description="There are currently no books matching your selection."
+      sticker="books"
+      title="No books here yet"
+      description="Try another category, or come back later."
     />
   {/if}
 </div>

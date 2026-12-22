@@ -1,17 +1,19 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
+  import Sticker from '$components/common/Sticker.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
+  import type { StickerName } from '$lib/stickers';
   import type { Podcast } from '@arabicdiraco/sdk';
 
   export let data;
 
-  const categories = [
-    { name: 'News & Politics', key: 'News', tone: 4, icon: 'M4 5h12v14H6a2 2 0 0 1-2-2zM16 9h4v8a2 2 0 0 1-2 2M7 9h6M7 12h6M7 15h4' },
-    { name: 'Business', key: 'Business', tone: 1, icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-    { name: 'Technology', key: 'Technology', tone: 2, icon: 'M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3' },
-    { name: 'Culture & Arts', key: 'Culture', tone: 3, icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.2-1.7-.4-1.2.4-2.3 1.7-2.3H17a4 4 0 0 0 4-4c0-5-4-10-9-10zM7.5 11h.01M10 7h.01M15 7.5h.01' },
-    { name: 'Science', key: 'Science', tone: 0, icon: 'M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3M7.5 15h9' }
+  const categories: { name: string; key: string; sticker: StickerName }[] = [
+    { name: 'News & Politics', key: 'News', sticker: 'news' },
+    { name: 'Business', key: 'Business', sticker: 'markets' },
+    { name: 'Technology', key: 'Technology', sticker: 'technology' },
+    { name: 'Culture & Arts', key: 'Culture', sticker: 'oud' },
+    { name: 'Science', key: 'Science', sticker: 'science' }
   ];
 
   $: podcasts = (data.podcasts ?? []) as Podcast[];
@@ -48,15 +50,14 @@
 </script>
 
 <SeoHead
-  title="Podcasts & Spoken Word — Arabic Diraco"
-  description="Immersive audio storytelling, investigative series, daily briefs, and deep-dive discussions from leading creators."
+  title="Podcasts — Arabic Diraco"
+  description="Podcast shows and episodes on Arabic Diraco, by category."
 />
 
 <div class="au-page">
   <header class="au-hero">
     <div>
-      <p class="au-hero-small">Find your best</p>
-      <h1 class="au-hero-big">PODCASTS</h1>
+      <h1 class="au-hero-big">Podcasts</h1>
     </div>
 
   </header>
@@ -85,11 +86,9 @@
     <div class="cats">
       {#each categories as cat}
         <a class="cat" class:active={data.selectedCategory === cat.key} href="/podcasts?category={cat.key}">
-          <CoverArt title={cat.name} tone={cat.tone}>
-            <svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={cat.icon} /></svg>
-          </CoverArt>
+          <span class="cat-art"><Sticker name={cat.sticker} size="78%" /></span>
           <span class="cat-name">{cat.name}</span>
-          <span class="cat-count">{filtered ? 'Browse' : plural(countIn(cat.key), 'podcast')}</span>
+          {#if !filtered && countIn(cat.key)}<span class="cat-count">{plural(countIn(cat.key), 'podcast')}</span>{/if}
         </a>
       {/each}
     </div>
@@ -98,8 +97,9 @@
   {#if podcasts.length === 0}
     <div class="au-section">
       <EmptyState
-        title="No Podcasts Found"
-        description={data.searchQuery ? `Nothing matches “${data.searchQuery}”. Try another word.` : 'There are currently no podcast shows found matching your filter.'}
+        sticker="podcast"
+        title={filtered ? 'No matching podcasts' : 'No podcasts yet'}
+        description={data.searchQuery ? `Nothing matches “${data.searchQuery}”. Try another word.` : filtered ? 'There are no shows in this category yet.' : 'New shows appear here as soon as they are published.'}
       />
     </div>
   {:else}
@@ -182,7 +182,7 @@
   }
 
   .feature:hover {
-    background: #e9edf1;
+    background: var(--ad-fill-hover);
   }
 
   .feature-kicker {
@@ -229,19 +229,21 @@
     text-decoration: none;
   }
 
-  .cat :global(.cover) {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  .cat-art {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    background: var(--ad-band);
+    transition: background 0.15s ease;
   }
 
-  .cat:hover :global(.cover),
-  .cat.active :global(.cover) {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px rgba(16, 18, 24, 0.14);
+  .cat:hover .cat-art {
+    background: var(--ad-fill-hover);
   }
 
-  .cat.active :global(.cover) {
-    outline: 3px solid var(--ad-palm);
-    outline-offset: 2px;
+  .cat.active .cat-art {
+    box-shadow: inset 0 0 0 2px var(--ad-ink);
   }
 
   .cat-name {

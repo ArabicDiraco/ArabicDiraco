@@ -1073,6 +1073,14 @@
   }
 
   @media (max-width: 640px) {
+    .fn-wrap {
+      padding-inline: var(--gutter);
+    }
+
+    .fn-hero-wrap {
+      margin-inline: calc(var(--gutter) * -1);
+    }
+
     .fn-search-row,
     .fn-featured-3col,
     .fn-grid {
@@ -1097,6 +1105,11 @@
       margin-inline: calc(var(--gutter, 1.25rem) * -1);
       padding: 0.25rem var(--gutter, 1.25rem) 0.75rem;
       scroll-padding-inline: var(--gutter, 1.25rem);
+    }
+
+    /* sits inside the hero, which already reaches the screen edges */
+    .fn-hero-wrap .fn-quick-row {
+      margin-inline: 0;
     }
 
     .fn-quick-row::-webkit-scrollbar,

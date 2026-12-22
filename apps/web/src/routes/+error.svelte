@@ -17,8 +17,8 @@
 <div class="error-page-container container">
   <ErrorState
     statusCode={statusCode}
-    title="{statusCode === 404 ? 'Page Not Found' : 'Something Went Wrong'}"
-    message="{statusCode === 404 ? 'The page you requested could not be found or has moved.' : errorMessage}"
+    title="{statusCode === 404 ? 'We can’t find that page' : 'Something went wrong'}"
+    message="{statusCode === 404 ? 'The link may be old, or the page has moved.' : errorMessage}"
   />
 </div>
 

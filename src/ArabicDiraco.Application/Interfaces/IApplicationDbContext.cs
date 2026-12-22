@@ -127,6 +127,7 @@ public interface IApplicationDbContext
     DbSet<BrokerageReconciliationRun> BrokerageReconciliationRuns { get; }
     DbSet<BrokerageReconciliationBreak> BrokerageReconciliationBreaks { get; }
     DbSet<SharedNavigation> SharedNavigations { get; }
+    DbSet<MobileAppConfig> MobileAppConfigs { get; }
     DbSet<RegulatoryRequirement> RegulatoryRequirements { get; }
     DbSet<LedgerCurrency> LedgerCurrencies { get; }
     DbSet<LedgerAccount> LedgerAccounts { get; }

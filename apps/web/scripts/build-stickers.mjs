@@ -9,7 +9,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const words = JSON.parse(readFileSync(new URL('./sticker-lettering.json', import.meta.url), 'utf8'));
-const out = new URL('../static/stickers/', import.meta.url);
+/** The website shows them; the admin needs them to choose one for the app. */
+const folders = ['../static/stickers/', '../../admin/public/stickers/'].map((path) => new URL(path, import.meta.url));
 
 const INK = '#121417';
 const PAPER = '#ffffff';
@@ -265,13 +266,19 @@ const nudge = {
   creators: [2, -2]
 };
 
-mkdirSync(out, { recursive: true });
+for (const folder of folders) mkdirSync(folder, { recursive: true });
 for (const [name, raw] of Object.entries(drawings)) {
   const art = raw.replace(/(\d\.\d*?[1-9])0+(?=\D)/g, '$1');
-  writeFileSync(
-    new URL(`${name}.svg`, out),
+  const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${(nudge[name]?.[0] ?? 0) - 10} ${(nudge[name]?.[1] ?? 0) - 10} 148 148" stroke-linecap="round" stroke-linejoin="round">` +
-      `${edge(art, '#d6d8dd', 12)}${edge(art, '#ffffff', 9.5)}${art}</svg>\n`
-  );
+      `${edge(art, '#d6d8dd', 12)}${edge(art, '#ffffff', 9.5)}${art}</svg>\n`;
+  for (const folder of folders) writeFileSync(new URL(`${name}.svg`, folder), svg);
 }
+
+/* The picture of people without one of their own: the messenger on the sky, cut round by the page. */
+writeFileSync(
+  new URL('../static/icons/user.svg', import.meta.url),
+  '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128" stroke-linecap="round" stroke-linejoin="round">' +
+    `${f(PEACH, 'M0 0H128V128H0Z')}${c(100, 30, 15, GOLD, 0)}${at(4, 20, 0.93, body + head('happy'))}</svg>\n`
+);
 console.log(`${Object.keys(drawings).length} stickers written`);

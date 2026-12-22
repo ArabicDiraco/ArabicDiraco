@@ -24,7 +24,7 @@
   let audioRef: HTMLAudioElement;
 
   // Sign-in screens get the narrow 640px layout with only a lock in the navbar.
-  const secureRoutes = ['/auth'];
+  const secureRoutes = ['/auth', '/app-login'];
   // the chat has its own message bar at the bottom, so no floating dock there
   $: inChat = $page.url.pathname === '/messages' || $page.url.pathname.startsWith('/messages/');
   $: secure = secureRoutes.some((r) => $page.url.pathname === r || $page.url.pathname.startsWith(`${r}/`));

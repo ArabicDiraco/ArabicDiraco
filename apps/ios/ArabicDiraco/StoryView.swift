@@ -6,6 +6,7 @@ struct StoryView: View {
     @State private var detail: LoadState<StoryDetail> = .loading
     @State private var webPage: WebPage?
     @State private var attempt = 0
+    @State private var more: [Story] = []
 
     var body: some View {
         ScrollView {
@@ -42,7 +43,14 @@ struct StoryView: View {
                 .padding(.horizontal, gutter)
                 .padding(.top, 20)
                 .padding(.bottom, 40)
+                if !more.isEmpty {
+                    SectionTitle(text: "More stories").padding(.horizontal, gutter).padding(.bottom, 14)
+                    ForEach(more) { other in
+                        NavigationLink(value: other) { StoryRow(story: other) }.buttonStyle(.plain)
+                    }
+                }
             }
+            .padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .textSelection(.enabled)
         }
@@ -59,6 +67,7 @@ struct StoryView: View {
         }
         .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
         .task(id: attempt) { await load() }
+        .task { await loadMore() }
     }
 
     @ViewBuilder private var storyText: some View {
@@ -89,6 +98,15 @@ struct StoryView: View {
             if !isCancelled(error) { detail = .failed }
         }
     }
+
+    /// Other stories of the same section, or the newest when it isn't one of ours.
+    private func loadMore() async {
+        guard more.isEmpty else { return }
+        let known = AppConfig.standard.sections.map(\.key)
+        let section = story.section.lowercased()
+        guard let page = try? await API.news(section: known.contains(section) ? section : "all"), !Task.isCancelled else { return }
+        more = Array(page.stories.filter { $0.id != story.id }.prefix(4))
+    }
 }
 
 struct StoryBlockView: View {
@@ -118,6 +136,7 @@ struct StoryBlockView: View {
 }
 
 struct SavedView: View {
+    let title: String
     @Environment(SavedStories.self) private var saved
 
     var body: some View {
@@ -137,8 +156,9 @@ struct SavedView: View {
                 }
             }
             .background(.white)
-            .navigationTitle("Saved")
-            .navigationDestination(for: Story.self) { StoryView(story: $0) }
+            .navigationTitle(title)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountButton() } }
+            .places()
         }
         .miniPlayer()
     }

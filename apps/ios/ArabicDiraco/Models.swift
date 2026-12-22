@@ -1,6 +1,6 @@
 import Foundation
 
-// These match `apps/web/src/lib/server/appFeed.ts`.
+// These match `appFeed.ts` and `appMarkets.ts` in `apps/web/src/lib/server`.
 
 struct Story: Codable, Identifiable, Hashable {
     let id: String
@@ -77,13 +77,59 @@ struct PodcastDetail: Codable {
 
 struct Asset: Codable, Identifiable, Hashable {
     let id: String
+    /// "stock" or "crypto".
+    let kind: String
+    /// Ticker of a stock, the provider's name of a coin.
+    let symbol: String
     let ticker: String
     let name: String
     let image: String?
     let price: Double?
     let change: Double?
     let spark: [Double]
+    let sector: String?
     let path: String
+
+    var place: Place { .asset(kind: kind, symbol: symbol) }
+}
+
+struct AssetList: Codable {
+    let rows: [Asset]
+}
+
+struct Figure: Codable, Hashable, Identifiable {
+    let label: String
+    let value: String
+    var id: String { label }
+}
+
+struct PricePoint: Codable, Hashable, Identifiable {
+    /// Milliseconds since 1970.
+    let t: Double
+    let price: Double
+    var id: Double { t }
+    var date: Date { Date(timeIntervalSince1970: t / 1000) }
+}
+
+struct PriceHistory: Codable {
+    let ranges: [String]
+    let range: String
+    let points: [PricePoint]
+    let rangeChange: Double?
+}
+
+struct AssetPage: Codable {
+    let asset: Asset
+    let line: String
+    let changeText: String?
+    let note: String
+    let chart: PriceHistory
+    let figures: [Figure]
+    let about: String?
+    let facts: [Figure]
+    let website: String?
+    let newsQuery: String
+    let source: String
 }
 
 struct Markets: Codable {
@@ -91,12 +137,4 @@ struct Markets: Codable {
     let indices: [Asset]
     let stocks: [Asset]
     let coins: [Asset]
-}
-
-enum NewsSection: String, CaseIterable, Identifiable {
-    case all = ""
-    case world, business, technology, science, culture, opinion
-
-    var id: String { rawValue }
-    var name: String { self == .all ? "All" : rawValue.capitalized }
 }

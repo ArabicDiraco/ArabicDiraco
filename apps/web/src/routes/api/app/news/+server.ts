@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { newsCategories } from '$lib/news/articleView';
 import { appHeaders, appStory } from '$lib/server/appFeed';
+import { appConfig } from '$lib/server/appConfig';
 import { getFeedNews, mixedPage } from '$lib/server/news/rss';
 
 const PAGE_SIZE = 20;
@@ -13,12 +14,24 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const category = newsCategories.some((c) => c.slug === wanted) && wanted ? wanted : undefined;
   const query = url.searchParams.get('q')?.trim().slice(0, 100) || undefined;
 
-  const feed = await getFeedNews({ category, query });
+  const config = await appConfig();
+  const feed = config?.features.outsideNews === false ? [] : await getFeedNews({ category, query });
   const { items, totalCount } = await mixedPage(
     (count) => locals.arabicdiraco.getNews({ category, query, page: 1, pageSize: count }),
     feed,
     page,
     PAGE_SIZE
   );
-  return json({ stories: items.map(appStory), hasMore: page * PAGE_SIZE < totalCount }, { headers: appHeaders });
+  let stories = items.map(appStory);
+  // The story an administrator put on top opens the app; it is left out further down.
+  const top = !category && !query ? config?.topStorySlug : null;
+  if (top) {
+    const article = await locals.arabicdiraco.getArticleBySlugOrId(top).catch(() => null);
+    if (article) {
+      const lead = appStory(article);
+      stories = stories.filter((s) => s.id !== lead.id);
+      if (page === 1) stories.unshift(lead);
+    }
+  }
+  return json({ stories, hasMore: page * PAGE_SIZE < totalCount }, { headers: appHeaders });
 };

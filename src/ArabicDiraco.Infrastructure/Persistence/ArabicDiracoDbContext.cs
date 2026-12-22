@@ -132,6 +132,7 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
     public DbSet<BrokerageReconciliationRun> BrokerageReconciliationRuns => Set<BrokerageReconciliationRun>();
     public DbSet<BrokerageReconciliationBreak> BrokerageReconciliationBreaks => Set<BrokerageReconciliationBreak>();
     public DbSet<SharedNavigation> SharedNavigations => Set<SharedNavigation>();
+    public DbSet<MobileAppConfig> MobileAppConfigs => Set<MobileAppConfig>();
     public DbSet<CentralIdentityLink> CentralIdentityLinks => Set<CentralIdentityLink>();
     public DbSet<RegulatoryRequirement> RegulatoryRequirements => Set<RegulatoryRequirement>();
     public DbSet<LedgerCurrency> LedgerCurrencies => Set<LedgerCurrency>();
@@ -947,6 +948,14 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
         });
 
         modelBuilder.Entity<SharedNavigation>(b =>
+        {
+            b.HasIndex(n => n.Key).IsUnique();
+            b.Property(n => n.Key).HasMaxLength(32).IsRequired();
+            b.Property(n => n.DocumentJson).HasColumnType("jsonb").IsRequired();
+            b.Property(n => n.Revision).IsConcurrencyToken();
+        });
+
+        modelBuilder.Entity<MobileAppConfig>(b =>
         {
             b.HasIndex(n => n.Key).IsUnique();
             b.Property(n => n.Key).HasMaxLength(32).IsRequired();

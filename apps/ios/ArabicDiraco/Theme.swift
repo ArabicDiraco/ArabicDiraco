@@ -11,6 +11,11 @@ extension Color {
     static let up = Color(hex: 0x2E7D4F)
     static let down = Color(hex: 0xC62828)
 
+    /// A colour set in the admin, such as #121417; ink when it can't be read.
+    init(hexText: String) {
+        self.init(hex: UInt32(hexText.dropFirst(), radix: 16) ?? 0x121417)
+    }
+
     init(hex: UInt32) {
         self.init(
             red: Double((hex >> 16) & 0xFF) / 255,

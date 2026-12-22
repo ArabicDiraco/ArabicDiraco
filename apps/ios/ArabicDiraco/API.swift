@@ -9,6 +9,9 @@ enum API {
     }()
 
     struct Failure: Error {}
+    /// The login has ended.
+    struct LoggedOut: Error {}
+    struct NotFound: Error {}
 
     static func page(_ path: String) -> URL {
         URL(string: path, relativeTo: site)?.absoluteURL ?? site
@@ -19,9 +22,9 @@ enum API {
         return URL(string: text, relativeTo: site)?.absoluteURL
     }
 
-    static func news(section: NewsSection = .all, query: String = "", page: Int = 1) async throws -> StoryPage {
+    static func news(section: String = "all", query: String = "", page: Int = 1) async throws -> StoryPage {
         var items = [URLQueryItem(name: "page", value: String(page))]
-        if section != .all { items.append(URLQueryItem(name: "section", value: section.rawValue)) }
+        if section != "all" { items.append(URLQueryItem(name: "section", value: section)) }
         if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
         return try await get(["news"], items, keep: query.isEmpty && page == 1)
     }
@@ -31,10 +34,82 @@ enum API {
     static func podcast(_ slug: String) async throws -> PodcastDetail { try await get(["podcasts", slug]) }
     static func markets() async throws -> Markets { try await get(["markets"], keep: true) }
 
+    static func assets(kind: String, query: String) async throws -> [Asset] {
+        let list: AssetList = try await get([kind == "stock" ? "stocks" : "crypto"], [URLQueryItem(name: "q", value: query)])
+        return list.rows
+    }
+
+    static func asset(kind: String, symbol: String, range: String?) async throws -> AssetPage {
+        try await get([kind == "stock" ? "stocks" : "crypto", symbol], range.map { [URLQueryItem(name: "range", value: $0)] } ?? [])
+    }
+
+    // MARK: Settings
+
+    static func config() async throws -> AppConfig { try await get(["config"], keep: true) }
+
+    /// The last settings, to start with before the website answers.
+    static func keptConfig() -> AppConfig? {
+        guard let data = try? Data(contentsOf: cacheFile(for: address(["config"]))) else { return nil }
+        return try? decoder.decode(AppConfig.self, from: data)
+    }
+
+    // MARK: The person who is logged in
+
+    private struct Me: Codable { let user: Person }
+    private struct Stories: Codable { let stories: [Story] }
+    private struct LoginBody: Encodable { let code: String, verifier: String }
+    private struct SavedBody: Encodable { let path: String, saved: Bool }
+    private struct WatchBody: Encodable { let kind: String, symbol: String, name: String, watched: Bool }
+
+    static func logIn(code: String, verifier: String) async throws -> LoginAnswer {
+        try decoder.decode(LoginAnswer.self, from: try await send(["session"], body: LoginBody(code: code, verifier: verifier)))
+    }
+
+    static func me(_ token: String) async throws -> Person {
+        try decoder.decode(Me.self, from: try await send(["me"], token: token)).user
+    }
+
+    static func saved(_ token: String) async throws -> [Story] {
+        try decoder.decode(Stories.self, from: try await send(["saved"], token: token)).stories
+    }
+
+    static func setSaved(_ path: String, _ saved: Bool, _ token: String) async throws {
+        _ = try await send(["saved"], token: token, body: SavedBody(path: path, saved: saved))
+    }
+
+    static func watchlist(_ token: String) async throws -> [Asset] {
+        try decoder.decode(AssetList.self, from: try await send(["watchlist"], token: token)).rows
+    }
+
+    static func setWatched(_ asset: Asset, _ watched: Bool, _ token: String) async throws {
+        _ = try await send(["watchlist"], token: token, body: WatchBody(kind: asset.kind, symbol: asset.symbol, name: asset.name, watched: watched))
+    }
+
+    /// Personal requests: never kept on the phone. With a body it is a POST.
+    private static func send(_ path: [String], token: String? = nil, body: (any Encodable)? = nil) async throws -> Data {
+        var request = URLRequest(url: address(path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = try JSONEncoder().encode(body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        switch (response as? HTTPURLResponse)?.statusCode {
+        case 200: return data
+        case 401: throw LoggedOut()
+        case 404: throw NotFound()
+        default: throw Failure()
+        }
+    }
+
+    private static func address(_ path: [String]) -> URL {
+        path.reduce(site.appending(path: "api").appending(path: "app")) { $0.appending(path: $1) }
+    }
+
     /// `keep` stores the last good answer, shown when the phone is offline or the site is down.
     private static func get<T: Decodable>(_ path: [String], _ query: [URLQueryItem] = [], keep: Bool = false) async throws -> T {
-        var url = site.appending(path: "api").appending(path: "app")
-        for part in path { url.append(path: part) }
+        var url = address(path)
         if !query.isEmpty { url.append(queryItems: query) }
         let file = keep ? cacheFile(for: url) : nil
 

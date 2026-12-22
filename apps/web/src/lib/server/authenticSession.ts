@@ -1,9 +1,9 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { Cookies } from '@sveltejs/kit';
-import { env } from '$env/dynamic/private';
 import type { VerifiedLogin } from '@authic/login-server';
 import type { UserProfile } from '@arabicdiraco/sdk';
 import { secureCookies } from './centralAuth';
+import { seal, sealingConfigured, unseal } from './sealed';
 
 /**
  * Encrypted HttpOnly session cookie for "Log in with AUTHENTIC" (verified ECDSA P-256
@@ -20,43 +20,14 @@ interface AuthenticSessionData {
   expiresAt: string;
 }
 
-function readSecret(): string {
-  return (env.SESSION_SECRET || process.env.SESSION_SECRET || '').trim();
-}
-
-function key(): Buffer | null {
-  const secret = readSecret();
-  return secret.length >= 32 ? createHash('sha256').update(secret).digest() : null;
-}
-
 export function isAuthenticSessionConfigured(): boolean {
-  return key() !== null;
+  return sealingConfigured();
 }
 
-function seal(data: AuthenticSessionData): string {
-  const k = key();
-  if (!k) throw new Error('SESSION_SECRET is not configured (at least 32 characters).');
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', k, iv);
-  const body = Buffer.concat([cipher.update(JSON.stringify(data), 'utf8'), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
-}
-
-function unseal(value: string): AuthenticSessionData | null {
-  const k = key();
-  if (!k) return null;
-  try {
-    const raw = Buffer.from(value, 'base64url');
-    if (raw.length <= 28) return null;
-    const decipher = createDecipheriv('aes-256-gcm', k, raw.subarray(0, 12));
-    decipher.setAuthTag(raw.subarray(12, 28));
-    const json = Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
-    const data = JSON.parse(json) as Partial<AuthenticSessionData>;
-    if (data?.provider !== 'authentic' || !data.authentic?.subject || !data.expiresAt) return null;
-    return data as AuthenticSessionData;
-  } catch {
-    return null;
-  }
+function readSession(value: string): AuthenticSessionData | null {
+  const data = unseal(value) as Partial<AuthenticSessionData> | null;
+  if (data?.provider !== 'authentic' || !data.authentic?.subject || !data.expiresAt) return null;
+  return data as AuthenticSessionData;
 }
 
 export function toAuthenticUserProfile(verified: VerifiedLogin): UserProfile {
@@ -118,7 +89,7 @@ export function endAuthenticSession(cookies: Cookies): void {
 export function getAuthenticSessionUser(cookies: Cookies): UserProfile | null {
   const raw = cookies.get(AUTHENTIC_SESSION_COOKIE);
   if (!raw) return null;
-  const data = unseal(raw);
+  const data = readSession(raw);
   if (!data || Date.parse(data.expiresAt) <= Date.now()) {
     endAuthenticSession(cookies);
     return null;

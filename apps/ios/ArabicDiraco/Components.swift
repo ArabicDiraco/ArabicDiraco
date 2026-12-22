@@ -70,7 +70,8 @@ struct InkButton: ButtonStyle {
             .foregroundStyle(.white)
             .padding(.horizontal, 20)
             .padding(.vertical, 13)
-            .background(Color.ink.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: 12))
+            .background(.tint, in: RoundedRectangle(cornerRadius: 12))
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
@@ -98,7 +99,7 @@ struct Chip: View {
                 .foregroundStyle(isOn ? Color.white : Color.ink)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 9)
-                .background(isOn ? Color.ink : Color.fill, in: Capsule())
+                .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.fill), in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])

@@ -1,6 +1,6 @@
 # Arabic Diraco for iPhone
 
-A native SwiftUI app: news, radio and podcasts, market prices, saved stories and the Diraco stickers.
+A native SwiftUI app: news, radio and podcasts, a page for every stock and coin, saved stories and the Diraco stickers.
 White and simple, with the colours, fonts and logo of the website (`/DESIGN.md`).
 
 ## Run it
@@ -24,9 +24,30 @@ The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/a
 - Diraco's own stories are read in the app. Outside stories open at the publisher.
 - Podcast episodes without their own stream address need `PUBLIC_ARABICDIRACO_API_URL` (https) set on the website, or they can't be played.
 - The last news, radio and market lists are kept on the phone and shown when it is offline.
-- Saved stories stay on the phone. They are not linked to a Diraco account.
-- TV, books, messages, banking, HomeNet and meetings open on the website, where people sign in.
+- TV, books, messages, HomeNet and meetings open on the website, where people log in separately.
+- Stock charts come from Massive and coin charts from CoinGecko. Their free plans allow only a few requests a minute, so
+  with many readers some charts are missing for a moment.
 
-Installed apps can't be updated at once, so never rename or remove a field in `appFeed.ts`; only add.
+## Change the app without a new version
 
-The app icon, logo and stickers are PNG copies of the website's SVG files.
+In the admin, open **Websites → iPhone app** (`/mobile-app`). Administrators set the tabs, news sections, tiles, switches,
+top story, message, colour, maintenance and the oldest version that still works. The API keeps it (`src/ArabicDiraco.Application/MobileApp`),
+the website passes it on at `/api/app/config`, and the app reads it each time it opens. Without an answer the app uses the
+last settings it got, or the ones in `AppSettings.swift`. Keep those the same as `MobileAppRules.Default()`.
+
+**Diraco Pay** has a screen with one button, which opens the App Store. Fill in its App Store address in the admin; until then
+the screen says "Coming soon".
+
+## Login
+
+The app opens the website's `/app-login` in the system's login window. After the person agrees, the website sends a code to
+the app, which trades it at `/api/app/session` for a token that lasts 30 days, kept in the keychain. The code works only with a
+secret that never leaves the app. The website needs `SESSION_SECRET` and the AUTHENTIC keys; without `SESSION_SECRET` the app hides the login.
+
+A token can't be ended from the website before its 30 days are over, other than by changing `SESSION_SECRET`, which logs everyone out.
+It opens only saved stories, the watchlist and the person's name, never messages or money.
+
+Installed apps can't be updated at once, so never rename or remove a field in `appFeed.ts`, `appMarkets.ts` or
+`MobileAppModel.cs`; only add.
+
+The app icon, logo, stickers and default user picture are PNG copies of the website's SVG files.

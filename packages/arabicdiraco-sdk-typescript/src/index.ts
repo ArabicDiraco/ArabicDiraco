@@ -5,6 +5,7 @@ export * from "./cms.js";
 export * from "./products.js";
 export * from "./enterprise.js";
 export * from "./navigation.js";
+export * from "./mobileApp.js";
 export * from "./technology.js";
 export * from "./events.js";
 export * from "./corporate.js";

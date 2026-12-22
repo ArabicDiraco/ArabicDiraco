@@ -92,7 +92,7 @@
             aria-controls={userMenuId}
             aria-label={totalUnread > 0 ? `Account menu (${totalUnread} unread)` : 'Account menu'}
           >
-            <img src={user.avatarUrl || '/icons/user.png'} alt="" width="32" height="32" />
+            <img src={user.avatarUrl || '/icons/user.svg'} alt="" width="32" height="32" />
             {#if totalUnread > 0}<span class="dot"></span>{/if}
           </button>
 
@@ -120,7 +120,7 @@
           {/if}
         {:else}
           <a href="/login?redirectTo={encodeURIComponent(path)}" class="user-btn" data-sveltekit-reload aria-label="Log in">
-            <img src="/icons/user.png" alt="" width="32" height="32" />
+            <img src="/icons/user.svg" alt="" width="32" height="32" />
           </a>
         {/if}
       </div>

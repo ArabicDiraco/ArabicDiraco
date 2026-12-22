@@ -1,7 +1,8 @@
 import SwiftUI
 
 struct NewsView: View {
-    @State private var section = NewsSection.all
+    @Environment(AppSettings.self) private var settings
+    @State private var section = "all"
     @State private var stories: [Story] = []
     @State private var page = 1
     @State private var hasMore = false
@@ -11,13 +12,14 @@ struct NewsView: View {
     @State private var attempt = 0
 
     private struct LoadKey: Equatable {
-        let section: NewsSection
+        let section: String
         let attempt: Int
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                if settings.config.notice.visible { NoticeCard(notice: settings.config.notice) }
                 LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                     Section {
                         content
@@ -36,18 +38,19 @@ struct NewsView: View {
                         .frame(height: 36)
                         .accessibilityLabel("Arabic Diraco")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     NavigationLink {
                         SearchView()
                     } label: {
                         Image(systemName: "magnifyingglass")
                     }
                     .accessibilityLabel("Search")
+                    AccountButton()
                 }
             }
             .toolbarBackground(.white, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: Story.self) { StoryView(story: $0) }
+            .places()
         }
         .miniPlayer()
         .task(id: LoadKey(section: section, attempt: attempt)) {
@@ -60,8 +63,8 @@ struct NewsView: View {
     private var chips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(NewsSection.allCases) { item in
-                    Chip(title: item.name, isOn: item == section) { section = item }
+                ForEach(settings.config.sections.filter(\.visible)) { item in
+                    Chip(title: item.label, isOn: item.key == section) { section = item.key }
                 }
             }
             .padding(.horizontal, gutter)
@@ -125,6 +128,34 @@ struct NewsView: View {
         } catch {
             if wanted == section, !isCancelled(error) { hasMore = false }
         }
+    }
+}
+
+/// A message from the editors, set in the admin.
+private struct NoticeCard: View {
+    let notice: AppConfig.Notice
+
+    var body: some View {
+        Group {
+            if let href = notice.href {
+                PathLink(href: href) { card(opens: true) }
+            } else {
+                card(opens: false)
+            }
+        }
+        .padding(.horizontal, gutter)
+        .padding(.top, 8)
+    }
+
+    private func card(opens: Bool) -> some View {
+        HStack(spacing: 12) {
+            Text(notice.text).font(.subheading(15)).foregroundStyle(Color.ink)
+            Spacer(minLength: 0)
+            if opens { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted) }
+        }
+        .padding(16)
+        .background(Color.fill, in: RoundedRectangle(cornerRadius: 16))
+        .contentShape(Rectangle())
     }
 }
 

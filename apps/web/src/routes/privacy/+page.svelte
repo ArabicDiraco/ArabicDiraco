@@ -27,7 +27,7 @@
       <li>You can read the news without an account.</li>
       <li>We don't show ads, use advertising trackers or sell your data.</li>
       <li>Our cookies are only for logging in and staying logged in.</li>
-      <li>The iPhone app has no login. Stories you save in it stay on your phone.</li>
+      <li>You can use the iPhone app without logging in. Stories you save then stay on your phone.</li>
     </ul>
 
     <h2>When you visit the website</h2>
@@ -62,8 +62,10 @@
 
     <h2>The iPhone app</h2>
     <p>
-      The app gets news, radio, podcasts and prices from our website, so our servers receive your IP address. Saved stories and
-      the latest lists are kept on your phone and go away when you delete the app. The app doesn't ask for your location,
+      The app gets news, radio, podcasts and prices from our website, so our servers receive your IP address. Without
+      logging in, saved stories stay on your phone. When you log in, the stories saved on your phone are added to your account,
+      and the app shows your name, photo, email address, saved stories and watchlist. The login is kept in your phone's keychain
+      and ends after 30 days or when you log out. The app doesn't ask for your location,
       contacts, photos, camera or microphone. Pages such as Messages and HomeNet open our website, where the rest of this page applies.
     </p>
 
@@ -82,6 +84,10 @@
       <li><strong>AUTHENTIC</strong> handles login when you use it.</li>
       <li><strong>Google Fonts</strong> sends the site's lettering, so Google receives your IP address.</li>
       <li><strong>Luma</strong> handles registration for meetings. What you type in its form goes to Luma.</li>
+      <li>
+        <strong>logo.dev and CoinGecko</strong> send the logos of companies and coins on the market pages, so they receive your IP
+        address.
+      </li>
       <li>
         <strong>News, picture and audio sources:</strong> pictures, radio streams and podcasts can come straight from the publisher or
         station, which then receives your IP address. The same happens when you open a story on a publisher's site.

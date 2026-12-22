@@ -1,0 +1,52 @@
+import SwiftUI
+
+/// Pages of the website that have their own screen in the app. Everything else opens as a web page.
+enum Place: Hashable {
+    case asset(kind: String, symbol: String)
+    case pay
+    case stickers
+
+    init?(path: String) {
+        let parts = path.split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
+        switch parts.first?.lowercased() {
+        case "banking" where parts.count == 1: self = .pay
+        case "stickers" where parts.count == 1: self = .stickers
+        case "markets" where parts.count == 3 && parts[1] == "stocks": self = .asset(kind: "stock", symbol: parts[2])
+        case "markets" where parts.count == 3 && parts[1] == "crypto": self = .asset(kind: "crypto", symbol: parts[2])
+        default: return nil
+        }
+    }
+}
+
+extension View {
+    /// The screens every tab can open.
+    func places() -> some View {
+        navigationDestination(for: Story.self) { StoryView(story: $0) }
+            .navigationDestination(for: Place.self) { place in
+                switch place {
+                case .asset(let kind, let symbol): AssetView(kind: kind, symbol: symbol)
+                case .pay: PayView()
+                case .stickers: StickersView()
+                }
+            }
+    }
+}
+
+/// Opens a path of the website, or an address elsewhere.
+struct PathLink<Content: View>: View {
+    let href: String
+    @ViewBuilder let label: Content
+    @State private var webPage: WebPage?
+
+    var body: some View {
+        Group {
+            if let place = Place(path: href) {
+                NavigationLink(value: place) { label }
+            } else {
+                Button { webPage = WebPage(url: API.page(href)) } label: { label }
+            }
+        }
+        .buttonStyle(.plain)
+        .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
+    }
+}

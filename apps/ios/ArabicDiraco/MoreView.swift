@@ -1,66 +1,51 @@
 import SwiftUI
 
-/// The rest of Diraco. These open on the website, where people sign in.
+/// The account and the rest of Diraco. The tiles are set in the admin; most open on the website.
 struct MoreView: View {
-    private struct Place: Identifiable {
-        let name: String
-        let arabic: String
-        let sticker: String
-        let path: String
-        var id: String { path }
-    }
-
-    private let places = [
-        Place(name: "TV", arabic: "تلفزيون", sticker: "tv", path: "/tv"),
-        Place(name: "Books", arabic: "كتب", sticker: "books", path: "/books"),
-        Place(name: "Audio", arabic: "صوتيات", sticker: "oud", path: "/audio"),
-        Place(name: "Messages", arabic: "رسائل", sticker: "hello", path: "/messages"),
-        Place(name: "Online Banking", arabic: "خدمات بنكية", sticker: "bank", path: "/Banking"),
-        Place(name: "HomeNet", arabic: "هوم نت", sticker: "home", path: "/homenet"),
-        Place(name: "Meetings", arabic: "لقاءات", sticker: "meetings", path: "/meetings"),
-        Place(name: "Creators", arabic: "صنّاع المحتوى", sticker: "creators", path: "/creators")
-    ]
-
+    let title: String
+    @Environment(AppSettings.self) private var settings
+    @Environment(Account.self) private var account
+    @State private var showsAccount = false
     @State private var webPage: WebPage?
 
     var body: some View {
         NavigationStack {
             ScrollView {
+                if settings.config.features.login { accountCard }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                    ForEach(places) { place in
-                        Button { webPage = WebPage(url: API.page(place.path)) } label: {
+                    ForEach(settings.config.tiles.filter(\.visible)) { tile in
+                        PathLink(href: tile.href) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Sticker(name: place.sticker, size: 68).padding(.bottom, 8)
-                                Text(place.name).font(.subheading(16)).foregroundStyle(Color.ink)
-                                Text(place.arabic).font(.footnote).foregroundStyle(Color.muted)
+                                Sticker(name: tile.sticker, size: 68).padding(.bottom, 8)
+                                Text(tile.label).font(.subheading(16)).foregroundStyle(Color.ink)
+                                Text(tile.arabic ?? " ").font(.footnote).foregroundStyle(Color.muted)
                             }
                             .padding(16)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, gutter)
                 .padding(.top, 12)
 
-                NavigationLink {
-                    StickersView()
-                } label: {
-                    HStack(spacing: 14) {
-                        Sticker(name: "like", size: 52)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Stickers").font(.subheading(16)).foregroundStyle(Color.ink)
-                            Text("Share the Diraco pack with friends").font(.footnote).foregroundStyle(Color.muted)
+                if settings.config.features.stickers {
+                    NavigationLink(value: Place.stickers) {
+                        HStack(spacing: 14) {
+                            Sticker(name: "like", size: 52)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Stickers").font(.subheading(16)).foregroundStyle(Color.ink)
+                                Text("Share the Diraco pack with friends").font(.footnote).foregroundStyle(Color.muted)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
                         }
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
+                        .padding(16)
+                        .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
                     }
-                    .padding(16)
-                    .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, gutter)
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, gutter)
 
                 HStack(spacing: 20) {
                     Button("About") { webPage = WebPage(url: API.page("/about")) }
@@ -72,10 +57,34 @@ struct MoreView: View {
                 .padding(24)
             }
             .background(.white)
-            .navigationTitle("More")
+            .navigationTitle(title)
+            .places()
         }
         .miniPlayer()
         .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
+        .sheet(isPresented: $showsAccount) { AccountView() }
+    }
+
+    private var accountCard: some View {
+        Button { showsAccount = true } label: {
+            HStack(spacing: 14) {
+                Avatar(person: account.person, size: 60)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(account.person?.name ?? "Log in").font(.subheading(18)).foregroundStyle(Color.ink)
+                    Text(account.person.map { "@\($0.username)" } ?? "Keep your saved stories and watchlist")
+                        .font(.footnote)
+                        .foregroundStyle(Color.muted)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
+            }
+            .padding(16)
+            .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, gutter)
+        .padding(.top, 12)
     }
 }
 

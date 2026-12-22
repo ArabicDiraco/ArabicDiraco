@@ -50,7 +50,7 @@
               <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" />
             </svg>
           {:else}
-            <img class="person" src="/icons/user.png" alt="" width="20" height="20" />
+            <img class="person" src="/icons/user.svg" alt="" width="20" height="20" />
           {/if}
         </span>
         <span class="label">{item.label}</span>

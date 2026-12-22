@@ -174,6 +174,33 @@ export interface SaveMetadata {
   author?: string;
 }
 
+/** Saves or removes, whatever the state was. */
+export async function setSaved(contentType: string, contentId: string, userId: string, saved: boolean, meta?: SaveMetadata): Promise<void> {
+  await ensureSocialSchema();
+  const db = socialDb();
+  if (!saved) {
+    await db.execute({
+      sql: 'DELETE FROM site_saves WHERE content_type = ? AND content_id = ? AND user_id = ?',
+      args: [contentType, contentId, userId]
+    });
+    return;
+  }
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO site_saves (id, content_type, content_id, user_id, title, slug, author, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      crypto.randomUUID(),
+      contentType,
+      contentId,
+      userId,
+      (meta?.title ?? '').slice(0, 240),
+      (meta?.slug ?? '').slice(0, 240),
+      (meta?.author ?? '').slice(0, 120),
+      new Date().toISOString()
+    ]
+  });
+}
+
 export async function toggleSave(
   contentType: string,
   contentId: string,
@@ -196,20 +223,7 @@ export async function toggleSave(
     return { isSaved: false };
   }
 
-  await db.execute({
-    sql: `INSERT OR REPLACE INTO site_saves (id, content_type, content_id, user_id, title, slug, author, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [
-      crypto.randomUUID(),
-      contentType,
-      contentId,
-      userId,
-      (meta?.title ?? '').slice(0, 240),
-      (meta?.slug ?? '').slice(0, 240),
-      (meta?.author ?? '').slice(0, 120),
-      new Date().toISOString()
-    ]
-  });
+  await setSaved(contentType, contentId, userId, true, meta);
   return { isSaved: true };
 }
 

@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct ListenView: View {
+    let title: String
+    @Environment(AppSettings.self) private var settings
     @State private var state: LoadState<Listening> = .loading
     @State private var attempt = 0
 
@@ -14,19 +16,23 @@ struct ListenView: View {
                     EmptyNote.offline { attempt += 1 }
                 case .loaded(let listening):
                     VStack(spacing: 14) {
-                        SectionTitle(text: "Radio")
-                        if listening.stations.isEmpty {
-                            EmptyNote(sticker: "radio", title: "No stations yet", text: "Radio stations will show up here.")
+                        if settings.config.features.radio {
+                            SectionTitle(text: "Radio")
+                            if listening.stations.isEmpty {
+                                EmptyNote(sticker: "radio", title: "No stations yet", text: "Radio stations will show up here.")
+                            }
+                            ForEach(listening.stations) { StationRow(station: $0) }
                         }
-                        ForEach(listening.stations) { StationRow(station: $0) }
-                        SectionTitle(text: "Podcasts").padding(.top, 20)
-                        if listening.podcasts.isEmpty {
-                            EmptyNote(sticker: "podcast", title: "No podcasts yet", text: "Shows will show up here.")
-                        }
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], spacing: 22) {
-                            ForEach(listening.podcasts) { podcast in
-                                NavigationLink(value: podcast) { PodcastCard(podcast: podcast) }
-                                    .buttonStyle(.plain)
+                        if settings.config.features.podcasts {
+                            SectionTitle(text: "Podcasts").padding(.top, 20)
+                            if listening.podcasts.isEmpty {
+                                EmptyNote(sticker: "podcast", title: "No podcasts yet", text: "Shows will show up here.")
+                            }
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible())], spacing: 22) {
+                                ForEach(listening.podcasts) { podcast in
+                                    NavigationLink(value: podcast) { PodcastCard(podcast: podcast) }
+                                        .buttonStyle(.plain)
+                                }
                             }
                         }
                     }
@@ -35,7 +41,8 @@ struct ListenView: View {
                 }
             }
             .background(.white)
-            .navigationTitle("Listen")
+            .navigationTitle(title)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountButton() } }
             .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0) }
             .refreshable { await load() }
         }
@@ -61,7 +68,7 @@ struct PlayCircle: View {
             .font(.subheadline)
             .foregroundStyle(.white)
             .frame(width: 42, height: 42)
-            .background(Color.ink, in: Circle())
+            .background(.tint, in: Circle())
     }
 }
 

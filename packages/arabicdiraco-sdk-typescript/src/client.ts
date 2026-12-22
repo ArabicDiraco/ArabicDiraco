@@ -7,6 +7,7 @@ import { PlatformEventsApi } from "./events.js";
 import { CorporateApi } from "./corporate.js";
 import { BrokerageApi } from "./brokerage.js";
 import { NavigationApi } from "./navigation.js";
+import { MobileAppApi } from "./mobileApp.js";
 import { NOTIFICATION_TYPES } from "./types.js";
 import {
   CentralExchangeResponse,
@@ -105,6 +106,7 @@ export class ArabicDiracoClient {
   /** DIRACO Brokerage in simulation: practice accounts, orders, simulated prices; staff pages for accounts, orders and reconciliation. */
   public readonly brokerage: BrokerageApi = new BrokerageApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   /** The menu bar and footer shared by every DIRACO website. */
+  public readonly mobileApp: MobileAppApi = new MobileAppApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
   public readonly navigation: NavigationApi = new NavigationApi(<T>(path: string, init?: RequestInit) => this.request<T>(path, init));
 
   constructor(options?: ArabicDiracoClientOptions) {

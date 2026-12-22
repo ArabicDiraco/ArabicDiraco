@@ -203,6 +203,17 @@ export async function getStoredArticle(hash: string, idNumber: string): Promise<
   return row ? rowToRecord(row) : null;
 }
 
+/** Known stories by their article id; unknown ones are left out. */
+export async function getStoredArticlesById(ids: string[]): Promise<Map<string, StoredArticleRecord>> {
+  if (!ids.length) return new Map();
+  await ensureArticleSchema();
+  const res = await articleDb().execute({
+    sql: `SELECT * FROM site_articles WHERE article_id IN (${ids.map(() => '?').join(', ')})`,
+    args: ids
+  });
+  return new Map(res.rows.map((row) => rowToRecord(row as unknown as Record<string, unknown>)).map((r) => [r.articleId, r]));
+}
+
 export async function deleteStoredArticle(hash: string, idNumber: string): Promise<void> {
   await ensureArticleSchema();
   const db = articleDb();

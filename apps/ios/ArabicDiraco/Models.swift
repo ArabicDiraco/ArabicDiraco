@@ -62,7 +62,7 @@ struct Episode: Codable, Identifiable, Hashable {
     let image: String?
     let seconds: Int
     let publishedAt: Date
-    let streamUrl: String
+    let streamUrl: String?
 }
 
 struct Listening: Codable {

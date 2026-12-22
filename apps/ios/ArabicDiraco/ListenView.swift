@@ -174,6 +174,11 @@ struct EpisodeRow: View {
     let podcast: Podcast
     @Environment(Player.self) private var player
 
+    private var track: Track? {
+        guard let text = episode.streamUrl, let url = URL(string: text) else { return nil }
+        return Track(id: episode.id, title: episode.title, subtitle: podcast.title, image: episode.image ?? podcast.image, url: url, isLive: false)
+    }
+
     private var details: String {
         let day = episode.publishedAt.formatted(.dateTime.day().month().year())
         return episode.seconds >= 60 ? "\(day) · \(episode.seconds / 60) min" : day
@@ -182,8 +187,7 @@ struct EpisodeRow: View {
     var body: some View {
         let playing = player.isCurrent(episode.id) && player.isPlaying
         Button {
-            guard let url = URL(string: episode.streamUrl) else { return }
-            player.toggle(Track(id: episode.id, title: episode.title, subtitle: podcast.title, image: episode.image ?? podcast.image, url: url, isLive: false))
+            if let track { player.toggle(track) }
         } label: {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -191,11 +195,12 @@ struct EpisodeRow: View {
                     Text(details).font(.footnote).foregroundStyle(Color.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                PlayCircle(isPlaying: playing)
+                if track != nil { PlayCircle(isPlaying: playing) }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(track == nil)
         .accessibilityHint(playing ? "Pauses the episode" : "Plays the episode")
     }
 }

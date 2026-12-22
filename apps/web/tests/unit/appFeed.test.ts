@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { NewsItem } from '$lib/news/articleView';
 import { appEpisode, appStation, appStory, articleBlocks } from '$lib/server/appFeed';
 
 const base = { id: '1', slug: 'dhow', title: 'Dhow', summary: 'S', authorName: 'Sara', isBreakingNews: false, publishedAtUtc: '2026-12-22T10:00:00Z' } as NewsItem;
 
 describe('app feed', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('gives our stories a slug and outside stories their publisher link', () => {
     expect(appStory(base)).toMatchObject({ slug: 'dhow', sourceUrl: null, source: 'Sara' });
     const out = appStory({ ...base, externalUrl: 'https://example.com/a', sourceName: 'BBC News' });
@@ -33,6 +35,10 @@ describe('app feed', () => {
 
   it('only hands out https audio', () => {
     expect(appStation({ id: 'r', name: 'R', streamUrl: 'http://x.y/a' } as never).streamUrl).toBeNull();
-    expect(appEpisode({ id: 'e1', title: 'E' } as never).streamUrl).toMatch(/\/api\/v1\/episodes\/e1\/audio$/);
+    const episode = { id: 'e1', title: 'E' } as never;
+    vi.stubEnv('PUBLIC_ARABICDIRACO_API_URL', '');
+    expect(appEpisode(episode).streamUrl).toBeNull();
+    vi.stubEnv('PUBLIC_ARABICDIRACO_API_URL', 'https://api.example.com/');
+    expect(appEpisode(episode).streamUrl).toBe('https://api.example.com/api/v1/episodes/e1/audio');
   });
 });

@@ -82,8 +82,10 @@ export function articleBlocks(a: Pick<Article, 'bodyHtml' | 'bodyMarkdown' | 'co
     .filter((b) => b.text);
 }
 
-function publicApi(): string {
-  return (process.env.PUBLIC_ARABICDIRACO_API_URL || 'https://api.diraco.com').replace(/\/+$/, '');
+/** Our API's own audio address, only when its public https address is configured. */
+function apiAudio(id: string): string | null {
+  const base = (process.env.PUBLIC_ARABICDIRACO_API_URL || '').replace(/\/+$/, '');
+  return safeUrl(`${base}/api/v1/episodes/${encodeURIComponent(id)}/audio`, true) ?? null;
 }
 
 export function appStation(s: RadioStation) {
@@ -119,7 +121,7 @@ export function appEpisode(e: PodcastEpisode) {
     image: e.coverImageUrl || null,
     seconds: Math.round(e.durationSeconds || 0),
     publishedAt: iso(e.publishedAtUtc),
-    streamUrl: safeUrl(e.audioStreamUrl || '', true) ?? `${publicApi()}/api/v1/episodes/${encodeURIComponent(e.id)}/audio`
+    streamUrl: safeUrl(e.audioStreamUrl || '', true) ?? apiAudio(e.id)
   };
 }
 

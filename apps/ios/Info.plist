@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>SiteURL</key>
-	<string>https://diraco.com</string>
+	<string>https://arabicdiraco.netlify.app</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIAppFonts</key>

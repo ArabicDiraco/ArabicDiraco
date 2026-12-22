@@ -5,7 +5,7 @@ import Foundation
 enum API {
     static let site: URL = {
         let text = Bundle.main.object(forInfoDictionaryKey: "SiteURL") as? String
-        return text.flatMap { URL(string: $0) } ?? URL(string: "https://diraco.com")!
+        return text.flatMap { URL(string: $0) } ?? URL(string: "https://arabicdiraco.netlify.app")!
     }()
 
     struct Failure: Error {}
@@ -31,7 +31,7 @@ enum API {
     static func podcast(_ slug: String) async throws -> PodcastDetail { try await get(["podcasts", slug]) }
     static func markets() async throws -> Markets { try await get(["markets"], keep: true) }
 
-    /// `keep` stores the last good answer, shown when the phone is offline.
+    /// `keep` stores the last good answer, shown when the phone is offline or the site is down.
     private static func get<T: Decodable>(_ path: [String], _ query: [URLQueryItem] = [], keep: Bool = false) async throws -> T {
         var url = site.appending(path: "api").appending(path: "app")
         for part in path { url.append(path: part) }
@@ -44,8 +44,8 @@ enum API {
             let value = try decoder.decode(T.self, from: data)
             if let file { try? data.write(to: file, options: .atomic) }
             return value
-        } catch let error as URLError where error.code != .cancelled {
-            guard let file, let data = try? Data(contentsOf: file) else { throw error }
+        } catch {
+            guard !isCancelled(error), let file, let data = try? Data(contentsOf: file) else { throw error }
             return try decoder.decode(T.self, from: data)
         }
     }

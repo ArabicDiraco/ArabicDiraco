@@ -11,7 +11,8 @@ You need a Mac with Xcode 16 or newer. The app runs on iOS 17 and later.
 2. Click the project, then **Signing & Capabilities**, and choose your team. The bundle ID is `com.diraco.app`; change it if it is taken.
 3. Pick an iPhone and press Run.
 
-The website must be deployed with the `/api/app` routes first, or every tab says "Couldn't load this".
+The app reads `https://arabicdiraco.netlify.app`. `diraco.com` was a parked domain listed for sale in December 2026, so don't
+point the app there until Diraco owns it. The website must be deployed with the `/api/app` routes first, or every tab says "Couldn't load this".
 To try another server, change `SiteURL` in `Info.plist` (for the simulator and a local site: `http://localhost:3000`).
 
 ## How it gets its data
@@ -20,7 +21,7 @@ The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/a
 .NET API, which has the database and Redis. No key, password or Redis address is in the app.
 
 - Diraco's own stories are read in the app. Outside stories open at the publisher.
-- Podcast episodes without their own stream address play from `PUBLIC_ARABICDIRACO_API_URL` (default `https://api.diraco.com`).
+- Podcast episodes without their own stream address need `PUBLIC_ARABICDIRACO_API_URL` (https) set on the website, or they can't be played.
 - The last news, radio and market lists are kept on the phone and shown when it is offline.
 - Saved stories stay on the phone. They are not linked to a Diraco account.
 - TV, books, messages, banking, HomeNet and meetings open on the website, where people sign in.

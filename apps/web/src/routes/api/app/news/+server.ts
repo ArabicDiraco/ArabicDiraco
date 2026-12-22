@@ -1,0 +1,24 @@
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { newsCategories } from '$lib/news/articleView';
+import { appHeaders, appStory } from '$lib/server/appFeed';
+import { getFeedNews, mixedPage } from '$lib/server/news/rss';
+
+const PAGE_SIZE = 20;
+
+/** The same mix as the news pages: our stories and outside ones, newest first. */
+export const GET: RequestHandler = async ({ locals, url }) => {
+  const page = Math.min(50, Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1));
+  const wanted = url.searchParams.get('section') || '';
+  const category = newsCategories.some((c) => c.slug === wanted) && wanted ? wanted : undefined;
+  const query = url.searchParams.get('q')?.trim().slice(0, 100) || undefined;
+
+  const feed = await getFeedNews({ category, query });
+  const { items, totalCount } = await mixedPage(
+    (count) => locals.arabicdiraco.getNews({ category, query, page: 1, pageSize: count }),
+    feed,
+    page,
+    PAGE_SIZE
+  );
+  return json({ stories: items.map(appStory), hasMore: page * PAGE_SIZE < totalCount }, { headers: appHeaders });
+};

@@ -38,6 +38,7 @@ graph TD
 diraco.com/
 ├── apps/
 │   └── web/                   # Public Arabic Diraco Web Application (SvelteKit 2, Svelte 5, SSR, Audio Player)
+│   └── ios/                   # Native iPhone app (SwiftUI), reads the website's /api/app routes
 ├── src/
 │   ├── ArabicDiraco.Domain/             # Core entities, value objects, domain enums, domain events
 │   ├── ArabicDiraco.Application/        # Business logic, use cases, DTOs, interfaces, validators

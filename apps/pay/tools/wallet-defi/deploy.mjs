@@ -25,10 +25,17 @@ const AAVE = path.join(here, 'node_modules/@aave/core-v3/artifacts/contracts');
 const PERIPHERY = '@uniswap/v3-periphery/artifacts/contracts';
 const ROUTERS = '@uniswap/swap-router-contracts/artifacts/contracts';
 
+/** Fixed gas: an exact estimate can fall short when the next block is a second later (Uniswap then
+    also records a price observation). The wallet itself adds 25% for the same reason. */
+class Dev extends ethers.NonceManager {
+  sendTransaction(tx) {
+    return super.sendTransaction({ gasLimit: 12_000_000n, ...tx });
+  }
+}
 const connect = (rpc) => {
   const provider = new ethers.JsonRpcProvider(rpc, CHAIN_ID, { staticNetwork: true, cacheTimeout: -1 });
   provider.pollingInterval = 50;
-  return new ethers.NonceManager(new ethers.Wallet(DEV_KEY, provider));
+  return new Dev(new ethers.Wallet(DEV_KEY, provider));
 };
 const done = async (tx) => (await tx).wait();
 const U = (n, d = 6) => ethers.parseUnits(String(n), d);

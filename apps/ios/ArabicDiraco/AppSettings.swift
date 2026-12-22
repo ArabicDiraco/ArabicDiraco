@@ -3,6 +3,15 @@ import Observation
 
 // What administrators set in the site's admin ("iPhone app"). Matches `MobileAppModel.cs` in the API.
 
+/// Is the app itself shown in Arabic?
+let isArabicApp = Bundle.main.preferredLocalizations.first?.hasPrefix("ar") ?? false
+
+/// Headings of the More tab, in their order.
+enum ServiceGroup: String, CaseIterable, Identifiable {
+    case finance, entertainment, reading, communication, lifestyle
+    var id: String { rawValue }
+}
+
 struct AppConfig: Codable, Equatable {
     struct Item: Codable, Equatable, Identifiable {
         let key: String
@@ -18,6 +27,18 @@ struct AppConfig: Codable, Equatable {
         let sticker: String
         let href: String
         let visible: Bool
+        /// These three came later; settings kept on the phone or saved before that don't have them.
+        var group: String?
+        var text: String?
+        var textArabic: String?
+
+        var name: String { isArabicApp ? arabic ?? label : label }
+        var line: String? { (isArabicApp ? textArabic ?? usual?.textArabic : text ?? usual?.text).flatMap { $0.isEmpty ? nil : $0 } }
+        /// The heading of the More tab it stands under.
+        var place: ServiceGroup { (group ?? usual?.group).flatMap(ServiceGroup.init) ?? .lifestyle }
+
+        /// The same service in the standard settings.
+        private var usual: Tile? { AppConfig.standard.tiles.first { $0.href == href } }
     }
 
     struct Features: Codable, Equatable {
@@ -40,6 +61,13 @@ struct AppConfig: Codable, Equatable {
         let message: String
     }
 
+    private static func tile(
+        _ id: String, _ label: String, _ arabic: String, _ sticker: String, _ href: String,
+        _ group: ServiceGroup, _ text: String, _ textArabic: String
+    ) -> Tile {
+        Tile(id: id, label: label, arabic: arabic, sticker: sticker, href: href, visible: true, group: group.rawValue, text: text, textArabic: textArabic)
+    }
+
     let tabs: [Item]
     let sections: [Item]
     let tiles: [Tile]
@@ -56,14 +84,14 @@ struct AppConfig: Codable, Equatable {
         tabs: ["news", "listen", "markets", "saved", "more"].map { Item(key: $0, label: $0.capitalized, visible: true) },
         sections: ["all", "world", "business", "technology", "science", "culture", "opinion"].map { Item(key: $0, label: $0.capitalized, visible: true) },
         tiles: [
-            Tile(id: "tv", label: "TV", arabic: "تلفزيون", sticker: "tv", href: "/tv", visible: true),
-            Tile(id: "books", label: "Books", arabic: "كتب", sticker: "books", href: "/books", visible: true),
-            Tile(id: "audio", label: "Audio", arabic: "صوتيات", sticker: "oud", href: "/audio", visible: true),
-            Tile(id: "messages", label: "Messages", arabic: "رسائل", sticker: "hello", href: "/messages", visible: true),
-            Tile(id: "banking", label: "Diraco Pay", arabic: "درعكو باي", sticker: "bank", href: "/Banking", visible: true),
-            Tile(id: "homenet", label: "HomeNet", arabic: "هوم نت", sticker: "home", href: "/homenet", visible: true),
-            Tile(id: "meetings", label: "Meetings", arabic: "لقاءات", sticker: "meetings", href: "/meetings", visible: true),
-            Tile(id: "creators", label: "Creators", arabic: "صنّاع المحتوى", sticker: "creators", href: "/creators", visible: true)
+            tile("tv", "TV", "تلفزيون", "tv", "/tv", .entertainment, "Watch Diraco TV", "شاهد تلفزيون درعكو"),
+            tile("books", "Books", "كتب", "books", "/books", .reading, "Books to read online", "كتب للقراءة"),
+            tile("audio", "Audio", "صوتيات", "oud", "/audio", .entertainment, "Music and recordings", "موسيقى وتسجيلات"),
+            tile("messages", "Messages", "رسائل", "hello", "/messages", .communication, "Chat with other members", "تحدّث مع الأعضاء"),
+            tile("banking", "Diraco Pay", "درعكو باي", "bank", "/Banking", .finance, "Accounts, cards and transfers", "حسابات وبطاقات وتحويلات"),
+            tile("homenet", "HomeNet", "هوم نت", "home", "/homenet", .lifestyle, "Homes to buy and rent", "منازل للبيع والإيجار"),
+            tile("meetings", "Meetings", "لقاءات", "meetings", "/meetings", .lifestyle, "Events in and around Dubai", "فعاليات في دبي وحولها"),
+            tile("creators", "Creators", "صنّاع المحتوى", "creators", "/creators", .communication, "The people who make Diraco", "من يصنعون درعكو")
         ],
         features: Features(),
         notice: Notice(visible: false, text: "", href: nil),

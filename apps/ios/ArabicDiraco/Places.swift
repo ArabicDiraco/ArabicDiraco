@@ -46,7 +46,7 @@ struct PathLink<Content: View>: View {
                 Button { webPage = WebPage(url: API.page(href)) } label: { label }
             }
         }
-        .buttonStyle(.plain)
-        .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
+        .buttonStyle(RowButton())
+        .webPage($webPage)
     }
 }

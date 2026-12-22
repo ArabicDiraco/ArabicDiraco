@@ -106,14 +106,33 @@ export function getCatalogQuotes(): Promise<StockQuote[]> {
 
 const RANGE_DAYS: Record<StockRange, number> = { '1M': 31, '3M': 92, '6M': 183, '1Y': 366 };
 
-export function getStockChart(symbol: string, range: StockRange): Promise<PricePoint[]> {
-  return cached(`stocks:chart:${symbol}:${range}`, 60 * MIN, async () => {
-    const from = new Date(Date.now() - RANGE_DAYS[range] * 86_400_000);
+interface DayBar extends PricePoint {
+  high: number;
+  low: number;
+}
+
+/** A year of daily bars. One request serves every range, because the provider allows only a few a minute. */
+function getStockYear(symbol: string): Promise<DayBar[]> {
+  return cached(`stocks:year:${symbol}`, 60 * MIN, async () => {
+    const from = new Date(Date.now() - RANGE_DAYS['1Y'] * 86_400_000);
     const json = await call(
       `/v2/aggs/ticker/${encodeURIComponent(symbol)}/range/1/day/${ymd(from)}/${ymd(new Date())}?adjusted=true&sort=asc&limit=500`
     );
-    return (json.results ?? []).map((b: { t: number; c: number }) => ({ t: b.t, price: b.c }));
+    return (json.results ?? []).map((b: Bar & { t: number }) => ({ t: b.t, price: b.c, high: b.h, low: b.l }));
   });
+}
+
+export async function getStockChart(symbol: string, range: StockRange): Promise<PricePoint[]> {
+  const from = Date.now() - RANGE_DAYS[range] * 86_400_000;
+  return (await getStockYear(symbol)).filter((b) => b.t >= from).map(({ t, price }) => ({ t, price }));
+}
+
+/** The lowest and highest price of the past year, during the day and not only at the close. */
+export async function getStockYearSpan(symbol: string): Promise<{ low: number; high: number } | null> {
+  const year = await getStockYear(symbol);
+  // A company listed last month has no 52-week range.
+  if (year.length < 200) return null;
+  return { low: Math.min(...year.map((b) => b.low)), high: Math.max(...year.map((b) => b.high)) };
 }
 
 export function getStockProfile(symbol: string): Promise<StockProfile | null> {
@@ -145,6 +164,7 @@ export interface ProviderStory {
   summary: string;
   published: string;
   image: string | null;
+  author: string;
   publisher: string;
   /** The stocks the story is tagged with. */
   tickers: string[];
@@ -160,6 +180,7 @@ export function getProviderNews(symbol?: string): Promise<ProviderStory[]> {
       summary: String(r.description ?? ''),
       published: String(r.published_utc ?? ''),
       image: r.image_url ? String(r.image_url) : null,
+      author: String(r.author ?? ''),
       publisher: String(r.publisher?.name ?? ''),
       tickers: Array.isArray(r.tickers) ? r.tickers.map(String) : []
     }));

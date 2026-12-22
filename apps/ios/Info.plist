@@ -8,6 +8,7 @@
 	<false/>
 	<key>UIAppFonts</key>
 	<array>
+		<string>IBMPlexSansArabic-Bold.ttf</string>
 		<string>PlusJakartaSans-ExtraBold.ttf</string>
 		<string>PlusJakartaSans-SemiBold.ttf</string>
 	</array>

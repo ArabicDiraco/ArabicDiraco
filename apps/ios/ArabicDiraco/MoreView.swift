@@ -1,122 +1,189 @@
 import SwiftUI
 
-/// The account and the rest of Diraco. The tiles are set in the admin; most open on the website.
+/// The account and the rest of Diraco, under headings. The services are set in the admin; most open on the website.
 struct MoreView: View {
     let title: String
     @Environment(AppSettings.self) private var settings
     @Environment(Account.self) private var account
+    @AppStorage("appearance") private var appearance = Appearance.system
+    @Environment(\.openURL) private var openURL
     @State private var showsAccount = false
     @State private var webPage: WebPage?
 
     var body: some View {
+        let services = settings.config.tiles.filter(\.visible)
+        let pay = services.first { Place(path: $0.href) == .pay }
         NavigationStack {
             ScrollView {
-                if settings.config.features.login { accountCard }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                    ForEach(settings.config.tiles.filter(\.visible)) { tile in
-                        PathLink(href: tile.href) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Sticker(name: tile.sticker, size: 68).padding(.bottom, 8)
-                                Text(tile.label).font(.subheading(16)).foregroundStyle(Color.ink)
-                                Text(tile.arabic ?? " ").font(.footnote).foregroundStyle(Color.muted)
+                VStack(alignment: .leading, spacing: 32) {
+                    if settings.config.features.login { accountRow }
+                    if let pay { PathLink(href: pay.href) { PayBanner(service: pay) } }
+                    ForEach(ServiceGroup.allCases) { group in
+                        let members = services.filter { $0.id != pay?.id && $0.place == group }
+                        let hasStickers = group == .communication && settings.config.features.stickers
+                        if !members.isEmpty || hasStickers {
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                SectionTitle(group.title)
+                                ForEach(members) { service in
+                                    PathLink(href: service.href) {
+                                        ServiceRow(sticker: service.sticker, name: service.name, text: service.line, opensWeb: Place(path: service.href) == nil)
+                                    }
+                                }
+                                if hasStickers {
+                                    NavigationLink(value: Place.stickers) {
+                                        ServiceRow(sticker: "like", name: "Stickers".translated, text: "The Diraco pack, to share with friends".translated, opensWeb: false)
+                                    }
+                                    .buttonStyle(RowButton())
+                                }
                             }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
                         }
                     }
+                    preferences
+                    links
                 }
                 .padding(.horizontal, gutter)
-                .padding(.top, 12)
-
-                if settings.config.features.stickers {
-                    NavigationLink(value: Place.stickers) {
-                        HStack(spacing: 14) {
-                            Sticker(name: "like", size: 52)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Stickers").font(.subheading(16)).foregroundStyle(Color.ink)
-                                Text("Share the Diraco pack with friends").font(.footnote).foregroundStyle(Color.muted)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
-                        }
-                        .padding(16)
-                        .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, gutter)
-                }
-
-                HStack(spacing: 20) {
-                    Button("About") { webPage = WebPage(url: API.page("/about")) }
-                    Button("Privacy") { webPage = WebPage(url: API.page("/privacy")) }
-                    Button("Contact") { webPage = WebPage(url: API.page("/contact")) }
-                }
-                .font(.footnote)
-                .foregroundStyle(Color.muted)
-                .padding(24)
+                .padding(.vertical, Space.m)
             }
-            .background(.white)
+            .paper()
             .navigationTitle(title)
             .places()
         }
         .miniPlayer()
-        .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
+        .webPage($webPage)
         .sheet(isPresented: $showsAccount) { AccountView() }
     }
 
-    private var accountCard: some View {
+    private var accountRow: some View {
         Button { showsAccount = true } label: {
-            HStack(spacing: 14) {
-                Avatar(person: account.person, size: 60)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(account.person?.name ?? "Log in").font(.subheading(18)).foregroundStyle(Color.ink)
-                    Text(account.person.map { "@\($0.username)" } ?? "Keep your saved stories and watchlist")
-                        .font(.footnote)
+            HStack(spacing: Space.l) {
+                Avatar(person: account.person, size: 56)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(account.person?.name ?? "Log in".translated).textStyle(.row).foregroundStyle(Color.ink)
+                    Text(account.person.map { "@\($0.username)" } ?? "Keep your saved stories and watchlist".translated)
+                        .textStyle(.meta)
                         .foregroundStyle(Color.muted)
                 }
-                .lineLimit(1)
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
+                Chevron()
             }
-            .padding(16)
-            .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, gutter)
-        .padding(.top, 12)
+        .buttonStyle(RowButton())
+    }
+
+    private var preferences: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            SectionTitle("Settings")
+            HStack {
+                Text("Appearance").textStyle(.text).foregroundStyle(Color.ink)
+                Spacer()
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases) { Text($0.title).tag($0) }
+                }
+                .tint(Color.muted)
+            }
+            .frame(minHeight: 52)
+            .overlay(alignment: .bottom) { Hairline() }
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            } label: {
+                HStack(spacing: Space.s) {
+                    Text("Language").textStyle(.text).foregroundStyle(Color.ink)
+                    Spacer()
+                    Text(isArabicApp ? "العربية" : "English").textStyle(.text).foregroundStyle(Color.muted)
+                    Chevron()
+                }
+                .frame(minHeight: 52)
+            }
+            .buttonStyle(RowButton())
+        }
+    }
+
+    private var links: some View {
+        HStack(spacing: Space.xl) {
+            Button("About") { webPage = WebPage(url: API.page("/about")) }
+            Button("Privacy") { webPage = WebPage(url: API.page("/privacy")) }
+            Button("Contact") { webPage = WebPage(url: API.page("/contact")) }
+        }
+        .textStyle(.meta)
+        .foregroundStyle(Color.muted)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
 }
 
-struct StickersView: View {
-    private let names = [
-        ("hello", "Hello"), ("yalla", "Let's go"), ("shukran", "Thank you"), ("sleepy", "Sleepy"), ("lost", "Lost"),
-        ("like", "Thumbs up"), ("tamam", "All good"), ("mabrook", "Congratulations"), ("meetings", "Coffee pot"),
-        ("oud", "Oud"), ("discover", "Dhow"), ("home", "Wind tower"), ("saved", "Date palm"), ("science", "Astrolabe"),
-        ("news", "Newspaper"), ("radio", "Radio"), ("podcast", "Microphone"), ("tv", "Television"), ("books", "Books"),
-        ("creators", "Reed pen"), ("markets", "Chart"), ("bank", "Bank cards"), ("technology", "Phone"),
-        ("search", "Magnifier"), ("unplugged", "Unplugged")
-    ]
+enum Appearance: String, CaseIterable, Identifiable {
+    case system, light, dark
+
+    var id: String { rawValue }
+    var title: LocalizedStringKey {
+        switch self {
+        case .system: "Same as iPhone"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
+    }
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+}
+
+extension ServiceGroup {
+    var title: LocalizedStringKey {
+        switch self {
+        case .finance: "Finance"
+        case .entertainment: "Entertainment"
+        case .reading: "Reading"
+        case .communication: "Communication"
+        case .lifestyle: "Lifestyle"
+        }
+    }
+}
+
+private struct ServiceRow: View {
+    let sticker: String
+    let name: String
+    let text: String?
+    let opensWeb: Bool
 
     var body: some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 20) {
-                ForEach(names, id: \.0) { name, label in
-                    let image = Image("Stickers/\(name)")
-                    ShareLink(item: image, preview: SharePreview(label, image: image)) {
-                        VStack(spacing: 6) {
-                            Sticker(name: name, size: 92)
-                            Text(label).font(.caption).foregroundStyle(Color.muted).lineLimit(1)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Share \(label)")
-                }
+        HStack(spacing: Space.l) {
+            Sticker(name: sticker, size: 46)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).textStyle(.row).foregroundStyle(Color.ink)
+                if let text { Text(text).textStyle(.meta).foregroundStyle(Color.muted) }
             }
-            .padding(gutter)
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            // A page of the website opens over the app; the rest is a screen of the app.
+            if opensWeb {
+                Image(systemName: "arrow.up.forward").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted.opacity(0.7)).accessibilityHidden(true)
+            } else {
+                Chevron()
+            }
         }
-        .background(.white)
-        .navigationTitle("Stickers")
-        .navigationBarTitleDisplayMode(.inline)
+        .frame(minHeight: 68)
+    }
+}
+
+/// Diraco Pay in its own colours, on top of the services.
+private struct PayBanner: View {
+    let service: AppConfig.Tile
+
+    var body: some View {
+        HStack(spacing: Space.l) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(service.name).textStyle(.section).foregroundStyle(.white)
+                if let line = service.line { Text(line).textStyle(.meta).foregroundStyle(Color.payText) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            PayCard().frame(width: 104).textStyle(.meta)
+        }
+        .padding(20)
+        .background(Color.payNavy, in: RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
     }
 }

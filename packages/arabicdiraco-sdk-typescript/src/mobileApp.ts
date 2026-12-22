@@ -16,6 +16,11 @@ export interface MobileAppTile {
   /** A path of the website (/tv) or an https address. */
   href: string;
   visible: boolean;
+  /** The heading it stands under; empty lets the app choose. */
+  group?: 'finance' | 'entertainment' | 'reading' | 'communication' | 'lifestyle' | null;
+  /** A short line under the name. */
+  text?: string | null;
+  textArabic?: string | null;
 }
 
 export interface MobileAppFeatures {

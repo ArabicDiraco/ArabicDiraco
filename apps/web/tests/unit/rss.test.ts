@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeEntities, mixedPage, parseFeed, plainText, providerArticles, safeUrl, toArticle, type FeedSource } from '../../src/lib/server/news/rss';
+import { bylineOf, decodeEntities, mixedPage, parseFeed, plainText, providerArticles, safeUrl, toArticle, type FeedSource } from '../../src/lib/server/news/rss';
 import { articleHref, articleRouteParts, kicker, linkAttrs } from '../../src/lib/news/articleView';
 import { deleteStoredArticle, getStoredArticle, indexArticles } from '../../src/lib/server/news/articleStore';
 
@@ -85,11 +85,15 @@ describe('mixing', () => {
 });
 
 describe('news from the stock data provider', () => {
-  const story = (publisher: string, over = {}) => ({ title: 'A &amp; B', url: `https://x.example/${publisher}`, summary: '<b>Up</b> today', published: new Date().toISOString(), image: 'https://x.example/a.jpg', publisher, tickers: ['A'], ...over });
+  const story = (publisher: string, over = {}) => ({ title: 'A &amp; B', url: `https://x.example/${publisher}`, summary: '<b>Up</b> today', published: new Date().toISOString(), image: 'https://x.example/a.jpg', author: 'Sam Reed', publisher, tickers: ['A'], ...over });
 
   it('credits the publisher and cleans the text', () => {
     const [a] = providerArticles([story('The Motley Fool')], false);
-    expect(a).toMatchObject({ title: 'A & B', summary: 'Up today', sourceName: 'The Motley Fool', heroImageUrl: 'https://x.example/a.jpg', category: { slug: 'business' } });
+    expect(a).toMatchObject({ title: 'A & B', summary: 'Up today', sourceName: 'The Motley Fool', byline: 'Sam Reed', heroImageUrl: 'https://x.example/a.jpg', category: { slug: 'business' } });
+  });
+
+  it('reads a name from the ways feeds write one', () => {
+    expect(['<![CDATA[By Lena Haddad]]>', 'desk@paper.com (Lena Haddad)', 'The Paper by Lena Haddad', 'desk@paper.com', 'Not Specified', ''].map(bylineOf)).toEqual(['Lena Haddad', 'Lena Haddad', 'Lena Haddad', undefined, undefined, undefined]);
   });
 
   it('uses press releases only when asked and nothing else exists', () => {

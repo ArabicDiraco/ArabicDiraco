@@ -87,8 +87,11 @@ function move<T>(list: T[], index: number, by: number) {
   list.splice(index + by, 0, item!);
 }
 function addTile() {
-  draft.value?.tiles.push({ id: `t${Date.now().toString(36)}`, label: '', arabic: '', sticker: 'discover', href: '/', visible: true });
+  draft.value?.tiles.push({ id: `t${Date.now().toString(36)}`, label: '', arabic: '', sticker: 'discover', href: '/', visible: true, group: 'lifestyle', text: '', textArabic: '' });
 }
+
+/** The headings of the More tab, in the order the app shows them. */
+const GROUPS = { finance: 'Finance', entertainment: 'Entertainment', reading: 'Reading', communication: 'Communication', lifestyle: 'Lifestyle' };
 
 // ---- preview ----
 const tabs = computed(() => draft.value?.tabs.filter((t) => t.visible) ?? []);
@@ -193,7 +196,7 @@ onMounted(load);
               More tab
               <button type="button" class="btn btn-secondary btn-sm" :disabled="draft.tiles.length >= MAX_TILES" @click="addTile"><Plus :size="14" /> Add tile</button>
             </h2>
-            <p class="cms-card-desc">Tiles that open a page of the website. /Banking opens the Diraco Pay screen.</p>
+            <p class="cms-card-desc">Services that open a page of the website. /Banking opens the Diraco Pay screen. The app puts them under their headings, in this order.</p>
             <p v-if="err('tiles')" class="cms-field-error">{{ err('tiles') }}</p>
             <div class="cms-rows">
               <div v-for="(t, i) in draft.tiles" :key="t.id" class="cms-row">
@@ -227,6 +230,24 @@ onMounted(load);
                       <option v-for="s in data.stickers" :key="s" :value="s">{{ s }}</option>
                     </select>
                     <span v-if="err(`tiles[${i}].sticker`)" class="cms-field-error">{{ err(`tiles[${i}].sticker`) }}</span>
+                  </div>
+                  <div class="cms-field">
+                    <label class="cms-label" :for="`ma-t-${t.id}`">Short line</label>
+                    <input :id="`ma-t-${t.id}`" v-model="t.text" class="form-input" maxlength="60" />
+                    <span v-if="err(`tiles[${i}].text`)" class="cms-field-error">{{ err(`tiles[${i}].text`) }}</span>
+                  </div>
+                  <div class="cms-field">
+                    <label class="cms-label" :for="`ma-u-${t.id}`">Arabic short line</label>
+                    <input :id="`ma-u-${t.id}`" v-model="t.textArabic" class="form-input" dir="rtl" lang="ar" maxlength="60" />
+                    <span v-if="err(`tiles[${i}].textArabic`)" class="cms-field-error">{{ err(`tiles[${i}].textArabic`) }}</span>
+                  </div>
+                  <div class="cms-field">
+                    <label class="cms-label" :for="`ma-g-${t.id}`">Heading</label>
+                    <select :id="`ma-g-${t.id}`" v-model="t.group" class="form-input cms-select">
+                      <option :value="null">Let the app choose</option>
+                      <option v-for="(name, key) in GROUPS" :key="key" :value="key">{{ name }}</option>
+                    </select>
+                    <span v-if="err(`tiles[${i}].group`)" class="cms-field-error">{{ err(`tiles[${i}].group`) }}</span>
                   </div>
                 </div>
               </div>

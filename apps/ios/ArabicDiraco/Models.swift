@@ -16,6 +16,12 @@ struct Story: Codable, Identifiable, Hashable {
     /// Set for outside stories, which are read at the publisher.
     let sourceUrl: String?
     let path: String
+    /// These three came later; stories saved before that don't have them.
+    var author: String?
+    var authorImage: String?
+    var minutes: Int?
+
+    var publication: String { slug == nil ? source : "Arabic Diraco" }
 }
 
 struct StoryPage: Codable {
@@ -111,11 +117,25 @@ struct PricePoint: Codable, Hashable, Identifiable {
     var date: Date { Date(timeIntervalSince1970: t / 1000) }
 }
 
+/// A low and a high, such as the 52-week range.
+struct Span: Codable, Hashable, Identifiable {
+    let label: String
+    let low: Double
+    let high: Double
+    var id: String { label }
+}
+
 struct PriceHistory: Codable {
     let ranges: [String]
     let range: String
     let points: [PricePoint]
     let rangeChange: Double?
+
+    /// Several points on one day: then the time matters.
+    var isIntraday: Bool {
+        guard points.count > 1 else { return false }
+        return points[1].t - points[0].t < 12 * 3_600_000
+    }
 }
 
 struct AssetPage: Codable {
@@ -130,6 +150,9 @@ struct AssetPage: Codable {
     let website: String?
     let newsQuery: String
     let source: String
+    /// The day of the closing price. Only stocks have one.
+    var asOf: String?
+    var spans: [Span]?
 }
 
 struct Markets: Codable {

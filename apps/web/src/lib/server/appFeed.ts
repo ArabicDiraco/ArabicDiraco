@@ -4,7 +4,7 @@
  * freely, but never rename or remove one.
  */
 import type { Article, Podcast, PodcastEpisode, RadioStation } from '@arabicdiraco/sdk';
-import { articleHref, articleImage, authorName, categoryName, type NewsItem } from '$lib/news/articleView';
+import { articleHref, articleImage, authorAvatar, authorName, categoryName, type NewsItem } from '$lib/news/articleView';
 import { plainText, safeUrl } from '$lib/server/news/rss';
 
 export interface AppStory {
@@ -16,6 +16,11 @@ export interface AppStory {
   /** The publisher for outside stories, the author for ours. */
   source: string;
   publishedAt: string;
+  /** Who wrote it, when known. */
+  author: string | null;
+  authorImage: string | null;
+  /** Reading time of our own stories. */
+  minutes: number | null;
   breaking: boolean;
   /** Our own story: the slug to load its text with. */
   slug: string | null;
@@ -42,6 +47,9 @@ export function appStory(a: NewsItem): AppStory {
     section: categoryName(a) || 'News',
     source: outside ? a.sourceName || 'News' : authorName(a),
     publishedAt: iso(a.publishedAtUtc),
+    author: outside ? a.byline ?? null : authorName(a),
+    authorImage: outside ? null : authorAvatar(a) ?? null,
+    minutes: outside ? null : a.readingTimeMinutes ?? null,
     breaking: Boolean(a.isBreakingNews),
     slug: outside ? null : a.slug || a.id,
     sourceUrl: outside ? safeUrl(a.externalUrl!) ?? null : null,

@@ -62,7 +62,8 @@ export function todayLine(now = new Date()): string {
 }
 
 /** A story from our newsroom, or one from an outside RSS feed (now rendered on-site at /article/{hash}/{id}). */
-export type NewsItem = Article & { externalUrl?: string; sourceName?: string };
+/** `byline`: who wrote an outside story, when its publisher says so. */
+export type NewsItem = Article & { externalUrl?: string; sourceName?: string; byline?: string };
 
 export function isExternal(a: Article): boolean {
   return Boolean((a as NewsItem).externalUrl);

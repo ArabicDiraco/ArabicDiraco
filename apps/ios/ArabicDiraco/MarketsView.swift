@@ -1,8 +1,13 @@
 import SwiftUI
 
 struct MarketsView: View {
-    private enum Kind: String, Identifiable {
+    private enum Kind: String, CaseIterable, Identifiable {
         case stocks = "Stocks", coins = "Crypto", watchlist = "Watchlist"
+        var id: String { rawValue }
+    }
+
+    private enum Order: String, CaseIterable, Identifiable {
+        case usual = "Most followed", change = "Biggest change", price = "Price", name = "Name"
         var id: String { rawValue }
     }
 
@@ -13,7 +18,9 @@ struct MarketsView: View {
     @State private var state: LoadState<Markets> = .loading
     @State private var chosen: Kind?
     @State private var sector: String?
+    @State private var order = Order.usual
     @State private var attempt = 0
+    @State private var asksLogin = false
 
     private var kinds: [Kind] {
         let features = settings.config.features
@@ -25,14 +32,14 @@ struct MarketsView: View {
             ScrollView {
                 switch state {
                 case .loading:
-                    ProgressView().frame(maxWidth: .infinity).padding(.vertical, 120)
+                    RowsSkeleton()
                 case .failed:
                     EmptyNote.offline { attempt += 1 }
                 case .loaded(let markets):
                     loaded(markets)
                 }
             }
-            .background(.white)
+            .paper()
             .navigationTitle(title)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -45,82 +52,118 @@ struct MarketsView: View {
             .refreshable { await load() }
         }
         .miniPlayer()
+        .sheet(isPresented: $asksLogin) { AccountView() }
         .task(id: attempt) { await load() }
     }
 
     private func loaded(_ markets: Markets) -> some View {
         // Without stock prices the tab starts on crypto.
-        let start = kinds.first { $0 != .stocks || !markets.stocks.isEmpty } ?? kinds.first
+        let start = kinds.first { $0 != .stocks || !markets.stocks.isEmpty } ?? kinds.first ?? .stocks
         let kind = chosen.flatMap { kinds.contains($0) ? $0 : nil } ?? start
-        return VStack(alignment: .leading, spacing: 18) {
-            if !markets.indices.isEmpty, settings.config.features.stocks {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(markets.indices) { index in
-                            NavigationLink(value: index.place) { IndexCard(asset: index) }.buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, gutter)
+        return VStack(alignment: .leading, spacing: Space.xl) {
+            if !markets.indices.isEmpty, settings.config.features.stocks { IndexStrip(indices: markets.indices) }
+            if kinds.count > 1 {
+                Picker("Market", selection: Binding(get: { kind }, set: { chosen = $0 })) {
+                    ForEach(kinds) { Text($0.rawValue.translated).tag($0) }
                 }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, gutter)
+                .sensoryFeedback(.selection, trigger: kind)
             }
-            HStack(spacing: 8) {
-                ForEach(kinds) { item in
-                    Chip(title: item.rawValue, isOn: item == kind) { chosen = item }
-                }
-            }
-            .padding(.horizontal, gutter)
             switch kind {
-            case .stocks: stocks(markets)
-            case .coins: rows(markets.coins)
+            case .stocks: overview(markets.stocks, all: "All stocks", hasSectors: true, note: closeNote(markets.asOf))
+            case .coins: overview(markets.coins, all: "All coins", hasSectors: false, note: Text("Change over 24 hours. Prices in US dollars."))
             case .watchlist: watched
-            case nil: EmptyNote(sticker: "markets", title: "Nothing here yet", text: "Prices will show up here.")
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, Space.m)
     }
 
-    @ViewBuilder private func stocks(_ markets: Markets) -> some View {
-        let sectors = markets.stocks.compactMap(\.sector).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let ranked = markets.stocks.filter { $0.change != nil }.sorted { $0.change! > $1.change! }
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Chip(title: "All", isOn: sector == nil) { sector = nil }
-                ForEach(sectors, id: \.self) { name in
-                    Chip(title: name, isOn: name == sector) { sector = name }
+    private func closeNote(_ day: String?) -> Text {
+        guard let day = day.flatMap(tradingDay) else { return Text("Prices in US dollars.") }
+        return Text("Closing prices of \(day.formatted(.dateTime.day().month(.wide))). The indexes show the price of a fund that follows them.")
+    }
+
+    /// The mood of the market, the biggest moves, and then everything.
+    @ViewBuilder private func overview(_ assets: [Asset], all: LocalizedStringKey, hasSectors: Bool, note: Text) -> some View {
+        let ranked = assets.filter { $0.change != nil }.sorted { ($0.change ?? 0) > ($1.change ?? 0) }
+        if assets.isEmpty {
+            EmptyNote(sticker: "markets", title: "No prices right now", text: "Prices will show up here.") { Task { await load() } }
+        } else {
+            if ranked.count > 6 {
+                Breadth(assets: ranked).padding(.horizontal, gutter)
+                block("Top gainers", Array(ranked.filter { ($0.change ?? 0) > 0 }.prefix(3)))
+                block("Top losers", Array(ranked.filter { ($0.change ?? 0) < 0 }.suffix(3).reversed()))
+            }
+            VStack(alignment: .leading, spacing: Space.xs) {
+                HStack {
+                    SectionTitle(all)
+                    orderMenu
+                }
+                .padding(.horizontal, gutter)
+                if hasSectors { sectors(assets) }
+                AssetRows(assets: arranged(hasSectors && sector != nil ? assets.filter { $0.sector == sector } : assets))
+            }
+            note.textStyle(.meta).foregroundStyle(Color.muted).padding(.horizontal, gutter)
+        }
+    }
+
+    @ViewBuilder private func block(_ title: LocalizedStringKey, _ assets: [Asset]) -> some View {
+        if !assets.isEmpty {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                SectionTitle(title).padding(.horizontal, gutter)
+                AssetRows(assets: assets)
+            }
+        }
+    }
+
+    private var orderMenu: some View {
+        Menu {
+            Picker("Order", selection: $order) {
+                ForEach(Order.allCases) { Text($0.rawValue.translated).tag($0) }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(order == .usual ? Color.muted : Color.ink)
+                .frame(width: 44, height: 44, alignment: .trailing)
+        }
+        .accessibilityLabel("Order")
+    }
+
+    private func arranged(_ assets: [Asset]) -> [Asset] {
+        switch order {
+        case .usual: assets
+        case .change: assets.sorted { abs($0.change ?? 0) > abs($1.change ?? 0) }
+        case .price: assets.sorted { ($0.price ?? 0) > ($1.price ?? 0) }
+        case .name: assets.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+        }
+    }
+
+    private func sectors(_ assets: [Asset]) -> some View {
+        let names = assets.compactMap(\.sector).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                Pill(title: "All".translated, isOn: sector == nil) { sector = nil }
+                ForEach(names, id: \.self) { name in
+                    Pill(title: name.translated, isOn: name == sector) { sector = name }
                 }
             }
-            .padding(.horizontal, gutter)
+            .padding(.horizontal, gutter - Space.m)
         }
-        if sector == nil, ranked.count > 6 {
-            SectionTitle(text: "Top gainers").padding(.horizontal, gutter)
-            rows(Array(ranked.prefix(3)))
-            SectionTitle(text: "Top losers").padding(.horizontal, gutter)
-            rows(ranked.suffix(3).reversed())
-            SectionTitle(text: "All stocks").padding(.horizontal, gutter)
-        }
-        rows(sector == nil ? markets.stocks : markets.stocks.filter { $0.sector == sector })
-        if let day = markets.asOf, !markets.stocks.isEmpty {
-            Text("Closing prices of \(day).").font(.footnote).foregroundStyle(Color.muted).padding(.horizontal, gutter)
-        }
+        .sensoryFeedback(.selection, trigger: sector)
     }
 
     @ViewBuilder private var watched: some View {
-        if watchlist.assets.isEmpty {
-            EmptyNote(
-                sticker: "markets",
-                title: "Your watchlist is empty",
-                text: account.token == nil ? "Log in, then tap the star on a stock or coin." : "Tap the star on a stock or coin to follow it."
-            )
+        if account.token == nil {
+            EmptyNote(sticker: "markets", title: "Follow stocks and coins", text: "Log in, then tap the star on a stock or coin.", button: "Log in") {
+                asksLogin = true
+            }
+        } else if watchlist.assets.isEmpty {
+            EmptyNote(sticker: "markets", title: "Your watchlist is empty", text: "Tap the star on a stock or coin to follow it.")
         } else {
-            rows(watchlist.assets)
+            AssetRows(assets: watchlist.assets)
         }
-    }
-
-    @ViewBuilder private func rows(_ assets: [Asset]) -> some View {
-        if assets.isEmpty {
-            EmptyNote(sticker: "markets", title: "No prices right now", text: "Pull down to try again.")
-        }
-        AssetRows(assets: assets)
     }
 
     private func load() async {
@@ -134,18 +177,190 @@ struct MarketsView: View {
     }
 }
 
+/// "2026-12-21" as a day of the calendar here, without shifting to another day in other time zones.
+func tradingDay(_ text: String) -> Date? {
+    let parts = text.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3 else { return nil }
+    return Calendar(identifier: .gregorian).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+}
+
+/// The indexes side by side, with a line between them.
+private struct IndexStrip: View {
+    let indices: [Asset]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Hairline()
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(indices) { index in
+                        NavigationLink(value: index.place) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(index.name).textStyle(.meta).foregroundStyle(Color.muted)
+                                Text(priceText(index.price)).textStyle(.row).monospacedDigit().foregroundStyle(Color.ink)
+                                ChangeText(change: index.change)
+                            }
+                            .lineLimit(1)
+                            .padding(.trailing, Space.xl)
+                            .accessibilityElement(children: .combine)
+                        }
+                        .buttonStyle(RowButton())
+                        if index.id != indices.last?.id { Color.line.frame(width: 1, height: 40).padding(.trailing, Space.xl) }
+                    }
+                }
+                .padding(.leading, gutter)
+                .padding(.vertical, Space.m)
+            }
+            Hairline()
+        }
+    }
+}
+
+/// How many went up and how many down, counted from the list itself.
+private struct Breadth: View {
+    let assets: [Asset]
+
+    var body: some View {
+        let up = assets.filter { ($0.change ?? 0) > 0 }.count
+        let down = assets.filter { ($0.change ?? 0) < 0 }.count
+        VStack(spacing: Space.s) {
+            HStack {
+                Text("\(up) up").foregroundStyle(Color.up)
+                Spacer()
+                Text("\(down) down").foregroundStyle(Color.down)
+            }
+            .textStyle(.eyebrow)
+            GeometryReader { space in
+                let width = max(space.size.width - 3, 0)
+                HStack(spacing: 3) {
+                    Capsule().fill(Color.up).frame(width: width * CGFloat(up) / CGFloat(max(up + down, 1)))
+                    Capsule().fill(Color.down)
+                }
+            }
+            .frame(height: 5)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Rows
+
 struct AssetRows: View {
     let assets: [Asset]
 
     var body: some View {
         LazyVStack(spacing: 0) {
             ForEach(assets) { asset in
-                NavigationLink(value: asset.place) { AssetRow(asset: asset) }.buttonStyle(.plain)
+                NavigationLink(value: asset.place) {
+                    AssetRow(asset: asset)
+                        .overlay(alignment: .bottom) { if asset.id != assets.last?.id { Hairline().padding(.leading, 52) } }
+                }
+                .buttonStyle(RowButton())
             }
         }
         .padding(.horizontal, gutter)
     }
 }
+
+struct AssetRow: View {
+    let asset: Asset
+
+    var body: some View {
+        HStack(spacing: Space.m) {
+            AssetLogo(asset: asset)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(asset.ticker).textStyle(.label).foregroundStyle(Color.ink)
+                Text(asset.name).textStyle(.meta).foregroundStyle(Color.muted).reads(asset.name.isArabic)
+            }
+            .lineLimit(1)
+            Spacer(minLength: Space.s)
+            if asset.spark.count > 1 {
+                Sparkline(values: asset.spark)
+                    .stroke((asset.spark.last ?? 0) < (asset.spark.first ?? 0) ? Color.down : Color.up, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                    .frame(width: 60, height: 26)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(priceText(asset.price)).textStyle(.label).monospacedDigit().foregroundStyle(Color.ink)
+                ChangeText(change: asset.change)
+            }
+            .frame(minWidth: 88, alignment: .trailing)
+            .fixedSize()
+        }
+        .padding(.vertical, 13)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct AssetLogo: View {
+    let asset: Asset
+    var size: CGFloat = 40
+
+    var body: some View {
+        WebImage(url: API.image(asset.image), size: size, mode: .fit) { _ in
+            Text(asset.ticker.prefix(1)).textStyle(.label).foregroundStyle(Color(hex: 0x121417))
+        }
+        .frame(width: size, height: size)
+        // Light in the dark too: many logos are black.
+        .background(Color(hex: 0xF4F4F6))
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+}
+
+/// The change in percent. An arrow says the direction too, for people who don't see the colours apart.
+struct ChangeText: View {
+    let change: Double?
+
+    var body: some View {
+        if let change {
+            HStack(spacing: 3) {
+                if change != 0 {
+                    Image(systemName: change < 0 ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill")
+                        .font(.system(size: 7))
+                        .accessibilityHidden(true)
+                }
+                Text(percentText(change))
+            }
+            .font(.footnote.weight(.semibold).monospacedDigit())
+            .foregroundStyle(change == 0 ? Color.muted : change < 0 ? Color.down : Color.up)
+            .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+}
+
+func percentText(_ change: Double) -> String {
+    (change / 100).formatted(.percent.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)))
+}
+
+func priceText(_ price: Double?) -> String {
+    guard let price else { return "–" }
+    let digits = abs(price) >= 1 ? 2 : abs(price) >= 0.01 ? 4 : 6
+    return price.formatted(.currency(code: "USD").precision(.fractionLength(digits)))
+}
+
+struct Sparkline: Shape {
+    let values: [Double]
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        guard values.count > 1, let low = values.min(), let high = values.max() else { return path }
+        let span = high > low ? high - low : 1
+        for (index, value) in values.enumerated() {
+            let point = CGPoint(
+                x: rect.minX + rect.width * CGFloat(index) / CGFloat(values.count - 1),
+                y: rect.maxY - rect.height * CGFloat((value - low) / span)
+            )
+            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        return path
+    }
+
+    /// Time runs from left to right in Arabic too.
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+}
+
+// MARK: Search
 
 /// Finds any US stock and any coin, not only those in the lists.
 struct AssetSearchView: View {
@@ -165,7 +380,7 @@ struct AssetSearchView: View {
             case nil:
                 EmptyNote(sticker: "search", title: "Search the markets", text: "Type a company, ticker or coin.")
             case .loading:
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 120)
+                RowsSkeleton()
             case .failed:
                 EmptyNote.offline { attempt += 1 }
             case .loaded(let assets) where assets.isEmpty:
@@ -174,7 +389,8 @@ struct AssetSearchView: View {
                 AssetRows(assets: assets)
             }
         }
-        .background(.white)
+        .paper()
+        .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Search")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Stocks and crypto")
@@ -207,87 +423,5 @@ struct AssetSearchView: View {
 
     private func assets(_ kind: String, _ text: String) async -> [Asset]? {
         try? await API.assets(kind: kind, query: text)
-    }
-}
-
-struct ChangeText: View {
-    let change: Double?
-
-    var body: some View {
-        if let change {
-            Text((change / 100).formatted(.percent.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false))))
-                .font(.footnote.weight(.semibold).monospacedDigit())
-                .foregroundStyle(change < 0 ? Color.down : Color.up)
-        }
-    }
-}
-
-func priceText(_ price: Double?) -> String {
-    guard let price else { return "–" }
-    let digits = abs(price) >= 1 ? 2 : abs(price) >= 0.01 ? 4 : 6
-    return price.formatted(.currency(code: "USD").precision(.fractionLength(digits)))
-}
-
-struct IndexCard: View {
-    let asset: Asset
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(asset.name).font(.caption).foregroundStyle(Color.muted).lineLimit(1)
-            Text(priceText(asset.price)).font(.subheading(17)).foregroundStyle(Color.ink)
-            ChangeText(change: asset.change)
-        }
-        .padding(14)
-        .frame(width: 148, alignment: .leading)
-        .background(Color.fill, in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct AssetRow: View {
-    let asset: Asset
-
-    var body: some View {
-        HStack(spacing: 12) {
-            AssetLogo(asset: asset)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(asset.name).font(.subheading(15)).foregroundStyle(Color.ink)
-                Text(asset.ticker).font(.caption).foregroundStyle(Color.muted)
-            }
-            .lineLimit(1)
-            Spacer(minLength: 8)
-            if asset.spark.count > 1 {
-                Sparkline(values: asset.spark)
-                    .stroke((asset.spark.last ?? 0) < (asset.spark.first ?? 0) ? Color.down : Color.up, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-                    .frame(width: 56, height: 24)
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(priceText(asset.price)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Color.ink)
-                ChangeText(change: asset.change)
-            }
-            .fixedSize()
-        }
-        .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.line).frame(height: 1) }
-        .contentShape(Rectangle())
-    }
-}
-
-struct Sparkline: Shape {
-    let values: [Double]
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard values.count > 1, let low = values.min(), let high = values.max() else { return path }
-        let span = high > low ? high - low : 1
-        for (index, value) in values.enumerated() {
-            let point = CGPoint(
-                x: rect.minX + rect.width * CGFloat(index) / CGFloat(values.count - 1),
-                y: rect.maxY - rect.height * CGFloat((value - low) / span)
-            )
-            if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
-        }
-        return path
     }
 }

@@ -46,6 +46,11 @@ public sealed class MobileAppTile
     /// <summary>A path of the website (<c>/tv</c>) or an https address.</summary>
     public string Href { get; set; } = string.Empty;
     public bool Visible { get; set; } = true;
+    /// <summary>The heading it stands under (<see cref="MobileAppRules.TileGroups"/>). Empty: the app chooses.</summary>
+    public string? Group { get; set; }
+    /// <summary>A short line under the name.</summary>
+    public string? Text { get; set; }
+    public string? TextArabic { get; set; }
 }
 
 public sealed class MobileAppFeatures
@@ -90,10 +95,12 @@ public sealed record MobileAppAdminDto(
 public static class MobileAppRules
 {
     public const string DefaultAccent = "#121417";
-    public const int MaxTiles = 20, MaxLabel = 30, MaxTabLabel = 12, MaxHref = 500, MaxMessage = 200;
+    public const int MaxTiles = 20, MaxLabel = 30, MaxTileText = 60, MaxTabLabel = 12, MaxHref = 500, MaxMessage = 200;
 
     public static readonly IReadOnlyList<string> TabKeys = new[] { "news", "listen", "markets", "saved", "more" };
     public static readonly IReadOnlyList<string> SectionKeys = new[] { "all", "world", "business", "technology", "science", "culture", "opinion" };
+    /// <summary>Headings of the More tab, in the order the app shows them.</summary>
+    public static readonly IReadOnlyList<string> TileGroups = new[] { "finance", "entertainment", "reading", "communication", "lifestyle" };
     /// <summary>The names in <c>apps/web/src/lib/stickers.ts</c>; the app has the same drawings.</summary>
     public static readonly IReadOnlyList<string> StickerNames = new[]
     {
@@ -112,20 +119,20 @@ public static class MobileAppRules
         Sections = SectionKeys.Select(k => new MobileAppItem { Key = k, Label = Name(k) }).ToList(),
         Tiles = new()
         {
-            T("tv", "TV", "تلفزيون", "tv", "/tv"),
-            T("books", "Books", "كتب", "books", "/books"),
-            T("audio", "Audio", "صوتيات", "oud", "/audio"),
-            T("messages", "Messages", "رسائل", "hello", "/messages"),
-            T("banking", "Diraco Pay", "درعكو باي", "bank", "/Banking"),
-            T("homenet", "HomeNet", "هوم نت", "home", "/homenet"),
-            T("meetings", "Meetings", "لقاءات", "meetings", "/meetings"),
-            T("creators", "Creators", "صنّاع المحتوى", "creators", "/creators"),
+            T("tv", "TV", "تلفزيون", "tv", "/tv", "entertainment", "Watch Diraco TV", "شاهد تلفزيون درعكو"),
+            T("books", "Books", "كتب", "books", "/books", "reading", "Books to read online", "كتب للقراءة"),
+            T("audio", "Audio", "صوتيات", "oud", "/audio", "entertainment", "Music and recordings", "موسيقى وتسجيلات"),
+            T("messages", "Messages", "رسائل", "hello", "/messages", "communication", "Chat with other members", "تحدّث مع الأعضاء"),
+            T("banking", "Diraco Pay", "درعكو باي", "bank", "/Banking", "finance", "Accounts, cards and transfers", "حسابات وبطاقات وتحويلات"),
+            T("homenet", "HomeNet", "هوم نت", "home", "/homenet", "lifestyle", "Homes to buy and rent", "منازل للبيع والإيجار"),
+            T("meetings", "Meetings", "لقاءات", "meetings", "/meetings", "lifestyle", "Events in and around Dubai", "فعاليات في دبي وحولها"),
+            T("creators", "Creators", "صنّاع المحتوى", "creators", "/creators", "communication", "The people who make Diraco", "من يصنعون درعكو"),
         }
     };
 
     private static string Name(string key) => char.ToUpperInvariant(key[0]) + key[1..];
-    private static MobileAppTile T(string id, string label, string arabic, string sticker, string href) =>
-        new() { Id = id, Label = label, Arabic = arabic, Sticker = sticker, Href = href };
+    private static MobileAppTile T(string id, string label, string arabic, string sticker, string href, string group, string text, string textArabic) =>
+        new() { Id = id, Label = label, Arabic = arabic, Sticker = sticker, Href = href, Group = group, Text = text, TextArabic = textArabic };
 
     /// <summary>A tidied copy and the problems found, keyed by field path (<c>tiles[2].href</c>).</summary>
     public static (MobileAppDocument Document, Dictionary<string, string> Errors) Normalize(MobileAppDocument input)
@@ -169,10 +176,14 @@ public static class MobileAppRules
             var tile = new MobileAppTile
             {
                 Id = id, Label = src.Label?.Trim() ?? "", Arabic = Blank(src.Arabic), Sticker = src.Sticker?.Trim() ?? "",
-                Href = src.Href?.Trim() ?? "", Visible = src.Visible
+                Href = src.Href?.Trim() ?? "", Visible = src.Visible,
+                Group = Blank(src.Group), Text = Blank(src.Text), TextArabic = Blank(src.TextArabic)
             };
             Label(tile.Label, MaxLabel, $"{path}.label", errors);
             if (tile.Arabic?.Length > MaxLabel) errors[$"{path}.arabic"] = $"At most {MaxLabel} characters.";
+            if (tile.Group is not null && !TileGroups.Contains(tile.Group)) errors[$"{path}.group"] = "Choose a heading.";
+            if (tile.Text?.Length > MaxTileText) errors[$"{path}.text"] = $"At most {MaxTileText} characters.";
+            if (tile.TextArabic?.Length > MaxTileText) errors[$"{path}.textArabic"] = $"At most {MaxTileText} characters.";
             if (!StickerNames.Contains(tile.Sticker)) errors[$"{path}.sticker"] = "Choose a sticker.";
             if (!IsAddress(tile.Href)) errors[$"{path}.href"] = AddressHelp;
             doc.Tiles.Add(tile);

@@ -7,6 +7,7 @@ struct ArabicDiracoApp: App {
     @State private var saved = SavedStories()
     @State private var watchlist = Watchlist()
     @State private var player = Player()
+    @AppStorage("appearance") private var appearance = Appearance.system
 
     var body: some Scene {
         WindowGroup {
@@ -16,8 +17,8 @@ struct ArabicDiracoApp: App {
                 .environment(saved)
                 .environment(watchlist)
                 .environment(player)
-                .tint(Color(hexText: settings.config.accentColor))
-                .preferredColorScheme(.light)
+                .tint(Color.accent(settings.config.accentColor))
+                .preferredColorScheme(appearance.scheme)
         }
     }
 }
@@ -59,7 +60,7 @@ struct RootView: View {
                 Task { await settings.load() }
             }
         } else if settings.needsUpdate, let url = config.updateUrl.flatMap({ URL(string: $0) }) {
-            FullNote(sticker: "yalla", title: "Time for an update", text: "This version of Arabic Diraco no longer works.", button: "Open the App Store") {
+            FullNote(sticker: "yalla", title: "Time for an update", text: "This version of Arabic Diraco no longer works.".translated, button: "Open the App Store") {
                 openURL(url)
             }
         } else {
@@ -77,7 +78,7 @@ struct RootView: View {
 
     private func tabs(_ config: AppConfig) -> some View {
         ForEach(config.tabs.filter(\.visible)) { tab in
-            page(tab).tabItem { Label(tab.label, systemImage: icon(tab.key)) }.tag(tab.key)
+            page(tab).tabItem { Label(tab.label.translated, systemImage: icon(tab.key)) }.tag(tab.key)
         }
     }
 
@@ -91,10 +92,10 @@ struct RootView: View {
 
     @ViewBuilder private func screen(_ tab: AppConfig.Item) -> some View {
         switch tab.key {
-        case "listen": ListenView(title: tab.label)
-        case "markets": MarketsView(title: tab.label)
-        case "saved": SavedView(title: tab.label)
-        case "more": MoreView(title: tab.label)
+        case "listen": ListenView(title: tab.label.translated)
+        case "markets": MarketsView(title: tab.label.translated)
+        case "saved": SavedView(title: tab.label.translated)
+        case "more": MoreView(title: tab.label.translated)
         default: NewsView()
         }
     }
@@ -112,22 +113,22 @@ struct RootView: View {
 
 private struct FullNote: View {
     let sticker: String
-    let title: String
+    let title: LocalizedStringKey
     let text: String
-    let button: String
+    let button: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Space.s) {
             Sticker(name: sticker, size: 148)
-            Text(title).font(.heading(27, relativeTo: .title)).foregroundStyle(Color.ink)
-            Text(text).foregroundStyle(Color.muted)
-            Button(button, action: action).buttonStyle(InkButton()).padding(.top, 14)
+            Text(title).textStyle(.title).foregroundStyle(Color.ink)
+            Text(text).textStyle(.text).foregroundStyle(Color.muted)
+            Button(button, action: action).buttonStyle(PrimaryButton()).padding(.top, Space.m)
         }
         .multilineTextAlignment(.center)
-        .padding(40)
+        .padding(Space.xxl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.white)
+        .paper()
     }
 }
 

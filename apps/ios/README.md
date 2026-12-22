@@ -1,7 +1,7 @@
 # Arabic Diraco for iPhone
 
 A native SwiftUI app: news, radio and podcasts, a page for every stock and coin, saved stories and the Diraco stickers.
-White and simple, with the colours, fonts and logo of the website (`/DESIGN.md`).
+In English and Arabic, light and dark. The design system is in `DESIGN.md`.
 
 ## Run it
 
@@ -23,6 +23,7 @@ The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/a
 
 - Diraco's own stories are read in the app. Outside stories open at the publisher.
 - Podcast episodes without their own stream address need `PUBLIC_ARABICDIRACO_API_URL` (https) set on the website, or they can't be played.
+- Outside stories have no reading time, because the app only gets their headline and summary.
 - The last news, radio and market lists are kept on the phone and shown when it is offline.
 - TV, books, messages, HomeNet and meetings open on the website, where people log in separately.
 - Stock charts come from Massive and coin charts from CoinGecko. Their free plans allow only a few requests a minute, so
@@ -35,8 +36,8 @@ top story, message, colour, maintenance and the oldest version that still works.
 the website passes it on at `/api/app/config`, and the app reads it each time it opens. Without an answer the app uses the
 last settings it got, or the ones in `AppSettings.swift`. Keep those the same as `MobileAppRules.Default()`.
 
-**Diraco Pay** has a screen with one button, which opens the App Store. Fill in its App Store address in the admin; until then
-the screen says "Coming soon".
+**Diraco Pay** has a screen that explains it and one button, which opens the App Store. Fill in its App Store address in the
+admin; until then the screen says "Coming soon". The example screens come from `/banking/app` on the website.
 
 ## Screenshots for the website
 

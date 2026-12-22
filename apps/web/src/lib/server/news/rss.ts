@@ -125,6 +125,15 @@ export interface RawItem {
   content?: string;
   published: string;
   image?: string;
+  author?: string;
+}
+
+/** A person's name, without the address some feeds put in, `desk@paper.com (Lena Haddad)`,
+ *  or the paper's own name, `The Paper by Lena Haddad`. */
+export function bylineOf(raw: string): string | undefined {
+  const text = plainText(raw);
+  const name = (text.match(/^\S+@\S+\s+\(([^)]+)\)$/)?.[1] ?? text).replace(/^(.{1,40} )?by /i, '').trim();
+  return name && name.length <= 80 && !/@|https?:|not specified|unknown/i.test(name) ? name : undefined;
 }
 
 function extractFeedParagraphs(raw: string): string | undefined {
@@ -169,7 +178,7 @@ export function parseFeed(xml: string): RawItem[] {
     const content = extractFeedParagraphs(rawBody);
     let summary = plainText(tag(b, 'description') || tag(b, 'summary') || tag(b, 'content'));
     if (summary.length > 280) summary = summary.slice(0, 277).replace(/\s+\S*$/, '') + '…';
-    out.push({ title: title.slice(0, 300), link, summary, content, published: date.toISOString(), image: imageOf(b) });
+    out.push({ title: title.slice(0, 300), link, summary, content, published: date.toISOString(), image: imageOf(b), author: bylineOf(tag(b, 'dc:creator') || tag(tag(b, 'author'), 'name') || tag(b, 'author')) });
   }
   return out;
 }
@@ -204,7 +213,8 @@ export function toArticle(item: RawItem, source: FeedSource): NewsItem {
     shareCount: 0,
     publishedAtUtc: item.published,
     externalUrl: item.link,
-    sourceName: source.name
+    sourceName: source.name,
+    byline: item.author && item.author.toLowerCase() !== source.name.toLowerCase() ? item.author : undefined
   };
 }
 
@@ -243,7 +253,7 @@ export function providerArticles(stories: ProviderStory[], allowReleases: boolea
     const content = plainText(s.summary);
     const summary = content.length > 280 ? content.slice(0, 277).replace(/\s+\S*$/, '') + '…' : content;
     const image = s.image ? safeUrl(s.image, true) : undefined;
-    return [toArticle({ title, link, summary, content, published: date.toISOString(), image }, { name: s.publisher, url: '', section: 'business' })];
+    return [toArticle({ title, link, summary, content, published: date.toISOString(), image, author: bylineOf(s.author) }, { name: s.publisher, url: '', section: 'business' })];
   });
 }
 

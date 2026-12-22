@@ -7,12 +7,8 @@ struct Avatar: View {
     var size: CGFloat = 34
 
     var body: some View {
-        AsyncImage(url: API.image(person?.image)) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFill()
-            } else {
-                Image("Avatar").resizable().scaledToFill()
-            }
+        WebImage(url: API.image(person?.image), size: size) { _ in
+            Image("Avatar").resizable().scaledToFill()
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
@@ -31,7 +27,7 @@ struct AccountButton: View {
         if settings.config.features.login {
             Button { isOpen = true } label: { Avatar(person: account.person) }
                 .buttonStyle(.plain)
-                .accessibilityLabel(account.person.map { "Your account, \($0.name)" } ?? "Log in")
+                .accessibilityLabel(account.person.map { Text("Your account, \($0.name)") } ?? Text("Log in"))
                 .sheet(isPresented: $isOpen) { AccountView() }
         }
     }
@@ -51,7 +47,7 @@ struct AccountView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    Avatar(person: account.person, size: 112).padding(.bottom, 18)
+                    Avatar(person: account.person, size: 104).padding(.bottom, Space.l)
                     if let person = account.person {
                         loggedIn(person)
                     } else {
@@ -62,7 +58,7 @@ struct AccountView: View {
                 .padding(.horizontal, gutter)
                 .padding(.vertical, 28)
             }
-            .background(.white)
+            .paper()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
@@ -70,68 +66,66 @@ struct AccountView: View {
             }
             .navigationBarTitleDisplayMode(.inline)
         }
-        .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
+        .webPage($webPage)
     }
 
     private var loggedOut: some View {
-        VStack(spacing: 10) {
-            Text("Marhaba!").font(.heading(27, relativeTo: .title)).foregroundStyle(Color.ink)
+        VStack(spacing: Space.s) {
+            Text("Marhaba!").textStyle(.title).foregroundStyle(Color.ink)
             Text("Log in to keep your saved stories and watchlist on every device.")
-                .font(.subheadline)
+                .textStyle(.text)
                 .foregroundStyle(Color.muted)
             Button { Task { await logIn() } } label: {
                 Group {
-                    if isBusy { ProgressView().tint(.white) } else { Text("Log in") }
+                    if isBusy { ProgressView().tint(Color.onAccent) } else { Text("Log in") }
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(InkButton())
+            .buttonStyle(PrimaryButton())
             .disabled(isBusy)
-            .padding(.top, 16)
+            .padding(.top, Space.l)
             if failed {
-                Text("The login didn't work. Try again.").font(.footnote).foregroundStyle(Color.down)
+                Text("The login didn't work. Try again.").textStyle(.meta).foregroundStyle(Color.down)
             }
             Button("Privacy") { webPage = WebPage(url: API.page("/privacy")) }
-                .font(.footnote)
+                .textStyle(.meta)
                 .foregroundStyle(Color.muted)
-                .padding(.top, 8)
+                .frame(minHeight: 44)
         }
         .multilineTextAlignment(.center)
+        .sensoryFeedback(.error, trigger: failed) { _, new in new }
     }
 
     private func loggedIn(_ person: Person) -> some View {
-        VStack(spacing: 4) {
-            Text(person.name).font(.heading(27, relativeTo: .title)).foregroundStyle(Color.ink)
-            Text("@\(person.username)").font(.subheadline).foregroundStyle(Color.muted)
-            HStack(spacing: 12) {
-                count(saved.stories.count, "Saved stories", sticker: "saved")
-                count(watchlist.assets.count, "Watchlist", sticker: "markets")
+        VStack(spacing: 0) {
+            Text(person.name).textStyle(.title).foregroundStyle(Color.ink)
+            Text("@\(person.username)").textStyle(.text).foregroundStyle(Color.muted).padding(.top, Space.xs)
+            VStack(spacing: 0) {
+                row("Saved stories", saved.stories.count.formatted())
+                row("Watchlist", watchlist.assets.count.formatted())
+                if let email = person.email { row("Email", email) }
             }
-            .padding(.vertical, 24)
-            if let email = person.email {
-                Text(email).font(.footnote).foregroundStyle(Color.muted)
-            }
-            Button("Log out", role: .destructive) {
+            .padding(.vertical, Space.xl)
+            Button(role: .destructive) {
                 account.logOut()
                 saved.forgetAccount()
                 watchlist.clear()
+            } label: {
+                Text("Log out").foregroundStyle(Color.down).frame(maxWidth: .infinity)
             }
-            .font(.subheading(15))
-            .foregroundStyle(Color.down)
-            .padding(16)
+            .buttonStyle(SecondaryButton())
         }
         .multilineTextAlignment(.center)
     }
 
-    private func count(_ number: Int, _ label: String, sticker: String) -> some View {
-        VStack(spacing: 3) {
-            Sticker(name: sticker, size: 56).padding(.bottom, 4)
-            Text(number, format: .number).font(.heading(21)).foregroundStyle(Color.ink)
-            Text(label).font(.caption).foregroundStyle(Color.muted)
+    private func row(_ label: LocalizedStringKey, _ value: String) -> some View {
+        HStack(spacing: Space.l) {
+            Text(label).textStyle(.text).foregroundStyle(Color.muted)
+            Spacer(minLength: 0)
+            Text(value).textStyle(.label).foregroundStyle(Color.ink).lineLimit(1)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .background(Color.fill, in: RoundedRectangle(cornerRadius: 18))
+        .frame(minHeight: 52)
+        .overlay(alignment: .top) { Hairline() }
         .accessibilityElement(children: .combine)
     }
 

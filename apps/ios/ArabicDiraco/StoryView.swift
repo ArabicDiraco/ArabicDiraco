@@ -2,88 +2,121 @@ import SwiftUI
 
 struct StoryView: View {
     let story: Story
-    @Environment(SavedStories.self) private var saved
     @State private var detail: LoadState<StoryDetail> = .loading
     @State private var webPage: WebPage?
     @State private var attempt = 0
     @State private var more: [Story] = []
 
+    private var isArabic: Bool { story.title.isArabic }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let image = API.image(story.image) {
-                    Picture(url: image).aspectRatio(16 / 10, contentMode: .fit)
+                    Picture(url: image, size: 430).aspectRatio(4 / 3, contentMode: .fit)
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(story.section)
-                        .font(.subheading(13, relativeTo: .footnote))
-                        .foregroundStyle(Color.palm)
+                VStack(alignment: .leading, spacing: Space.l) {
+                    Text(story.section.translated).textStyle(.eyebrow).foregroundStyle(Color.palm)
                     Text(story.title)
-                        .font(.heading(29, relativeTo: .largeTitle))
+                        .textStyle(.title, arabic: isArabic)
                         .foregroundStyle(Color.ink)
                         .accessibilityAddTraits(.isHeader)
-                    HStack(spacing: 5) {
-                        Text(story.source).fontWeight(.semibold)
-                        Text("·")
-                        Text(story.publishedAt, format: .dateTime.day().month(.wide).year())
-                        if case .loaded(let loaded) = detail, let minutes = loaded.minutes {
-                            Text("· \(minutes) min read")
-                        }
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Color.muted)
                     if let summary = story.summary {
-                        Text(summary)
-                            .font(.title3)
-                            .foregroundStyle(Color.bodyText)
-                            .lineSpacing(3)
+                        Text(summary).textStyle(.lead, arabic: isArabic).foregroundStyle(Color.muted)
                     }
+                    byline
                     storyText
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                .textSelection(.enabled)
+                .reads(isArabic)
                 .padding(.horizontal, gutter)
-                .padding(.top, 20)
-                .padding(.bottom, 40)
+                .padding(.top, Space.xl)
+                .padding(.bottom, Space.xxl)
                 if !more.isEmpty {
-                    SectionTitle(text: "More stories").padding(.horizontal, gutter).padding(.bottom, 14)
-                    ForEach(more) { other in
-                        NavigationLink(value: other) { StoryRow(story: other) }.buttonStyle(.plain)
-                    }
+                    SectionTitle("Related stories").padding(.horizontal, gutter)
+                    StoryRows(stories: more)
                 }
             }
-            .padding(.bottom, 20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
+            .padding(.bottom, Space.xl)
         }
-        .background(.white)
+        .paper()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { saved.toggle(story) } label: {
-                    Image(systemName: saved.contains(story) ? "bookmark.fill" : "bookmark")
-                }
-                .accessibilityLabel(saved.contains(story) ? "Remove from saved" : "Save")
+                BookmarkButton(story: story)
                 ShareLink(item: API.page(story.path), subject: Text(story.title))
             }
         }
-        .sheet(item: $webPage) { SafariView(url: $0.url).ignoresSafeArea() }
+        .webPage($webPage)
         .task(id: attempt) { await load() }
         .task { await loadMore() }
     }
 
+    /// The publication, who wrote it, when, and how long it takes to read.
+    private var byline: some View {
+        VStack(spacing: Space.m) {
+            Hairline()
+            HStack(spacing: Space.m) {
+                if let image = API.image(story.authorImage) {
+                    Picture(url: image, size: 40, sticker: "creators").frame(width: 40, height: 40).clipShape(Circle())
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
+                        Text(story.publication).textStyle(.label).foregroundStyle(Color.ink)
+                        if let author = story.author, author != story.publication {
+                            Text(verbatim: "·").foregroundStyle(Color.muted)
+                            Text(author).textStyle(.text).foregroundStyle(Color.bodyText)
+                        }
+                    }
+                    .lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text(story.publishedAt, format: .dateTime.day().month(.wide).year())
+                        if let minutes {
+                            Text(verbatim: "·")
+                            Text("\(minutes) min read")
+                        }
+                    }
+                    .textStyle(.meta)
+                    .foregroundStyle(Color.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            Hairline()
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var minutes: Int? {
+        if case .loaded(let loaded) = detail, let minutes = loaded.minutes { return minutes }
+        return story.minutes
+    }
+
     @ViewBuilder private var storyText: some View {
         if let text = story.sourceUrl, let url = URL(string: text) {
-            Button("Read at \(story.source)") { webPage = WebPage(url: url) }
-                .buttonStyle(InkButton())
-                .padding(.top, 6)
+            VStack(alignment: .leading, spacing: Space.m) {
+                Button { webPage = WebPage(url: url) } label: {
+                    Text("Read at \(story.source)").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PrimaryButton())
+                Text("The full story is on the publisher's own page.").textStyle(.meta).foregroundStyle(Color.muted)
+            }
         } else if story.slug != nil {
             switch detail {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+                Skeleton {
+                    VStack(spacing: Space.m) {
+                        ForEach(0..<8, id: \.self) { line in Bone(width: line % 4 == 3 ? 190 : nil, height: 16) }
+                    }
+                }
             case .failed:
                 EmptyNote.offline { attempt += 1 }
             case .loaded(let loaded):
-                ForEach(Array(loaded.blocks.enumerated()), id: \.offset) { _, block in
-                    StoryBlockView(block: block)
+                VStack(alignment: .leading, spacing: 20) {
+                    ForEach(Array(loaded.blocks.enumerated()), id: \.offset) { _, block in
+                        StoryBlockView(block: block)
+                    }
                 }
             }
         }
@@ -113,24 +146,24 @@ struct StoryBlockView: View {
     let block: StoryBlock
 
     var body: some View {
+        let arabic = block.text.isArabic
         switch block.kind {
         case "heading":
-            Text(block.text).font(.heading(21)).foregroundStyle(Color.ink).padding(.top, 10)
+            Text(block.text).textStyle(.section, arabic: arabic).foregroundStyle(Color.ink).padding(.top, Space.m)
         case "quote":
-            Text(block.text)
-                .font(.title3.italic())
-                .foregroundStyle(Color.ink)
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.fill, in: RoundedRectangle(cornerRadius: 14))
-        case "item":
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("•")
-                Text(block.text).lineSpacing(5)
+            HStack(spacing: Space.l) {
+                Capsule().fill(Color.palm).frame(width: 3)
+                Text(block.text).textStyle(.reading, arabic: arabic).italic(!arabic).foregroundStyle(Color.ink)
             }
-            .foregroundStyle(Color.bodyText)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, Space.xs)
+        case "item":
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                Circle().fill(Color.muted).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] + 4 }
+                Text(block.text).textStyle(.reading, arabic: arabic).foregroundStyle(Color.bodyText)
+            }
         default:
-            Text(block.text).lineSpacing(6).foregroundStyle(Color.bodyText)
+            Text(block.text).textStyle(.reading, arabic: arabic).foregroundStyle(Color.bodyText)
         }
     }
 }
@@ -138,28 +171,39 @@ struct StoryBlockView: View {
 struct SavedView: View {
     let title: String
     @Environment(SavedStories.self) private var saved
+    @Environment(Account.self) private var account
+    @Environment(AppSettings.self) private var settings
+    @State private var asksLogin = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     if saved.stories.isEmpty {
                         EmptyNote(sticker: "saved", title: "Nothing saved yet", text: "Tap the bookmark on a story to keep it here.")
-                    }
-                    ForEach(saved.stories) { story in
-                        NavigationLink(value: story) { StoryRow(story: story) }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                Button("Remove", systemImage: "bookmark.slash", role: .destructive) { saved.toggle(story) }
-                            }
+                    } else {
+                        Text("\(saved.stories.count) stories")
+                            .textStyle(.meta)
+                            .foregroundStyle(Color.muted)
+                            .padding(.horizontal, gutter)
+                            .padding(.bottom, Space.xs)
+                        StoryRows(stories: saved.stories)
+                        if account.token == nil, settings.config.features.login {
+                            Button { asksLogin = true } label: { Text("Log in to keep these on every device").frame(maxWidth: .infinity) }
+                                .buttonStyle(SecondaryButton())
+                                .padding(.horizontal, gutter)
+                                .padding(.vertical, Space.l)
+                        }
                     }
                 }
+                .animation(.snappy(duration: 0.3), value: saved.stories.map(\.id))
             }
-            .background(.white)
+            .paper()
             .navigationTitle(title)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountButton() } }
             .places()
         }
         .miniPlayer()
+        .sheet(isPresented: $asksLogin) { AccountView() }
     }
 }

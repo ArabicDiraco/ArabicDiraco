@@ -33,10 +33,10 @@
   ];
 
   const row: { screen: AppScreen; title: string; text: string }[] = [
-    { screen: 'story', title: 'Stories', text: 'Large type and nothing in the way.' },
+    { screen: 'story', title: 'Stories', text: 'Large type, light or dark, and nothing in the way.' },
     { screen: 'coin', title: 'Crypto', text: 'Price, chart and supply of each coin.' },
     { screen: 'stickers', title: 'Stickers', text: 'Send the Diraco pack to your friends.' },
-    { screen: 'pay', title: 'Diraco Pay', text: 'The way to our payments app.' }
+    { screen: 'pay', title: 'Diraco Pay', text: 'What our payments app does, and the way to it.' }
   ];
 </script>
 

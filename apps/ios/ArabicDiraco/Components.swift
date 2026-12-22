@@ -1,110 +1,195 @@
 import SafariServices
 import SwiftUI
 
-struct Sticker: View {
-    let name: String
-    var size: CGFloat = 72
-
-    var body: some View {
-        Image("Stickers/\(name)")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
-    }
-}
-
-/// A picture cropped to its frame, on grey while it loads or when there is none.
-struct Picture: View {
-    let url: URL?
-    var sticker = "news"
-
-    var body: some View {
-        Color.fill
-            .overlay {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else if url == nil || phase.error != nil {
-                        Sticker(name: sticker, size: 48)
-                    }
-                }
-            }
-            .clipped()
-            .accessibilityHidden(true)
-    }
-}
-
-struct EmptyNote: View {
-    let sticker: String
-    let title: String
-    let text: String
-    var retry: (() -> Void)?
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Sticker(name: sticker, size: 112)
-            Text(title).font(.heading(20)).foregroundStyle(Color.ink)
-            Text(text).font(.subheadline).foregroundStyle(Color.muted)
-            if let retry {
-                Button("Try again", action: retry)
-                    .buttonStyle(InkButton())
-                    .padding(.top, 8)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 40)
-        .padding(.vertical, 64)
-        .frame(maxWidth: .infinity)
-    }
-
-    static func offline(_ retry: @escaping () -> Void) -> EmptyNote {
-        EmptyNote(sticker: "unplugged", title: "Couldn't load this", text: "Check your connection and try again.", retry: retry)
-    }
-}
-
-struct InkButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheading(15))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 13)
-            .background(.tint, in: RoundedRectangle(cornerRadius: 12))
-            .opacity(configuration.isPressed ? 0.8 : 1)
-    }
-}
+// MARK: Parts of a screen
 
 struct SectionTitle: View {
-    let text: String
+    let text: LocalizedStringKey
+
+    init(_ text: LocalizedStringKey) { self.text = text }
 
     var body: some View {
         Text(text)
-            .font(.heading(21))
+            .textStyle(.section)
             .foregroundStyle(Color.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-struct Chip: View {
+struct Hairline: View {
+    var body: some View {
+        Color.line.frame(height: 1).accessibilityHidden(true)
+    }
+}
+
+/// An arrow at the end of a row; it turns around in Arabic by itself.
+struct Chevron: View {
+    var body: some View {
+        Image(systemName: "chevron.forward")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.muted.opacity(0.7))
+            .accessibilityHidden(true)
+    }
+}
+
+struct EmptyNote: View {
+    let sticker: String
+    let title: LocalizedStringKey
+    let text: LocalizedStringKey
+    var button: LocalizedStringKey = "Try again"
+    var action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: Space.s) {
+            Sticker(name: sticker, size: 112).padding(.bottom, Space.s)
+            Text(title).textStyle(.section).foregroundStyle(Color.ink)
+            Text(text).textStyle(.text).foregroundStyle(Color.muted)
+            if let action {
+                Button(button, action: action)
+                    .buttonStyle(SecondaryButton())
+                    .padding(.top, Space.m)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Space.xxl)
+        .padding(.vertical, 72)
+        .frame(maxWidth: .infinity)
+    }
+
+    static func offline(_ retry: @escaping () -> Void) -> EmptyNote {
+        EmptyNote(sticker: "unplugged", title: "Couldn't load this", text: "Check your connection and try again.", action: retry)
+    }
+}
+
+// MARK: Choosing
+
+/// Names in a row with a line under the chosen one: sections of the news, sticker groups.
+struct TextTabs<ID: Hashable>: View {
+    let items: [(id: ID, title: String)]
+    @Binding var selection: ID
+    @Namespace private var marks
+
+    var body: some View {
+        ScrollViewReader { scroller in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 22) {
+                    ForEach(items, id: \.id) { item in
+                        tab(item.id, item.title)
+                    }
+                }
+                .padding(.horizontal, gutter)
+            }
+            .onChange(of: selection) { _, chosen in
+                withAnimation(.snappy(duration: 0.3)) { scroller.scrollTo(chosen, anchor: .center) }
+            }
+        }
+        .overlay(alignment: .bottom) { Hairline() }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func tab(_ id: ID, _ title: String) -> some View {
+        let isOn = id == selection
+        return Button {
+            withAnimation(.snappy(duration: 0.25)) { selection = id }
+        } label: {
+            Text(title)
+                .textStyle(.label)
+                .foregroundStyle(isOn ? Color.ink : Color.muted)
+                .frame(minHeight: 44)
+                .overlay(alignment: .bottom) {
+                    if isOn {
+                        Capsule().fill(.tint).frame(height: 2.5).matchedGeometryEffect(id: "mark", in: marks)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .id(id)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Small choices next to each other: chart periods, market sectors.
+struct Pill: View {
     let title: String
     let isOn: Bool
+    var fillsWidth = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.subheading(14, relativeTo: .subheadline))
-                .foregroundStyle(isOn ? Color.white : Color.ink)
-                .padding(.horizontal, 15)
-                .padding(.vertical, 9)
-                .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.fill), in: Capsule())
+                .textStyle(.eyebrow)
+                .foregroundStyle(isOn ? Color.ink : Color.muted)
+                .padding(.horizontal, fillsWidth ? 0 : Space.m)
+                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 34)
+                .background(isOn ? Color.fill : Color.clear, in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
+
+// MARK: Loading
+
+/// Grey shapes where the content will be. They breathe slowly, or stand still for people who asked for less motion.
+struct Skeleton<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.accessibilityReduceMotion) private var isStill
+    @State private var isDim = false
+
+    var body: some View {
+        content
+            .opacity(isDim ? 0.5 : 1)
+            .animation(isStill ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: isDim)
+            .onAppear { if !isStill { isDim = true } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Loading")
+    }
+}
+
+struct Bone: View {
+    var width: CGFloat?
+    var height: CGFloat = 14
+    var radius: CGFloat = 5
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius)
+            .fill(Color.fill)
+            .frame(maxWidth: width ?? .infinity)
+            .frame(height: height)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Rows with a round logo: markets, stations, services.
+struct RowsSkeleton: View {
+    var count = 8
+
+    var body: some View {
+        Skeleton {
+            VStack(spacing: Space.xl) {
+                ForEach(0..<count, id: \.self) { _ in
+                    HStack(spacing: Space.m) {
+                        Circle().fill(Color.fill).frame(width: 40, height: 40)
+                        VStack(spacing: Space.s) {
+                            Bone(width: 150)
+                            Bone(width: 60, height: 10)
+                        }
+                        Bone(width: 64).frame(width: 64)
+                    }
+                }
+            }
+            .padding(.horizontal, gutter)
+            .padding(.vertical, Space.l)
+        }
+    }
+}
+
+// MARK: Web pages
 
 struct SafariView: UIViewControllerRepresentable {
     let url: URL
@@ -123,66 +208,8 @@ struct WebPage: Identifiable {
     var id: String { url.absoluteString }
 }
 
-/// What is playing, just above the tab bar.
-struct MiniPlayer: ViewModifier {
-    @Environment(Player.self) private var player
-
-    func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if let track = player.track {
-                HStack(spacing: 12) {
-                    Picture(url: API.image(track.image), sticker: track.isLive ? "radio" : "podcast")
-                        .frame(width: 42, height: 42)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(track.title).font(.subheading(14, relativeTo: .subheadline)).foregroundStyle(Color.ink)
-                        Text(player.failed ? "This can't be played right now" : track.subtitle)
-                            .font(.caption)
-                            .foregroundStyle(player.failed ? Color.down : Color.muted)
-                    }
-                    .lineLimit(1)
-                    Spacer(minLength: 0)
-                    Button { player.toggle(track) } label: {
-                        Image(systemName: player.isPlaying && !player.failed ? "pause.fill" : "play.fill")
-                            .frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(player.isPlaying && !player.failed ? "Pause" : "Play")
-                    Button { player.stop() } label: {
-                        Image(systemName: "xmark").font(.footnote.weight(.semibold)).frame(width: 36, height: 44)
-                    }
-                    .accessibilityLabel("Stop")
-                }
-                .foregroundStyle(Color.ink)
-                .padding(.leading, 10)
-                .padding(.trailing, 6)
-                .padding(.vertical, 8)
-                .floatingPanel()
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
-            }
-        }
-    }
-}
-
 extension View {
-    func miniPlayer() -> some View { modifier(MiniPlayer()) }
-
-    /// Glass on iOS 26, like the tab bar below it; a white card with a soft shadow before that.
-    @ViewBuilder fileprivate func floatingPanel() -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            glassEffect(.regular, in: .rect(cornerRadius: 22))
-        } else {
-            whitePanel()
-        }
-        #else
-        whitePanel()
-        #endif
-    }
-
-    private func whitePanel() -> some View {
-        background(.white, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.line))
-            .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+    func webPage(_ page: Binding<WebPage?>) -> some View {
+        sheet(item: page) { SafariView(url: $0.url).ignoresSafeArea() }
     }
 }

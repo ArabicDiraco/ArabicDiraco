@@ -41,19 +41,33 @@ export function newsQuery(name: string): string {
 const figure = (label: string, value: string) => ({ label, value });
 const known = (list: { label: string; value: string }[]) => list.filter((f) => f.value && f.value !== '—');
 
+/** Where a price is between a low and a high; the app draws it as a bar. */
+export interface Span {
+  label: string;
+  low: number;
+  high: number;
+}
+const span = (label: string, low: number | null | undefined, high: number | null | undefined): Span[] =>
+  typeof low === 'number' && typeof high === 'number' && high > low ? [{ label, low, high }] : [];
+
 function chartOf(range: string, ranges: readonly string[], points: PricePoint[]) {
   return { ranges, range, points: thin(points), rangeChange: seriesChange(points) };
 }
 
-export function appStockPage(symbol: string, name: string, q: StockQuote | null, p: StockProfile | null, range: string, ranges: readonly string[], points: PricePoint[]) {
+/** The exchanges have codes; people know them by name. */
+const EXCHANGES: Record<string, string> = { XNAS: 'Nasdaq', XNYS: 'NYSE', ARCX: 'NYSE Arca', XASE: 'NYSE American', BATS: 'Cboe' };
+
+export function appStockPage(symbol: string, name: string, q: StockQuote | null, p: StockProfile | null, range: string, ranges: readonly string[], points: PricePoint[], year: { low: number; high: number } | null = null) {
   const row: AssetRow = q
     ? { ...stockRow(q, nobody), name }
     : { kind: 'stock', id: symbol, ticker: symbol, name, image: null, price: null, changePercent: null, href: `/markets/stocks/${encodeURIComponent(symbol)}`, watched: false };
   return {
     asset: appAsset(row),
-    line: [symbol, p?.exchange?.replace(/^X/, '')].filter(Boolean).join(' · '),
+    line: [symbol, p?.exchange && (EXCHANGES[p.exchange] ?? p.exchange)].filter(Boolean).join(' · '),
     changeText: q ? `${formatChange(q.change)} (${formatPercent(q.changePercent)})` : null,
     note: q ? `Close of ${tradingDay(q.asOf)} · US dollars` : 'No recent price for this stock.',
+    asOf: q?.asOf ?? null,
+    spans: [...span('Day range', q?.low, q?.high), ...span('52-week range', year?.low, year?.high)],
     chart: chartOf(range, ranges, points),
     figures: known([
       figure('Open', formatPrice(q?.open)),
@@ -82,6 +96,8 @@ export function appCoinPage(c: CryptoCoin, range: string, ranges: readonly strin
     line: [c.symbol, c.rank && `Rank #${c.rank}`].filter(Boolean).join(' · '),
     changeText: `${formatPercent(c.change24h)} in 24 hours`,
     note: 'US dollars',
+    asOf: null,
+    spans: span('24-hour range', c.low24h, c.high24h),
     chart: chartOf(range, ranges, points),
     figures: known([
       figure('Market cap', formatCompact(c.marketCap)),

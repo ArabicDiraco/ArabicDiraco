@@ -318,7 +318,7 @@
       </svg>
     </button>
   {:else}
-    <button class="send like" type="button" aria-label="Send a thumbs up" on:click={() => send('👍')}>👍</button>
+    <button class="send like" type="button" aria-label="Send a thumbs up" on:click={() => sendSticker('like')}><Sticker name="like" size="2.25rem" /></button>
   {/if}
 </form>
 
@@ -640,11 +640,6 @@
   .send svg {
     width: 1.4rem;
     height: 1.4rem;
-  }
-
-  .send.like {
-    font-size: 1.45rem;
-    line-height: 1;
   }
 
   .sr-only {

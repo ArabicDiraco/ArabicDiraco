@@ -77,6 +77,12 @@ function head(eye = 'open', mouth = 'smile') {
 const hand = (x, y) => c(x, y, 7, SKIN);
 const person = (eye, mouth) => wing + body + head(eye, mouth);
 
+const thumb =
+    s(PALM, 'M14 60H36V96H14Z') +
+    s(SKIN, 'M36 62C46 56 52 42 53 26C54 14 70 16 70 30C70 38 68 44 66 50H92C104 50 104 64 95 65C103 67 101 79 92 79C98 82 95 92 87 91C90 96 86 101 80 101H54C46 101 42 96 36 95Z') +
+    l('M78 65H94M77 79H91M76 91H86', INK, 3) +
+    c(25, 86, 2.5, PAPER, 0);
+
 /* ---- The pack ---- */
 
 const drawings = {
@@ -93,11 +99,10 @@ const drawings = {
     at(14, -4, 0.74, person('shut') + s(PAPER, 'M102 122C104 108 94 100 74 100L72 111C82 111 88 114 88 122Z') + hand(70, 105)) +
     word('shukran', 66, 124, 54, LEAF),
 
+  like: at(-2, 2, 1.06, thumb),
+
   tamam:
-    at(8, -8, 0.92, s(PALM, 'M14 60H36V96H14Z') +
-    s(SKIN, 'M36 62C46 56 52 42 53 26C54 14 70 16 70 30C70 38 68 44 66 50H92C104 50 104 64 95 65C103 67 101 79 92 79C98 82 95 92 87 91C90 96 86 101 80 101H54C46 101 42 96 36 95Z') +
-    l('M78 65H94M77 79H91M76 91H86', INK, 3) +
-    c(25, 86, 2.5, PAPER, 0)) +
+    at(8, -8, 0.92, thumb) +
     word('tamam', 78, 126, 66, PALM),
 
   mabrook:

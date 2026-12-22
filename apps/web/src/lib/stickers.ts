@@ -17,6 +17,7 @@ export const stickers = {
   shukran: { label: 'Thank you', ar: 'شكراً', group: 'messenger' },
   sleepy: { label: 'Sleepy', ar: 'نعسان', group: 'messenger' },
   lost: { label: 'Lost', ar: 'ضايع', group: 'messenger' },
+  like: { label: 'Thumbs up', ar: 'لايك', group: 'life' },
   tamam: { label: 'All good', ar: 'تمام', group: 'life' },
   mabrook: { label: 'Congratulations', ar: 'مبروك', group: 'life' },
   meetings: { label: 'Coffee pot', ar: 'دلّة', group: 'life' },

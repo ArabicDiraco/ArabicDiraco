@@ -50,6 +50,17 @@ export async function keepMessage(message: Message): Promise<string | null> {
   }
 }
 
+/** Whether this server has a place for messages. */
+export function inboxAvailable(): boolean {
+  if (sharedAvailable()) return true;
+  try {
+    lastingDb('social.db', 'There is no place to keep messages.');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const WINDOW_MS = 10 * 60_000;
 const MAX_IN_WINDOW = 5;
 const sentBy = new Map<string, number[]>();

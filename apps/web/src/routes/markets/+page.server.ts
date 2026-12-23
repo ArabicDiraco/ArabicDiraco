@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { INDEX_FUNDS } from '$lib/markets/catalog';
 import { getTopCoins } from '$lib/server/markets/crypto';
+import { getRates } from '$lib/server/markets/currencies';
 import { getCatalogQuotes, getStockQuotes, stocksAvailable } from '$lib/server/markets/stocks';
 import { getWatchlist } from '$lib/server/markets/watchlist';
 import { coinRow, stockRow, watchedSet, watchlistRows } from '$lib/server/markets/rows';
@@ -16,11 +17,12 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
   const items: WatchItem[] = locals.user ? await getWatchlist(locals.user.id).catch(() => []) : [];
   const watched = watchedSet(items);
 
-  const [indices, stocks, coins, practice] = await Promise.allSettled([
+  const [indices, stocks, coins, practice, rates] = await Promise.allSettled([
     stocksAvailable() ? getStockQuotes(INDEX_FUNDS.map((f) => f.symbol)) : Promise.reject(new Error('off')),
     stocksAvailable() ? getCatalogQuotes() : Promise.reject(new Error('off')),
     getTopCoins(),
-    practiceInstruments(locals.arabicdiraco)
+    practiceInstruments(locals.arabicdiraco),
+    getRates()
   ]);
 
   const quotes = settled(stocks, []);
@@ -42,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
     /** Practice accounts are kept in the browser, without logging in. */
     onDevice: !apiConfigured(),
     watchlist: mine,
+    rates: settled(rates, null),
     stocksOk: stocks.status === 'fulfilled' && quotes.length > 0,
     cryptoOk: coins.status === 'fulfilled'
   };

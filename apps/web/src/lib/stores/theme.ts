@@ -10,11 +10,13 @@ function createThemeStore() {
 
   const { subscribe, set } = writable<Theme>(initialTheme);
 
+  /** Only what someone chose is kept. */
+  function keep(theme: Theme) {
+    if (browser) localStorage.setItem('arabicdiraco_theme', theme);
+  }
+
   function applyTheme(theme: Theme) {
     if (!browser) return;
-
-    localStorage.setItem('arabicdiraco_theme', theme);
-    document.cookie = `arabicdiraco_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
 
     const isDark =
       theme === 'dark' ||
@@ -31,12 +33,14 @@ function createThemeStore() {
     subscribe,
     set: (theme: Theme) => {
       set(theme);
+      keep(theme);
       applyTheme(theme);
     },
     toggle: () => {
       const current = browser ? (localStorage.getItem('arabicdiraco_theme') as Theme) || 'system' : 'system';
       const next: Theme = current === 'dark' ? 'light' : 'dark';
       set(next);
+      keep(next);
       applyTheme(next);
     },
     init: () => {

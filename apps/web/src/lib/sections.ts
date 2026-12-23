@@ -27,7 +27,8 @@ export const sectionGroups: { title: string; ar: string; items: SiteSection[] }[
     ar: 'المال والبيت',
     items: [
       { name: 'Markets', ar: 'أسواق', text: 'Stock and crypto prices, with a practice account.', href: '/markets', sticker: 'markets' },
-      { name: 'Online Banking', ar: 'خدمات بنكية', text: 'Accounts, cards and transfers.', href: '/Banking', sticker: 'bank' },
+      { name: 'Currencies and gold', ar: 'العملات والذهب', text: 'What the dirham is worth, and gold per gram.', href: '/markets/currencies', sticker: 'wallet' },
+      { name: 'Online Banking', ar: 'خدمات بنكية', text: 'Diraco Pay, the banking app we are building.', href: '/Banking', sticker: 'bank' },
       { name: 'HomeNet', ar: 'هوم نت', text: 'Homes to buy or rent in Dubai.', href: '/homenet', sticker: 'home' }
     ]
   },
@@ -37,7 +38,8 @@ export const sectionGroups: { title: string; ar: string; items: SiteSection[] }[
     items: [
       { name: 'Meetings', ar: 'لقاءات', text: 'Talks and events in and around Dubai.', href: '/meetings', sticker: 'meetings' },
       { name: 'Creators', ar: 'صنّاع المحتوى', text: 'Who writes, hosts and records here.', href: '/creators', sticker: 'creators' },
-      { name: 'Discover', ar: 'اكتشف', text: 'What others are reading and playing.', href: '/discover', sticker: 'discover' }
+      { name: 'Discover', ar: 'اكتشف', text: 'What others are reading and playing.', href: '/discover', sticker: 'discover' },
+      { name: 'Help', ar: 'مساعدة', text: 'Answers to questions, and a way to write to us.', href: '/support', sticker: 'hello' }
     ]
   }
 ];

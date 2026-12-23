@@ -16,6 +16,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   const channel = typeof body.channel === 'string' ? body.channel : 'link';
-  const result = await recordShare(contentType, contentId, locals.user?.id ?? null, channel);
-  return json(result, { headers: { 'cache-control': 'no-store' } });
+  try {
+    const result = await recordShare(contentType, contentId, locals.user?.id ?? null, channel);
+    return json(result, { headers: { 'cache-control': 'no-store' } });
+  } catch {
+    // Sharing itself worked; this server only has no place to count it.
+    return new Response(null, { status: 204 });
+  }
 };

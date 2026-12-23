@@ -18,7 +18,7 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ contentId, contentType, channel })
       });
-      if (res.ok) {
+      if (res.status === 200) {
         const data = (await res.json()) as { shareCount: number };
         count = data.shareCount;
       }
@@ -35,8 +35,9 @@
         await navigator.share({ title, url: shareUrl });
         await record('native');
         return;
-      } catch {
-        // Fallback to clipboard
+      } catch (err) {
+        // Closing the share menu is not a reason to copy the link.
+        if ((err as Error).name === 'AbortError') return;
       }
     }
 
@@ -66,7 +67,7 @@
     <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
     <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
   </svg>
-  <span>{copied ? 'Link Copied!' : 'Share'}</span>
+  <span>{copied ? 'Link copied' : 'Share'}</span>
   {#if count > 0}<span class="count">{count}</span>{/if}
 </button>
 

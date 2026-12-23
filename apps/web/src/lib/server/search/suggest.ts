@@ -195,7 +195,7 @@ async function meetingSuggestions(q: string): Promise<MeetingSuggestion[]> {
 
 const PAGES: (PageSuggestion & { words: string })[] = [
   { label: 'HomeNet', hint: 'Real estate to buy and rent', href: '/homenet', words: 'homenet real estate properties homes villas apartments offices rent buy vastgoed huizen' },
-  { label: 'Online Banking', hint: 'Diraco Pay, invoices & bank accounts', href: '/Banking', words: 'banking online banking diraco pay invoice payments account bank betalen' },
+  { label: 'Online Banking', hint: 'Diraco Pay, not open yet', href: '/Banking', words: 'banking online banking diraco pay invoice payments account bank betalen' },
   { label: 'Markets', hint: 'Stocks and crypto prices', href: '/markets', words: 'markets stocks shares crypto prices beurs bourse' },
   { label: 'Invest', hint: 'Practice stocks & Diraco app orders', href: '/invest', words: 'invest investing practice trading orders stop loss' },
   { label: 'Crypto', hint: 'Top coins by market cap', href: '/markets/crypto', words: 'crypto coins bitcoin ethereum' },
@@ -207,6 +207,14 @@ const PAGES: (PageSuggestion & { words: string })[] = [
   { label: 'Podcasts', hint: 'Shows and episodes', href: '/podcasts', words: 'podcasts episodes shows' },
   { label: 'TV', hint: 'Video and live TV', href: '/tv', words: 'tv video television' },
   { label: 'Books', hint: 'Digital books', href: '/books', words: 'books boeken livres reading' },
+  { label: 'Currencies and gold', hint: 'What the dirham is worth, gold per gram', href: '/markets/currencies', words: 'currencies currency exchange rate dirham dollar euro rupee pound riyal gold silver koers goud valuta devises or' },
+  { label: 'Help', hint: 'Answers, and a way to write to us', href: '/support', words: 'help support contact question problem hulp aide klantenservice' },
+  { label: 'Settings', hint: 'What this browser keeps', href: '/settings', words: 'settings instellingen delete preferences' },
+  { label: 'Saved', hint: 'Stories and shows you kept', href: '/saved', words: 'saved bewaard favorites library' },
+  { label: 'Mortgage calculator', hint: 'What a home in Dubai costs a month', href: '/homenet/mortgage', words: 'mortgage calculator loan hypotheek credit' },
+  { label: 'What homes sold for', hint: 'Prices and rents by area in Dubai', href: '/homenet/market', words: 'dubai property prices rents areas yield huizenprijzen' },
+  { label: 'iPhone app', hint: 'What the app does', href: '/app', words: 'app iphone ios download' },
+  { label: 'Privacy', hint: 'What we keep about you', href: '/privacy', words: 'privacy data cookies' },
   { label: 'Messages', hint: 'Your chats', href: '/messages', words: 'messages chat inbox' }
 ];
 

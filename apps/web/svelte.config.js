@@ -8,6 +8,28 @@ const config = {
   kit: {
     // Netlify sets NETLIFY while it builds, its command line tool NETLIFY_LOCAL. Everywhere else (Docker) the site is a Node server.
     adapter: process.env.NETLIFY || process.env.NETLIFY_LOCAL ? netlify() : node({ out: 'build', precompress: true }),
+    /**
+     * What a page may load, for the browser to enforce: scripts only from this website, so that a script someone smuggles
+     * into a text does nothing. Pictures, sound and embedded players come from many publishers, always over https.
+     */
+    csp: {
+      mode: 'auto',
+      directives: {
+        'default-src': ['self'],
+        // The last one is what Svelte writes on pictures (`onerror="this.__e=event"`), so that an early error isn't lost.
+        'script-src': ['self', 'unsafe-hashes', 'sha256-7dQwUgLau1NFCCGjfn9FsYptB6ZtWxJin6VohGIu20I='],
+        'style-src': ['self', 'unsafe-inline'],
+        'img-src': ['self', 'https:', 'data:', 'blob:'],
+        'media-src': ['self', 'https:', 'blob:'],
+        'font-src': ['self'],
+        // The API of a developer runs on their own computer.
+        'connect-src': ['self', 'https:', 'wss:', 'http://localhost:*', 'ws://localhost:*'],
+        'frame-src': ['https:'],
+        'object-src': ['none'],
+        'base-uri': ['self'],
+        'frame-ancestors': ['self']
+      }
+    },
     alias: {
       $components: 'src/lib/components',
       $stores: 'src/lib/stores',

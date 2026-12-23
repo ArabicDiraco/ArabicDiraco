@@ -2,7 +2,7 @@
   import { enhance } from '$app/forms';
   import SeoHead from '$components/common/SeoHead.svelte';
   import Button from '$components/common/Button.svelte';
-  import { themeStore } from '$lib/stores/theme';
+  import KeptHere from '$components/settings/KeptHere.svelte';
 
   export let data;
   export let form;
@@ -12,11 +12,22 @@
 </script>
 
 <SeoHead
-  title="Account Settings — Arabic Diraco"
-  description="Manage your account profile, privacy, playback preferences, and active devices."
+  title="Settings — Arabic Diraco"
+  description="What this browser keeps for Arabic Diraco, and your account."
   noIndex={true}
 />
 
+{#if !data.user}
+  <div class="au-page">
+    <div class="visitor">
+      <h1 class="au-hero-big">Settings</h1>
+      {#if data.canLogIn}
+        <p class="visitor-note"><a href="/login?redirectTo=/settings" data-sveltekit-reload>Log in</a> to change your account.</p>
+      {/if}
+      <div class="visitor-kept"><KeptHere /></div>
+    </div>
+  </div>
+{:else}
 <div class="ad-band">
   <div class="ad-band-inner">
     <h1 class="ad-title">Settings</h1>
@@ -134,6 +145,8 @@
             </Button>
           </div>
         </form>
+
+        <div class="kept"><KeptHere /></div>
       </section>
     {:else if activeTab === 'security'}
       <section aria-labelledby="sec-section-title" class="settings-section">
@@ -190,8 +203,32 @@
     {/if}
   </div>
 </div>
+{/if}
 
 <style>
+  .visitor {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+
+  .visitor-note {
+    margin: 0.75rem 0 0;
+    color: var(--ad-muted);
+  }
+
+  .visitor-note a {
+    color: var(--ad-palm);
+    font-weight: 600;
+  }
+
+  .visitor-kept {
+    margin-top: 2.5rem;
+  }
+
+  .kept {
+    margin-top: 3rem;
+  }
+
   .settings-page {
     max-width: 760px;
     padding-top: 2rem;

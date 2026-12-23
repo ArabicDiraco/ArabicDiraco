@@ -5,6 +5,8 @@
   // Keep this page true: change it together with the code when we store or share something new.
   const updated = '23 December 2026';
   const email = (env.PUBLIC_PRIVACY_EMAIL || '').trim();
+
+  export let data;
 </script>
 
 <SeoHead
@@ -24,8 +26,8 @@
 
     <h2>In short</h2>
     <ul>
-      <li>You can read the news without an account.</li>
-      <li>We don't show ads, use advertising trackers or sell your data.</li>
+      <li>You can use the website without an account. What you save then stays in your own browser.</li>
+      <li>We don't show ads from other companies, use advertising trackers or sell your data.</li>
       <li>Our cookies are only for logging in and staying logged in.</li>
       <li>You can use the iPhone app without logging in. Stories you save then stay on your phone.</li>
     </ul>
@@ -35,6 +37,22 @@
       Our servers and hosting company receive your IP address and browser type, as with any website. We use them to send you
       the page, keep the site safe and stop abuse. We may count page views and plays to see what is read and heard. Those
       records can include a scrambled form of your IP address, your browser type and, if you are logged in, your account.
+    </p>
+
+    <h2>What stays in your browser</h2>
+    <p>
+      Without an account, your browser keeps what you save here: stories, shows, books, homes, the stocks and coins you follow and
+      your practice account, and also your volume, playback speed and reading settings. We don't get that list. When you open your
+      watchlist or your saved homes, your browser asks us for today's price of those stocks and coins, or for the details of those
+      homes, without saying who you are. You can see and delete it in <a href="/settings">Settings</a>.
+    </p>
+
+    <h2>When you write to us</h2>
+    <p>
+      The forms on <a href="/support">Help</a> and on HomeNet ask for your name, your email address and your message. The HomeNet
+      forms also ask for your phone number and what you are looking for, or about the home you want to sell or rent out. We use it
+      to answer you, for a home together with the agent for that home. We keep it until we no longer need it to help you, or until
+      you ask us to delete it; the number you get helps us find it.
     </p>
 
     <h2>When you have an account</h2>
@@ -54,12 +72,6 @@
     </ul>
     <p>We use this to run the parts of Diraco you use. You can turn personal recommendations off in <a href="/settings">Settings</a>.</p>
 
-    <h2>When you ask about a home</h2>
-    <p>
-      The HomeNet form asks for your name, email address, phone number, message and preferred date. You don't need an account. We
-      use it, with the agent for that home, to answer you.
-    </p>
-
     <h2>The iPhone app</h2>
     <p>
       The app gets news, radio, podcasts and prices from our website, so our servers receive your IP address. Without
@@ -78,20 +90,24 @@
       run them receive your wallet address and IP address. Everything on a blockchain is public and can't be deleted.
     </p>
 
-    <h2>Cookies and storage in your browser</h2>
+    <h2>Cookies</h2>
+    <p>Without an account you get no cookies from us.</p>
     <ul>
       <li><strong>Login cookies:</strong> keep you logged in for up to 30 days. Logging out removes them.</li>
       <li><strong>Short login cookies:</strong> used while you log in, for 15 minutes or less.</li>
-      <li><strong>Browser storage:</strong> remembers your theme, volume, playback speed and reading settings. It is not sent to us.</li>
     </ul>
 
     <h2>Other companies involved</h2>
     <p>These companies receive data because of how the site works. Each has its own privacy policy.</p>
     <ul>
-      <li><strong>Netlify and Turso</strong> host the website and its database.</li>
-      <li><strong>ipwho.is</strong> may receive your IP address to tell us which country you are in, because some countries can't use the site.</li>
+      <li>
+        <strong>Netlify and Turso</strong> host the website, its database and the messages you send us.
+        {#if data.hostKnowsCountry}Netlify also tells us which country you are in, because some countries can't use the site.{/if}
+      </li>
+      {#if !data.hostKnowsCountry}
+        <li><strong>ipwho.is</strong> may receive your IP address to tell us which country you are in, because some countries can't use the site.</li>
+      {/if}
       <li><strong>AUTHENTIC</strong> handles login when you use it.</li>
-      <li><strong>Google Fonts</strong> sends the site's lettering, so Google receives your IP address.</li>
       <li><strong>Luma</strong> handles registration for meetings. What you type in its form goes to Luma.</li>
       <li>
         <strong>logo.dev and CoinGecko</strong> send the logos of companies and coins on the market pages, so they receive your IP
@@ -127,7 +143,7 @@
       {#if email}
         Write to <a href="mailto:{email}">{email}</a>.
       {:else}
-        Reach us through the <a href="/contact">contact page</a>.
+        Write to us with the form on <a href="/support?about=privacy#write">Help</a>.
       {/if}
       If we change this page, we change the date at the top.
     </p>

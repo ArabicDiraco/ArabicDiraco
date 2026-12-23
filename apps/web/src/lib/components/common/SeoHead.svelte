@@ -1,7 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
 
-  export let title: string = 'Global Media Platform';
+  export let title: string = '';
   export let description: string = 'News, podcasts, live radio, books, markets, online banking and homes from Arabic Diraco.';
   /** Only for a page that is also somewhere else; otherwise it is the page's own address. */
   export let canonicalUrl: string | undefined = undefined;

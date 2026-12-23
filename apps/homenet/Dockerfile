@@ -10,10 +10,12 @@ RUN printf 'node-linker=hoisted\n' > .npmrc
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
+COPY packages/geo-guard ./packages/geo-guard
 COPY apps/homenet ./apps/homenet
 
-RUN pnpm install --filter @arabicdiraco/sdk... --filter @arabicdiraco/homenet...
+RUN pnpm install --filter @arabicdiraco/sdk... --filter @arabicdiraco/geo-guard... --filter @arabicdiraco/homenet...
 RUN pnpm -C packages/arabicdiraco-sdk-typescript run build
+RUN pnpm -C packages/geo-guard run build
 RUN pnpm -C apps/homenet run build
 
 # ==============================================================================
@@ -34,6 +36,7 @@ COPY --from=builder --chown=node:node /app/apps/homenet/build ./build
 COPY --from=builder --chown=node:node /app/apps/homenet/package.json ./package.json
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
+COPY --from=builder --chown=node:node /app/packages/geo-guard ./packages/geo-guard
 
 RUN mkdir -p /data/uploads && chown -R node:node /data
 

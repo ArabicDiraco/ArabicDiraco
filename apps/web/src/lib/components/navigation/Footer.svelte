@@ -43,13 +43,17 @@
   ];
 
   const extraMoreLinks: PublicNavigationLink[] = [
+    { label: 'Help', href: '/support', external: false },
     { label: 'All sections', href: '/overview', external: false },
     { label: 'Invest', href: '/invest', external: false },
     { label: 'HomeNet', href: '/homenet', external: false },
     { label: 'Markets', href: '/markets', external: false },
+    { label: 'Currencies and gold', href: '/markets/currencies', external: false },
+    { label: 'Online Banking', href: '/Banking', external: false },
     { label: 'Meetings', href: '/meetings', external: false },
     { label: 'iPhone app', href: '/app', external: false },
     { label: 'Stickers', href: '/stickers', external: false },
+    { label: 'Settings', href: '/settings', external: false },
     { label: 'Privacy', href: '/privacy', external: false }
   ];
 

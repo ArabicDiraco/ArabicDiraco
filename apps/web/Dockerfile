@@ -13,11 +13,13 @@ RUN printf 'node-linker=hoisted\n' > .npmrc
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
 COPY packages/prysel-sso ./packages/prysel-sso
+COPY packages/geo-guard ./packages/geo-guard
 COPY apps/web ./apps/web
 
-RUN pnpm install --filter @arabicdiraco/sdk... --filter @prysel/sso... --filter @arabicdiraco/web...
+RUN pnpm install --filter @arabicdiraco/sdk... --filter @prysel/sso... --filter @arabicdiraco/geo-guard... --filter @arabicdiraco/web...
 RUN pnpm -C packages/arabicdiraco-sdk-typescript run build
 RUN pnpm -C packages/prysel-sso run build
+RUN pnpm -C packages/geo-guard run build
 RUN pnpm -C apps/web run build
 
 # ==============================================================================
@@ -36,6 +38,7 @@ COPY --from=builder --chown=node:node /app/apps/web/package.json ./package.json
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
 COPY --from=builder --chown=node:node /app/packages/prysel-sso ./packages/prysel-sso
+COPY --from=builder --chown=node:node /app/packages/geo-guard ./packages/geo-guard
 
 USER node
 

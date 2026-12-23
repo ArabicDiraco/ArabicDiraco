@@ -35,9 +35,9 @@
 
   // The first page of each section has the soft sky of the iPhone app. Stories and HomeNet, which has its own colours, don't.
   const skyRoutes = new Set([
-    '/', '/news', '/news/category/[category]', '/overview', '/discover', '/markets', '/markets/stocks', '/markets/crypto', '/markets/watchlist',
+    '/', '/news', '/news/category/[category]', '/overview', '/discover', '/markets', '/markets/stocks', '/markets/crypto', '/markets/currencies', '/markets/watchlist',
     '/radio', '/podcasts', '/audio', '/tv', '/books', '/playlists', '/creators', '/meetings', '/stickers', '/search', '/saved', '/profile',
-    '/settings', '/notifications', '/invest', '/invest/account', '/app', '/Banking'
+    '/settings', '/notifications', '/invest', '/invest/account', '/app', '/Banking', '/support'
   ]);
   $: hasSky = skyRoutes.has($page.route.id ?? '');
 

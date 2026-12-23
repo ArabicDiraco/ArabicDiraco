@@ -9,10 +9,12 @@ RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
+COPY packages/geo-guard ./packages/geo-guard
 COPY apps/admin ./apps/admin
 
-RUN pnpm install --filter @arabicdiraco/sdk... --filter @arabicdiraco/admin...
+RUN pnpm install --filter @arabicdiraco/sdk... --filter @arabicdiraco/geo-guard... --filter @arabicdiraco/admin...
 RUN pnpm -C packages/arabicdiraco-sdk-typescript run build
+RUN pnpm -C packages/geo-guard run build
 RUN pnpm -C apps/admin run build
 
 # ==============================================================================

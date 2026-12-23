@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import Sticker from './Sticker.svelte';
 
   export let statusCode: number = 500;
@@ -6,6 +7,8 @@
   export let message: string = 'We could not load this page. Please try again.';
   export let requestId: string | undefined = undefined;
   export let onRetry: (() => void) | undefined = undefined;
+
+  $: tell = `/support?about=site&from=${encodeURIComponent($page.url.pathname)}#write`;
 </script>
 
 <div class="error-state" role="alert">
@@ -27,6 +30,7 @@
       <a href="/overview" class="ad-btn ad-btn--auto ad-btn--outline">See all sections</a>
     {/if}
   </div>
+  <p class="tell">Did a link on our website bring you here? <a href={tell}>Tell us</a></p>
 </div>
 
 <style>
@@ -54,6 +58,17 @@
     margin-top: 0.75rem;
     font-size: 0.8125rem;
     color: var(--ad-muted);
+  }
+
+  .tell {
+    margin-top: 1.75rem;
+    font-size: 0.9375rem;
+    color: var(--ad-muted);
+  }
+
+  .tell a {
+    color: var(--ad-palm);
+    font-weight: 600;
   }
 
   .actions {

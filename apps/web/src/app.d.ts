@@ -11,6 +11,10 @@ declare global {
       apiNote?: import('$lib/server/apiSession').ApiAccessNote | null;
       siteSessionToken?: string;
     }
+    interface Platform {
+      /** What Netlify tells about a request; not there on a server of our own. */
+      context?: { geo?: { country?: { code?: string } } };
+    }
     interface PageData {
       user?: UserProfile | null;
       title?: string;

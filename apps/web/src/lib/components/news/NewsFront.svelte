@@ -3,10 +3,11 @@
    * Front page of the news section (also used on `/` and per category):
    * - Default (`/news`): breaking bar, date + title, section tabs, Recommended, Cover story + Latest, More stories.
    * - `leadWithCover` (`/`): leads immediately with Cover story + Latest at the top of the screen,
-   *   then mixes Breaking, Date + News + section tabs, Recommended, and More stories below.
+   *   then mixes Breaking, Date + News + section tabs, Recommended, pictures of the app, and More stories below.
    */
   import type { Article } from '@arabicdiraco/sdk';
   import CoverArt from '$components/audio/CoverArt.svelte';
+  import AppShelf from '$components/home/AppShelf.svelte';
   import SectionShelf from '$components/home/SectionShelf.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import BreakingTicker from './BreakingTicker.svelte';
@@ -146,7 +147,7 @@
         description={query ? 'Try another word, or browse the sections above.' : 'There are no stories in this section right now.'}
       />
     </div>
-    {#if leadWithCover && !query}<SectionShelf />{/if}
+    {#if leadWithCover && !query}<SectionShelf /><AppShelf />{/if}
   {:else}
     {#if !coverFirst}
       {#if recommended.length > 0}
@@ -195,6 +196,8 @@
         </section>
       {/if}
     {/if}
+
+    {#if coverFirst}<AppShelf />{/if}
 
     {#if rest.length > 0}
       <section class="au-section" id="nw-more" aria-labelledby="nw-more-title">

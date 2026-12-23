@@ -46,7 +46,6 @@
     max-width: var(--container-max);
     margin: 0 auto;
     padding: 2rem var(--gutter);
-    background: var(--ad-band);
   }
 
   .dir-ar {

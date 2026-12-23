@@ -29,6 +29,14 @@
   $: inChat = $page.url.pathname === '/messages' || $page.url.pathname.startsWith('/messages/');
   $: secure = secureRoutes.some((r) => $page.url.pathname === r || $page.url.pathname.startsWith(`${r}/`));
 
+  // The first page of each section has the soft sky of the iPhone app. Stories and HomeNet, which has its own colours, don't.
+  const skyRoutes = new Set([
+    '/', '/news', '/news/category/[category]', '/overview', '/discover', '/markets', '/markets/stocks', '/markets/crypto', '/markets/watchlist',
+    '/radio', '/podcasts', '/audio', '/tv', '/books', '/playlists', '/creators', '/meetings', '/stickers', '/search', '/saved', '/profile',
+    '/settings', '/notifications', '/invest', '/invest/account', '/app', '/Banking'
+  ]);
+  $: hasSky = skyRoutes.has($page.route.id ?? '');
+
   onMount(() => {
     if (typeof window !== 'undefined') {
       (window as any).__ARABICDIRACO_API_URL__ = data.apiUrl;
@@ -61,7 +69,7 @@
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="app-shell" class:has-player={!!$playerStore.currentTrack}>
+<div class="app-shell" class:has-sky={hasSky} class:has-player={!!$playerStore.currentTrack}>
   <Header user={data.user} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} navigation={data.navigation} />
 
   <main id="main-content" class="app-content">

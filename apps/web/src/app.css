@@ -46,6 +46,11 @@
   --ad-error-bg: #fdecec;
   --ad-success: #2e7d4f;
   --ad-success-bg: #e9f5ee;
+  /* From the iPhone app: the soft sky behind the first pages, and the navy of Diraco Pay */
+  --sky: linear-gradient(90deg, #cfe3f8, #e2dff4, #fde3d6);
+  --pay-navy: #0b1d2c;
+  --pay-card: #12314a;
+  --pay-text: #a9b8c6;
   --ad-heading-font: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --ad-arabic-font: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
 
@@ -263,6 +268,51 @@ input, select, textarea {
   max-width: calc(var(--container-max) + 2px);
   margin: 0 auto;
   border-inline: 1px solid var(--ad-line);
+}
+
+/* The sky of the iPhone app (Theme.swift). The layout sets this class on the first page of each section.
+   The bar at the top has the full colour, and it fades out behind the title. */
+.has-sky {
+  --ad-muted: #5c616a;
+  --ad-palm: var(--ad-palm-hover);
+}
+
+.has-sky .ad-topbar {
+  --ad-fill: rgba(255, 255, 255, 0.7);
+  background: var(--sky);
+  border-bottom-color: transparent;
+}
+
+.has-sky .app-content {
+  position: relative;
+  isolation: isolate;
+}
+
+.has-sky .app-content::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 22rem;
+  background: var(--sky);
+  -webkit-mask-image: linear-gradient(#000, transparent);
+  mask-image: linear-gradient(#000, transparent);
+}
+
+/* The grey title band would hide it. */
+.has-sky .ad-band {
+  background: none;
+  border-bottom-color: transparent;
+}
+
+@media (prefers-contrast: more) {
+  .has-sky .ad-topbar {
+    background: #ffffff;
+  }
+
+  .has-sky .app-content::before {
+    display: none;
+  }
 }
 
 .main-content {

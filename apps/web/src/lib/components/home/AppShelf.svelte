@@ -51,13 +51,13 @@
     height: 22rem;
     padding: 1.25rem 1.25rem 0;
     border-radius: var(--radius-lg);
-    background: var(--ad-band);
+    background: var(--sky);
     overflow: hidden;
-    transition: background 0.15s ease;
+    transition: opacity 0.15s ease;
   }
 
   a:hover .shot {
-    background: var(--ad-fill-hover);
+    opacity: 0.85;
   }
 
   img {

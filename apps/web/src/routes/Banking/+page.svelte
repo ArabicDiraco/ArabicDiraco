@@ -260,7 +260,6 @@
     gap: 2rem;
     min-height: 32rem;
     padding: 0 var(--gutter);
-    background: var(--ad-band);
     border-bottom: 1px solid var(--ad-line);
     overflow: hidden;
   }
@@ -651,13 +650,36 @@
   }
 
   /* Bottom CTA */
+  /* The navy of Diraco Pay in the app, from edge to edge on a phone */
   .bk-bottom {
+    margin: 3rem var(--gutter) 4rem;
     padding: 4rem var(--gutter);
+    border-radius: var(--radius-xl);
+    background: var(--pay-navy);
+    color: #ffffff;
     text-align: center;
+  }
+
+  .bk-bottom :global(.ad-btn) {
+    background: #ffffff;
+    color: var(--pay-navy);
+  }
+
+  .bk-bottom :global(.ad-btn--outline) {
+    background: var(--pay-card);
+    color: #ffffff;
+  }
+
+  @media (max-width: 640px) {
+    .bk-bottom {
+      margin: 0;
+      border-radius: 0;
+    }
   }
 
   .bk-bottom h2 {
     margin: 0;
+    color: inherit;
     font-family: var(--ad-heading-font);
     font-size: clamp(1.8rem, 3.2vw, 2.45rem);
     letter-spacing: -0.03em;
@@ -666,7 +688,7 @@
   .bk-bottom p {
     margin: 0.75rem auto 0;
     max-width: 36rem;
-    color: var(--ad-muted);
+    color: var(--pay-text);
   }
 
   .bk-bottom-actions {

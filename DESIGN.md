@@ -34,6 +34,9 @@ tokens. Don't hard-code colours, radii or shadows in components.
 | `--shadow-lg` | `0 2px 4px rgba(16,18,24,.04), 0 16px 40px rgba(16,18,24,.09)` | Card hover, floating panels |
 | `--radius-sm/md/lg/xl` | `6 / 10 / 14 / 18px` | Corners. **Never 4px.** |
 
+| `--sky` | blue `#cfe3f8`, lavender `#e2dff4`, peach `#fde3d6` | The soft sky of the iPhone app, see below |
+| `--pay-navy` / `--pay-card` / `--pay-text` | `#0b1d2c` / `#12314a` / `#a9b8c6` | One Diraco Pay panel, as in the app. Not for ordinary buttons or text |
+
 Shadows and greys are neutral. Never blue-tinted (`rgba(14, 42, 63, …)` is the old style).
 
 ## Components
@@ -48,6 +51,16 @@ Shadows and greys are neutral. Never blue-tinted (`rgba(14, 42, 63, …)` is the
 - **Bottom navigation** (`MobileNav.svelte`): a floating glass pill like iOS 26. See-through white, `blur(20px) saturate(180%)`, a light inner edge, and a soft grey pill behind the page you are on. Glass is for this bar only, not for cards or panels. The iPhone app uses Apple's own glass tab bar.
 - **Headings**: Plus Jakarta Sans, `letter-spacing: -0.015em`.
 - **Alerts**: 12px corners, tinted background, no thick left border.
+
+## The sky
+
+The first page of each section has the sky of the iPhone app: the three colours of the wing in the logo, full
+behind the bar at the top and gone below the title. The layout sets the class `has-sky` for the pages in `skyRoutes`
+(`src/routes/+layout.svelte`); the colours are in `app.css`. Add a new section's first page to that list.
+
+- Not on stories, the pages of one stock, station or book, forms, messages or HomeNet, which has its own colours.
+- No grey title band or grey hero on top of it. Buttons, cards and tabs stay as they are above.
+- Small grey text gets a little darker there, so it stays readable. It is off for people who ask for more contrast.
 
 ## Stickers
 

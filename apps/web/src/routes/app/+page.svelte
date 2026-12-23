@@ -143,7 +143,6 @@
     gap: 2rem;
     min-height: 32rem;
     padding: 0 var(--gutter);
-    background: var(--ad-band);
     border-bottom: 1px solid var(--ad-line);
     overflow: hidden;
   }

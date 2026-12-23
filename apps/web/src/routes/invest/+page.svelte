@@ -3,6 +3,7 @@
   import { invalidate } from '$app/navigation';
   import SeoHead from '$components/common/SeoHead.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
+  import { simInstruments } from '$lib/invest/simMarket';
   import { formatPercent, formatPrice, trend } from '$lib/markets/format';
   import type { BrokerageInstrument } from '@arabicdiraco/sdk';
 
@@ -11,7 +12,9 @@
   let query = '';
   let sector = '';
 
-  $: instruments = data.instruments as BrokerageInstrument[];
+  let now = 0;
+  // Without an API the browser works out the same prices itself.
+  $: instruments = data.onDevice && now ? simInstruments(now) : (data.instruments as BrokerageInstrument[]);
   $: sectors = [...new Set(instruments.map((i) => i.sector).filter((s): s is string => !!s))].sort();
   $: needle = query.trim().toLowerCase();
   $: rows = instruments.filter(
@@ -28,7 +31,9 @@
   let timer: ReturnType<typeof setInterval> | undefined;
   onMount(() => {
     timer = setInterval(() => {
-      if (document.visibilityState === 'visible') invalidate('invest:market');
+      if (document.visibilityState !== 'visible') return;
+      if (data.onDevice) now = Date.now();
+      else invalidate('invest:market');
     }, 20_000);
   });
   onDestroy(() => clearInterval(timer));
@@ -42,7 +47,7 @@
       <p class="au-hero-small">Practice investing</p>
       <h1 class="au-hero-big">Invest</h1>
     </div>
-    <a class="ad-btn ad-btn--auto acct" href="/invest/account">{data.signedIn ? 'Your practice account' : 'Open a practice account'}</a>
+    <a class="ad-btn ad-btn--auto acct" href="/invest/account">{data.signedIn || data.onDevice ? 'Your practice account' : 'Open a practice account'}</a>
   </header>
 
   <p class="sim" role="note">
@@ -156,11 +161,15 @@
     <ol>
       <li><strong>Practice money</strong><span>A practice account holds simulated US dollars. It is not a bank or brokerage account, and nothing in it can be paid out.</span></li>
       <li><strong>Real order types</strong><span>Market, limit, stop and stop-limit orders, with fees and limits, behave as they would at a broker, so you can learn how they work.</span></li>
-      <li><strong>Every move recorded</strong><span>Cash and shares come from a double-entry ledger, the same way a real brokerage keeps client money.</span></li>
+      {#if data.onDevice}
+        <li><strong>No account needed</strong><span>You start with $10,000 of practice money. What you buy and sell stays in this browser; nobody else can see it.</span></li>
+      {:else}
+        <li><strong>Every move recorded</strong><span>Cash and shares come from a double-entry ledger, the same way a real brokerage keeps client money.</span></li>
+      {/if}
     </ol>
     <p class="soon">
-      {data.signedIn ? 'Your practice account shows your practice money, holdings and orders.' : 'Sign in with your DIRACO account to open a practice account.'}
-      <a href="/invest/account">{data.signedIn ? 'Go to your practice account' : 'Get started'}</a>
+      {data.signedIn || data.onDevice ? 'Your practice account shows your practice money, holdings and orders.' : 'Sign in with your DIRACO account to open a practice account.'}
+      <a href="/invest/account">{data.signedIn || data.onDevice ? 'Go to your practice account' : 'Get started'}</a>
     </p>
   </section>
 

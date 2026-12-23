@@ -4,6 +4,7 @@ import { getTopCoins } from '$lib/server/markets/crypto';
 import { getCatalogQuotes, getStockQuotes, stocksAvailable } from '$lib/server/markets/stocks';
 import { getWatchlist } from '$lib/server/markets/watchlist';
 import { coinRow, stockRow, watchedSet, watchlistRows } from '$lib/server/markets/rows';
+import { apiConfigured } from '$lib/server/api';
 import { practiceInstruments } from '$lib/server/invest/practice';
 import type { WatchItem } from '$lib/markets/types';
 
@@ -38,6 +39,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
     instruments,
     watchedKeys: [...watched],
     signedIn: !!locals.user,
+    /** Practice accounts are kept in the browser, without logging in. */
+    onDevice: !apiConfigured(),
     watchlist: mine,
     stocksOk: stocks.status === 'fulfilled' && quotes.length > 0,
     cryptoOk: coins.status === 'fulfilled'

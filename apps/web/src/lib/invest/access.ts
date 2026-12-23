@@ -2,7 +2,13 @@
  * Whether a visitor can use a practice account on the website, and what to tell them when they can't.
  * Shared by the practice account page and the order ticket.
  */
-export type PracticeAccess = { state: 'signed-out' } | { state: 'no-api'; note: string | null } | { state: 'no-account' } | { state: 'ready' };
+export type PracticeAccess =
+  | { state: 'signed-out' }
+  | { state: 'no-api'; note: string | null }
+  | { state: 'no-account' }
+  | { state: 'ready' }
+  /** The website has no API: the account is kept in the visitor's browser, without logging in (`deviceAccount.ts`). */
+  | { state: 'device' };
 
 export interface AccessText {
   title: string;

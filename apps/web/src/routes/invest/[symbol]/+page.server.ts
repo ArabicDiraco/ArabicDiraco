@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import type { BrokerageOrderInput, BrokerageOrderSide, BrokerageOrderType, BrokerageTimeInForce } from '@arabicdiraco/sdk';
-import { formNumber, PRACTICE_SYMBOL, practiceAccess, practiceError, practiceFailure } from '$lib/server/invest/practice';
+import { formNumber, PRACTICE_SYMBOL, practiceAccess, practiceFailure, practiceInstrument } from '$lib/server/invest/practice';
 import {
   cancelDiracoAppOrder,
   checkUserDiracoBankAccount,
@@ -10,6 +10,7 @@ import {
   listDiracoAppOrders,
   verifyAndLinkDiracoBankAccount
 } from '$lib/server/diracoBank';
+import { canLogIn } from '$lib/server/loginWays';
 import type { PracticeAccess } from '$lib/invest/access';
 import type { TicketInput } from '$lib/invest/ticket';
 import { catalogEntry } from '$lib/markets/catalog';
@@ -31,13 +32,7 @@ export const load: PageServerLoad = async ({ params, url, locals, depends, setHe
   const appOrdersPromise = locals.user ? listDiracoAppOrders(locals.user.id, symbol).catch(() => []) : Promise.resolve([]);
   const watchedPromise = locals.user ? isWatched(locals.user.id, 'stock', symbol).catch(() => false) : Promise.resolve(false);
 
-  let detail;
-  try {
-    detail = await locals.arabicdiraco.brokerage.instrument(symbol, 265);
-  } catch (err) {
-    practiceError(err);
-  }
-
+  const detail = await practiceInstrument(locals.arabicdiraco, symbol);
   const [{ access, portfolio }, diracoBank, appOrders, watched] = await Promise.all([
     accountPromise,
     bankPromise,
@@ -51,6 +46,7 @@ export const load: PageServerLoad = async ({ params, url, locals, depends, setHe
     watched,
     realMarket: catalogEntry(symbol) ? `/markets/stocks/${encodeURIComponent(symbol)}` : null,
     signedIn: !!locals.user,
+    canLogIn: canLogIn(),
     diracoBank,
     diracoPayUrl: diracoPayUrl(),
     appOrders,

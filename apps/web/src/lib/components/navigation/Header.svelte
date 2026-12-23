@@ -133,8 +133,7 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(8px);
+    background: #ffffff;
     border-bottom: 1px solid var(--ad-line);
   }
 

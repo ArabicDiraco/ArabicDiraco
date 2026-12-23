@@ -60,6 +60,8 @@ behind the bar at the top and gone below the title. The layout sets the class `h
 
 - Not on stories, the pages of one stock, station or book, forms, messages or HomeNet, which has its own colours.
 - The colours drift very slowly, one way in a minute and then back. Not for people who ask for less motion. Nothing else on the page moves by itself.
+- The very top edge is plain lavender (`--sky-top`) and the three colours fade in below it, so that a phone's strip behind the
+  clock joins the page without a line.
 - The bar at the top turns white with its hairline as soon as someone scrolls.
 - No grey title band or grey hero on top of it. Buttons, cards and tabs stay as they are above.
 - Small grey text gets a little darker there, so it stays readable. It is off for people who ask for more contrast.

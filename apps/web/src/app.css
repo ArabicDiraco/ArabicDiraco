@@ -48,6 +48,8 @@
   --ad-success-bg: #e9f5ee;
   /* From the iPhone app: the soft sky behind the first pages, and the navy of Diraco Pay */
   --sky: linear-gradient(90deg, #e2eefb, #eeecf9, #feeee6);
+  /* The top edge: one plain colour, because a phone can only show one behind its clock */
+  --sky-top: #eeecf9;
   /* There and back, twice as wide as the page, so that it can drift */
   --sky-wide: linear-gradient(90deg, #e2eefb, #eeecf9, #feeee6, #eeecf9, #e2eefb) 0 0 / 200% 100%;
   --pay-navy: #0b1d2c;
@@ -288,11 +290,22 @@ input, select, textarea {
   position: absolute;
   inset: 0 0 -1px;
   z-index: -1;
-  background: var(--sky-wide);
+  background: linear-gradient(var(--sky-top), transparent) 0 0 / 100% 100%, var(--sky-wide);
   transition: opacity 0.25s ease;
 }
 
+/* Phones colour the strip behind the clock after the page, the bar or theme-color (+layout.svelte), depending on the version. */
+html:has(.has-sky:not(.is-scrolled)),
+html:has(.has-sky:not(.is-scrolled)) body {
+  background-color: var(--sky-top);
+}
+
+.has-sky {
+  background: #ffffff;
+}
+
 .has-sky:not(.is-scrolled) .ad-topbar {
+  background: var(--sky-top);
   --ad-fill: rgba(255, 255, 255, 0.7);
   border-bottom-color: transparent;
 }
@@ -343,6 +356,10 @@ input, select, textarea {
   .has-sky .ad-topbar::before,
   .has-sky .app-content::before {
     display: none;
+  }
+
+  :root {
+    --sky-top: #ffffff;
   }
 }
 

@@ -3,17 +3,20 @@
   import { deviceAccount, watchDevice } from '$lib/invest/deviceStore';
   import { forgetDeviceData, hasPreferences } from '$lib/stores/deviceData';
   import { deviceSaves } from '$lib/stores/deviceSaves';
+  import { readingNow } from '$lib/stores/reading';
 
   /** What this browser keeps for the website, with a way to delete it. */
 
   let ready = false;
   let preferences = false;
+  let books = 0;
   let sure = false;
   let done = false;
 
   onMount(() => {
     const stop = watchDevice();
     preferences = hasPreferences();
+    books = readingNow().length;
     ready = true;
     return stop;
   });
@@ -21,18 +24,20 @@
   $: count = (kinds: string[]) => $deviceSaves.filter((s) => kinds.includes(s.kind)).length;
   $: rows = [
     { name: 'Saved stories, shows and books', href: '/saved', value: amount(count(['content'])) },
+    { name: 'Books you are reading', href: '/books', value: amount(books) },
     { name: 'Stocks and coins you follow', href: '/markets/watchlist', value: amount(count(['stock', 'crypto'])) },
     { name: 'Saved homes', href: '/homenet/wishlist', value: amount(count(['home'])) },
     { name: 'Practice account', href: '/invest/account', value: $deviceAccount ? 'Yes' : 'None' },
     { name: 'Volume, speed and reading settings', href: null, value: preferences ? 'Yes' : 'None' }
   ];
-  $: anything = $deviceSaves.length > 0 || !!$deviceAccount || preferences;
+  $: anything = $deviceSaves.length > 0 || !!$deviceAccount || preferences || books > 0;
 
   const amount = (n: number) => (n ? String(n) : 'None');
 
   function forget() {
     forgetDeviceData();
     preferences = false;
+    books = 0;
     sure = false;
     done = true;
   }
@@ -56,7 +61,7 @@
       {#if done && !anything}
         <p class="ad-alert ad-alert--success">Everything is deleted.</p>
       {:else if sure}
-        <p>Your saves, your watchlist and your practice account will be gone for good.</p>
+        <p>Your saves, your watchlist, your place in books and your practice account will be gone for good.</p>
         <button type="button" class="ad-btn ad-btn--auto" on:click={forget}>Delete everything</button>
         <button type="button" class="ad-btn ad-btn--outline ad-btn--auto" on:click={() => (sure = false)}>Keep it</button>
       {:else if anything}

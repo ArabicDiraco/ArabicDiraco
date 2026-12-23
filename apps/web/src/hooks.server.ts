@@ -1,7 +1,7 @@
 import type { Handle } from '@sveltejs/kit';
 import { siteOrigin } from '$lib/server/siteOrigin';
 import { checkGeoAccess } from '@arabicdiraco/geo-guard';
-import { apiClient } from '$lib/server/api';
+import { siteContent } from '$lib/server/content';
 import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
 import { getAuthenticSessionUser } from '$lib/server/authenticSession';
 import { secureCookies } from '$lib/server/centralAuth';
@@ -48,7 +48,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     });
   }
 
-  const arabicdiraco = apiClient(event.fetch);
+  const arabicdiraco = siteContent(event.fetch);
 
   event.locals.arabicdiraco = arabicdiraco;
   event.locals.user = null;

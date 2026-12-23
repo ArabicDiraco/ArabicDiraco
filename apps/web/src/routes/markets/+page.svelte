@@ -361,8 +361,8 @@
                   <a class="mk-asset" href={item.href}>
                     <AssetMark kind={item.kind} symbol={item.symbol} image={item.image} size={36} />
                     <span class="mk-asset-text">
-                      <strong>{item.symbol}{#if item.practice} <small class="type-pill">Practice</small>{/if}{#if item.halted} <span class="halt">Halted</span>{/if}</strong>
-                      <span>{item.name}</span>
+                      <strong>{item.symbol}{#if item.halted} <span class="halt">Halted</span>{/if}</strong>
+                      <span>{#if item.practice}<b class="practice">Practice</b> · {/if}{item.name}</span>
                     </span>
                   </a>
                 </td>
@@ -791,7 +791,13 @@
   }
 
   .wrap {
+    position: relative;
     overflow-x: auto;
+  }
+
+  .practice {
+    font-weight: 600;
+    color: var(--ad-text);
   }
 
   .muted {

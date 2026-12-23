@@ -158,7 +158,7 @@
     name="q"
     autocomplete="off"
     spellcheck="false"
-    placeholder="Search stocks, crypto, homes, news…"
+    placeholder="Search news, coins, homes"
     aria-label="Search"
     role="combobox"
     aria-autocomplete="list"
@@ -293,8 +293,8 @@
     height: 2.75rem;
     padding: 0 2.5rem 0 2.625rem;
     border: 1px solid transparent;
-    border-radius: 0.375rem;
-    background: var(--ad-band);
+    border-radius: 12px;
+    background: var(--ad-fill);
     color: var(--ad-text);
     font: inherit;
     font-size: 0.9375rem;
@@ -309,8 +309,8 @@
   input:focus {
     outline: none;
     background: #ffffff;
-    border-color: var(--ad-palm);
-    box-shadow: 0 0 0 3px rgba(77, 116, 164, 0.18);
+    border-color: #cfd1d6;
+    box-shadow: 0 0 0 4px rgba(18, 20, 23, 0.06);
   }
 
   input::-webkit-search-decoration,

@@ -40,14 +40,15 @@
     <div>
       <h1 class="au-hero-big">Help</h1>
       <p class="lead">Look up your question, or <a href="#write">write to us</a>.</p>
-      <label class="search">
-        <span class="sr-only">Search the questions</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
-        <input type="search" bind:value={query} placeholder="For example: saved, gold, app" />
-      </label>
     </div>
-    <Sticker name="hello" size="clamp(7rem, 20vw, 11rem)" />
+    <Sticker name="hello" size="clamp(6.5rem, 16vw, 9rem)" />
   </header>
+
+  <label class="search">
+    <span class="sr-only">Search the questions</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+    <input type="search" bind:value={query} placeholder="For example: saved, gold, app" />
+  </label>
 
   <div class="ad-chips" role="group" aria-label="Subject">
     <button type="button" class="ad-chip" class:active={!topic} aria-pressed={!topic} on:click={() => (topic = '')}>All</button>
@@ -146,7 +147,6 @@
   .search {
     position: relative;
     display: block;
-    max-width: 32rem;
     margin-top: 1.25rem;
   }
 
@@ -178,7 +178,7 @@
   }
 
   .ad-chips {
-    margin-top: 1.75rem;
+    margin-top: 1.25rem;
   }
 
   .questions {

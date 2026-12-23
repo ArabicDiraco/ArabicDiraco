@@ -207,7 +207,6 @@ html {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scroll-behavior: smooth;
 }
 
 body {
@@ -1093,6 +1092,7 @@ a.ad-card:hover {
 }
 
 .au-see-all {
+  flex: none;
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--ad-muted);

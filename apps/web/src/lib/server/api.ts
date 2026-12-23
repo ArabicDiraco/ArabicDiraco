@@ -1,4 +1,4 @@
-import { ArabicDiracoClient } from '@arabicdiraco/sdk';
+import { ArabicDiracoClient, type ArabicDiracoClientOptions } from '@arabicdiraco/sdk';
 import { dev } from '$app/environment';
 
 /**
@@ -16,10 +16,10 @@ export const apiUrl = () => read('INTERNAL_ARABICDIRACO_API_URL') || browserApiU
 
 export const apiConfigured = () => !!apiUrl();
 
-/** A client for this server. Without an API every call fails at once. */
-export function apiClient(fetchImpl?: typeof fetch): ArabicDiracoClient {
-  return new ArabicDiracoClient({
-    baseUrl: apiUrl(),
-    customFetch: apiConfigured() ? fetchImpl : () => Promise.reject(new Error('This website has no API.'))
-  });
-}
+/** What a client on this server needs. Without an API every call fails at once. */
+export const apiOptions = (fetchImpl?: typeof fetch): ArabicDiracoClientOptions => ({
+  baseUrl: apiUrl(),
+  customFetch: apiConfigured() ? fetchImpl : () => Promise.reject(new Error('This website has no API.'))
+});
+
+export const apiClient = (fetchImpl?: typeof fetch) => new ArabicDiracoClient(apiOptions(fetchImpl));

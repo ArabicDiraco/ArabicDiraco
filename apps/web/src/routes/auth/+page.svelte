@@ -158,6 +158,10 @@
     text-align: center;
   }
 
+  .login-card > :global(.sticker) {
+    margin-inline: auto;
+  }
+
   .brand-row {
     display: flex;
     align-items: center;

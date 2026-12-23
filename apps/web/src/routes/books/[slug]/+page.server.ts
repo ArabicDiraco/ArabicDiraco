@@ -10,7 +10,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     }
 
     const [chapters, progress, social] = await Promise.all([
-      locals.arabicdiraco.getBookChapters(book.id).catch(() => []),
+      locals.arabicdiraco
+        .getBookChapters(book.id)
+        // This page shows the names only.
+        .then((list) => list.map((c) => ({ ...c, content: undefined, contentHtml: undefined, contentMarkdown: undefined })))
+        .catch(() => []),
       locals.user ? locals.arabicdiraco.getReadingProgress(book.id).catch(() => null) : null,
       getContentSocial('Book', book.id, locals.user?.id).catch(() => ({
         likeCount: 0,

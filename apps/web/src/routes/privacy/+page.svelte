@@ -42,7 +42,8 @@
     <h2>What stays in your browser</h2>
     <p>
       Without an account, your browser keeps what you save here: stories, shows, books, homes, the stocks and coins you follow and
-      your practice account, and also your volume, playback speed and reading settings. We don't get that list. When you open your
+      your practice account. It also keeps which books you are reading and how far you are, and your volume, playback speed and
+      reading settings, with or without an account. We don't get that list. When you open your
       watchlist or your saved homes, your browser asks us for today's price of those stocks and coins, or for the details of those
       homes, without saying who you are. You can see and delete it in <a href="/settings">Settings</a>.
     </p>

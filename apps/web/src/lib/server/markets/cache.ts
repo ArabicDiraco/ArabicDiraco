@@ -86,14 +86,26 @@ export function clearMarketCache() {
   inflight.clear();
 }
 
+/** What a provider answers when it is only busy; a moment later it often works. */
+const BUSY = new Set([429, 502, 503, 504]);
+const WAIT_MS = 1_200;
+
 export async function getJson(url: string, headers: Record<string, string> = {}): Promise<any> {
-  let res: Response;
-  try {
-    res = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(12_000) });
-  } catch {
-    throw new MarketError();
+  for (let again = false; ; again = true) {
+    let res: Response | null = null;
+    try {
+      res = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(12_000) });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      // A provider that takes too long is not asked twice: the visitor is waiting.
+      if ((err as Error).name === 'TimeoutError') again = true;
+    }
+    if (res?.status === 404) throw new MarketError('Not found.', 404);
+    if (again || (res && !BUSY.has(res.status))) {
+      // Only the name of the provider: an address can have a key in it.
+      console.warn(`[markets] No answer from ${new URL(url).host} (${res?.status ?? 'no connection'})`);
+      throw new MarketError();
+    }
+    await new Promise((resolve) => setTimeout(resolve, WAIT_MS));
   }
-  if (res.status === 404) throw new MarketError('Not found.', 404);
-  if (!res.ok) throw new MarketError();
-  return res.json();
 }

@@ -40,7 +40,7 @@ struct MarketsView: View {
                     loaded(markets)
                 }
             }
-            .paper()
+            .sky()
             .navigationTitle(title)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {

@@ -36,7 +36,8 @@ export const stickers = {
   bank: { label: 'Bank cards', ar: 'بطاقات', group: 'diraco' },
   technology: { label: 'Phone', ar: 'هاتف', group: 'diraco' },
   search: { label: 'Magnifier', ar: 'عدسة', group: 'diraco' },
-  unplugged: { label: 'Unplugged', ar: 'مقطوع', group: 'diraco' }
+  unplugged: { label: 'Unplugged', ar: 'مقطوع', group: 'diraco' },
+  wallet: { label: 'Wallet', ar: 'محفظة', group: 'diraco' }
 } as const satisfies Record<string, StickerInfo>;
 
 export type StickerName = keyof typeof stickers;

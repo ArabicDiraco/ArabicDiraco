@@ -40,6 +40,7 @@ struct StickersView: View {
         Info(id: "technology", label: "Phone", arabic: "هاتف", collection: .diraco),
         Info(id: "search", label: "Magnifier", arabic: "عدسة", collection: .diraco),
         Info(id: "unplugged", label: "Unplugged", arabic: "مقطوع", collection: .diraco),
+        Info(id: "wallet", label: "Wallet", arabic: "محفظة", collection: .diraco),
         Info(id: "made-with-claude", label: "Made with Claude", arabic: "صُنع مع كلود", collection: .claude),
         Info(id: "claude-inside", label: "Claude inside", arabic: "كلود بالداخل", collection: .claude),
         Info(id: "human-x-ai", label: "Human × AI", arabic: "الإنسان × الذكاء", collection: .claude),
@@ -84,7 +85,7 @@ struct StickersView: View {
                             Button { opened = sticker } label: {
                                 VStack(spacing: Space.s) {
                                     Sticker(name: sticker.id, size: 96)
-                                    Text(isArabicApp ? sticker.arabic : sticker.label).textStyle(.meta).foregroundStyle(Color.muted).lineLimit(1)
+                                    Text(isArabicApp ? sticker.arabic : sticker.label).textStyle(.meta).foregroundStyle(Color.muted).multilineTextAlignment(.center).lineLimit(2, reservesSpace: true)
                                 }
                                 .frame(maxWidth: .infinity)
                             }

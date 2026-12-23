@@ -23,7 +23,7 @@ struct ListenView: View {
                     .padding(.vertical, Space.m)
                 }
             }
-            .paper()
+            .sky()
             .navigationTitle(title)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountButton() } }
             .navigationDestination(for: Podcast.self) { PodcastView(podcast: $0) }

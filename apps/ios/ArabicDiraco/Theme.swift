@@ -46,6 +46,28 @@ private extension UIColor {
     }
 }
 
+/// The three colours of the wing in the logo, soft, gone before the content starts.
+private struct Sky: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.paper
+            if contrast != .increased {
+                LinearGradient(
+                    colors: [Color(light: 0xCFE3F8, dark: 0x16304A), Color(light: 0xE2DFF4, dark: 0x232240), Color(light: 0xFDE3D6, dark: 0x38231F)],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(height: 260)
+                .mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom) }
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: Measures
 
 /// Text, cards and controls all start on this line.
@@ -147,6 +169,9 @@ extension View {
 
     /// Pages, behind the content.
     func paper() -> some View { background(Color.paper) }
+
+    /// The page with a morning sky at the top: the first screens of a tab and of the wallet. Not under a photo.
+    func sky() -> some View { background { Sky() } }
 }
 
 extension String {

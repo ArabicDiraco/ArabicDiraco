@@ -55,3 +55,15 @@ struct PathLink<Content: View>: View {
         .webPage($webPage)
     }
 }
+
+/// Goes to another tab, such as from an empty Saved to the news.
+private struct OpenTabKey: EnvironmentKey {
+    static let defaultValue: (String) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    var openTab: (String) -> Void {
+        get { self[OpenTabKey.self] }
+        set { self[OpenTabKey.self] = newValue }
+    }
+}

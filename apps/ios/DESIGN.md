@@ -27,6 +27,10 @@ Each colour has a light and a dark value and changes by itself.
 | `palm` | section names, links | #4D74A4 | #8DB2DC |
 | `up` / `down` | prices only, always with an arrow | #2E7D4F / #C62828 | #4FC58C / #FF7069 |
 
+The page is white (`paper()`). The first screens of Listen, Markets, Saved and More, the account and the wallet have a soft sky at
+the top (`sky()`): the blue, lavender and peach of the logo's wing, gone after 260 points. Never under a photo, and not with
+Increase Contrast on. No other gradients.
+
 The main button uses the colour set in the admin (`.tint`). In the dark a custom colour gets lighter by itself. Company logos
 keep a light circle in the dark, as many of them are black.
 
@@ -68,8 +72,8 @@ In Arabic the Jakarta styles become IBM Plex Sans Arabic Bold, with more line he
 ## Wallet
 
 Ordinary app colours, not the navy of Diraco Pay: it is a different thing. `TestNote` stands on every screen with an amount, until
-the wallet has real money. The total stands on top and the address small under it. With test coins the total
-always says that they are worth nothing. Amounts are never rounded up. `ConfirmView` is the last
+the wallet has real money. The total stands on top and the address small under it. With test coins it also says
+that it is counted at the price of real ones. Amounts are never rounded up. `ConfirmView` is the last
 look before Face ID, for every kind of transaction. Tokens that somebody added never get the logo of a known coin.
 
 ## Diraco Pay

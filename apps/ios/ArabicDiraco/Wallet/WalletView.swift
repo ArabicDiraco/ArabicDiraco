@@ -5,12 +5,13 @@ struct WalletView: View {
     @Environment(Wallet.self) private var wallet
     @Environment(\.openURL) private var openURL
     @State private var hasCopied = false
+    @State private var showsEmpty = false
 
     var body: some View {
         Group {
             if let address = wallet.address { home(address) } else { WalletWelcome() }
         }
-        .paper()
+        .sky()
         .navigationTitle("Wallet")
         .navigationBarTitleDisplayMode(.inline)
         .task { await wallet.loadMarket() }
@@ -68,7 +69,7 @@ struct WalletView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             if !Networks.isRealMoney {
-                Text("At the price of real coins. Your test coins are worth nothing.").textStyle(.meta).foregroundStyle(Color.muted)
+                Text("Counted at the price of real coins").textStyle(.meta).foregroundStyle(Color.muted)
             }
             if isKnown, !total.isWhole {
                 Text("Some coins are not counted, because their price or amount is missing.").textStyle(.meta).foregroundStyle(Color.muted)
@@ -101,7 +102,9 @@ struct WalletView: View {
     private var coins: some View {
         let all = Networks.all.flatMap { wallet.coins(on: $0) }
         // What the person has comes first; the order within stays the same.
-        let sorted = all.filter { !(wallet.balances[$0.id] ?? .zero).isZero } + all.filter { (wallet.balances[$0.id] ?? .zero).isZero }
+        let own = all.filter { !(wallet.balances[$0.id] ?? .zero).isZero || !(wallet.saved[$0.id] ?? .zero).isZero || wallet.added.contains($0) }
+        let empty = all.filter { !own.contains($0) }
+        let sorted = own.isEmpty || showsEmpty ? own + empty : own
         return VStack(alignment: .leading, spacing: Space.xs) {
             SectionTitle("Coins")
             ForEach(sorted) { coin in
@@ -111,6 +114,12 @@ struct WalletView: View {
                 } else {
                     row(coin, isLast: coin.id == sorted.last?.id)
                 }
+            }
+            if !own.isEmpty, !empty.isEmpty {
+                Button(showsEmpty ? "Hide empty coins" : "Show empty coins") { withAnimation(.snappy) { showsEmpty.toggle() } }
+                    .textStyle(.label)
+                    .foregroundStyle(Color.palm)
+                    .frame(minHeight: 44)
             }
             if !wallet.silent.isEmpty {
                 Text("No answer from \(wallet.silent.map(networkName).sorted().formatted(.list(type: .and))). Those amounts can be old.")
@@ -134,6 +143,9 @@ struct WalletView: View {
                     .textStyle(.label, arabic: false)
                     .monospacedDigit()
                     .foregroundStyle(wallet.silent.contains(coin.network) ? Color.muted : Color.ink)
+                if let dollars = wallet.dollars(coin) {
+                    Text(verbatim: dollars.formatted(.currency(code: "USD"))).textStyle(.meta).monospacedDigit().foregroundStyle(Color.muted)
+                }
                 if let saved = wallet.saved[coin.id], !saved.isZero {
                     Text("+ \(saved.text(coin.decimals, atMost: 6)) in Earn").textStyle(.meta).monospacedDigit().foregroundStyle(Color.muted)
                 }

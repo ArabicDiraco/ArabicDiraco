@@ -38,6 +38,8 @@ struct RootView: View {
         let changes: Int
         let isActive: Bool
     }
+    /// The open tab. Nil until somebody chooses one.
+    @State private var tab: String?
 
     var body: some View {
         content
@@ -70,17 +72,21 @@ struct RootView: View {
             if let shot = Shot.name {
                 TabView(selection: .constant(Shot.tab(shot))) { tabs(config) }
             } else {
-                TabView { tabs(config) }.shrinksTabBarOnScroll()
+                TabView(selection: selection(config)) { tabs(config) }.shrinksTabBarOnScroll()
             }
             #else
-            TabView { tabs(config) }.shrinksTabBarOnScroll()
+            TabView(selection: selection(config)) { tabs(config) }.shrinksTabBarOnScroll()
             #endif
         }
     }
 
+    private func selection(_ config: AppConfig) -> Binding<String> {
+        Binding(get: { tab ?? config.tabs.first(where: \.visible)?.key ?? "news" }, set: { tab = $0 })
+    }
+
     private func tabs(_ config: AppConfig) -> some View {
         ForEach(config.tabs.filter(\.visible)) { tab in
-            page(tab).tabItem { Label(tab.label.translated, systemImage: icon(tab.key)) }.tag(tab.key)
+            page(tab).environment(\.openTab) { self.tab = $0 }.tabItem { Label(tab.label.translated, systemImage: icon(tab.key)) }.tag(tab.key)
         }
     }
 

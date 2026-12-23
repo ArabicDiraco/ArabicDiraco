@@ -107,7 +107,7 @@ public static class MobileAppRules
     public static readonly IReadOnlyList<string> StickerNames = new[]
     {
         "hello", "yalla", "shukran", "sleepy", "lost", "like", "tamam", "mabrook", "meetings", "oud", "discover", "home", "saved",
-        "science", "news", "radio", "podcast", "tv", "books", "creators", "markets", "bank", "technology", "search", "unplugged"
+        "science", "news", "radio", "podcast", "tv", "books", "creators", "markets", "bank", "technology", "search", "unplugged", "wallet"
     };
 
     private static readonly Regex IdPattern = new("^[A-Za-z0-9_-]{1,40}$", RegexOptions.Compiled);

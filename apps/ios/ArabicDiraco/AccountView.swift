@@ -58,7 +58,7 @@ struct AccountView: View {
                 .padding(.horizontal, gutter)
                 .padding(.vertical, 28)
             }
-            .paper()
+            .sky()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }

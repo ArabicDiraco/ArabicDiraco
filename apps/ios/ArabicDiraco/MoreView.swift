@@ -28,7 +28,7 @@ struct MoreView: View {
                                 SectionTitle(group.title)
                                 if hasWallet {
                                     NavigationLink(value: Place.wallet) {
-                                        ServiceRow(sticker: "saved", name: "Wallet".translated, text: "Keep, send and swap your own crypto".translated, opensWeb: false)
+                                        ServiceRow(sticker: "wallet", name: "Wallet".translated, text: "Keep, send and swap your own crypto".translated, opensWeb: false)
                                     }
                                     .buttonStyle(RowButton())
                                 }
@@ -52,7 +52,7 @@ struct MoreView: View {
                 .padding(.horizontal, gutter)
                 .padding(.vertical, Space.m)
             }
-            .paper()
+            .sky()
             .navigationTitle(title)
             .places()
         }

@@ -123,10 +123,22 @@ struct AssetView: View {
                         ChangeText(change: page.asset.change)
                         note(page).textStyle(.meta).foregroundStyle(Color.muted)
                     }
+                    // The colour of the chart belongs to this one. For one day it says the same as the line above.
+                    if page.chart.range != "1D", let change = page.chart.rangeChange, let period = Self.periods[page.chart.range] {
+                        HStack(spacing: Space.s) {
+                            ChangeText(change: change)
+                            Text(period).textStyle(.meta).foregroundStyle(Color.muted)
+                        }
+                    }
                 }
             }
         }
     }
+
+    private static let periods: [String: LocalizedStringKey] = [
+        "7D": "In 7 days, as in the chart", "1M": "In 1 month, as in the chart", "3M": "In 3 months, as in the chart",
+        "6M": "In 6 months, as in the chart", "1Y": "In 1 year, as in the chart"
+    ]
 
     private func note(_ page: AssetPage) -> Text {
         if kind == "crypto" { return Text("24 hours · US dollars") }

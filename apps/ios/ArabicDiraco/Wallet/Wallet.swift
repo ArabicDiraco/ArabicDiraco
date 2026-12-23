@@ -100,6 +100,12 @@ final class Wallet {
         return (dollars, isWhole)
     }
 
+    /// What is free of one coin in dollars. Nil for nothing, without a price, and for tokens somebody added.
+    func dollars(_ coin: Coin) -> Double? {
+        guard !added.contains(coin), let price = prices[coin.symbol], let amount = balances[coin.id], !amount.isZero else { return nil }
+        return amount.double / pow(10, Double(coin.decimals)) * price
+    }
+
     func add(_ coin: Coin) {
         guard let network = Networks.find(coin.network), !coins(on: network).contains(where: { $0.id == coin.id }) else { return }
         added.append(coin)

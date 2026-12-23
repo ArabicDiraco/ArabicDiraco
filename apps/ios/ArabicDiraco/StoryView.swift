@@ -173,14 +173,16 @@ struct SavedView: View {
     @Environment(SavedStories.self) private var saved
     @Environment(Account.self) private var account
     @Environment(AppSettings.self) private var settings
+    @Environment(\.openTab) private var openTab
     @State private var asksLogin = false
+    private var hasNews: Bool { settings.config.tabs.contains { $0.key == "news" && $0.visible } }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if saved.stories.isEmpty {
-                        EmptyNote(sticker: "saved", title: "Nothing saved yet", text: "Tap the bookmark on a story to keep it here.")
+                        EmptyNote(sticker: "saved", title: "Nothing saved yet", text: "Tap the bookmark on a story to keep it here.", button: "Read the news", action: hasNews ? { openTab("news") } : nil)
                     } else {
                         Text("\(saved.stories.count) stories")
                             .textStyle(.meta)
@@ -198,7 +200,7 @@ struct SavedView: View {
                 }
                 .animation(.snappy(duration: 0.3), value: saved.stories.map(\.id))
             }
-            .paper()
+            .sky()
             .navigationTitle(title)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountButton() } }
             .places()

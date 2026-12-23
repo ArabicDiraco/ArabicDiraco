@@ -3652,17 +3652,6 @@
         }
       }
     },
-    "At the price of real coins. Your test coins are worth nothing.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بأسعار العملات الحقيقية. عملاتك التجريبية بلا قيمة."
-          }
-        }
-      }
-    },
     "Some coins are not counted, because their price or amount is missing.": {
       "extractionState": "manual",
       "localizations": {
@@ -3714,6 +3703,105 @@
           "stringUnit": {
             "state": "translated",
             "value": "صُنع مع كلود"
+          }
+        }
+      }
+    },
+    "Counted at the price of real coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محسوب بأسعار العملات الحقيقية"
+          }
+        }
+      }
+    },
+    "Show empty coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار العملات الفارغة"
+          }
+        }
+      }
+    },
+    "Hide empty coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء العملات الفارغة"
+          }
+        }
+      }
+    },
+    "Read the news": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقرأ الأخبار"
+          }
+        }
+      }
+    },
+    "In 7 days, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال ٧ أيام، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 1 month, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال شهر، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 3 months, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال ٣ أشهر، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 6 months, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال ٦ أشهر، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 1 year, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال سنة، كما في الرسم"
           }
         }
       }

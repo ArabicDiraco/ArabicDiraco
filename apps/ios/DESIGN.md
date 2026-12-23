@@ -68,7 +68,8 @@ In Arabic the Jakarta styles become IBM Plex Sans Arabic Bold, with more line he
 ## Wallet
 
 Ordinary app colours, not the navy of Diraco Pay: it is a different thing. `TestNote` stands on every screen with an amount, until
-the wallet has real money. No total and no dollar values for test coins. Amounts are never rounded up. `ConfirmView` is the last
+the wallet has real money. The total stands on top and the address small under it. With test coins the total
+always says that they are worth nothing. Amounts are never rounded up. `ConfirmView` is the last
 look before Face ID, for every kind of transaction. Tokens that somebody added never get the logo of a known coin.
 
 ## Diraco Pay

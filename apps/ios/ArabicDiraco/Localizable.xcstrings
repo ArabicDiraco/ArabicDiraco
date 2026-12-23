@@ -3586,17 +3586,6 @@
         }
       }
     },
-    "Your address": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "عنوانك"
-          }
-        }
-      }
-    },
     "Your cards and currencies in one place.": {
       "extractionState": "manual",
       "localizations": {
@@ -3648,6 +3637,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "قائمة المتابعة فارغة"
+          }
+        }
+      }
+    },
+    "Total balance": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرصيد الإجمالي"
+          }
+        }
+      }
+    },
+    "At the price of real coins. Your test coins are worth nothing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بأسعار العملات الحقيقية. عملاتك التجريبية بلا قيمة."
+          }
+        }
+      }
+    },
+    "Some coins are not counted, because their price or amount is missing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعض العملات غير محسوبة لأن سعرها أو مبلغها غير متوفر."
+          }
+        }
+      }
+    },
+    "+ %@ in Earn": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ %@ في العائد"
           }
         }
       }

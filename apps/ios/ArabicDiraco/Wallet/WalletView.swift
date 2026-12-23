@@ -13,7 +13,7 @@ struct WalletView: View {
         .paper()
         .navigationTitle("Wallet")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await wallet.loadPictures() }
+        .task { await wallet.loadMarket() }
     }
 
     private func home(_ address: String) -> some View {
@@ -21,18 +21,7 @@ struct WalletView: View {
             VStack(alignment: .leading, spacing: 32) {
                 VStack(alignment: .leading, spacing: Space.xl) {
                     TestNote()
-                    Button { copy(address) } label: {
-                        HStack(spacing: Space.s) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Your address").textStyle(.meta).foregroundStyle(Color.muted)
-                                Text(verbatim: address.prefix(8) + "…" + address.suffix(6)).textStyle(.section, arabic: false).monospacedDigit().foregroundStyle(Color.ink)
-                            }
-                            Spacer()
-                            Image(systemName: hasCopied ? "checkmark" : "square.on.square").foregroundStyle(Color.muted)
-                        }
-                    }
-                    .buttonStyle(RowButton())
-                    .accessibilityLabel("Copy your address")
+                    total(address)
                     HStack(alignment: .top) {
                         NavigationLink { SendView() } label: { WalletAction(icon: "arrow.up", title: "Send") }
                         NavigationLink { ReceiveView(address: address) } label: { WalletAction(icon: "arrow.down", title: "Receive") }
@@ -54,6 +43,7 @@ struct WalletView: View {
             // Public servers allow a look every half minute easily.
             while !Task.isCancelled {
                 await wallet.refresh()
+                await wallet.loadMarket()
                 try? await Task.sleep(for: .seconds(30))
             }
         }
@@ -63,6 +53,40 @@ struct WalletView: View {
             }
         }
         .sensoryFeedback(.success, trigger: hasCopied) { _, new in new }
+    }
+
+    /// The balance is what people come for. The address is small under it, to copy.
+    private func total(_ address: String) -> some View {
+        let total = wallet.total
+        let isKnown = wallet.hasLoaded && !(wallet.prices.isEmpty && !total.isWhole)
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            Text("Total balance").textStyle(.meta).foregroundStyle(Color.muted)
+            Text(verbatim: isKnown ? total.dollars.formatted(.currency(code: "USD")) : "–")
+                .textStyle(.display, arabic: false)
+                .monospacedDigit()
+                .foregroundStyle(Color.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if !Networks.isRealMoney {
+                Text("At the price of real coins. Your test coins are worth nothing.").textStyle(.meta).foregroundStyle(Color.muted)
+            }
+            if isKnown, !total.isWhole {
+                Text("Some coins are not counted, because their price or amount is missing.").textStyle(.meta).foregroundStyle(Color.muted)
+            }
+            Button { copy(address) } label: {
+                HStack(spacing: Space.s) {
+                    Text(verbatim: address.prefix(6) + "…" + address.suffix(4)).textStyle(.eyebrow, arabic: false).monospacedDigit()
+                    Image(systemName: hasCopied ? "checkmark" : "square.on.square").font(.footnote.weight(.semibold))
+                }
+                .foregroundStyle(Color.bodyText)
+                .padding(.horizontal, Space.m)
+                .frame(minHeight: 34)
+                .background(Color.fill, in: Capsule())
+                .frame(minHeight: 44)
+            }
+            .buttonStyle(RowButton())
+            .accessibilityLabel("Copy your address")
+        }
     }
 
     private func copy(_ address: String) {
@@ -88,10 +112,15 @@ struct WalletView: View {
                         Text(verbatim: networkName(coin.network)).textStyle(.meta).foregroundStyle(Color.muted)
                     }
                     Spacer(minLength: Space.s)
-                    Text(verbatim: wallet.balances[coin.id]?.text(coin.decimals, atMost: 6) ?? "–")
-                        .textStyle(.label, arabic: false)
-                        .monospacedDigit()
-                        .foregroundStyle(wallet.silent.contains(coin.network) ? Color.muted : Color.ink)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(verbatim: wallet.balances[coin.id]?.text(coin.decimals, atMost: 6) ?? "–")
+                            .textStyle(.label, arabic: false)
+                            .monospacedDigit()
+                            .foregroundStyle(wallet.silent.contains(coin.network) ? Color.muted : Color.ink)
+                        if let saved = wallet.saved[coin.id], !saved.isZero {
+                            Text("+ \(saved.text(coin.decimals, atMost: 6)) in Earn").textStyle(.meta).monospacedDigit().foregroundStyle(Color.muted)
+                        }
+                    }
                 }
                 .padding(.vertical, 11)
                 .overlay(alignment: .bottom) { if coin.id != sorted.last?.id { Hairline().padding(.leading, 52) } }

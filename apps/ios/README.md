@@ -51,7 +51,7 @@ phone; Diraco's servers never see them and take no part in a transaction.
 | Networks | Ethereum, Base, Arbitrum, Polygon, BNB Chain (their test networks), and any ERC-20 token by its contract |
 | Swap | Uniswap v3: Ethereum, Base and Arbitrum test networks |
 | Earn | Aave v3: Arbitrum test network (USDC) |
-| Not there yet | Bitcoin, Solana, TRON, other sites (WalletConnect), scanning a QR code, NFTs, staking, buying with a card, values in dollars, a list of what was received |
+| Not there yet | Bitcoin, Solana, TRON, other sites (WalletConnect), scanning a QR code, NFTs, staking, buying with a card, the dollar value of each coin, a list of what was received |
 
 The networks and contracts in `Networks.swift` are the same as on the website (`apps/pay/src/lib/wallet/networks.ts`). Change both.
 The admin can hide the wallet (**Websites → iPhone app**), but people who already have one keep it.

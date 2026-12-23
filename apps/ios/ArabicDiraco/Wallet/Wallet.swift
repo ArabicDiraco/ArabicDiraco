@@ -47,8 +47,12 @@ final class Wallet {
     private(set) var added: [Coin]
     private(set) var history: [Entry]
 
-    /// Logos of the coins by their ticker, from the website's market list (`loadPictures`).
+    /// What is lent out through Aave, by coin. Part of the total: it is still the person's money.
+    private(set) var saved: [String: Amount] = [:]
+    /// Logos and dollar prices by ticker, from the website's market list (`loadMarket`).
     var pictures: [String: String] = [:]
+    var prices: [String: Double] = [:]
+    @ObservationIgnored var pricesFrom: Date?
 
     @ObservationIgnored private let store = UserDefaults.standard
 
@@ -77,12 +81,24 @@ final class Wallet {
     func remove() {
         Vault.delete()
         for key in ["wallet.added", "wallet.history"] { store.removeObject(forKey: key) }
-        (address, balances, silent, hasLoaded, added, history) = (nil, [:], [], false, [], [])
+        (address, balances, saved, silent, hasLoaded, added, history) = (nil, [:], [:], [], false, [], [])
     }
 
     // MARK: Coins
 
     func coins(on network: Network) -> [Coin] { network.coins + added.filter { $0.network == network.id } }
+
+    /// Everything in dollars, with what is lent out. Only the coins of the app itself: a token somebody added can call
+    /// itself USDC. `isWhole` is false when a balance or a price is missing.
+    var total: (dollars: Double, isWhole: Bool) {
+        var dollars = 0.0, isWhole = silent.isEmpty
+        for coin in Networks.all.flatMap(\.coins) {
+            let units = [balances[coin.id], saved[coin.id]].compactMap { $0 }.reduce(0) { $0 + $1.double } / pow(10, Double(coin.decimals))
+            guard units > 0 else { continue }
+            if let price = prices[coin.symbol] { dollars += units * price } else { isWhole = false }
+        }
+        return (dollars, isWhole)
+    }
 
     func add(_ coin: Coin) {
         guard let network = Networks.find(coin.network), !coins(on: network).contains(where: { $0.id == coin.id }) else { return }
@@ -120,6 +136,10 @@ final class Wallet {
         }
         guard !Task.isCancelled, self.address == address else { return }
         hasLoaded = true
+        for network in Networks.all where network.aave != nil {
+            guard let markets = try? await Exchange(chain: Chain(network: network), owner: address).markets(), self.address == address else { continue }
+            for market in markets { saved[market.coin.id] = market.saved }
+        }
         for entry in history where entry.state == .waiting { await check(entry) }
     }
 

@@ -57,6 +57,11 @@ await wallet.refresh()
 let ten = Amount(typed: "10", decimals: 18)!
 check(wallet.balances[eth.id] == ten && wallet.balances[usdc.id] == usd(1000) && wallet.silent.isEmpty, "balances")
 
+wallet.prices = ["ETH": 2000, "USDC": 1]
+check(wallet.total.dollars == 21_000 && !wallet.total.isWhole, "total, and it says that a price is missing: \(wallet.total)")
+wallet.prices["USDT"] = 1
+check(wallet.total.dollars == 22_000 && wallet.total.isWhole, "total: \(wallet.total)")
+
 // Send
 @MainActor func pay(_ coin: Coin, _ amount: Amount) async throws -> Entry {
     let entry = try await wallet.send(try await wallet.plan(.sent, coin, amount, call: Exchange.transfer(coin, to: friend, amount), receiver: friend))
@@ -116,6 +121,8 @@ try await wallet.allow(usdc, usd(300), for: .deposit, exchange: market)
 try await wallet.follow(try await wallet.send(try await wallet.plan(.deposited, usdc, usd(300), call: try market.deposit(usdc, usd(300)))))
 place = try await market.markets()[0]
 check(place.saved >= Amount(299_999_999) && place.saved < usd(301), "deposit: \(place.saved.text(6))")
+await wallet.refresh()
+check(wallet.saved[usdc.id]! >= Amount(299_999_999) && wallet.total.dollars > wallet.prices["ETH"]! * wallet.balances[eth.id]!.double / 1e18 + 299, "the total counts what is lent out")
 helper("year")
 place = try await market.markets()[0]
 check(place.saved > usd(300), "after a year: \(place.saved.text(6))")

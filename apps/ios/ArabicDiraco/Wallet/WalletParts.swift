@@ -54,10 +54,20 @@ extension Wallet {
     /// The admin can hide the wallet, but never from somebody who has one: their coins are in it.
     func isShown(_ config: AppConfig) -> Bool { config.features.wallet != false || address != nil }
 
-    func loadPictures() async {
-        guard pictures.isEmpty, let coins = try? await API.markets().coins else { return }
+    /// Every five minutes at most.
+    func loadMarket() async {
+        if let pricesFrom, Date.now.timeIntervalSince(pricesFrom) < 300 { return }
+        guard var coins = try? await API.markets().coins else { return }
+        // The list has the 50 largest coins. The others are looked up by name.
+        for coin in Networks.all.map(\.own) where !coins.contains(where: { $0.ticker.uppercased() == coin.symbol }) {
+            coins += ((try? await API.assets(kind: "crypto", query: coin.name)) ?? []).filter { $0.ticker.uppercased() == coin.symbol }
+        }
         // The largest coin wins when two have the same ticker.
-        for coin in coins.reversed() { pictures[coin.ticker.uppercased()] = coin.image }
+        for coin in coins.reversed() {
+            pictures[coin.ticker.uppercased()] = coin.image
+            if let price = coin.price { prices[coin.ticker.uppercased()] = price }
+        }
+        pricesFrom = .now
     }
 }
 

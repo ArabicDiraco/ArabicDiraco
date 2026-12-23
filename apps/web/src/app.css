@@ -273,16 +273,33 @@ input, select, textarea {
 }
 
 /* The sky of the iPhone app (Theme.swift). The layout sets this class on the first page of each section.
-   The bar at the top has the full colour, and it fades out behind the title. */
+   The bar at the top has the full colour until you scroll, and it fades out behind the title. */
 .has-sky {
   --ad-muted: #5c616a;
   --ad-palm: var(--ad-palm-hover);
 }
 
 .has-sky .ad-topbar {
-  --ad-fill: rgba(255, 255, 255, 0.7);
+  transition: border-color 0.25s ease;
+}
+
+.has-sky .ad-topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: -1;
   background: var(--sky-wide);
+  transition: opacity 0.25s ease;
+}
+
+.has-sky:not(.is-scrolled) .ad-topbar {
+  --ad-fill: rgba(255, 255, 255, 0.7);
   border-bottom-color: transparent;
+}
+
+/* White as soon as the page moves under it. */
+.has-sky.is-scrolled .ad-topbar::before {
+  opacity: 0;
 }
 
 .has-sky .app-content {
@@ -304,7 +321,7 @@ input, select, textarea {
 /* The colours drift, too slowly to notice while reading. The bar and the page start together, so they stay one sky.
    Ten small steps a second look the same as sixty and are easy on a phone's battery. */
 @media (prefers-reduced-motion: no-preference) {
-  .has-sky .ad-topbar,
+  .has-sky .ad-topbar::before,
   .has-sky .app-content::before {
     animation: sky-drift 60s steps(600) infinite alternate;
   }
@@ -323,10 +340,7 @@ input, select, textarea {
 }
 
 @media (prefers-contrast: more) {
-  .has-sky .ad-topbar {
-    background: #ffffff;
-  }
-
+  .has-sky .ad-topbar::before,
   .has-sky .app-content::before {
     display: none;
   }

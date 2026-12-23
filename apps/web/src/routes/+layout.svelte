@@ -22,6 +22,7 @@
   export let data;
 
   let audioRef: HTMLAudioElement;
+  let scrollY = 0;
 
   // Sign-in screens get the narrow 640px layout with only a lock in the navbar.
   const secureRoutes = ['/auth', '/app-login'];
@@ -67,9 +68,11 @@
   });
 </script>
 
+<svelte:window bind:scrollY />
+
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="app-shell" class:has-sky={hasSky} class:has-player={!!$playerStore.currentTrack}>
+<div class="app-shell" class:has-sky={hasSky} class:is-scrolled={scrollY > 4} class:has-player={!!$playerStore.currentTrack}>
   <Header user={data.user} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} navigation={data.navigation} />
 
   <main id="main-content" class="app-content">

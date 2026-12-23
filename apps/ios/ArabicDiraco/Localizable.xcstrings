@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ a year": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ سنويًا"
+          }
+        }
+      }
+    },
+    "%@ saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ مدّخرة"
+          }
+        }
+      }
+    },
     "%@, from %@ to %@": {
       "extractionState": "manual",
       "localizations": {
@@ -187,6 +209,17 @@
         }
       }
     },
+    "A crypto wallet that is really yours.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محفظة عملات رقمية لك أنت حقًا."
+          }
+        }
+      }
+    },
     "A look inside": {
       "extractionState": "manual",
       "localizations": {
@@ -220,6 +253,17 @@
         }
       }
     },
+    "Accept a price change of up to": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقبل تغيّرًا في السعر حتى"
+          }
+        }
+      }
+    },
     "Accounts": {
       "extractionState": "manual",
       "localizations": {
@@ -242,6 +286,39 @@
         }
       }
     },
+    "Activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النشاط"
+          }
+        }
+      }
+    },
+    "Add %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف %@"
+          }
+        }
+      }
+    },
+    "Add a token": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة رمز"
+          }
+        }
+      }
+    },
     "Add to watchlist": {
       "extractionState": "manual",
       "localizations": {
@@ -249,6 +326,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "إضافة إلى المتابعة"
+          }
+        }
+      }
+    },
+    "Address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العنوان"
           }
         }
       }
@@ -297,6 +385,50 @@
         }
       }
     },
+    "Allow %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السماح بـ %@"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم السماح"
+          }
+        }
+      }
+    },
+    "Amount": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المبلغ"
+          }
+        }
+      }
+    },
+    "Anyone can make a token with a well-known name. Only add a contract you got from the maker's own site.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستطيع أي شخص إنشاء رمز باسم معروف. أضف فقط عقدًا حصلت عليه من الموقع الرسمي لصاحبه."
+          }
+        }
+      }
+    },
     "Appearance": {
       "extractionState": "manual",
       "localizations": {
@@ -304,6 +436,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "المظهر"
+          }
+        }
+      }
+    },
+    "At least, or nothing happens": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحد الأدنى، وإلا لا يحدث شيء"
           }
         }
       }
@@ -385,6 +528,17 @@
         }
       }
     },
+    "Check and confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راجع وأكّد"
+          }
+        }
+      }
+    },
     "Check your connection and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -407,6 +561,17 @@
         }
       }
     },
+    "Close": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إغلاق"
+          }
+        }
+      }
+    },
     "Close of %@ · US dollars": {
       "extractionState": "manual",
       "localizations": {
@@ -425,6 +590,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "أسعار الإغلاق ليوم %@. المؤشرات تعرض سعر صندوق يتبعها."
+          }
+        }
+      }
+    },
+    "Coin": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العملة"
+          }
+        }
+      }
+    },
+    "Coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العملات"
+          }
+        }
+      }
+    },
+    "Coins you receive only show in your balance. Tap a row to see it on the network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العملات التي تستلمها تظهر في رصيدك فقط. المس صفًا لعرضه على الشبكة."
           }
         }
       }
@@ -462,6 +660,28 @@
         }
       }
     },
+    "Confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأكيد"
+          }
+        }
+      }
+    },
+    "Confirm this transaction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكّد هذه العملية"
+          }
+        }
+      }
+    },
     "Consumer": {
       "extractionState": "manual",
       "localizations": {
@@ -480,6 +700,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتصل بنا"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متابعة"
+          }
+        }
+      }
+    },
+    "Contract": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العقد"
           }
         }
       }
@@ -506,6 +748,39 @@
         }
       }
     },
+    "Copy the address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسخ العنوان"
+          }
+        }
+      }
+    },
+    "Copy your address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسخ عنوانك"
+          }
+        }
+      }
+    },
+    "Copy your address and ask for coins on one of these pages. You need a little ETH for the network fees.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسخ عنوانك واطلب العملات من إحدى هاتين الصفحتين. تحتاج إلى القليل من ETH لرسوم الشبكة."
+          }
+        }
+      }
+    },
     "Couldn't load this": {
       "extractionState": "manual",
       "localizations": {
@@ -513,6 +788,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "تعذّر التحميل"
+          }
+        }
+      }
+    },
+    "Create a wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنشئ محفظة"
+          }
+        }
+      }
+    },
+    "Create the wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنشئ المحفظة"
           }
         }
       }
@@ -638,6 +935,17 @@
         }
       }
     },
+    "Do you have your recovery words on paper? Without them your coins are gone for good.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل كتبت كلمات الاسترداد على ورقة؟ بدونها تضيع عملاتك إلى الأبد."
+          }
+        }
+      }
+    },
     "Done": {
       "extractionState": "manual",
       "localizations": {
@@ -645,6 +953,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "تم"
+          }
+        }
+      }
+    },
+    "Earn": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عائد"
+          }
+        }
+      }
+    },
+    "Earn on stablecoins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكسب عائدًا على العملات المستقرة"
           }
         }
       }
@@ -704,6 +1034,17 @@
         }
       }
     },
+    "Everything": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكل"
+          }
+        }
+      }
+    },
     "Example screens. The names and amounts are made up.": {
       "extractionState": "manual",
       "localizations": {
@@ -722,6 +1063,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "بصمة الوجه للخطوات الحساسة، وقائمة بكل عمليات الدخول."
+          }
+        }
+      }
+    },
+    "Failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشلت"
           }
         }
       }
@@ -792,6 +1144,17 @@
         }
       }
     },
+    "Get free test coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احصل على عملات تجريبية مجانية"
+          }
+        }
+      }
+    },
     "Get paid": {
       "extractionState": "manual",
       "localizations": {
@@ -810,6 +1173,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "الرعاية الصحية"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء"
+          }
+        }
+      }
+    },
+    "I already have a wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لدي محفظة"
+          }
+        }
+      }
+    },
+    "I have them, remove the wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتبتها، أزل المحفظة"
+          }
+        }
+      }
+    },
+    "I wrote them down": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتبتها"
+          }
+        }
+      }
+    },
+    "Import a wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد محفظة"
           }
         }
       }
@@ -847,6 +1265,17 @@
         }
       }
     },
+    "Keep them somewhere safe, in this order. Don't take a screenshot, and never give them to anyone, also not to Diraco.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظها في مكان آمن وبهذا الترتيب. لا تلتقط صورة للشاشة، ولا تعطها لأي أحد، ولا حتى لدرعكو."
+          }
+        }
+      }
+    },
     "Keep your saved stories and watchlist": {
       "extractionState": "manual",
       "localizations": {
@@ -854,6 +1283,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "احتفظ بأخبارك وقائمة المتابعة"
+          }
+        }
+      }
+    },
+    "Keep, send and swap your own crypto": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احتفظ بعملاتك الرقمية وأرسلها وبادلها"
           }
         }
       }
@@ -887,6 +1327,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "أحدث الأخبار"
+          }
+        }
+      }
+    },
+    "Lend them through Aave and take them out when you want, as long as the market can pay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقرضها عبر Aave واسحبها متى شئت، ما دام السوق قادرًا على الدفع."
+          }
+        }
+      }
+    },
+    "Lend your stablecoins through Aave, an open market on the blockchain, and earn interest.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقرض عملاتك المستقرة عبر Aave، وهو سوق مفتوح على البلوكتشين، واكسب فائدة."
           }
         }
       }
@@ -1023,6 +1485,39 @@
         }
       }
     },
+    "Look at your activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راجع نشاطك"
+          }
+        }
+      }
+    },
+    "Look it up": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابحث عنه"
+          }
+        }
+      }
+    },
+    "Looking…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البحث…"
+          }
+        }
+      }
+    },
     "Low": {
       "extractionState": "manual",
       "localizations": {
@@ -1063,6 +1558,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "القيمة السوقية"
+          }
+        }
+      }
+    },
+    "Market fee, in the price": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رسوم السوق، ضمن السعر"
           }
         }
       }
@@ -1122,6 +1628,28 @@
         }
       }
     },
+    "Network": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشبكة"
+          }
+        }
+      }
+    },
+    "Network fee, at most": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رسوم الشبكة كحد أقصى"
+          }
+        }
+      }
+    },
     "New episodes will show up here.": {
       "extractionState": "manual",
       "localizations": {
@@ -1144,6 +1672,17 @@
         }
       }
     },
+    "New wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محفظة جديدة"
+          }
+        }
+      }
+    },
     "News": {
       "extractionState": "manual",
       "localizations": {
@@ -1151,6 +1690,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأخبار"
+          }
+        }
+      }
+    },
+    "No answer from %@. Those amounts can be old.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا إجابة من %@. قد تكون هذه المبالغ قديمة."
           }
         }
       }
@@ -1232,6 +1782,50 @@
         }
       }
     },
+    "Nobody from Diraco will ever ask for these words. Anyone who does wants your coins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لن يطلب منك أحد من درعكو هذه الكلمات أبدًا. من يطلبها يريد عملاتك."
+          }
+        }
+      }
+    },
+    "Not confirmed. Nothing was sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم التأكيد. لم يُرسَل شيء."
+          }
+        }
+      }
+    },
+    "Not confirmed. The wallet is still here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم التأكيد. المحفظة ما زالت هنا."
+          }
+        }
+      }
+    },
+    "Not enough %@ for the network fee.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد ما يكفي من %@ لرسوم الشبكة."
+          }
+        }
+      }
+    },
     "Nothing found": {
       "extractionState": "manual",
       "localizations": {
@@ -1254,6 +1848,17 @@
         }
       }
     },
+    "Now from your paper": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "والآن من ورقتك"
+          }
+        }
+      }
+    },
     "Off air": {
       "extractionState": "manual",
       "localizations": {
@@ -1261,6 +1866,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "خارج البث"
+          }
+        }
+      }
+    },
+    "One of these words isn't right. Look at your paper.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إحدى هذه الكلمات غير صحيحة. راجع ورقتك."
+          }
+        }
+      }
+    },
+    "Only you have the keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المفاتيح معك وحدك"
           }
         }
       }
@@ -1283,6 +1910,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "افتح App Store"
+          }
+        }
+      }
+    },
+    "Open the wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح المحفظة"
           }
         }
       }
@@ -1507,6 +2145,50 @@
         }
       }
     },
+    "Put in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيداع"
+          }
+        }
+      }
+    },
+    "Put in %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيداع %@"
+          }
+        }
+      }
+    },
+    "Put into Aave": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيداع في Aave"
+          }
+        }
+      }
+    },
+    "QR code of your address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز QR لعنوانك"
+          }
+        }
+      }
+    },
     "Radio": {
       "extractionState": "manual",
       "localizations": {
@@ -1573,6 +2255,28 @@
         }
       }
     },
+    "Receive": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استلام"
+          }
+        }
+      }
+    },
+    "Recovery words": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمات الاسترداد"
+          }
+        }
+      }
+    },
     "Related stories": {
       "extractionState": "manual",
       "localizations": {
@@ -1595,6 +2299,17 @@
         }
       }
     },
+    "Remove from this iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة من هذا الآيفون"
+          }
+        }
+      }
+    },
     "Remove from watchlist": {
       "extractionState": "manual",
       "localizations": {
@@ -1602,6 +2317,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "إزالة من المتابعة"
+          }
+        }
+      }
+    },
+    "Remove the wallet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إزالة المحفظة"
           }
         }
       }
@@ -1727,6 +2453,39 @@
         }
       }
     },
+    "See it on the network": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض على الشبكة"
+          }
+        }
+      }
+    },
+    "See the price": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض السعر"
+          }
+        }
+      }
+    },
+    "Send": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرسال"
+          }
+        }
+      }
+    },
     "Send abroad": {
       "extractionState": "manual",
       "localizations": {
@@ -1745,6 +2504,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "حوّل إلى جهة اتصال أو إلى الخارج. ترى السعر والرسوم أولاً."
+          }
+        }
+      }
+    },
+    "Send, receive and swap": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل واستلم وبادل"
+          }
+        }
+      }
+    },
+    "Sent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُرسلت"
+          }
+        }
+      }
+    },
+    "Sent. Waiting for the network. You can close this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُرسلت. بانتظار الشبكة. يمكنك إغلاق هذه الشاشة."
+          }
+        }
+      }
+    },
+    "Set a passcode on this iPhone first. It protects your wallet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عيّن رمز دخول لهذا الآيفون أولًا. فهو يحمي محفظتك."
           }
         }
       }
@@ -1789,6 +2592,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "عرض أقل"
+          }
+        }
+      }
+    },
+    "Show my words": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض كلماتي"
+          }
+        }
+      }
+    },
+    "Show the words again": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض الكلمات مرة أخرى"
+          }
+        }
+      }
+    },
+    "Show your recovery words": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض كلمات الاسترداد"
           }
         }
       }
@@ -1859,6 +2695,83 @@
         }
       }
     },
+    "Swap": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مبادلة"
+          }
+        }
+      }
+    },
+    "Swapped to %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مبادلة إلى %@"
+          }
+        }
+      }
+    },
+    "Swaps go from your wallet to Uniswap, an open market on the blockchain. Diraco adds no fee and never holds the coins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذهب المبادلات من محفظتك إلى Uniswap، وهو سوق مفتوح على البلوكتشين. لا تضيف درعكو أي رسوم ولا تحتفظ بالعملات أبدًا."
+          }
+        }
+      }
+    },
+    "Swaps go straight to Uniswap, an open market. Diraco adds no fee.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذهب المبادلات مباشرة إلى Uniswap، وهو سوق مفتوح. لا تضيف درعكو أي رسوم."
+          }
+        }
+      }
+    },
+    "Take out": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سحب"
+          }
+        }
+      }
+    },
+    "Take out %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سحب %@"
+          }
+        }
+      }
+    },
+    "Taken out of Aave": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سحب من Aave"
+          }
+        }
+      }
+    },
     "Tap the bookmark on a story to keep it here.": {
       "extractionState": "manual",
       "localizations": {
@@ -1888,6 +2801,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "التقنية"
+          }
+        }
+      }
+    },
+    "Test ETH": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ETH تجريبي"
+          }
+        }
+      }
+    },
+    "Test USDC": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USDC تجريبي"
+          }
+        }
+      }
+    },
+    "Test coins only. They have no value.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عملات تجريبية فقط، وليس لها قيمة."
           }
         }
       }
@@ -1936,6 +2882,17 @@
         }
       }
     },
+    "The market can pay out %@ right now. The rest is lent out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستطيع السوق دفع %@ الآن. الباقي مُقرَض."
+          }
+        }
+      }
+    },
     "The messenger": {
       "extractionState": "manual",
       "localizations": {
@@ -1943,6 +2900,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "الرسول"
+          }
+        }
+      }
+    },
+    "The network didn't answer. Nothing was sent. Try again in a moment.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُجب الشبكة. لم يُرسَل شيء. حاول بعد قليل."
+          }
+        }
+      }
+    },
+    "The network refused this. Nothing was sent.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رفضت الشبكة هذه العملية. لم يُرسَل شيء."
+          }
+        }
+      }
+    },
+    "The network tried it and it failed. Your coins stayed where they were; only the fee is gone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حاولت الشبكة تنفيذها وفشلت. بقيت عملاتك في مكانها، ودُفعت الرسوم فقط."
+          }
+        }
+      }
+    },
+    "The price changed. Nothing was sent. Look at the new price first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيّر السعر. لم يُرسَل شيء. راجع السعر الجديد أولًا."
+          }
+        }
+      }
+    },
+    "The receiver must use %@ too. What you send can't be taken back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب أن يستخدم المستلم %@ أيضًا. لا يمكن استرجاع ما ترسله."
+          }
+        }
+      }
+    },
+    "The same address works on %@. Coins sent on any other network are lost.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعمل العنوان نفسه على %@. العملات المرسلة على أي شبكة أخرى تضيع."
+          }
+        }
+      }
+    },
+    "There is no market for this pair and amount.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد سوق لهذا الزوج وهذا المبلغ."
+          }
+        }
+      }
+    },
+    "There is no token at this address on %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز في هذا العنوان على %@."
+          }
+        }
+      }
+    },
+    "These words don't open a wallet. Check the spelling and the order.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه الكلمات لا تفتح محفظة. تحقق من الإملاء والترتيب."
+          }
+        }
+      }
+    },
+    "They stay on this iPhone, behind Face ID or your passcode. Diraco can't see them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى على هذا الآيفون، محمية ببصمة الوجه أو رمز الدخول. لا يمكن لدرعكو رؤيتها."
+          }
+        }
+      }
+    },
+    "This address isn't right. Copy it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا العنوان غير صحيح. انسخه مرة أخرى."
+          }
+        }
+      }
+    },
+    "This amount isn't right.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا المبلغ غير صحيح."
           }
         }
       }
@@ -1958,6 +3047,50 @@
         }
       }
     },
+    "This is a bad price: the market is small for this amount. I want it anyway.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا سعر سيئ: السوق صغير على هذا المبلغ. أريده رغم ذلك."
+          }
+        }
+      }
+    },
+    "This is not a bank account and nobody guarantees the money. The rate changes all the time, and a fault in Aave or in the coin itself can cost you some or all of it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا ليس حسابًا بنكيًا ولا أحد يضمن المال. يتغيّر المعدل باستمرار، وأي خلل في Aave أو في العملة نفسها قد يكلّفك بعض المال أو كله."
+          }
+        }
+      }
+    },
+    "This is not a contract address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا ليس عنوان عقد."
+          }
+        }
+      }
+    },
+    "This token has to be allowed first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب السماح بهذا الرمز أولًا."
+          }
+        }
+      }
+    },
     "This version of Arabic Diraco no longer works.": {
       "extractionState": "manual",
       "localizations": {
@@ -1969,6 +3102,17 @@
         }
       }
     },
+    "This wallet only knows test coins. Don't use the words of a wallet with real money in it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه المحفظة للعملات التجريبية فقط. لا تستخدم كلمات محفظة فيها أموال حقيقية."
+          }
+        }
+      }
+    },
     "Time for an update": {
       "extractionState": "manual",
       "localizations": {
@@ -1976,6 +3120,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "حان وقت التحديث"
+          }
+        }
+      }
+    },
+    "To": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلى"
           }
         }
       }
@@ -2046,6 +3201,39 @@
         }
       }
     },
+    "Twelve words are your only backup": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اثنتا عشرة كلمة هي نسختك الاحتياطية الوحيدة"
+          }
+        }
+      }
+    },
+    "Two steps the first time: you allow Aave to take exactly this amount, then you put it in. Each step has a network fee.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطوتان في المرة الأولى: تسمح لـ Aave بأخذ هذا المبلغ بالضبط، ثم تودعه. لكل خطوة رسوم شبكة."
+          }
+        }
+      }
+    },
+    "Two steps: first you allow Uniswap to take exactly this amount, then you swap. Each step has a network fee.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطوتان: تسمح أولًا لـ Uniswap بأخذ هذا المبلغ بالضبط، ثم تبادل. لكل خطوة رسوم شبكة."
+          }
+        }
+      }
+    },
     "Type a company, ticker or coin.": {
       "extractionState": "manual",
       "localizations": {
@@ -2068,6 +3256,28 @@
         }
       }
     },
+    "Type the 12 or 24 words of your wallet, with spaces between them. They stay on this iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب كلمات محفظتك، 12 أو 24 كلمة، وبينها مسافات. تبقى على هذا الآيفون."
+          }
+        }
+      }
+    },
+    "Type these three words, so you know your backup is right.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب هذه الكلمات الثلاث لتتأكد من صحة نسختك."
+          }
+        }
+      }
+    },
     "US dollars": {
       "extractionState": "manual",
       "localizations": {
@@ -2075,6 +3285,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "بالدولار الأمريكي"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير معروف"
+          }
+        }
+      }
+    },
+    "Use all": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدم الكل"
+          }
+        }
+      }
+    },
+    "Uses Wallet Core, the open-source engine by Trust Wallet. Trust Wallet has not made or checked this app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تستخدم Wallet Core، المحرك مفتوح المصدر من Trust Wallet. لم تصنع Trust Wallet هذا التطبيق ولم تفحصه."
           }
         }
       }
@@ -2101,6 +3344,17 @@
         }
       }
     },
+    "Waiting for the network": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بانتظار الشبكة"
+          }
+        }
+      }
+    },
     "Wallet": {
       "extractionState": "manual",
       "localizations": {
@@ -2108,6 +3362,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "المحفظة"
+          }
+        }
+      }
+    },
+    "Wallet settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات المحفظة"
           }
         }
       }
@@ -2123,6 +3388,61 @@
         }
       }
     },
+    "We don't know yet if it arrived. Look at your activity before you try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا نعرف بعد هل وصلت. راجع نشاطك قبل أن تحاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "What you send, swap and save with this wallet shows up here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يظهر هنا ما ترسله وتبادله وتدّخره بهذه المحفظة."
+          }
+        }
+      }
+    },
+    "Whoever has them has your coins. If you lose them and this iPhone, nobody can help.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "من يملكها يملك عملاتك. وإذا فقدتها مع هذا الآيفون فلن يستطيع أحد مساعدتك."
+          }
+        }
+      }
+    },
+    "Word %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكلمة %lld"
+          }
+        }
+      }
+    },
+    "Words": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكلمات"
+          }
+        }
+      }
+    },
     "World": {
       "extractionState": "manual",
       "localizations": {
@@ -2130,6 +3450,127 @@
           "stringUnit": {
             "state": "translated",
             "value": "العالم"
+          }
+        }
+      }
+    },
+    "Write these words on paper": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب هذه الكلمات على ورقة"
+          }
+        }
+      }
+    },
+    "You can't send to this address.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكنك الإرسال إلى هذا العنوان."
+          }
+        }
+      }
+    },
+    "You don't have that much.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس لديك هذا المبلغ."
+          }
+        }
+      }
+    },
+    "You get": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحصل على"
+          }
+        }
+      }
+    },
+    "You get about": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحصل على حوالي"
+          }
+        }
+      }
+    },
+    "You get at least": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحصل على الأقل على"
+          }
+        }
+      }
+    },
+    "You have %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لديك %@"
+          }
+        }
+      }
+    },
+    "You pay": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تدفع"
+          }
+        }
+      }
+    },
+    "You put in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تودع"
+          }
+        }
+      }
+    },
+    "You send": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترسل"
+          }
+        }
+      }
+    },
+    "You take out": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسحب"
           }
         }
       }
@@ -2145,6 +3586,17 @@
         }
       }
     },
+    "Your address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنوانك"
+          }
+        }
+      }
+    },
     "Your cards and currencies in one place.": {
       "extractionState": "manual",
       "localizations": {
@@ -2152,6 +3604,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "بطاقاتك وعملاتك في مكان واحد."
+          }
+        }
+      }
+    },
+    "Your coins stay on the network. You only get to them again with your recovery words.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى عملاتك على الشبكة، ولن تصل إليها مرة أخرى إلا بكلمات الاسترداد."
+          }
+        }
+      }
+    },
+    "Your recovery words": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمات الاسترداد"
+          }
+        }
+      }
+    },
+    "Your trade moves the price": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأثير صفقتك على السعر"
           }
         }
       }

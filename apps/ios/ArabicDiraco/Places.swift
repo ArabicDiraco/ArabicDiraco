@@ -5,6 +5,7 @@ enum Place: Hashable {
     case asset(kind: String, symbol: String)
     case pay
     case stickers
+    case wallet
 
     init?(path: String) {
         let parts = path.split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
@@ -27,6 +28,7 @@ extension View {
                 case .asset(let kind, let symbol): AssetView(kind: kind, symbol: symbol)
                 case .pay: PayView()
                 case .stickers: StickersView()
+                case .wallet: WalletView()
                 }
             }
     }

@@ -6,6 +6,10 @@
 	<string>https://arabicdiraco.netlify.app</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID confirms every transaction and protects your recovery words.</string>
+	<key>WalletRealMoney</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>IBMPlexSansArabic-Bold.ttf</string>

@@ -61,6 +61,8 @@ public sealed class MobileAppFeatures
     public bool Stocks { get; set; } = true;
     public bool Crypto { get; set; } = true;
     public bool Stickers { get; set; } = true;
+    /// <summary>The crypto wallet. People who already have one keep seeing it.</summary>
+    public bool Wallet { get; set; } = true;
     /// <summary>Mix in stories of other publishers. Off: only our own stories.</summary>
     public bool OutsideNews { get; set; } = true;
 }

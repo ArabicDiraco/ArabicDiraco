@@ -65,6 +65,12 @@ In Arabic the Jakarta styles become IBM Plex Sans Arabic Bold, with more line he
 - Loading shows a `Skeleton` in the shape of the content. It stands still with Reduce Motion on.
 - Haptics: a selection tick for tabs, chart periods and sliding over a chart; a light tap for bookmark, star and play.
 
+## Wallet
+
+Ordinary app colours, not the navy of Diraco Pay: it is a different thing. `TestNote` stands on every screen with an amount, until
+the wallet has real money. No total and no dollar values for test coins. Amounts are never rounded up. `ConfirmView` is the last
+look before Face ID, for every kind of transaction. Tokens that somebody added never get the logo of a known coin.
+
 ## Diraco Pay
 
 Navy (`payNavy`) in light and dark, with the wing of the logo in its four colours. The drawn card has no number, name or

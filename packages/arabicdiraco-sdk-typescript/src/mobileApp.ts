@@ -30,6 +30,7 @@ export interface MobileAppFeatures {
   stocks: boolean;
   crypto: boolean;
   stickers: boolean;
+  wallet: boolean;
   outsideNews: boolean;
 }
 

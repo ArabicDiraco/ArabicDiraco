@@ -10,7 +10,7 @@ enum Shot {
     static func tab(_ name: String) -> String {
         switch name {
         case "stock", "coin": "markets"
-        case "pay", "stickers": "more"
+        case "pay", "stickers", "wallet": "more"
         case "story": "news"
         default: name
         }
@@ -23,6 +23,7 @@ enum Shot {
         case "coin": NavigationStack { AssetView(kind: "crypto", symbol: "bitcoin").places() }
         case "pay": NavigationStack { PayView().places() }
         case "stickers": NavigationStack { StickersView().places() }
+        case "wallet": NavigationStack { WalletView().places() }
         case "story": FirstStory()
         default: EmptyView()
         }

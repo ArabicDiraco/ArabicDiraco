@@ -183,7 +183,7 @@ The WDK packages are **beta**. Pin the versions (the lockfile does) and re-run t
 - **Connecting to other sites (WalletConnect)** – not included. It needs a WalletConnect project ID, and a clear screen for every kind of request a site can make.
 - **Swaps on Solana, TRON and Bitcoin, and between networks (bridging)** – not included.
 - **NFTs, staking, buying crypto with a card, hardware wallets** – not included.
-- **iPhone app** – the wallet is on the website only.
+- **iPhone app** – has its own wallet, built on Trust Wallet's Wallet Core (`apps/ios/README.md`, "Wallet"). The same 12 words give the same Ethereum address in both.
 - **Imported wallets** show earlier swaps and deposits as plain transfers: the names are kept in the browser that made them.
 - **Network fee on Base** is a little higher than shown, because Base adds a small fee for Ethereum storage.
 - **`pnpm dev`** – the wallet's Web Worker doesn't start under the Vite dev server; use `pnpm build && node build` to try the wallet. Everything else works in dev.

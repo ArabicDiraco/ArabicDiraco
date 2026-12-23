@@ -7,6 +7,7 @@ struct ArabicDiracoApp: App {
     @State private var saved = SavedStories()
     @State private var watchlist = Watchlist()
     @State private var player = Player()
+    @State private var wallet = Wallet()
     @AppStorage("appearance") private var appearance = Appearance.system
 
     var body: some Scene {
@@ -17,6 +18,7 @@ struct ArabicDiracoApp: App {
                 .environment(saved)
                 .environment(watchlist)
                 .environment(player)
+                .environment(wallet)
                 .tint(Color.accent(settings.config.accentColor))
                 .preferredColorScheme(appearance.scheme)
         }

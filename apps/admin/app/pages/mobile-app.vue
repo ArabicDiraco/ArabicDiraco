@@ -24,6 +24,7 @@ const switches: { key: keyof MobileAppFeatures; label: string; hint: string }[] 
   { key: 'stocks', label: 'Stocks', hint: 'Stocks in the Markets tab, each with its own page.' },
   { key: 'crypto', label: 'Crypto', hint: 'Coins and tokens in the Markets tab, each with its own page.' },
   { key: 'stickers', label: 'Stickers', hint: 'The sticker pack in the More tab.' },
+  { key: 'wallet', label: 'Crypto wallet', hint: 'Send, swap and earn with test coins. People who already have a wallet keep seeing it.' },
   { key: 'outsideNews', label: 'News of other publishers', hint: 'Off: the app shows only our own stories.' },
 ];
 

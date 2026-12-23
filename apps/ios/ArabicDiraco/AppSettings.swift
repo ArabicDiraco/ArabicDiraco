@@ -48,6 +48,8 @@ struct AppConfig: Codable, Equatable {
         var stocks = true
         var crypto = true
         var stickers = true
+        /// Came later: settings from before don't have it. Missing means on.
+        var wallet: Bool?
     }
 
     struct Notice: Codable, Equatable {

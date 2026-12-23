@@ -39,6 +39,44 @@ last settings it got, or the ones in `AppSettings.swift`. Keep those the same as
 **Diraco Pay** has a screen that explains it and one button, which opens the App Store. Fill in its App Store address in the
 admin; until then the screen says "Coming soon". The example screens come from `/banking/app` on the website.
 
+## Wallet
+
+**More → Wallet**, and the wallet icon in Markets: a self-custody crypto wallet. **Test networks only.** The keys are on the
+phone; Diraco's servers never see them and take no part in a transaction.
+
+| | |
+|---|---|
+| Keys and signing | [Wallet Core](https://github.com/trustwallet/wallet-core) 4.6.15 by Trust Wallet (Apache 2.0), through the small package in `WalletEngine`. Xcode downloads it on the first build. 4.6.15 is the newest that Xcode 16.4 can read. Only `Engine.swift` uses it |
+| Where the words are | The keychain of this iPhone (`Vault.swift`). Face ID, Touch ID or the passcode for every transaction. Never in iCloud or a backup |
+| Networks | Ethereum, Base, Arbitrum, Polygon, BNB Chain (their test networks), and any ERC-20 token by its contract |
+| Swap | Uniswap v3: Ethereum, Base and Arbitrum test networks |
+| Earn | Aave v3: Arbitrum test network (USDC) |
+| Not there yet | Bitcoin, Solana, TRON, other sites (WalletConnect), scanning a QR code, NFTs, staking, buying with a card, values in dollars, a list of what was received |
+
+The networks and contracts in `Networks.swift` are the same as on the website (`apps/pay/src/lib/wallet/networks.ts`). Change both.
+The admin can hide the wallet (**Websites → iPhone app**), but people who already have one keep it.
+
+**Check it** without a Mac or a phone. This runs the app's own wallet code, with Wallet Core for Node, against a local chain with
+the real Uniswap and Aave contracts:
+
+```bash
+(cd apps/pay/tools/wallet-defi && npm install); cd apps/ios/wallet-check && npm install && ./run.sh
+```
+
+It doesn't cover the screens, the keychain, Face ID and the iPhone build of Wallet Core: try those on a phone.
+
+**Before real money** (`WalletRealMoney` in `Info.plist`; leave it off until all of this is done):
+
+1. An independent security review of `ArabicDiraco/Wallet` and `WalletEngine`.
+2. Legal advice for each country, by name on swaps and lending. See "Before mainnet" in `apps/pay/WALLET.md`.
+3. Every screen tried on a phone with the public test networks.
+4. Your own blockchain servers instead of the public ones, which limit how often they answer.
+5. Apple's rules for crypto apps (App Review Guidelines, 3.1.5): wallets must come from a developer account of an organization,
+   and swaps may need licences. Check the answer about encryption (`ITSAppUsesNonExemptEncryption`) again too.
+
+An app that only has test coins can be turned down by Apple. Hide the wallet in the admin before you send the app in for review,
+or keep this version in TestFlight.
+
 ## Screenshots for the website
 
 The website's `/app` page shows the app. Until there are real screenshots it shows drawings and says "Design preview".

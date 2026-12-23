@@ -15,6 +15,7 @@ struct MarketsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(Account.self) private var account
     @Environment(Watchlist.self) private var watchlist
+    @Environment(Wallet.self) private var wallet
     @State private var state: LoadState<Markets> = .loading
     @State private var chosen: Kind?
     @State private var sector: String?
@@ -43,6 +44,9 @@ struct MarketsView: View {
             .navigationTitle(title)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    if wallet.isShown(settings.config) {
+                        NavigationLink(value: Place.wallet) { Image(systemName: "wallet.pass") }.accessibilityLabel("Wallet")
+                    }
                     NavigationLink { AssetSearchView() } label: { Image(systemName: "magnifyingglass") }
                         .accessibilityLabel("Search stocks and crypto")
                     AccountButton()

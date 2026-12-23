@@ -5,6 +5,7 @@ struct MoreView: View {
     let title: String
     @Environment(AppSettings.self) private var settings
     @Environment(Account.self) private var account
+    @Environment(Wallet.self) private var wallet
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.openURL) private var openURL
     @State private var showsAccount = false
@@ -21,9 +22,16 @@ struct MoreView: View {
                     ForEach(ServiceGroup.allCases) { group in
                         let members = services.filter { $0.id != pay?.id && $0.place == group }
                         let hasStickers = group == .communication && settings.config.features.stickers
-                        if !members.isEmpty || hasStickers {
+                        let hasWallet = group == .finance && wallet.isShown(settings.config)
+                        if !members.isEmpty || hasStickers || hasWallet {
                             VStack(alignment: .leading, spacing: Space.xs) {
                                 SectionTitle(group.title)
+                                if hasWallet {
+                                    NavigationLink(value: Place.wallet) {
+                                        ServiceRow(sticker: "saved", name: "Wallet".translated, text: "Keep, send and swap your own crypto".translated, opensWeb: false)
+                                    }
+                                    .buttonStyle(RowButton())
+                                }
                                 ForEach(members) { service in
                                     PathLink(href: service.href) {
                                         ServiceRow(sticker: service.sticker, name: service.name, text: service.line, opensWeb: Place(path: service.href) == nil)

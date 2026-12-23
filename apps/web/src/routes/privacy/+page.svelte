@@ -68,6 +68,11 @@
       and ends after 30 days or when you log out. The app doesn't ask for your location,
       contacts, photos, camera or microphone. Pages such as Messages and HomeNet open our website, where the rest of this page applies.
     </p>
+    <p>
+      If you make a crypto wallet in the app, its recovery words and the list of what you did with it stay on your phone. We never
+      receive them. The app asks public blockchain servers for your balance and sends your transactions there, so the companies that
+      run them receive your wallet address and IP address. Everything on a blockchain is public and can't be deleted.
+    </p>
 
     <h2>Cookies and storage in your browser</h2>
     <ul>

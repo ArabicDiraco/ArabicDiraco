@@ -36,6 +36,15 @@ struct Network: Identifiable, Sendable {
 /// The networks of the wallet. The contracts are the same as on the website (`apps/pay/src/lib/wallet/networks.ts`), where
 /// `tools/wallet-defi/check-addresses.mjs` compares them with the lists of Uniswap and Aave. Change both together.
 enum Networks {
+    /// The wallet's coins by the name they have in the market list. Not by ticker: many coins share one.
+    static let marketNames = ["ethereum": "ETH", "usd-coin": "USDC", "tether": "USDT", "binancecoin": "BNB", "polygon-ecosystem-token": "POL"]
+
+    /// The coin of a market page on the first network that can swap it. Nil: the wallet can't trade it. Stocks never can.
+    static func tradable(marketName: String) -> Coin? {
+        guard let symbol = marketNames[marketName] else { return nil }
+        return all.filter { $0.uniswap != nil }.flatMap(\.coins).first { $0.symbol == symbol }
+    }
+
     /// Real money stays locked until the wallet has passed an independent security review and the legal work is done:
     /// see "Wallet" in `apps/ios/README.md`. Until then every coin is a test coin without value.
     static let isRealMoney = Bundle.main.object(forInfoDictionaryKey: "WalletRealMoney") as? Bool ?? false

@@ -8,6 +8,8 @@ struct AssetView: View {
 
     @Environment(Account.self) private var account
     @Environment(Watchlist.self) private var watchlist
+    @Environment(AppSettings.self) private var settings
+    @Environment(Wallet.self) private var wallet
     @State private var state: LoadState<AssetPage> = .loading
     @State private var range: String?
     @State private var attempt = 0
@@ -34,6 +36,7 @@ struct AssetView: View {
                 loaded(page)
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { swap }
         .paper()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -54,6 +57,21 @@ struct AssetView: View {
         .sheet(isPresented: $asksLogin) { AccountView() }
         .webPage($webPage)
         .task(id: LoadKey(range: range, attempt: attempt)) { await load() }
+    }
+
+    /// Only for coins the wallet can swap. Stocks and other coins have no button, as it couldn't do anything.
+    @ViewBuilder private var swap: some View {
+        if kind == "crypto", wallet.isShown(settings.config), let coin = Networks.tradable(marketName: symbol) {
+            VStack(spacing: Space.s) {
+                NavigationLink(value: Place.swap(coin)) { Text("Swap \(coin.symbol)").frame(maxWidth: .infinity) }.buttonStyle(PrimaryButton())
+                if !Networks.isRealMoney {
+                    Text("In your wallet, with test coins without value.").textStyle(.meta).foregroundStyle(Color.muted)
+                }
+            }
+            .padding(.horizontal, gutter)
+            .padding(.vertical, Space.m)
+            .background(Color.paper)
+        }
     }
 
     private func loaded(_ page: AssetPage) -> some View {

@@ -41,7 +41,7 @@ admin; until then the screen says "Coming soon". The example screens come from `
 
 ## Wallet
 
-**More → Wallet**, and the wallet icon in Markets: a self-custody crypto wallet. **Test networks only.** The keys are on the
+**More → Wallet**, the wallet icon in Markets, and **Swap** on the page of a coin the wallet can trade (not on stocks): a self-custody crypto wallet. **Test networks only.** The keys are on the
 phone; Diraco's servers never see them and take no part in a transaction.
 
 | | |

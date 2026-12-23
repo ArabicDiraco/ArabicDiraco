@@ -1,13 +1,30 @@
 import SwiftUI
 
+/// From a coin's page in Markets: first a wallet, if there is none yet, then the swap.
+struct SwapEntry: View {
+    let coin: Coin
+    @Environment(Wallet.self) private var wallet
+
+    var body: some View {
+        if wallet.address == nil {
+            WalletView()
+        } else {
+            SwapView(buying: coin).task {
+                await wallet.loadMarket()
+                await wallet.refresh()
+            }
+        }
+    }
+}
+
 /// One coin for another on the same network, through Uniswap.
 struct SwapView: View {
     private static let networks = Networks.all.filter { $0.uniswap != nil }
 
     @Environment(Wallet.self) private var wallet
-    @State private var network = SwapView.networks[0].id
-    @State private var from = SwapView.networks[0].own
-    @State private var to = SwapView.networks[0].tokens[0]
+    @State private var network: String
+    @State private var from: Coin
+    @State private var to: Coin
     @State private var typed = ""
     @State private var slippage: UInt32 = 50
     @State private var quote: Exchange.Quote?
@@ -21,6 +38,15 @@ struct SwapView: View {
         let from, to: Coin
         let typed: String
         let slippage: UInt32
+    }
+
+    /// With a coin from Markets the swap starts with that one as what the person gets.
+    init(buying coin: Coin? = nil) {
+        let start = coin.flatMap { Networks.find($0.network) } ?? Self.networks[0]
+        let to = coin ?? start.tokens[0]
+        _network = State(initialValue: start.id)
+        _to = State(initialValue: to)
+        _from = State(initialValue: to.contract == nil ? start.tokens[0] : start.own)
     }
 
     private var wish: Wish { Wish(from: from, to: to, typed: typed, slippage: slippage) }

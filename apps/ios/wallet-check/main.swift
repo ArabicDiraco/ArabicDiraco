@@ -41,6 +41,7 @@ let friend = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
 check(Engine.checked(address: " " + friend.lowercased() + "\n") == friend && Engine.checked(address: friend) == friend, "address")
 check(Engine.checked(address: friend.replacingOccurrences(of: "0xC", with: "0xc").replacingOccurrences(of: "C8", with: "c8")) == nil && Engine.checked(address: "0x1234") == nil && Engine.checked(address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh") == nil, "mistyped address, too short, Bitcoin")
 
+check(Networks.tradable(marketName: "ethereum") == Networks.all[0].own && Networks.tradable(marketName: "bitcoin") == nil && Networks.tradable(marketName: "AAPL") == nil, "Markets: ETH can be swapped, Bitcoin and stocks can't")
 let network = Networks.all[0], chain = Chain(network: network)
 let eth = network.own, usdc = network.tokens.first { $0.symbol == "USDC" }!, usdt = network.tokens.first { $0.symbol == "USDT" }!
 let wallet = Wallet()

@@ -3684,6 +3684,28 @@
           }
         }
       }
+    },
+    "Swap %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مبادلة %@"
+          }
+        }
+      }
+    },
+    "In your wallet, with test coins without value.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في محفظتك، بعملات تجريبية بلا قيمة."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

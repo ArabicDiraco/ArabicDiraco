@@ -105,26 +105,12 @@ struct WalletView: View {
         return VStack(alignment: .leading, spacing: Space.xs) {
             SectionTitle("Coins")
             ForEach(sorted) { coin in
-                HStack(spacing: Space.m) {
-                    CoinLogo(coin: coin)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: coin.symbol).textStyle(.label, arabic: false).foregroundStyle(Color.ink)
-                        Text(verbatim: networkName(coin.network)).textStyle(.meta).foregroundStyle(Color.muted)
-                    }
-                    Spacer(minLength: Space.s)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(verbatim: wallet.balances[coin.id]?.text(coin.decimals, atMost: 6) ?? "–")
-                            .textStyle(.label, arabic: false)
-                            .monospacedDigit()
-                            .foregroundStyle(wallet.silent.contains(coin.network) ? Color.muted : Color.ink)
-                        if let saved = wallet.saved[coin.id], !saved.isZero {
-                            Text("+ \(saved.text(coin.decimals, atMost: 6)) in Earn").textStyle(.meta).monospacedDigit().foregroundStyle(Color.muted)
-                        }
-                    }
+                // The app's own coins open their page in Markets.
+                if !wallet.added.contains(coin), let name = Networks.marketNames.first(where: { $0.value == coin.symbol })?.key {
+                    NavigationLink(value: Place.asset(kind: "crypto", symbol: name)) { row(coin, isLast: coin.id == sorted.last?.id) }.buttonStyle(RowButton())
+                } else {
+                    row(coin, isLast: coin.id == sorted.last?.id)
                 }
-                .padding(.vertical, 11)
-                .overlay(alignment: .bottom) { if coin.id != sorted.last?.id { Hairline().padding(.leading, 52) } }
-                .accessibilityElement(children: .combine)
             }
             if !wallet.silent.isEmpty {
                 Text("No answer from \(wallet.silent.map(networkName).sorted().formatted(.list(type: .and))). Those amounts can be old.")
@@ -133,6 +119,29 @@ struct WalletView: View {
                     .padding(.top, Space.s)
             }
         }
+    }
+
+    private func row(_ coin: Coin, isLast: Bool) -> some View {
+        HStack(spacing: Space.m) {
+            CoinLogo(coin: coin)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: coin.symbol).textStyle(.label, arabic: false).foregroundStyle(Color.ink)
+                Text(verbatim: networkName(coin.network)).textStyle(.meta).foregroundStyle(Color.muted)
+            }
+            Spacer(minLength: Space.s)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(verbatim: wallet.balances[coin.id]?.text(coin.decimals, atMost: 6) ?? "–")
+                    .textStyle(.label, arabic: false)
+                    .monospacedDigit()
+                    .foregroundStyle(wallet.silent.contains(coin.network) ? Color.muted : Color.ink)
+                if let saved = wallet.saved[coin.id], !saved.isZero {
+                    Text("+ \(saved.text(coin.decimals, atMost: 6)) in Earn").textStyle(.meta).monospacedDigit().foregroundStyle(Color.muted)
+                }
+            }
+        }
+        .padding(.vertical, 11)
+        .overlay(alignment: .bottom) { if !isLast { Hairline().padding(.leading, 52) } }
+        .accessibilityElement(children: .combine)
     }
 
     private var faucets: some View {

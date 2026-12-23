@@ -6,6 +6,8 @@ enum Place: Hashable {
     case pay
     case stickers
     case wallet
+    /// Swap in the wallet, to get this coin.
+    case swap(Coin)
 
     init?(path: String) {
         let parts = path.split(separator: "/").map { String($0).removingPercentEncoding ?? String($0) }
@@ -29,6 +31,7 @@ extension View {
                 case .pay: PayView()
                 case .stickers: StickersView()
                 case .wallet: WalletView()
+                case .swap(let coin): SwapEntry(coin: coin)
                 }
             }
     }

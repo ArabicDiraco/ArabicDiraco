@@ -6,8 +6,8 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 const config = {
   preprocess: vitePreprocess(),
   kit: {
-    // Netlify sets NETLIFY while it builds. Everywhere else (Docker) the site is a Node server.
-    adapter: process.env.NETLIFY ? netlify() : node({ out: 'build', precompress: true }),
+    // Netlify sets NETLIFY while it builds, its command line tool NETLIFY_LOCAL. Everywhere else (Docker) the site is a Node server.
+    adapter: process.env.NETLIFY || process.env.NETLIFY_LOCAL ? netlify() : node({ out: 'build', precompress: true }),
     alias: {
       $components: 'src/lib/components',
       $stores: 'src/lib/stores',

@@ -1,7 +1,8 @@
-import { mkdirSync } from 'node:fs';
+import { accessSync, constants, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { createClient, type Client } from '@libsql/client';
+import { error } from '@sveltejs/kit';
 import {
   fetchRemoteAgents,
   fetchRemoteNews,
@@ -104,7 +105,13 @@ function dbClient(): Client {
     return localClient;
   }
   const dbPath = resolve(process.cwd(), '.data', 'homenet.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
+  try {
+    mkdirSync(dirname(dbPath), { recursive: true });
+    accessSync(dirname(dbPath), constants.W_OK);
+  } catch {
+    // Netlify has no disk to keep requests on: HomeNet needs Turso there.
+    error(503, 'HomeNet is not available right now. Please try again later.');
+  }
   localClient = createClient({ url: `file:${dbPath}` });
   return localClient;
 }

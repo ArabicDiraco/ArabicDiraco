@@ -127,6 +127,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   response.headers.set('X-Diraco-Country', geo.country);
   response.headers.set('X-Diraco-Geo-Policy', geo.policy);
+  // The Netlify address is a copy; search engines should only list the real domain.
+  if (event.url.hostname.endsWith('.netlify.app')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

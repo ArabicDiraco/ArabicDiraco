@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 import Observation
 
@@ -228,3 +229,4 @@ final class Wallet {
         throw WalletError.unreachable
     }
 }
+#endif

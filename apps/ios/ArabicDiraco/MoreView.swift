@@ -9,10 +9,11 @@ struct MoreView: View {
     @AppStorage("appearance") private var appearance = Appearance.system
     @Environment(\.openURL) private var openURL
     @State private var showsAccount = false
+    @State private var diro = DiroShortcut()
     @State private var webPage: WebPage?
 
     var body: some View {
-        let services = settings.config.tiles.filter(\.visible)
+        let services = settings.config.tiles.filter { $0.visible && AppStoreVersion.allows($0, payAppUrl: settings.config.payAppUrl) }
         let pay = services.first { Place(path: $0.href) == .pay }
         NavigationStack {
             ScrollView {
@@ -23,12 +24,19 @@ struct MoreView: View {
                         let members = services.filter { $0.id != pay?.id && $0.place == group }
                         let hasStickers = group == .communication && settings.config.features.stickers
                         let hasWallet = group == .finance && wallet.isShown(settings.config)
-                        if !members.isEmpty || hasStickers || hasWallet {
+                        let hasDiro = group == .finance && pay != nil
+                        if !members.isEmpty || hasStickers || hasWallet || hasDiro {
                             VStack(alignment: .leading, spacing: Space.xs) {
                                 SectionTitle(group.title)
                                 if hasWallet {
                                     NavigationLink(value: Place.wallet) {
                                         ServiceRow(sticker: "wallet", name: "Wallet".translated, text: "Keep, send and swap your own crypto".translated, opensWeb: false)
+                                    }
+                                    .buttonStyle(RowButton())
+                                }
+                                if hasDiro {
+                                    Button { diro.open() } label: {
+                                        ServiceRow(sticker: "bank", name: "Diro", text: "Send money and manage your card in the Diro app".translated, opensWeb: true)
                                     }
                                     .buttonStyle(RowButton())
                                 }
@@ -58,6 +66,7 @@ struct MoreView: View {
         }
         .miniPlayer()
         .webPage($webPage)
+        .diroShortcut($diro)
         .sheet(isPresented: $showsAccount) { AccountView() }
     }
 

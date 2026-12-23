@@ -1,7 +1,7 @@
-/** `node sheets.mjs <folder>`: one sheet for each pack and one with everything. */
+/** `node sheets.mjs <folder>`: one sheet with everything. */
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { designs, packs } from './designs.mjs';
+import { designs } from './designs.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const out = process.argv[2] ?? '.';
@@ -21,9 +21,5 @@ async function sheet(name, title, side, columns, list) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
 }
-for (const [i, pack] of packs.entries()) {
-  const list = designs.filter((d) => d.pack === i);
-  await sheet(`pack-0${i + 1}`, pack, `Made with Claude, pack 0${i + 1}`, list.length === 4 ? 2 : 3, list);
-}
-await sheet('collection', 'Made with Claude', `${designs.length} stickers, 6 packs`, 6, designs);
+await sheet('collection', 'Made with Diraco', `${designs.length} stickers`, 6, designs);
 await browser.close();

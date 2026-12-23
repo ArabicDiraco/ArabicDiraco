@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 import WalletCore
 
@@ -40,3 +41,4 @@ enum Engine {
         return (output.encoded, "0x" + Hash.keccak256(data: output.encoded).hex)
     }
 }
+#endif

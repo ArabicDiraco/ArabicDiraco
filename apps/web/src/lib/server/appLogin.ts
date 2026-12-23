@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { error } from '@sveltejs/kit';
 import type { UserProfile } from '@arabicdiraco/sdk';
 import { statesMatch } from './authFlow';
+import { loginWasDeleted } from './deleteAccount';
 import { seal, sealingConfigured, unseal } from './sealed';
 import { ensureProfile, withSiteProfile } from './siteProfile';
 import { isTursoConfigured } from './turso';
@@ -53,15 +54,18 @@ export function redeemAppCode(code: unknown, verifier: unknown, now = Date.now()
   return { token: seal({ use: 'app-token', user: data.user, until: now + TOKEN_MS }), user: data.user as UserProfile };
 }
 
+const openToken = (header: string | null, now = Date.now()) => open(header?.match(/^Bearer (.+)$/)?.[1], 'app-token', now);
+
 export function readAppToken(header: string | null, now = Date.now()): UserProfile | null {
-  const data = open(header?.match(/^Bearer (.+)$/)?.[1], 'app-token', now);
+  const data = openToken(header, now);
   return data ? (data.user as UserProfile) : null;
 }
 
 /** The person using the app, with their current name on the site; 401 when they are not logged in. */
 export async function requireAppUser(request: Request): Promise<UserProfile> {
-  const user = readAppToken(request.headers.get('authorization'));
-  if (!user) throw error(401, 'Log in first.');
+  const data = openToken(request.headers.get('authorization'));
+  const user = data?.user as UserProfile | undefined;
+  if (!data || !user || (await loginWasDeleted(user.id, Number(data.until) - TOKEN_MS))) throw error(401, 'Log in first.');
   return isTursoConfigured() ? withSiteProfile(user, await ensureProfile(user).catch(() => null)) : user;
 }
 

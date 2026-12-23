@@ -1,3 +1,4 @@
+#if !APP_STORE
 import SwiftUI
 
 /// From a coin's page in Markets: first a wallet, if there is none yet, then the swap.
@@ -319,3 +320,4 @@ struct LendView: View {
         }
     }
 }
+#endif

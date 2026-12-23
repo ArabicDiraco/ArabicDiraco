@@ -1,3 +1,4 @@
+#if !APP_STORE
 import SwiftUI
 
 extension WalletError {
@@ -316,3 +317,4 @@ struct ConfirmView: View {
         await wallet.refresh()
     }
 }
+#endif

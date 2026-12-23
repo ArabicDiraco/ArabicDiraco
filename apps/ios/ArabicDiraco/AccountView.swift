@@ -41,6 +41,8 @@ struct AccountView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isBusy = false
     @State private var failed = false
+    @State private var asksDelete = false
+    @State private var deleteFailed = false
     @State private var webPage: WebPage?
 
     var body: some View {
@@ -108,14 +110,51 @@ struct AccountView: View {
             .padding(.vertical, Space.xl)
             Button(role: .destructive) {
                 account.logOut()
-                saved.forgetAccount()
-                watchlist.clear()
+                forget()
             } label: {
                 Text("Log out").foregroundStyle(Color.down).frame(maxWidth: .infinity)
             }
             .buttonStyle(SecondaryButton())
+            .disabled(isBusy)
+            Button { asksDelete = true } label: {
+                Group {
+                    if isBusy { ProgressView() } else { Text("Delete account") }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .textStyle(.meta)
+            .foregroundStyle(Color.muted)
+            .disabled(isBusy)
+            .padding(.top, Space.m)
+            if deleteFailed {
+                Text("Your account wasn't deleted. Try again, or log out and log in first.").textStyle(.meta).foregroundStyle(Color.down)
+            }
         }
         .multilineTextAlignment(.center)
+        .alert("Delete your account?", isPresented: $asksDelete) {
+            Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes your profile, saved stories, watchlist, conversations and settings at Arabic Diraco, on every device. You can't undo it. Your AUTHENTIC or DIRACO login stays, as other apps use it too.")
+        }
+    }
+
+    private func deleteAccount() async {
+        isBusy = true
+        deleteFailed = false
+        defer { isBusy = false }
+        do {
+            try await account.delete()
+            forget()
+        } catch {
+            deleteFailed = true
+        }
+    }
+
+    /// What the account holds leaves the phone.
+    private func forget() {
+        saved.forgetAccount()
+        watchlist.clear()
     }
 
     private func row(_ label: LocalizedStringKey, _ value: String) -> some View {

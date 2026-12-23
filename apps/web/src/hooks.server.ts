@@ -107,7 +107,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   // Primary "Log in with AUTHENTIC" encrypted cookie session (works standalone without Turso).
   if (!event.locals.user) {
-    const authenticUser = getAuthenticSessionUser(event.cookies);
+    const authenticUser = await getAuthenticSessionUser(event.cookies);
     if (authenticUser) {
       event.locals.user = authenticUser;
       if (isTursoConfigured()) {

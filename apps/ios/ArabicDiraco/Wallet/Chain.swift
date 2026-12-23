@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 
 /// What can go wrong, in words for people (`WalletError.text`).
@@ -241,3 +242,4 @@ struct Chain: Sendable {
     /// Nothing is kept on the phone: a balance must be the current one.
     private static let session = URLSession(configuration: .ephemeral)
 }
+#endif

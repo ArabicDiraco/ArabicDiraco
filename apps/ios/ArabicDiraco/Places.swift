@@ -4,6 +4,7 @@ import SwiftUI
 enum Place: Hashable {
     case asset(kind: String, symbol: String)
     case pay
+    case bankAccount(BankAccount, customer: String)
     case stickers
     case wallet
     /// Swap in the wallet, to get this coin.
@@ -29,6 +30,7 @@ extension View {
                 switch place {
                 case .asset(let kind, let symbol): AssetView(kind: kind, symbol: symbol)
                 case .pay: PayView()
+                case .bankAccount(let account, let customer): BankAccountView(account: account, customer: customer)
                 case .stickers: StickersView()
                 case .wallet: WalletView()
                 case .swap(let coin): SwapEntry(coin: coin)

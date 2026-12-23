@@ -3,7 +3,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
 
   // Keep this page true: change it together with the code when we store or share something new.
-  const updated = '22 December 2026';
+  const updated = '23 December 2026';
   const email = (env.PUBLIC_PRIVACY_EMAIL || '').trim();
 </script>
 
@@ -69,6 +69,10 @@
       contacts, photos, camera or microphone. Pages such as Messages and HomeNet open our website, where the rest of this page applies.
     </p>
     <p>
+      If you have an account at Diraco Pay, a version of the app with banking shows your accounts, cards, payment links and activity
+      after you log in. Our website gets them from Diraco Pay each time you look and doesn't keep them.
+    </p>
+    <p>
       If you make a crypto wallet in the app, its recovery words and the list of what you did with it stay on your phone. We never
       receive them. The app asks public blockchain servers for your balance and sends your transactions there, so the companies that
       run them receive your wallet address and IP address. Everything on a blockchain is public and can't be deleted.
@@ -105,7 +109,10 @@
     <h2>How long we keep it</h2>
     <p>
       We keep account data, messages and HomeNet requests until they are deleted or you ask us to delete them, unless the law says we
-      must keep something longer. You can remove likes, saves and saved homes yourself at any time.
+      must keep something longer. In the iPhone app you can delete your account yourself: tap your picture, then “Delete account”. That
+      deletes your profile, saved stories, watchlist, likes, settings, saved homes, linked bank account and orders, and your
+      conversations, also for the person you wrote with. Your AUTHENTIC or DIRACO login, a practice investing account and
+      HomeNet requests are kept separately: ask us to delete those. You can remove likes, saves and saved homes yourself at any time.
     </p>
 
     <h2>What you can ask</h2>

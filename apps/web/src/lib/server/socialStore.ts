@@ -15,7 +15,7 @@ const VALID_TYPES = new Set(['Article', 'Podcast', 'PodcastEpisode', 'Audio', 'A
 let localClient: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
-function socialDb(): Client {
+export function socialDb(): Client {
   if (isTursoConfigured()) return getTurso();
   if (localClient) return localClient;
   const dbPath = resolve(process.cwd(), '.data', 'social.db');

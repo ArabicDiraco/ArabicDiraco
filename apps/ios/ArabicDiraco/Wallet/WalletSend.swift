@@ -1,3 +1,4 @@
+#if !APP_STORE
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
@@ -124,3 +125,4 @@ struct ReceiveView: View {
         return UIImage(cgImage: drawn)
     }
 }
+#endif

@@ -12,6 +12,39 @@
         }
       }
     },
+    "%@ address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنوان %@"
+          }
+        }
+      }
+    },
+    "%@ is set aside for payments that aren't finished.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حجز %@ لمدفوعات لم تكتمل بعد."
+          }
+        }
+      }
+    },
+    "%@ received": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم استلام %@"
+          }
+        }
+      }
+    },
     "%@ saved": {
       "extractionState": "manual",
       "localizations": {
@@ -143,6 +176,17 @@
         }
       }
     },
+    "+ %@ in Earn": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ %@ في العائد"
+          }
+        }
+      }
+    },
     "24 hours · US dollars": {
       "extractionState": "manual",
       "localizations": {
@@ -264,6 +308,17 @@
         }
       }
     },
+    "Account number": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم الحساب"
+          }
+        }
+      }
+    },
     "Accounts": {
       "extractionState": "manual",
       "localizations": {
@@ -282,6 +337,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "حسابات وبطاقات وتحويلات في تطبيق واحد."
+          }
+        }
+      }
+    },
+    "Active": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشطة"
           }
         }
       }
@@ -418,6 +484,17 @@
         }
       }
     },
+    "Any amount": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أي مبلغ"
+          }
+        }
+      }
+    },
     "Anyone can make a token with a well-known name. Only add a contract you got from the maker's own site.": {
       "extractionState": "manual",
       "localizations": {
@@ -425,6 +502,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "يستطيع أي شخص إنشاء رمز باسم معروف. أضف فقط عقدًا حصلت عليه من الموقع الرسمي لصاحبه."
+          }
+        }
+      }
+    },
+    "App Store": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store"
           }
         }
       }
@@ -447,6 +535,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "الحد الأدنى، وإلا لا يحدث شيء"
+          }
+        }
+      }
+    },
+    "Available": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتاح"
+          }
+        }
+      }
+    },
+    "Available on %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتاح في %@"
           }
         }
       }
@@ -506,6 +616,17 @@
         }
       }
     },
+    "Cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء"
+          }
+        }
+      }
+    },
     "Cards": {
       "extractionState": "manual",
       "localizations": {
@@ -524,6 +645,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "التغيّر خلال ٢٤ ساعة. الأسعار بالدولار الأمريكي."
+          }
+        }
+      }
+    },
+    "Change your card in the Diro app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدّل بطاقتك في تطبيق ديرو"
           }
         }
       }
@@ -579,6 +711,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "إغلاق %@ · بالدولار الأمريكي"
+          }
+        }
+      }
+    },
+    "Closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مغلق"
           }
         }
       }
@@ -704,6 +847,17 @@
         }
       }
     },
+    "Contactless": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدفع دون تلامس"
+          }
+        }
+      }
+    },
     "Continue": {
       "extractionState": "manual",
       "localizations": {
@@ -733,6 +887,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "تم النسخ"
+          }
+        }
+      }
+    },
+    "Copies it": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينسخه"
           }
         }
       }
@@ -792,6 +957,17 @@
         }
       }
     },
+    "Counted at the price of real coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محسوب بأسعار العملات الحقيقية"
+          }
+        }
+      }
+    },
     "Create a wallet": {
       "extractionState": "manual",
       "localizations": {
@@ -832,6 +1008,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "الثقافة"
+          }
+        }
+      }
+    },
+    "Daily limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحد اليومي"
           }
         }
       }
@@ -891,6 +1078,28 @@
         }
       }
     },
+    "Delete account": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف الحساب"
+          }
+        }
+      }
+    },
+    "Delete your account?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تريد حذف حسابك؟"
+          }
+        }
+      }
+    },
     "Diraco": {
       "extractionState": "manual",
       "localizations": {
@@ -931,6 +1140,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "درهم ويورو ودولار وجنيه، لكل عملة حسابها."
+          }
+        }
+      }
+    },
+    "Diro app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطبيق ديرو"
+          }
+        }
+      }
+    },
+    "Diro is the banking app of Diraco Pay. Install it to send money, change your card or make payment links.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ديرو هو تطبيق درعكو باي المصرفي. ثبّته لإرسال المال أو تعديل بطاقتك أو إنشاء روابط الدفع."
+          }
+        }
+      }
+    },
+    "Diro isn't on this iPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطبيق ديرو غير موجود على هذا الآيفون"
           }
         }
       }
@@ -1144,6 +1386,17 @@
         }
       }
     },
+    "Frozen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجمّدة"
+          }
+        }
+      }
+    },
     "Get free test coins": {
       "extractionState": "manual",
       "localizations": {
@@ -1184,6 +1437,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "إخفاء"
+          }
+        }
+      }
+    },
+    "Hide empty coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء العملات الفارغة"
           }
         }
       }
@@ -1232,6 +1496,61 @@
         }
       }
     },
+    "In 1 month, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال شهر، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 1 year, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال سنة، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 3 months, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال ٣ أشهر، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 6 months, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال ٦ أشهر، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In 7 days, as in the chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلال ٧ أيام، كما في الرسم"
+          }
+        }
+      }
+    },
     "In the news": {
       "extractionState": "manual",
       "localizations": {
@@ -1239,6 +1558,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "في الأخبار"
+          }
+        }
+      }
+    },
+    "In your wallet, with test coins without value.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في محفظتك، بعملات تجريبية بلا قيمة."
           }
         }
       }
@@ -1331,6 +1661,17 @@
         }
       }
     },
+    "Lend and earn": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقرِض واربح"
+          }
+        }
+      }
+    },
     "Lend them through Aave and take them out when you want, as long as the market can pay.": {
       "extractionState": "manual",
       "localizations": {
@@ -1382,6 +1723,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "فاتح"
+          }
+        }
+      }
+    },
+    "Link or code": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرابط أو الرمز"
           }
         }
       }
@@ -1463,6 +1815,17 @@
         }
       }
     },
+    "Log in to see your accounts, cards and payment links.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل الدخول لترى حساباتك وبطاقاتك وروابط الدفع."
+          }
+        }
+      }
+    },
     "Log in, then tap the star on a stock or coin.": {
       "extractionState": "manual",
       "localizations": {
@@ -1529,6 +1892,17 @@
         }
       }
     },
+    "Made with Diraco": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صُنع مع درعكو"
+          }
+        }
+      }
+    },
     "Marhaba!": {
       "extractionState": "manual",
       "localizations": {
@@ -1591,6 +1965,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "الحد الأقصى للمعروض"
+          }
+        }
+      }
+    },
+    "Monthly limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحد الشهري"
           }
         }
       }
@@ -1793,6 +2178,17 @@
         }
       }
     },
+    "Not active yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير مفعّلة بعد"
+          }
+        }
+      }
+    },
     "Not confirmed. Nothing was sent.": {
       "extractionState": "manual",
       "localizations": {
@@ -1837,6 +2233,17 @@
         }
       }
     },
+    "Nothing has happened here yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عمليات بعد."
+          }
+        }
+      }
+    },
     "Nothing saved yet": {
       "extractionState": "manual",
       "localizations": {
@@ -1859,6 +2266,28 @@
         }
       }
     },
+    "OK": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسنًا"
+          }
+        }
+      }
+    },
+    "Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف"
+          }
+        }
+      }
+    },
     "Off air": {
       "extractionState": "manual",
       "localizations": {
@@ -1870,6 +2299,17 @@
         }
       }
     },
+    "On": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفعّل"
+          }
+        }
+      }
+    },
     "One of these words isn't right. Look at your paper.": {
       "extractionState": "manual",
       "localizations": {
@@ -1877,6 +2317,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "إحدى هذه الكلمات غير صحيحة. راجع ورقتك."
+          }
+        }
+      }
+    },
+    "Online payments": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدفع عبر الإنترنت"
           }
         }
       }
@@ -1910,6 +2361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "افتح App Store"
+          }
+        }
+      }
+    },
+    "Open the Diro app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح تطبيق ديرو"
           }
         }
       }
@@ -1958,6 +2420,28 @@
         }
       }
     },
+    "Paid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدفوع"
+          }
+        }
+      }
+    },
+    "Paste the payment link or type its code. You see who gets the money before you pay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق رابط الدفع أو اكتب رمزه. سترى من يستلم المال قبل أن تدفع."
+          }
+        }
+      }
+    },
     "Pause": {
       "extractionState": "manual",
       "localizations": {
@@ -1991,6 +2475,28 @@
         }
       }
     },
+    "Pay a link": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ادفع عبر رابط"
+          }
+        }
+      }
+    },
+    "Payment links": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روابط الدفع"
+          }
+        }
+      }
+    },
     "Payments": {
       "extractionState": "manual",
       "localizations": {
@@ -1998,6 +2504,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "المدفوعات"
+          }
+        }
+      }
+    },
+    "Payments are waiting for your approval.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك مدفوعات تنتظر موافقتك."
           }
         }
       }
@@ -2244,6 +2761,17 @@
         }
       }
     },
+    "Read the news": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقرأ الأخبار"
+          }
+        }
+      }
+    },
     "Reading": {
       "extractionState": "manual",
       "localizations": {
@@ -2262,6 +2790,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "استلام"
+          }
+        }
+      }
+    },
+    "Recent activity": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر العمليات"
           }
         }
       }
@@ -2497,6 +3036,17 @@
         }
       }
     },
+    "Send money and manage your card in the Diro app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرسل المال وأدِر بطاقتك في تطبيق ديرو"
+          }
+        }
+      }
+    },
     "Send to a contact or abroad. You see the rate and the fee first.": {
       "extractionState": "manual",
       "localizations": {
@@ -2574,6 +3124,17 @@
         }
       }
     },
+    "Share %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شارك %@"
+          }
+        }
+      }
+    },
     "Share a payment link, or let someone scan your code.": {
       "extractionState": "manual",
       "localizations": {
@@ -2585,6 +3146,17 @@
         }
       }
     },
+    "Show empty coins": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار العملات الفارغة"
+          }
+        }
+      }
+    },
     "Show less": {
       "extractionState": "manual",
       "localizations": {
@@ -2592,6 +3164,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "عرض أقل"
+          }
+        }
+      }
+    },
+    "Show more": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض المزيد"
           }
         }
       }
@@ -2640,6 +3223,17 @@
         }
       }
     },
+    "Some coins are not counted, because their price or amount is missing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعض العملات غير محسوبة لأن سعرها أو مبلغها غير متوفر."
+          }
+        }
+      }
+    },
     "Start": {
       "extractionState": "manual",
       "localizations": {
@@ -2647,6 +3241,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "البداية"
+          }
+        }
+      }
+    },
+    "Status": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحالة"
           }
         }
       }
@@ -2702,6 +3307,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "مبادلة"
+          }
+        }
+      }
+    },
+    "Swap %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مبادلة %@"
           }
         }
       }
@@ -2838,6 +3454,17 @@
         }
       }
     },
+    "Test money only. No real payments are made.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أموال تجريبية فقط. لا تتم أي مدفوعات حقيقية."
+          }
+        }
+      }
+    },
     "The Diraco pack, to share with friends": {
       "extractionState": "manual",
       "localizations": {
@@ -2845,6 +3472,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "مجموعة درعكو لتشاركها مع أصدقائك"
+          }
+        }
+      }
+    },
+    "The bank didn't answer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب البنك."
+          }
+        }
+      }
+    },
+    "The bank isn't connected to this app yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البنك غير متصل بهذا التطبيق بعد."
           }
         }
       }
@@ -3014,6 +3663,17 @@
         }
       }
     },
+    "This account is still being checked.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما زال هذا الحساب قيد التحقق."
+          }
+        }
+      }
+    },
     "This address isn't right. Copy it again.": {
       "extractionState": "manual",
       "localizations": {
@@ -3047,6 +3707,17 @@
         }
       }
     },
+    "This deletes your profile, saved stories, watchlist, conversations and settings at Arabic Diraco, on every device. You can't undo it. Your AUTHENTIC or DIRACO login stays, as other apps use it too.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيُحذف ملفك الشخصي وأخبارك المحفوظة وقائمة المتابعة ومحادثاتك وإعداداتك لدى Arabic Diraco على كل الأجهزة. لا يمكن التراجع عن ذلك. يبقى تسجيل الدخول عبر AUTHENTIC أو DIRACO لأن تطبيقات أخرى تستخدمه أيضاً."
+          }
+        }
+      }
+    },
     "This is a bad price: the market is small for this amount. I want it anyway.": {
       "extractionState": "manual",
       "localizations": {
@@ -3076,6 +3747,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "هذا ليس عنوان عقد."
+          }
+        }
+      }
+    },
+    "This isn't a payment link of Diro.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا ليس رابط دفع من ديرو."
           }
         }
       }
@@ -3153,6 +3835,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأكثر انخفاضاً"
+          }
+        }
+      }
+    },
+    "Total balance": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرصيد الإجمالي"
           }
         }
       }
@@ -3531,6 +4224,28 @@
         }
       }
     },
+    "You have no account at Diraco Pay yet. You open one in the Diro app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس لديك حساب في درعكو باي بعد. يمكنك فتح حساب في تطبيق ديرو."
+          }
+        }
+      }
+    },
+    "You make a payment link in the Diro app. It then stands here to share.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنشئ رابط الدفع في تطبيق ديرو، ثم يظهر هنا لتشاركه."
+          }
+        }
+      }
+    },
     "You pay": {
       "extractionState": "manual",
       "localizations": {
@@ -3553,6 +4268,17 @@
         }
       }
     },
+    "You see your accounts here. Money moves only in the Diro app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترى حساباتك هنا، أما تحريك المال فيتم في تطبيق ديرو فقط."
+          }
+        }
+      }
+    },
     "You send": {
       "extractionState": "manual",
       "localizations": {
@@ -3571,6 +4297,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "تسحب"
+          }
+        }
+      }
+    },
+    "Your account wasn't deleted. Try again, or log out and log in first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُحذف حسابك. حاول مرة أخرى، أو سجّل الخروج ثم الدخول أولاً."
           }
         }
       }
@@ -3637,171 +4374,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "قائمة المتابعة فارغة"
-          }
-        }
-      }
-    },
-    "Total balance": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الرصيد الإجمالي"
-          }
-        }
-      }
-    },
-    "Some coins are not counted, because their price or amount is missing.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بعض العملات غير محسوبة لأن سعرها أو مبلغها غير متوفر."
-          }
-        }
-      }
-    },
-    "+ %@ in Earn": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ %@ في العائد"
-          }
-        }
-      }
-    },
-    "Swap %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مبادلة %@"
-          }
-        }
-      }
-    },
-    "In your wallet, with test coins without value.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "في محفظتك، بعملات تجريبية بلا قيمة."
-          }
-        }
-      }
-    },
-    "Made with Claude": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "صُنع مع كلود"
-          }
-        }
-      }
-    },
-    "Counted at the price of real coins": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محسوب بأسعار العملات الحقيقية"
-          }
-        }
-      }
-    },
-    "Show empty coins": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إظهار العملات الفارغة"
-          }
-        }
-      }
-    },
-    "Hide empty coins": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إخفاء العملات الفارغة"
-          }
-        }
-      }
-    },
-    "Read the news": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اقرأ الأخبار"
-          }
-        }
-      }
-    },
-    "In 7 days, as in the chart": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خلال ٧ أيام، كما في الرسم"
-          }
-        }
-      }
-    },
-    "In 1 month, as in the chart": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خلال شهر، كما في الرسم"
-          }
-        }
-      }
-    },
-    "In 3 months, as in the chart": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خلال ٣ أشهر، كما في الرسم"
-          }
-        }
-      }
-    },
-    "In 6 months, as in the chart": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خلال ٦ أشهر، كما في الرسم"
-          }
-        }
-      }
-    },
-    "In 1 year, as in the chart": {
-      "extractionState": "manual",
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خلال سنة، كما في الرسم"
           }
         }
       }

@@ -1260,6 +1260,18 @@ export async function createSavedSearch(input: {
   };
 }
 
+/** Deletes the saved homes and searches of a member. */
+export async function forgetHomeNetUser(userId: string): Promise<void> {
+  await ensureHomeNetSchema();
+  await dbClient().batch(
+    [
+      { sql: 'DELETE FROM homenet_favorites WHERE user_id = ?', args: [userId] },
+      { sql: 'DELETE FROM homenet_saved_searches WHERE user_id = ?', args: [userId] }
+    ],
+    'write'
+  );
+}
+
 export async function deleteSavedSearch(id: string, userId: string): Promise<void> {
   await ensureHomeNetSchema();
   const db = dbClient();

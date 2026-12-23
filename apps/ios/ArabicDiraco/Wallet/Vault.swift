@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 import LocalAuthentication
 import Security
@@ -67,3 +68,4 @@ enum Vault {
         SecItemDelete(item("address") as CFDictionary)
     }
 }
+#endif

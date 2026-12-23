@@ -55,7 +55,7 @@ The site has its own sticker pack instead of stock photos and generic icon tiles
 main character is a small winged messenger in a ghutra and agal, after the figure in the logo.
 
 - Show one with `<Sticker name="radio" size="4.5rem" />` (`$components/common/Sticker.svelte`). Names and labels are in `src/lib/stickers.ts`, all of them are on `/stickers`.
-- Drawings are written by `node scripts/build-stickers.mjs` (in `apps/web`). Change the script, never the files in `static/stickers`. Ink outline 4 wide on a 128 sheet, flat colours, no gradients; the script adds the white die-cut edge.
+- Drawings are written by `node scripts/build-stickers.mjs` (in `apps/web`). Change the script, never the files in `static/stickers`. The group "Made with Diraco" comes from `apps/ios/stickers`. Ink outline 4 wide on a 128 sheet, flat colours, no gradients; the script adds the white die-cut edge.
 - The sticker colours (date red, gold, leaf green, …) belong to the drawings. Don't use them for buttons, text or backgrounds.
 - Where they go: links to a section, empty pages (`EmptyState`), errors (`ErrorState`), chat. One per item, on white or `--ad-band`, no box or circle around it. Not inside news stories, prices, orders or banking forms.
 - HomeNet pages keep their own pack (`$components/homenet/Sticker.svelte`).

@@ -3,6 +3,7 @@ import type { Cookies } from '@sveltejs/kit';
 import type { VerifiedLogin } from '@authic/login-server';
 import type { UserProfile } from '@arabicdiraco/sdk';
 import { secureCookies } from './centralAuth';
+import { loginWasDeleted } from './deleteAccount';
 import { seal, sealingConfigured, unseal } from './sealed';
 
 /**
@@ -86,7 +87,7 @@ export function endAuthenticSession(cookies: Cookies): void {
   cookies.delete(AUTHENTIC_SESSION_COOKIE, { path: '/', secure: secureCookies() });
 }
 
-export function getAuthenticSessionUser(cookies: Cookies): UserProfile | null {
+export async function getAuthenticSessionUser(cookies: Cookies): Promise<UserProfile | null> {
   const raw = cookies.get(AUTHENTIC_SESSION_COOKIE);
   if (!raw) return null;
   const data = readSession(raw);
@@ -94,5 +95,10 @@ export function getAuthenticSessionUser(cookies: Cookies): UserProfile | null {
     endAuthenticSession(cookies);
     return null;
   }
-  return toAuthenticUserProfile(data.authentic);
+  const user = toAuthenticUserProfile(data.authentic);
+  if (await loginWasDeleted(user.id, Date.parse(data.expiresAt) - SESSION_DAYS * 86_400_000)) {
+    endAuthenticSession(cookies);
+    return null;
+  }
+  return user;
 }

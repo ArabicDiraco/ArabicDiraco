@@ -4,6 +4,7 @@
   import { stickerNames, stickers, stickerSrc, type StickerGroup, type StickerName } from '$lib/stickers';
 
   const groups: { id: StickerGroup; title: string }[] = [
+    { id: 'made', title: 'Made with Diraco' },
     { id: 'messenger', title: 'The messenger' },
     { id: 'life', title: 'From home' },
     { id: 'diraco', title: 'On Diraco' }

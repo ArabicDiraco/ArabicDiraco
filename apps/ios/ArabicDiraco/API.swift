@@ -70,6 +70,9 @@ enum API {
         try decoder.decode(Me.self, from: try await send(["me"], token: token)).user
     }
 
+    /// Deletes the account on the website, with everything it keeps about the person.
+    static func deleteAccount(_ token: String) async throws { _ = try await send(["me"], method: "DELETE", token: token) }
+
     static func saved(_ token: String) async throws -> [Story] {
         try decoder.decode(Stories.self, from: try await send(["saved"], token: token)).stories
     }
@@ -86,9 +89,21 @@ enum API {
         _ = try await send(["watchlist"], token: token, body: WatchBody(kind: asset.kind, symbol: asset.symbol, name: asset.name, watched: watched))
     }
 
+    /// The person's accounts, cards and payment links at Diraco Pay, to look at.
+    static func bank(_ token: String, customer: String?) async throws -> Bank {
+        try decoder.decode(Bank.self, from: try await send(["bank"], query: customer.map { [URLQueryItem(name: "customer", value: $0)] } ?? [], token: token))
+    }
+
+    static func bankAccount(_ id: String, customer: String, page: Int, _ token: String) async throws -> BankAccountPage {
+        let query = [URLQueryItem(name: "customer", value: customer), URLQueryItem(name: "page", value: String(page))]
+        return try decoder.decode(BankAccountPage.self, from: try await send(["bank", "accounts", id], query: query, token: token))
+    }
+
     /// Personal requests: never kept on the phone. With a body it is a POST.
-    private static func send(_ path: [String], token: String? = nil, body: (any Encodable)? = nil) async throws -> Data {
-        var request = URLRequest(url: address(path), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+    private static func send(_ path: [String], query: [URLQueryItem] = [], method: String? = nil, token: String? = nil, body: (any Encodable)? = nil) async throws -> Data {
+        let url = query.isEmpty ? address(path) : address(path).appending(queryItems: query)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        if let method { request.httpMethod = method }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpMethod = "POST"

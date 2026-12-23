@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 
 /// A whole number of a coin's smallest unit, as large as the blockchain allows (256 bits). Money is never a `Double`:
@@ -187,3 +188,4 @@ extension Data {
 
     var hex: String { map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined() }
 }
+#endif

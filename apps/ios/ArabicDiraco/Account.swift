@@ -86,6 +86,13 @@ final class Account {
         } catch {}
     }
 
+    /// Deletes the account on the website and logs out. When the login had already ended, the person has to log in again first.
+    func delete() async throws {
+        guard let token else { return }
+        try await API.deleteAccount(token)
+        logOut()
+    }
+
     func logOut() {
         Keychain.delete()
         UserDefaults.standard.removeObject(forKey: key)

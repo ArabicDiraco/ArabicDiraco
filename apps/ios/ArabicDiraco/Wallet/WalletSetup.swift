@@ -1,3 +1,4 @@
+#if !APP_STORE
 import SwiftUI
 
 /// Before there is a wallet: what it is, and the two ways to begin.
@@ -333,3 +334,4 @@ struct WalletSettings: View {
         dismiss()
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if !APP_STORE
 import SwiftUI
 
 /// A wallet of the person's own: the keys are on this phone and nowhere else. Diraco can't see, move or restore anything.
@@ -254,3 +255,4 @@ private struct EntryRow: View {
         }
     }
 }
+#endif

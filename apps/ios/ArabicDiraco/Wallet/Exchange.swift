@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 
 /// Trading through Uniswap and lending through Aave, straight from the wallet to their public contracts. The same rules as
@@ -184,3 +185,4 @@ struct Exchange: Sendable {
         return Call(to: contract, data: ABI.call("a9059cbb", ABI.address(receiver), amount.word))
     }
 }
+#endif

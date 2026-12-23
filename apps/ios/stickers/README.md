@@ -1,10 +1,10 @@
-# "Made with Claude" stickers
+# "Made with Diraco" stickers
 
-30 stickers in six packs, for **More → Stickers** in the app. They share one mark, the text cursor. Everything else differs.
+18 stickers about money, crypto, the markets and the news, for **More → Stickers** in the app and `/stickers` on the website.
 
-- `designs.mjs`: the drawings. `cut` is the outer shape, `art` the picture. `kit.mjs`: drawing helpers.
+- `designs.mjs`: the drawings. `cut` is the outer shape, `art` the picture. `kit.mjs`: drawing helpers. `mark.mjs`: the logo's mark.
 - `svg/`: the finished vectors, with the lettering as outlines.
-- `npm install && npm run build` draws `svg/` and the app's pictures again. `node sheets.mjs <folder>` makes the overview sheets. Both need Playwright with Chromium.
+- `npm install && npm run build` draws `svg/`, the app's pictures and the website's copies again. `node sheets.mjs <folder>` makes a sheet with all of them. Both need Playwright with Chromium.
+- A new sticker also needs its name in `StickersView.swift` and in `apps/web/src/lib/stickers.ts`.
 
-The fonts are open fonts from Google Fonts, downloaded by npm and not kept here. "Claude" is a name of Anthropic: check
-its brand rules, or ask, before the stickers go into the App Store or are sold.
+The fonts are open fonts from Google Fonts, downloaded by npm and not kept here.

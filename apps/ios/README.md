@@ -36,8 +36,17 @@ top story, message, colour, maintenance and the oldest version that still works.
 the website passes it on at `/api/app/config`, and the app reads it each time it opens. Without an answer the app uses the
 last settings it got, or the ones in `AppSettings.swift`. Keep those the same as `MobileAppRules.Default()`.
 
-**Diraco Pay** has a screen that explains it and one button, which opens the App Store. Fill in its App Store address in the
-admin; until then the screen says "Coming soon". The example screens come from `/banking/app` on the website.
+## Bank
+
+**More → Diraco Pay** shows the person's own accounts, cards, activity and payment links once they log in. Only to look at: sending money,
+card settings and new links open the **Diro** app (`diro://`). "Pay a link" takes a Diro link or code to that app, or to Diro's website
+when the app isn't there. Diraco Pay is a sandbox with test money, and the screen says so. It has no loans; "Lend and earn" is the crypto wallet's.
+
+The app asks `/api/app/bank` on the website, which asks the Diraco Pay backend with `DIRACO_PAY_API_URL` and `DIRACO_PAY_API_KEY` for a
+token that can only read. Without those two the screen says the bank isn't connected. A person finds their account only when they
+log in with the same DIRACO login as in Diro, or with AUTHENTIC when both sites use the same `AUTHENTIC_CLIENT_ID`.
+
+Fill in the App Store address of Diro in the admin and the app offers to install it.
 
 ## Wallet
 
@@ -51,7 +60,7 @@ phone; Diraco's servers never see them and take no part in a transaction.
 | Networks | Ethereum, Base, Arbitrum, Polygon, BNB Chain (their test networks), and any ERC-20 token by its contract |
 | Swap | Uniswap v3: Ethereum, Base and Arbitrum test networks |
 | Earn | Aave v3: Arbitrum test network (USDC) |
-| Not there yet | Bitcoin, Solana, TRON, other sites (WalletConnect), scanning a QR code, NFTs, staking, buying with a card, the dollar value of each coin, a list of what was received |
+| Not there yet | Bitcoin, Solana, TRON, other sites (WalletConnect), scanning a QR code, NFTs, staking, buying with a card, a list of what was received |
 
 The networks and contracts in `Networks.swift` are the same as on the website (`apps/pay/src/lib/wallet/networks.ts`). Change both.
 The admin can hide the wallet (**Websites → iPhone app**), but people who already have one keep it.
@@ -74,8 +83,8 @@ It doesn't cover the screens, the keychain, Face ID and the iPhone build of Wall
 5. Apple's rules for crypto apps (App Review Guidelines, 3.1.5): wallets must come from a developer account of an organization,
    and swaps may need licences. Check the answer about encryption (`ITSAppUsesNonExemptEncryption`) again too.
 
-An app that only has test coins can be turned down by Apple. Hide the wallet in the admin before you send the app in for review,
-or keep this version in TestFlight.
+An app that only has test coins can be turned down by Apple, so the App Store version leaves the wallet out. See `APP_STORE.md`: what
+that version has, what to do before you send it in, and the texts for Apple.
 
 ## Screenshots for the website
 
@@ -97,7 +106,10 @@ the app, which trades it at `/api/app/session` for a token that lasts 30 days, k
 secret that never leaves the app. The website needs `SESSION_SECRET` and the AUTHENTIC keys; without `SESSION_SECRET` the app hides the login.
 
 A token can't be ended from the website before its 30 days are over, other than by changing `SESSION_SECRET`, which logs everyone out.
-It opens only saved stories, the watchlist and the person's name, never messages or money.
+It opens saved stories, the watchlist, the person's name and, to look at, their Diraco Pay accounts. Never messages, and it can't move money.
+Limit it to a shorter time before Diraco Pay has real money.
+
+**Delete account** on the account screen deletes everything the website keeps about the person (`deleteAccount.ts`) and ends older logins.
 
 Installed apps can't be updated at once, so never rename or remove a field in `appFeed.ts`, `appMarkets.ts` or
 `MobileAppModel.cs`; only add.

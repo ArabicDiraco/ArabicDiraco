@@ -1,3 +1,4 @@
+#if !APP_STORE
 import Foundation
 
 /// A coin or token on one network. Without a contract it is the network's own coin, which also pays the fees.
@@ -107,3 +108,4 @@ enum Networks {
         )
     }
 }
+#endif

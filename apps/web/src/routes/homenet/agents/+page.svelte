@@ -1,73 +1,61 @@
 <script lang="ts">
+  import MessageForm from '$components/common/MessageForm.svelte';
+  import SeoHead from '$components/common/SeoHead.svelte';
+
   export let data;
+  export let form;
 
   let query = '';
   let selectedTopic = 'all';
-  let openFaq: number | null = 0;
 
   const TOPICS = [
-    {
-      key: 'buying',
-      title: 'Buying & Acquisitions',
-      desc: 'Private tours, title deed verification, escrow steps, and making an offer.'
-    },
-    {
-      key: 'leasing',
-      title: 'Leasing & Relocation',
-      desc: 'Ejari registration, corporate leases, deposits, and move-in checklists.'
-    },
-    {
-      key: 'listing',
-      title: 'Listing & Advisor Onboarding',
-      desc: 'How verified owners and brokers publish and manage properties on HomeNet.'
-    },
-    {
-      key: 'visa',
-      title: 'UAE Golden Visa & Legal',
-      desc: 'Property value thresholds, freehold zones, and cross-border ownership rules.'
-    },
-    {
-      key: 'commercial',
-      title: 'Commercial & DIFC Floors',
-      desc: 'Grade-A offices, shell-and-core fit-outs, and regional headquarters leasing.'
-    },
-    {
-      key: 'desk',
-      title: 'Private Advisory Desk',
-      desc: 'Off-market portfolios, family office mandates, and direct advisor verification.'
-    }
+    { key: 'buying', title: 'Buying', desc: 'What it costs on top of the price, and what to check before you pay.' },
+    { key: 'leasing', title: 'Renting', desc: 'Papers, deposit, the Ejari registration and rent increases.' },
+    { key: 'listing', title: 'Selling or renting out', desc: 'How to put your home on HomeNet and what you need for it.' },
+    { key: 'visa', title: 'Living in the UAE', desc: 'Whether a home can give you a residence visa.' },
+    { key: 'commercial', title: 'Offices', desc: 'What is different about renting an office in the DIFC.' }
   ];
 
   const FAQS = [
     {
       topic: 'buying',
-      q: 'How do I book a private viewing with a HomeNet advisor?',
-      a: 'Open any property listing on HomeNet and complete the "Schedule a viewing" form on the right side of the page, or contact the listing advisor directly via their profile. Your inquiry is routed immediately to the verified advisor and tracked in HomeNet.'
+      q: 'What do I pay on top of the price?',
+      a: 'The Dubai Land Department asks 4% of the price for the transfer. The office that handles the transfer asks AED 4,000 plus VAT for a home of AED 500,000 or more, and AED 2,000 plus VAT below that. A broker usually asks 2% plus VAT. With a mortgage there are also costs of the bank and for registering the mortgage. The mortgage calculator adds the main ones for you.'
     },
     {
-      topic: 'listing',
-      q: 'Who can list a property on HomeNet (homenet.ae)?',
-      a: 'Signed-in Arabic Diraco members, verified property owners, and licensed real estate advisors can submit listings. Sign in to unlock the List button, submit property details and photography, and our desk reviews listings for accuracy.'
+      topic: 'buying',
+      q: 'Can I buy a home as a foreigner?',
+      a: 'Yes, in the areas that are open to foreign owners (“freehold”), such as Dubai Marina, Downtown Dubai, Business Bay and Palm Jumeirah. Ask for the title deed and check it in the Dubai REST app of the Land Department before you pay anything.'
     },
     {
-      topic: 'listing',
-      q: 'How do advisors get verified on HomeNet Dubai?',
-      a: 'Advisors submit their Dubai RERA / DLD brokerage licence to our Dubai Desk at desk@homenet.ae. Once approved in Admin, your profile receives the Verified badge and direct lead routing across Dubai.'
-    },
-    {
-      topic: 'visa',
-      q: 'Which Dubai properties qualify for the UAE 10-Year Golden Visa?',
-      a: 'Freehold residential properties in Dubai valued at AED 2,000,000 or above generally qualify, including mortgaged properties with a UAE bank NOC. Speak with a HomeNet Dubai advisor for current Dubai Land Department steps.'
+      topic: 'buying',
+      q: 'How much do I need to pay myself with a mortgage?',
+      a: 'For a first home up to AED 5 million a resident who is not a UAE national usually pays at least 20% of the price, plus the costs of buying. UAE nationals can sometimes pay less. People who live abroad, and homes above AED 5 million, need more. The bank decides, so ask it before you make an offer.'
     },
     {
       topic: 'leasing',
-      q: 'What documents are required for long-term leasing in Dubai?',
-      a: 'Tenants typically provide passport, Emirates ID, residency visa copy, and agreed AED cheque or transfer schedule. HomeNet Dubai advisors handle tenancy contracts and Ejari registration.'
+      q: 'What do I need to rent a home?',
+      a: 'Usually your passport, residence visa and Emirates ID, the first payment, and a deposit. The deposit is normally 5% of the yearly rent for an empty home and 10% for a furnished one. Make sure the contract is registered in Ejari: you need that for water, electricity and your visa.'
     },
     {
-      topic: 'desk',
-      q: 'Can HomeNet source off-market Dubai villas or DIFC commercial floors?',
-      a: 'Yes. Contact our Dubai Private Desk directly with your preferred Dubai district, asset type, and AED budget. Our RERA-licensed advisors share curated off-market Dubai mandates privately.'
+      topic: 'leasing',
+      q: 'May the landlord raise the rent?',
+      a: 'Only when the contract is renewed, only if you were told at least 90 days before it ends, and not above what the Smart Rental Index of the Dubai Land Department allows. You can look that up yourself on the website of the Land Department or in the Dubai REST app.'
+    },
+    {
+      topic: 'listing',
+      q: 'How do I put my home on HomeNet?',
+      a: 'Fill in the form on the page “Sell or rent out your home”. Have the title deed ready: a home may only be advertised in Dubai with the permission of the owner and a permit of the Land Department.'
+    },
+    {
+      topic: 'visa',
+      q: 'Does buying a home give me a residence visa?',
+      a: 'It can. With property of AED 2 million or more you can apply for the ten-year Golden Visa. The Land Department and the immigration service decide, and their rules change, so check with them before you buy for this reason.'
+    },
+    {
+      topic: 'commercial',
+      q: 'What is different about an office in the DIFC?',
+      a: 'The DIFC has its own laws and its own register: a lease there is registered with the DIFC and not in Ejari, and your company normally needs a licence from the DIFC.'
     }
   ];
 
@@ -85,22 +73,17 @@
   });
 </script>
 
-<svelte:head>
-  <title>Advisor Help Center | HomeNet (homenet.ae)</title>
-  <meta
-    name="description"
-    content="HomeNet Dubai Advisor Help Center: guides for buyers, tenants, owners, and RERA-licensed real estate advisors in Dubai."
-  />
-</svelte:head>
+<SeoHead
+  title="Help with buying and renting in Dubai | HomeNet"
+  description="What buying and renting a home in Dubai costs, what papers you need, and what a landlord may ask."
+/>
 
 <!-- Help Center Hero -->
 <section class="hc-hero">
   <div class="hc-hero-inner">
-    <p class="ad-kicker">HomeNet Advisor Help Center · homenet.ae</p>
-    <h1>How can our advisors help you today?</h1>
-    <p class="hc-sub">
-      Find answers on buying, leasing, property verification, and advisor onboarding, or connect directly with a licensed HomeNet specialist.
-    </p>
+    <p class="ad-kicker">HomeNet help</p>
+    <h1>Buying and renting in Dubai, explained</h1>
+    <p class="hc-sub">Look up your question, or ask it at the bottom of this page.</p>
 
     <div class="hc-search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -110,8 +93,8 @@
       <input
         type="search"
         bind:value={query}
-        placeholder="Search help articles, Golden Visa, listing rules, or advisor names…"
-        aria-label="Search Advisor Help Center"
+        placeholder="For example: deposit, Golden Visa, costs"
+        aria-label="Search the questions"
       />
       {#if query}
         <button type="button" class="hc-clear" on:click={() => (query = '')}>Clear</button>
@@ -136,6 +119,7 @@
           type="button"
           class="ad-card hc-topic-card"
           class:active={selectedTopic === t.key}
+          aria-pressed={selectedTopic === t.key}
           on:click={() => (selectedTopic = selectedTopic === t.key ? 'all' : t.key)}
         >
           <h3>{t.title}</h3>
@@ -149,85 +133,74 @@
   <section class="hc-section">
     <div class="hc-sec-head">
       <h2>Frequently asked questions</h2>
-      <span class="hc-meta">{filteredFaqs.length} {filteredFaqs.length === 1 ? 'guide' : 'guides'}</span>
+      <span class="hc-meta">{filteredFaqs.length} {filteredFaqs.length === 1 ? 'question' : 'questions'}</span>
     </div>
 
     {#if filteredFaqs.length === 0}
       <div class="hc-empty">
-        <p>No help articles matched "{query}". Try a different keyword or reach out directly to our desk below.</p>
+        <p>No question matches{query ? ` “${query}”` : ''}. Try another word, or <a href="#ask">ask us</a>.</p>
       </div>
     {:else}
       <div class="hc-faq-list">
-        {#each filteredFaqs as item, idx}
-          <div class="hc-faq-item" class:open={openFaq === idx}>
-            <button
-              type="button"
-              class="hc-faq-q"
-              aria-expanded={openFaq === idx}
-              on:click={() => (openFaq = openFaq === idx ? null : idx)}
-            >
+        {#each filteredFaqs as item (item.q)}
+          <details class="hc-faq-item">
+            <summary>
               <span>{item.q}</span>
-              <svg class="hc-faq-chev" class:rotated={openFaq === idx} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="hc-faq-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
-            </button>
-            {#if openFaq === idx}
-              <div class="hc-faq-a">
-                <p>{item.a}</p>
-              </div>
-            {/if}
-          </div>
+            </summary>
+            <p>{item.a}</p>
+          </details>
         {/each}
       </div>
     {/if}
+    <p class="hc-note">
+      General information, checked in December 2026. It is not legal or financial advice. The rules are made by the
+      <a href="https://dubailand.gov.ae" rel="noopener" target="_blank">Dubai Land Department</a>; check with them or with your bank
+      before you decide.
+    </p>
   </section>
 
-  <!-- Verified Advisors Directory -->
-  <section class="hc-section">
-    <div class="hc-sec-head">
-      <div>
-        <h2>Speak with a verified Dubai advisor</h2>
-        <span class="hc-meta">{filteredAgents.length} licensed Dubai specialists available</span>
+  {#if data.agents.length > 0}
+    <section class="hc-section">
+      <div class="hc-sec-head">
+        <h2>HomeNet advisors</h2>
       </div>
-    </div>
 
-    <div class="hc-agents-grid">
-      {#each filteredAgents as agent (agent.id)}
-        <a href="/homenet/agents/{agent.id}" class="ad-card hc-agent">
-          <img src={agent.avatarUrl || '/homenet/art/advisor-tariq.svg'} alt={agent.name} />
-          <div class="hc-agent-info">
-            <div class="hc-agent-top">
-              <h3>{agent.name}</h3>
-              {#if agent.verified}
-                <span class="hc-verified">Verified</span>
+      <div class="hc-agents-grid">
+        {#each filteredAgents as agent (agent.id)}
+          <a href="/homenet/agents/{agent.id}" class="ad-card hc-agent">
+            <img src={agent.avatarUrl || '/homenet/art/advisor-tariq.svg'} alt={agent.name} />
+            <div class="hc-agent-info">
+              <div class="hc-agent-top">
+                <h3>{agent.name}</h3>
+                {#if agent.verified}
+                  <span class="hc-verified">Verified</span>
+                {/if}
+              </div>
+              <p class="hc-role">{agent.role} · {agent.city}</p>
+              {#if agent.bio}
+                <p class="hc-bio">{agent.bio}</p>
               {/if}
+              <div class="hc-contact">
+                <span>{agent.phone}</span>
+                <span>{agent.email}</span>
+                <span>{agent.listingsCount} active {agent.listingsCount === 1 ? 'listing' : 'listings'}</span>
+              </div>
             </div>
-            <p class="hc-role">{agent.role} · {agent.city}</p>
-            {#if agent.bio}
-              <p class="hc-bio">{agent.bio}</p>
-            {/if}
-            <div class="hc-contact">
-              <span>{agent.phone}</span>
-              <span>{agent.email}</span>
-              <span>{agent.listingsCount} active {agent.listingsCount === 1 ? 'listing' : 'listings'}</span>
-            </div>
-          </div>
-        </a>
-      {/each}
-    </div>
-  </section>
+          </a>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
-  <!-- Support Desk CTA -->
-  <section class="hc-support-banner">
+  <section class="hc-section hc-ask" id="ask" aria-labelledby="ask-h">
     <div>
-      <p class="ad-kicker">Direct Support · Advisor Desk</p>
-      <h2>Need personal assistance or brokerage onboarding?</h2>
-      <p>Our real estate desk responds within one business day for private viewings, corporate leases, and advisor verification.</p>
+      <h2 id="ask-h">Ask your question</h2>
+      <p>Is your question not here? Send it to us. Say which area and what kind of home it is about, if you know.</p>
     </div>
-    <div class="hc-support-actions">
-      <a class="ad-btn" href="/contact">Contact Advisor Desk</a>
-      <a class="ad-btn ad-btn--outline" href="mailto:desk@homenet.ae">desk@homenet.ae</a>
-    </div>
+    <MessageForm action="?/ask" topic="homenet-question" {form} messageLabel="Your question" submitLabel="Send my question" />
   </section>
 </div>
 
@@ -377,24 +350,24 @@
     border-bottom: none;
   }
 
-  .hc-faq-q {
-    width: 100%;
-    padding: 1.1rem 1.35rem;
-    border: none;
-    background: transparent;
+  .hc-faq-item summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    text-align: left;
-    font-family: var(--font-display);
-    font-size: 1rem;
+    padding: 1.1rem 1.35rem;
+    font-family: var(--ad-heading-font);
     font-weight: 600;
     color: var(--ad-ink);
     cursor: pointer;
+    list-style: none;
   }
 
-  .hc-faq-q:hover {
+  .hc-faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .hc-faq-item summary:hover {
     background: var(--ad-band);
   }
 
@@ -404,19 +377,47 @@
     transition: transform 160ms ease;
   }
 
-  .hc-faq-chev.rotated {
+  .hc-faq-item[open] .hc-faq-chev {
     transform: rotate(180deg);
   }
 
-  .hc-faq-a {
-    padding: 0 1.35rem 1.2rem;
-  }
-
-  .hc-faq-a p {
+  .hc-faq-item p {
     margin: 0;
-    font-size: 0.92rem;
+    padding: 0 1.35rem 1.2rem;
     line-height: 1.65;
     color: var(--ad-muted);
+  }
+
+  .hc-note {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
+  }
+
+  .hc-ask {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+    gap: 1.5rem 3rem;
+    scroll-margin-top: 5rem;
+  }
+
+  .hc-ask h2 {
+    margin: 0;
+    font-size: 1.45rem;
+  }
+
+  .hc-ask p {
+    margin: 0.6rem 0 0;
+    line-height: 1.6;
+    color: var(--ad-muted);
+  }
+
+  @media (max-width: 820px) {
+    .hc-ask {
+      grid-template-columns: 1fr;
+    }
   }
 
   .hc-agents-grid {
@@ -483,34 +484,6 @@
     gap: 0.85rem;
     font-size: 0.8rem;
     color: var(--ad-muted);
-  }
-
-  .hc-support-banner {
-    background: var(--ad-band);
-    border-radius: 18px;
-    padding: 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-  }
-
-  .hc-support-banner h2 {
-    margin-top: 0.3rem;
-    font-size: 1.35rem;
-  }
-
-  .hc-support-banner p {
-    margin: 0.4rem 0 0;
-    color: var(--ad-muted);
-    max-width: 56ch;
-  }
-
-  .hc-support-actions {
-    display: flex;
-    gap: 0.65rem;
-    flex-wrap: wrap;
   }
 
   .hc-empty {

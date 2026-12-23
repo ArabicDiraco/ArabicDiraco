@@ -67,7 +67,7 @@
 </script>
 
 <SeoHead
-  title="{property.title} | {property.city} | HomeNet (homenet.ae)"
+  title="{property.title} | {property.city} | HomeNet"
   description={property.description || `${property.title} in ${property.city}, ${fmtPrice(property)} on HomeNet.`}
 />
 
@@ -287,11 +287,11 @@
         <div class="fd-divider"></div>
 
         <h3>Schedule a viewing</h3>
-        <p class="fd-side-sub">Contact the listing advisor directly for a private tour or brochure.</p>
+        <p class="fd-side-sub">Choose a day that suits you, or ask your question.</p>
 
         {#if form?.sent}
           <div class="ad-alert ad-alert--success">
-            Your viewing request has been sent to the HomeNet Dubai desk. We will contact you shortly.
+            Thank you. Your request is saved, and its number is <strong>{form.leadId}</strong>. We answer to the email address you filled in.
           </div>
         {:else}
           {#if form?.error}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SeoHead from '$components/common/SeoHead.svelte';
+
   function formatPrice(p: { price: number; pricePeriod?: string }): string {
     const num = `AED ${Math.round(p.price).toLocaleString('en-US')}`;
     if (p.pricePeriod === 'month') return `${num} / mo`;
@@ -19,14 +21,11 @@
   }
 </script>
 
-<svelte:head>
-  <title>Saved Properties | HomeNet (homenet.ae)</title>
-</svelte:head>
+<SeoHead title="Saved homes | HomeNet" description="The homes you saved on HomeNet." noIndex />
 
 <div class="wl-page">
   <a class="wl-back" href="/homenet">← Back to HomeNet</a>
-  <p class="ad-kicker">Wishlist · homenet.ae</p>
-  <h1>Saved properties</h1>
+  <h1>Saved homes</h1>
 
   {#if items.length === 0}
     <div class="wl-empty">

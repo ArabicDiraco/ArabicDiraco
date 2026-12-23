@@ -1,16 +1,19 @@
 <script lang="ts">
+  import ArticleCard from '$components/news/ArticleCard.svelte';
+  import SeoHead from '$components/common/SeoHead.svelte';
+
   export let data;
 </script>
 
-<svelte:head>
-  <title>Real Estate News &amp; Market Insights | HomeNet (homenet.ae)</title>
-</svelte:head>
+<SeoHead title="News about homes and property | HomeNet" description="What the news says about homes, rents, mortgages and property developers." />
 
 <div class="news-page">
   <a class="news-back" href="/homenet">← Back to HomeNet</a>
-  <p class="ad-kicker">HomeNet Research · homenet.ae</p>
-  <h1>Real estate news &amp; insights</h1>
-  <p class="news-sub">Market guides, Gulf prime residential reports, and commercial leasing briefs published by HomeNet advisors.</p>
+  <h1>News about homes</h1>
+  <p class="news-sub">
+    Stories of the past week about homes, rents, mortgages and developers. For what homes in Dubai really sold for, see the
+    <a href="/homenet/market">market figures</a>.
+  </p>
 
   <div class="news-grid">
     {#each data.articles as item (item.id)}
@@ -26,7 +29,11 @@
         </div>
       </article>
     {/each}
+    {#each data.stories as story (story.id)}<ArticleCard article={story} />{/each}
   </div>
+  {#if data.articles.length + data.stories.length === 0}
+    <p class="news-sub">No stories about homes this week. <a href="/news">Read the other news</a>.</p>
+  {/if}
 </div>
 
 <style>

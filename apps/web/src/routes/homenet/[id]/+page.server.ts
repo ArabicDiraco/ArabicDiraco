@@ -54,6 +54,12 @@ export const actions: Actions = {
       message: message || `Interested in ${property.title}`
     });
 
+    if (!lead) {
+      return fail(503, {
+        error: 'Your request could not be saved, so we did not get it. Please try again in a few minutes.',
+        values: { name, email, phone, preferredDate, message }
+      });
+    }
     return { sent: true, leadId: lead.id };
   }
 };

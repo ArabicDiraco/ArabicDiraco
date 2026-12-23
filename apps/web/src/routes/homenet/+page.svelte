@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
+  import MessageForm from '$components/common/MessageForm.svelte';
   import SeoHead from '$components/common/SeoHead.svelte';
   import Sticker from '$lib/components/homenet/Sticker.svelte';
   import dubaiSvg from '$lib/homenet/assets/hero-dubai.svg?raw';
@@ -8,6 +9,7 @@
   import type { HomeNetProperty } from '$lib/server/homenetStore';
 
   export let data;
+  export let form;
 
   /** The Dubai banner follows the real clock in Dubai; `?time=21:00` previews another hour. */
   let now = new Date();
@@ -78,18 +80,20 @@
 
   const WHY_CARDS = [
     {
-      title: 'Verified listings',
-      text: 'Every Dubai property is reviewed by our editorial and real estate desk before publishing.'
+      title: 'Real prices',
+      text: 'Prices, rents and yields per area are counted from the open records of the Dubai Land Department.'
     },
     {
-      title: 'Private advisory',
-      text: 'Connect directly with RERA-licensed advisors across Palm Jumeirah, Downtown Dubai, DIFC, and Dubai Hills.'
+      title: 'All costs at once',
+      text: 'The mortgage calculator shows the monthly payment, your down payment and the fees of the Land Department.'
     },
     {
-      title: 'Seamless handoff',
-      text: 'Schedule Dubai viewings, calculate AED mortgages, save favorites, and publish listings from one platform.'
+      title: 'Clear answers',
+      text: 'What buying and renting costs, what papers you need, and what a landlord may ask.'
     }
   ];
+
+  const aed = (n: number) => `AED ${Math.round(n).toLocaleString('en-US')}`;
 
   $: allProps = data.properties as HomeNetProperty[];
   $: needle = query.trim().toLowerCase();
@@ -224,8 +228,8 @@
 </script>
 
 <SeoHead
-  title="HomeNet (homenet.ae) | Dubai Real Estate"
-  description="Browse verified Dubai luxury villas, apartments, houses, and DIFC commercial spaces in AED on HomeNet."
+  title="HomeNet: homes in Dubai"
+  description="Homes in Dubai to buy and rent, real prices per area, a mortgage calculator and answers about buying and renting."
 />
 
 <svelte:window on:click={() => (showSuggest = false)} />
@@ -239,121 +243,143 @@
       </div>
     </div>
 
-    <!-- Funda Amber Search Panel -->
-    <div class="fn-search-box" role="search">
-      <div class="fn-tabs" role="tablist" aria-label="Property search type">
-        {#each TABS as tab}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            class="fn-tab"
-            class:active={activeTab === tab.key}
-            on:click={() => (activeTab = tab.key)}
-          >
-            {tab.label}
-          </button>
-        {/each}
+    {#if allProps.length === 0}
+      <div class="fn-search-box fn-start">
+        <h1>Find a home in Dubai</h1>
+        <p>No homes are listed on HomeNet yet. Tell us what you are looking for, or see what homes really cost first.</p>
+        <div class="fn-start-links">
+          <a class="ad-btn ad-btn--auto" href="#request">Tell us what you want</a>
+          <a class="ad-btn ad-btn--outline ad-btn--auto" href="/homenet/market">See real prices</a>
+        </div>
       </div>
-
-      <form class="fn-search-row" on:submit|preventDefault={scrollToResults}>
-        <div class="fn-input-wrap" role="presentation" on:click|stopPropagation>
-          <svg class="fn-pin" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <input
-            type="text"
-            class="fn-field"
-            bind:value={query}
-            on:focus={() => (showSuggest = true)}
-            placeholder="Search Dubai district, villa, apartment or address…"
-            aria-label="Search location or property"
-          />
-          {#if query}
+    {:else}
+      <!-- Search panel -->
+      <div class="fn-search-box" role="search">
+        <h1 class="sr-only">Homes in Dubai to buy and rent</h1>
+        <div class="fn-tabs" role="tablist" aria-label="Property search type">
+          {#each TABS as tab}
             <button
               type="button"
-              class="fn-clear"
-              aria-label="Clear search"
-              on:click={() => {
-                query = '';
-                city = 'all';
-              }}
-            >×</button>
-          {/if}
-
-          {#if showSuggest && suggestions.length > 0}
-            <div class="fn-suggest" role="listbox">
-              {#each suggestions as s}
-                <button type="button" class="fn-suggest-item" on:click={() => applySuggestion(s)}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0071B3" stroke-width="2">
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                  <span class="fn-suggest-text">
-                    <strong>{s.title}</strong>
-                    <small>{s.sub}</small>
-                  </span>
-                  {#if s.count !== undefined}
-                    <span class="fn-suggest-count">{s.count}</span>
-                  {/if}
-                </button>
-              {/each}
-            </div>
-          {/if}
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              class="fn-tab"
+              class:active={activeTab === tab.key}
+              on:click={() => (activeTab = tab.key)}
+            >
+              {tab.label}
+            </button>
+          {/each}
         </div>
 
-        <select class="fn-select" bind:value={minBeds} aria-label="Bedrooms">
-          <option value={0}>Any beds</option>
-          <option value={1}>1+ beds</option>
-          <option value={2}>2+ beds</option>
-          <option value={3}>3+ beds</option>
-          <option value={4}>4+ beds</option>
-        </select>
+        <form class="fn-search-row" on:submit|preventDefault={scrollToResults}>
+          <div class="fn-input-wrap" role="presentation" on:click|stopPropagation>
+            <svg class="fn-pin" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <input
+              type="text"
+              class="fn-field"
+              bind:value={query}
+              on:focus={() => (showSuggest = true)}
+              placeholder="Search Dubai district, villa, apartment or address…"
+              aria-label="Search location or property"
+            />
+            {#if query}
+              <button
+                type="button"
+                class="fn-clear"
+                aria-label="Clear search"
+                on:click={() => {
+                  query = '';
+                  city = 'all';
+                }}
+              >×</button>
+            {/if}
 
-        <select class="fn-select" bind:value={minPrice} aria-label="Minimum price">
-          {#each MIN_PRICES as p}
-            <option value={p.value}>{p.label}</option>
-          {/each}
-        </select>
+            {#if showSuggest && suggestions.length > 0}
+              <div class="fn-suggest" role="listbox">
+                {#each suggestions as s}
+                  <button type="button" class="fn-suggest-item" on:click={() => applySuggestion(s)}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0071B3" stroke-width="2">
+                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                    <span class="fn-suggest-text">
+                      <strong>{s.title}</strong>
+                      <small>{s.sub}</small>
+                    </span>
+                    {#if s.count !== undefined}
+                      <span class="fn-suggest-count">{s.count}</span>
+                    {/if}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
 
-        <select class="fn-select" bind:value={maxPrice} aria-label="Maximum price">
-          {#each MAX_PRICES as p}
-            <option value={p.value}>{p.label}</option>
-          {/each}
-        </select>
+          <select class="fn-select" bind:value={minBeds} aria-label="Bedrooms">
+            <option value={0}>Any beds</option>
+            <option value={1}>1+ beds</option>
+            <option value={2}>2+ beds</option>
+            <option value={3}>3+ beds</option>
+            <option value={4}>4+ beds</option>
+          </select>
 
-        <button type="submit" class="fn-search-btn">Search</button>
-      </form>
-    </div>
+          <select class="fn-select" bind:value={minPrice} aria-label="Minimum price">
+            {#each MIN_PRICES as p}
+              <option value={p.value}>{p.label}</option>
+            {/each}
+          </select>
+
+          <select class="fn-select" bind:value={maxPrice} aria-label="Maximum price">
+            {#each MAX_PRICES as p}
+              <option value={p.value}>{p.label}</option>
+            {/each}
+          </select>
+
+          <button type="submit" class="fn-search-btn">Search</button>
+        </form>
+      </div>
+    {/if}
 
     <!-- Quick Action Cards Row (Swipeable on Mobile) -->
     <div class="fn-quick-row">
       <a href="/homenet/agents" class="fn-quick-card">
         <div>
-          <strong>Find a verified advisor</strong>
-          <span>{data.agents.length} licensed specialists across Dubai</span>
+          <strong>Help with buying and renting</strong>
+          <span>Costs, papers and rules in Dubai</span>
         </div>
         <Sticker name="advisor" size="46px" />
       </a>
       <a href="/homenet/mortgage" class="fn-quick-card">
         <div>
           <strong>Mortgage calculator</strong>
-          <span>Estimate your AED monthly payment in Dubai</span>
+          <span>Your monthly payment in dirhams</span>
         </div>
         <Sticker name="mortgage" size="46px" />
       </a>
-      <a href="/homenet/wishlist" class="fn-quick-card">
-        <div>
-          <strong>Saved wishlist ({favs.size})</strong>
-          <span>Compare your favorite Dubai homes side by side</span>
-        </div>
-        <Sticker name="saved" size="46px" />
-      </a>
+      {#if allProps.length > 0}
+        <a href="/homenet/wishlist" class="fn-quick-card">
+          <div>
+            <strong>Saved homes ({favs.size})</strong>
+            <span>Compare them side by side</span>
+          </div>
+          <Sticker name="saved" size="46px" />
+        </a>
+      {:else}
+        <a href="/homenet/submit" class="fn-quick-card">
+          <div>
+            <strong>Sell or rent out your home</strong>
+            <span>Tell us about it</span>
+          </div>
+          <Sticker name="signin" size="46px" />
+        </a>
+      {/if}
       <a href="/homenet/market" class="fn-quick-card">
         <div>
           <strong>Dubai market figures</strong>
-          <span>Real DLD prices, AED rents &amp; net yields by area</span>
+          <span>Real prices, rents and yields by area</span>
         </div>
         <Sticker name="market" size="46px" />
       </a>
@@ -364,8 +390,7 @@
   {#if featured.length > 0 && !needle && minPrice === 0 && maxPrice === 0 && minBeds === 0}
     <section class="fn-section">
       <div class="fn-sec-head">
-        <h2>Featured residences</h2>
-        <span class="fn-sec-meta">Hand-picked by HomeNet</span>
+        <h2>Featured homes</h2>
       </div>
 
       <div class="fn-featured-3col">
@@ -405,94 +430,110 @@
         <aside class="fn-help-card">
           <h3>Have a question?</h3>
           <div class="fn-help-banner">
-            <p class="fn-help-lead">We guide you through every step of buying, leasing, or selling in Dubai.</p>
+            <p class="fn-help-lead">What buying and renting in Dubai costs, and what papers you need.</p>
           </div>
-          <p class="fn-help-copy">
-            Looking for floor plans, UAE Golden Visa eligibility, or a private viewing with a RERA-licensed HomeNet advisor?
-          </p>
-          <a href="/homenet/agents" class="fn-help-link">Visit Advisor Help Center ›</a>
+          <p class="fn-help-copy">Can't find your answer? Send us your question.</p>
+          <a href="/homenet/agents" class="fn-help-link">Read the answers ›</a>
         </aside>
       </div>
     </section>
   {/if}
 
   <!-- All Matching Listings -->
-  <section id="listings" class="fn-section">
+  {#if allProps.length > 0}
+    <section id="listings" class="fn-section">
+      <div class="fn-sec-head">
+        <h2>{filtered.length} {filtered.length === 1 ? 'property' : 'properties'} in Dubai</h2>
+        {#if activeTab !== 'all' || city !== 'all' || minBeds > 0 || minPrice > 0 || maxPrice > 0 || needle}
+          <button
+            type="button"
+            class="ad-btn ad-btn--outline"
+            on:click={() => {
+              activeTab = 'all';
+              city = 'all';
+              minBeds = 0;
+              minPrice = 0;
+              maxPrice = 0;
+              query = '';
+            }}
+          >
+            Reset filters
+          </button>
+        {/if}
+      </div>
+
+      {#if filtered.length === 0}
+        <div class="fn-empty">
+          <h3>No properties match your current filters</h3>
+          <p>Try widening your AED price range, switching Buy/Rent, or clearing the search term.</p>
+        </div>
+      {:else}
+        <div class="fn-grid">
+          {#each filtered as p (p.id)}
+            <article class="fn-prop-card">
+              <a href="/homenet/{p.slug}" class="fn-prop-media">
+                <img src={p.images[0] || '/homenet/images/house.jpg'} alt={p.title} loading="lazy" />
+                <span class="fn-tag">{p.purpose === 'rent' ? 'For rent' : 'For sale'}</span>
+                <span class="fn-cat">{p.category}</span>
+                <button
+                  type="button"
+                  class="fn-heart"
+                  class:saved={favs.has(p.id)}
+                  aria-label={favs.has(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}
+                  on:click={(e) => toggleFavorite(e, p.id)}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill={favs.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                </button>
+              </a>
+              <div class="fn-prop-info">
+                <a href="/homenet/{p.slug}" class="fn-prop-title">{p.title}</a>
+                <p class="fn-prop-loc">{p.neighborhood ? `${p.neighborhood}, ${p.city}` : p.city}</p>
+                <p class="fn-prop-price">{fmtPrice(p)}</p>
+                <p class="fn-prop-specs">
+                  <span>{sqm(p.areaSqft)} m² ({p.areaSqft.toLocaleString('en-US')} sq ft)</span>
+                  {#if p.bedrooms > 0}<span>· {p.bedrooms} bed</span>{/if}
+                  <span>· {p.bathrooms} bath</span>
+                </p>
+                {#if p.agent}
+                  <a href="/homenet/agents/{p.agent.id}" class="fn-prop-agent">{p.agent.agency || p.agent.name}</a>
+                {/if}
+              </div>
+            </article>
+          {/each}
+        </div>
+      {/if}
+    </section>
+  {/if}
+
+  <!-- What homes cost: real figures, with or without listings -->
+  <section class="fn-section">
     <div class="fn-sec-head">
       <div>
-        <h2>{filtered.length} {filtered.length === 1 ? 'property' : 'properties'} in Dubai</h2>
-        <span class="fn-sec-meta">Verified AED inventory</span>
+        <h2>What homes in Dubai cost</h2>
+        <span class="fn-sec-meta">
+          Apartments, counted from {data.market.city.sales.toLocaleString('en-US')} registered sales. Average {aed(data.market.city.price)} per sq ft.
+        </span>
       </div>
-      {#if activeTab !== 'all' || city !== 'all' || minBeds > 0 || minPrice > 0 || maxPrice > 0 || needle}
-        <button
-          type="button"
-          class="ad-btn ad-btn--outline"
-          on:click={() => {
-            activeTab = 'all';
-            city = 'all';
-            minBeds = 0;
-            minPrice = 0;
-            maxPrice = 0;
-            query = '';
-          }}
-        >
-          Reset filters
-        </button>
-      {/if}
+      <a href="/homenet/market" class="fn-help-link">All {data.market.names.length} areas ›</a>
     </div>
-
-    {#if filtered.length === 0}
-      <div class="fn-empty">
-        <h3>No properties match your current filters</h3>
-        <p>Try widening your AED price range, switching Buy/Rent, or clearing the search term.</p>
-      </div>
-    {:else}
-      <div class="fn-grid">
-        {#each filtered as p (p.id)}
-          <article class="fn-prop-card">
-            <a href="/homenet/{p.slug}" class="fn-prop-media">
-              <img src={p.images[0] || '/homenet/images/house.jpg'} alt={p.title} loading="lazy" />
-              <span class="fn-tag">{p.purpose === 'rent' ? 'For rent' : 'For sale'}</span>
-              <span class="fn-cat">{p.category}</span>
-              <button
-                type="button"
-                class="fn-heart"
-                class:saved={favs.has(p.id)}
-                aria-label={favs.has(p.id) ? 'Remove from wishlist' : 'Save to wishlist'}
-                on:click={(e) => toggleFavorite(e, p.id)}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill={favs.has(p.id) ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                </svg>
-              </button>
-            </a>
-            <div class="fn-prop-info">
-              <a href="/homenet/{p.slug}" class="fn-prop-title">{p.title}</a>
-              <p class="fn-prop-loc">{p.neighborhood ? `${p.neighborhood}, ${p.city}` : p.city}</p>
-              <p class="fn-prop-price">{fmtPrice(p)}</p>
-              <p class="fn-prop-specs">
-                <span>{sqm(p.areaSqft)} m² ({p.areaSqft.toLocaleString('en-US')} sq ft)</span>
-                {#if p.bedrooms > 0}<span>· {p.bedrooms} bed</span>{/if}
-                <span>· {p.bathrooms} bath</span>
-              </p>
-              {#if p.agent}
-                <a href="/homenet/agents/{p.agent.id}" class="fn-prop-agent">{p.agent.agency || p.agent.name}</a>
-              {/if}
-            </div>
-          </article>
-        {/each}
-      </div>
-    {/if}
+    <ul class="fn-areas">
+      {#each data.market.areas as area}
+        <li>
+          <strong>{area.name}</strong>
+          <span>{aed(area.price)} per sq ft</span>
+          <span class="fn-area-sub">{area.net.toFixed(1)}% yield a year · {area.sales.toLocaleString('en-US')} sales</span>
+        </li>
+      {/each}
+    </ul>
   </section>
 
-  <!-- Verified Advisors Strip (Swipeable on Mobile) -->
+  <!-- Advisors, when there are any -->
   {#if data.agents.length > 0}
     <section class="fn-section">
       <div class="fn-sec-head">
-        <div>
-          <h2>Verified HomeNet advisors</h2>
-          <span class="fn-sec-meta">Licensed Dubai real estate partners</span>
-        </div>
+        <h2>HomeNet advisors</h2>
         <a href="/homenet/agents" class="fn-help-link">View all advisors ›</a>
       </div>
 
@@ -511,14 +552,63 @@
     </section>
   {/if}
 
+  <section class="fn-section fn-request" id="request" aria-labelledby="request-h">
+    <div>
+      <h2 id="request-h">Tell us what you are looking for</h2>
+      <p>
+        Say what kind of home you want, where, and for how much. We write to you when we have something that fits. It costs
+        nothing and you are not tied to anything.
+      </p>
+    </div>
+    <MessageForm
+      action="?/request"
+      topic="homenet-wish"
+      {form}
+      messageLabel="Anything else we should know?"
+      placeholder="For example: near a school, with parking, from March"
+      messageRequired={false}
+      submitLabel="Send my request"
+      let:values
+    >
+      <div class="fn-pair">
+        <label class="ad-field">
+          <span>I want to</span>
+          <select class="ad-input" name="wish" value={values.wish ?? 'Buy'}>
+            <option>Buy</option>
+            <option>Rent</option>
+          </select>
+        </label>
+        <label class="ad-field">
+          <span>Type of home</span>
+          <select class="ad-input" name="type" value={values.type ?? 'Apartment'}>
+            <option>Apartment</option>
+            <option>Villa or house</option>
+            <option>Office or shop</option>
+            <option>Land</option>
+          </select>
+        </label>
+        <label class="ad-field">
+          <span>Area</span>
+          <input class="ad-input" name="area" list="dubai-areas" maxlength="100" placeholder="Any area" value={values.area ?? ''} />
+          <datalist id="dubai-areas">{#each data.market.names as name}<option value={name}></option>{/each}</datalist>
+        </label>
+        <label class="ad-field">
+          <span>Budget in AED</span>
+          <input class="ad-input" name="budget" inputmode="numeric" maxlength="40" placeholder="1,500,000" value={values.budget ?? ''} />
+        </label>
+        <label class="ad-field">
+          <span>Bedrooms</span>
+          <select class="ad-input" name="bedrooms" value={values.bedrooms ?? 'Any'}>
+            {#each ['Any', 'Studio', '1', '2', '3', '4 or more'] as beds}<option>{beds}</option>{/each}
+          </select>
+        </label>
+      </div>
+    </MessageForm>
+  </section>
+
   <!-- Why HomeNet Cards (Swipeable on Mobile) -->
   <section class="fn-section">
-    <div class="fn-sec-head">
-      <div>
-        <h2>Why HomeNet</h2>
-        <span class="fn-sec-meta">Direct access to verified Dubai residential and commercial listings.</span>
-      </div>
-    </div>
+    <div class="fn-sec-head"><h2>What you can do here</h2></div>
 
     <div class="fn-why-cards">
       {#each WHY_CARDS as item}
@@ -571,6 +661,83 @@
     z-index: 10;
   }
 
+  .fn-start {
+    padding: 1.5rem 1.5rem 1.75rem;
+    color: #121417;
+  }
+
+  .fn-start h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 3.4vw, 2.25rem);
+  }
+
+  .fn-start p {
+    max-width: 38rem;
+    margin: 0.5rem 0 1.1rem;
+    line-height: 1.5;
+  }
+
+  .fn-start-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .fn-areas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fn-areas li {
+    display: grid;
+    gap: 0.2rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: 14px;
+    background: var(--ad-band);
+  }
+
+  .fn-area-sub {
+    font-size: 0.85rem;
+    color: var(--ad-muted);
+  }
+
+  .fn-request {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    align-items: start;
+    gap: 1.5rem 3rem;
+    scroll-margin-top: 5rem;
+  }
+
+  .fn-request p {
+    margin: 0.6rem 0 0;
+    line-height: 1.6;
+    color: var(--ad-muted);
+  }
+
+  .fn-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 820px) {
+    .fn-areas,
+    .fn-request {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .fn-pair {
+      grid-template-columns: 1fr;
+    }
+  }
+
   .fn-tabs {
     display: flex;
     gap: 0.25rem;
@@ -581,7 +748,7 @@
   .fn-tab {
     border: none;
     background: transparent;
-    color: #ffffff;
+    color: #121417;
     font-size: 0.9rem;
     font-weight: 600;
     padding: 0.45rem 0.9rem;

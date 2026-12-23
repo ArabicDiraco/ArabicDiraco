@@ -1,15 +1,38 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { createProperty, listAgents, type PropertyCategory, type PropertyPurpose } from '$lib/server/homenetStore';
+import { AREAS } from '$lib/server/dubaiMarket';
+import { canKeepHomes, createLead, createProperty, listAgents, type PropertyCategory, type PropertyPurpose } from '$lib/server/homenetStore';
+import { takeMessage } from '$lib/server/inbox';
+import { canLogIn } from '$lib/server/loginWays';
 
+/** Members add a listing themselves. Everybody else, and everybody on a server without a database, tells us about the home. */
 export const load: PageServerLoad = async ({ locals }) => {
-  const agents = locals.user ? await listAgents() : [];
-  return { agents };
+  const here = await canKeepHomes();
+  const own = !!locals.user && here;
+  return {
+    own,
+    askLogin: !locals.user && here && canLogIn(),
+    agents: own ? await listAgents() : [],
+    areas: AREAS.map((a) => a.en).sort()
+  };
 };
 
 const CATEGORIES: PropertyCategory[] = ['house', 'apartment', 'villa', 'office', 'plot'];
 
 export const actions: Actions = {
+  offer: (event) =>
+    takeMessage(event, 'homenet-offer', {
+      details: ['wish', 'type', 'area', 'bedrooms', 'size', 'price'],
+      messageRequired: false,
+      keep: async ({ details, message, ...person }) => {
+        const lead = await createLead({
+          ...person,
+          propertyTitle: `Offers a home: ${details.type ?? ''} in ${details.area ?? 'Dubai'}`,
+          message: [...Object.entries(details).map(([field, value]) => `${field}: ${value}`), message].filter(Boolean).join('\n')
+        });
+        return lead?.id ?? null;
+      }
+    }),
   create: async ({ locals, request }) => {
     if (!locals.user) {
       return fail(401, { error: 'You must be signed in to list a property on HomeNet.' });

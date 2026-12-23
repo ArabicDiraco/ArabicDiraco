@@ -26,5 +26,6 @@ export const POST: RequestHandler = async ({ request }) => {
     message: typeof body.message === 'string' ? body.message : '',
     preferredDate: typeof body.preferredDate === 'string' ? body.preferredDate : null
   });
+  if (!lead) return json({ error: 'Your request could not be saved. Please try again in a few minutes.' }, { status: 503 });
   return json({ lead }, { status: 201 });
 };

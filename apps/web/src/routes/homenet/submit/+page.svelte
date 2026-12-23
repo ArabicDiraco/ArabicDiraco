@@ -1,36 +1,78 @@
 <script lang="ts">
+  import MessageForm from '$components/common/MessageForm.svelte';
   import SeoHead from '$components/common/SeoHead.svelte';
 
   export let data;
   export let form;
 </script>
 
-<SeoHead title="List a Property | HomeNet (homenet.ae)" description="Publish a Dubai residential or commercial property in AED on HomeNet." />
+<SeoHead title="Sell or rent out your home | HomeNet" description="Tell HomeNet about your home in Dubai to sell it or rent it out." />
 
 <div class="hn-submit-page">
   <a class="hn-back" href="/homenet">← Back to HomeNet</a>
-  <p class="ad-kicker">HomeNet Listings · homenet.ae</p>
-  <h1>List a property</h1>
+  <h1>Sell or rent out your home</h1>
 
-  {#if !data.user}
-    <div class="ad-card hn-login-gate">
-      <h2>Sign in required</h2>
-      <p>
-        Only signed-in Arabic Diraco members and verified advisors can publish property listings on HomeNet.
-        Sign in with your account to submit a Dubai residence or commercial listing.
-      </p>
-      <div class="hn-gate-actions">
-        <a class="ad-btn" href="/login?redirectTo=%2Fhomenet%2Fsubmit">Sign in to continue</a>
-        <a class="ad-btn ad-btn--outline" href="/homenet/agents">Visit Advisor Help Center</a>
+  {#if !data.own}
+    <p class="hn-sub">
+      Tell us about your home. We read it and write back to you about putting it on HomeNet.
+      {#if data.askLogin}Do you have an account? <a href="/login?redirectTo=%2Fhomenet%2Fsubmit">Log in</a> to add the home yourself.{/if}
+    </p>
+    <MessageForm
+      action="?/offer"
+      topic="homenet-offer"
+      {form}
+      messageLabel="About the home"
+      placeholder="For example: high floor, sea view, free from March"
+      messageRequired={false}
+      submitLabel="Send"
+      let:values
+    >
+      <div class="hn-form-grid">
+        <label class="ad-field">
+          <span>I want to</span>
+          <select class="ad-input" name="wish" value={values.wish ?? 'Sell'}>
+            <option>Sell</option>
+            <option>Rent out</option>
+          </select>
+        </label>
+        <label class="ad-field">
+          <span>Type</span>
+          <select class="ad-input" name="type" value={values.type ?? 'Apartment'}>
+            {#each ['Apartment', 'Villa or house', 'Office or shop', 'Land'] as type}<option>{type}</option>{/each}
+          </select>
+        </label>
+        <label class="ad-field">
+          <span>Area</span>
+          <input class="ad-input" name="area" list="dubai-areas" maxlength="100" required value={values.area ?? ''} />
+          <datalist id="dubai-areas">{#each data.areas as name}<option value={name}></option>{/each}</datalist>
+        </label>
+        <label class="ad-field">
+          <span>Bedrooms</span>
+          <select class="ad-input" name="bedrooms" value={values.bedrooms ?? '1'}>
+            {#each ['None', 'Studio', '1', '2', '3', '4 or more'] as beds}<option>{beds}</option>{/each}
+          </select>
+        </label>
+        <label class="ad-field">
+          <span>Size in sq ft</span>
+          <input class="ad-input" name="size" inputmode="numeric" maxlength="20" value={values.size ?? ''} />
+        </label>
+        <label class="ad-field">
+          <span>Price you ask, in AED</span>
+          <input class="ad-input" name="price" inputmode="numeric" maxlength="40" value={values.price ?? ''} />
+        </label>
       </div>
-    </div>
+    </MessageForm>
+    <p class="hn-sub">
+      A home may only be advertised in Dubai with the permission of the owner and a permit of the Dubai Land Department, so have the
+      title deed ready.
+    </p>
   {:else}
     <p class="hn-sub">
-      Signed in as <strong>{data.user.displayName}</strong>. Submit a Dubai property priced in AED to publish on HomeNet.
+      You are logged in as <strong>{data.user?.displayName}</strong>. The home is on HomeNet as soon as you send this form.
     </p>
 
     {#if form?.error}
-      <div class="ad-alert ad-alert--error">{form.error}</div>
+      <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
     {/if}
 
     <form method="POST" action="?/create" class="ad-card hn-submit-form">
@@ -139,32 +181,6 @@
   .hn-sub {
     margin: 0.55rem 0 1.5rem;
     color: var(--ad-muted);
-  }
-
-  .hn-login-gate {
-    margin-top: 1.5rem;
-    padding: 2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-  }
-
-  .hn-login-gate h2 {
-    margin: 0;
-    font-size: 1.35rem;
-  }
-
-  .hn-login-gate p {
-    margin: 0;
-    color: var(--ad-muted);
-    line-height: 1.6;
-  }
-
-  .hn-gate-actions {
-    margin-top: 0.5rem;
-    display: flex;
-    gap: 0.75rem;
-    flex-wrap: wrap;
   }
 
   .hn-submit-form {

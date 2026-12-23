@@ -47,7 +47,9 @@
   --ad-success: #2e7d4f;
   --ad-success-bg: #e9f5ee;
   /* From the iPhone app: the soft sky behind the first pages, and the navy of Diraco Pay */
-  --sky: linear-gradient(90deg, #cfe3f8, #e2dff4, #fde3d6);
+  --sky: linear-gradient(90deg, #e2eefb, #eeecf9, #feeee6);
+  /* There and back, twice as wide as the page, so that it can drift */
+  --sky-wide: linear-gradient(90deg, #e2eefb, #eeecf9, #feeee6, #eeecf9, #e2eefb) 0 0 / 200% 100%;
   --pay-navy: #0b1d2c;
   --pay-card: #12314a;
   --pay-text: #a9b8c6;
@@ -279,7 +281,7 @@ input, select, textarea {
 
 .has-sky .ad-topbar {
   --ad-fill: rgba(255, 255, 255, 0.7);
-  background: var(--sky);
+  background: var(--sky-wide);
   border-bottom-color: transparent;
 }
 
@@ -294,9 +296,24 @@ input, select, textarea {
   inset: 0 0 auto;
   z-index: -1;
   height: 22rem;
-  background: var(--sky);
+  background: var(--sky-wide);
   -webkit-mask-image: linear-gradient(#000, transparent);
   mask-image: linear-gradient(#000, transparent);
+}
+
+/* The colours drift, too slowly to notice while reading. The bar and the page start together, so they stay one sky.
+   Ten small steps a second look the same as sixty and are easy on a phone's battery. */
+@media (prefers-reduced-motion: no-preference) {
+  .has-sky .ad-topbar,
+  .has-sky .app-content::before {
+    animation: sky-drift 60s steps(600) infinite alternate;
+  }
+}
+
+@keyframes sky-drift {
+  to {
+    background-position: 100% 0;
+  }
 }
 
 /* The grey title band would hide it. */

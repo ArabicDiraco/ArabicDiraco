@@ -6,6 +6,7 @@
   import Sticker from '$lib/components/homenet/Sticker.svelte';
   import dubaiSvg from '$lib/homenet/assets/hero-dubai.svg?raw';
   import { dubaiSky } from '$lib/homenet/dubaiSky';
+  import { deviceSaves, toggleSave } from '$lib/stores/deviceSaves';
   import type { HomeNetProperty } from '$lib/server/homenetStore';
 
   export let data;
@@ -50,6 +51,8 @@
   let minBeds = 0;
   let showSuggest = false;
   let favs = new Set<string>(data.favoriteIds ?? []);
+  // Without an account the saved homes are in this browser.
+  $: if (!data.user) favs = new Set($deviceSaves.filter((s) => s.kind === 'home').map((s) => s.id));
 
   const TABS: { key: SearchTab; label: string }[] = [
     { key: 'all', label: 'All' },
@@ -197,7 +200,8 @@
     e.preventDefault();
     e.stopPropagation();
     if (!data.user) {
-      window.location.href = `/login?redirectTo=${encodeURIComponent('/homenet')}`;
+      const home = data.properties.find((p) => p.id === propertyId);
+      toggleSave({ kind: 'home', id: propertyId, title: home?.title ?? 'Home' });
       return;
     }
     const next = new Set(favs);

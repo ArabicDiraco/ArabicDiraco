@@ -84,9 +84,13 @@
         Buying and selling goes through the Diraco app. You don't have a Diraco bank account connected yet — open one
         first to place orders with stop-loss and send them straight to your Diraco app.
       </p>
-      <a class="ad-btn" href="{diracoPayUrl}/personal" target="_blank" rel="noopener noreferrer">
-        Open a Diraco bank account
-      </a>
+      {#if diracoPayUrl}
+        <a class="ad-btn" href="{diracoPayUrl}/personal" target="_blank" rel="noopener noreferrer">
+          Open a Diraco bank account
+        </a>
+      {:else}
+        <p class="mk-note">Diraco Pay is not open yet, so you can't open an account at the moment. <a href="/Banking">What it will be</a></p>
+      {/if}
       <form
         method="POST"
         action="?/linkBank"

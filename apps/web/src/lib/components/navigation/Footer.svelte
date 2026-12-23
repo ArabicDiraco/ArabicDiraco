@@ -5,6 +5,7 @@
   export let narrow = false;
   /** Link groups shared by every DIRACO website (admin: Menu & footer); null until the API has answered. */
   export let navigation: PublicNavigation | null = null;
+  export let canLogIn = true;
   const year = new Date().getFullYear();
 
   // Used until the shared navigation has loaded; they match the groups the API starts with.
@@ -85,8 +86,10 @@
       <hr />
 
       <nav class="ad-footer-links" aria-label="More">
-        <a href="/register" data-sveltekit-reload>Become a member</a>
-        <a href="/login" data-sveltekit-reload>Log in</a>
+        {#if canLogIn}
+          <a href="/register" data-sveltekit-reload>Become a member</a>
+          <a href="/login" data-sveltekit-reload>Log in</a>
+        {/if}
         {#each restLinks as link}
           <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}

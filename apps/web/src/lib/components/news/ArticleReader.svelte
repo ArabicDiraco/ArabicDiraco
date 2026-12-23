@@ -17,7 +17,8 @@
     categoryName,
     categorySlug,
     longDate,
-    shortDate
+    shortDate,
+    type NewsItem
   } from '$lib/news/articleView';
 
   export let article: Article;
@@ -33,6 +34,8 @@
   $: author = authorName(article);
   $: avatar = authorAvatar(article);
   $: username = authorUsername(article);
+  /** The publisher, when the story is not ours: we show the beginning and it is read there. */
+  $: outside = (article as NewsItem).externalUrl ? { url: (article as NewsItem).externalUrl, name: (article as NewsItem).sourceName || author } : null;
 
   $: leadText = (article.subheadline || article.summary || '').trim();
   $: contentParagraphs = (article.content || '')
@@ -46,7 +49,8 @@
       return a !== b && !b.startsWith(a);
     });
 
-  $: schema = {
+  // Only our own stories are described to search engines as ours.
+  $: schema = outside ? null : {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
     headline: article.title,
@@ -58,7 +62,7 @@
       ? {
           '@type': 'Person',
           name: article.author.displayName,
-          url: `https://diraco.com/creators/${article.author.username}`
+          url: `${$page.data.siteOrigin}/creators/${article.author.username}`
         }
       : {
           '@type': 'Organization',
@@ -69,12 +73,12 @@
       name: 'Arabic Diraco',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://diraco.com/favicon.svg'
+        url: `${$page.data.siteOrigin}/favicon.svg`
       }
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://diraco.com${canonicalHref}`
+      '@id': `${$page.data.siteOrigin}${canonicalHref}`
     }
   };
 
@@ -88,6 +92,7 @@
 <SeoHead
   title="{article.title} — Arabic Diraco News"
   description={article.summary || article.title}
+  canonicalUrl={outside?.url}
   {image}
   type="article"
   publishedTime={article.publishedAtUtc}
@@ -118,12 +123,13 @@
           <span>{author}</span>
         </a>
       {:else}
-        <span class="nw-author" itemprop="author">
+        <span class="nw-author">
           <span class="nw-avatar">
-            {#if avatar}<img src={avatar} alt="" />{:else}{author.charAt(0)}{/if}
+            {#if avatar}<img src={avatar} alt="" />{:else}{(outside?.name ?? author).charAt(0)}{/if}
           </span>
-          <span>{author}</span>
+          <span>{outside?.name ?? author}</span>
         </span>
+        {#if outside && author !== outside.name}<span class="nw-muted">by {author}</span>{/if}
       {/if}
       {#if categoryName(article)}
         <a class="nw-tag" href="/news/category/{catSlug}">{categoryName(article)}</a>
@@ -154,6 +160,13 @@
       {/if}
     </div>
 
+    {#if outside}
+      <div class="nw-source">
+        <a class="ad-btn ad-btn--auto" href={outside.url} target="_blank" rel="noopener">Read the full story at {outside.name}</a>
+        <p>This is the beginning of a story by {outside.name}. It opens on their website.</p>
+      </div>
+    {/if}
+
     {#if article.tags && article.tags.length > 0}
       <ul class="nw-tags" aria-label="Topics">
         {#each article.tags as tag}
@@ -165,7 +178,7 @@
     <div class="nw-react">
       {#if $page.data.user}
         <button type="button" class="nw-say" on:click={focusComment}>Share your thoughts…</button>
-      {:else}
+      {:else if $page.data.canLogIn}
         <a class="nw-say" href="/login?redirectTo={encodeURIComponent($page.url.pathname + '#comments')}" data-sveltekit-reload>Log in to share your thoughts…</a>
       {/if}
       <div class="nw-react-buttons">
@@ -391,6 +404,22 @@
 
   .prose-text {
     white-space: pre-line;
+  }
+
+  .nw-source {
+    margin-top: 1.75rem;
+  }
+
+  .nw-source p {
+    margin: 0.625rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ad-muted);
+  }
+
+  @media (max-width: 560px) {
+    .nw-source .ad-btn {
+      width: 100%;
+    }
   }
 
   .nw-tags {

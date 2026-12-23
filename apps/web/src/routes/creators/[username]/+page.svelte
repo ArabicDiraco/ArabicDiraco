@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import FollowButton from '$components/social/FollowButton.svelte';
   import ArticleCard from '$components/news/ArticleCard.svelte';
@@ -14,7 +15,7 @@
     'alternateName': creator.username,
     'description': creator.bio,
     'image': creator.avatarUrl,
-    'url': `https://diraco.com/creators/${creator.username}`,
+    'url': `${$page.data.siteOrigin}/creators/${creator.username}`,
     'sameAs': creator.websiteUrl ? [creator.websiteUrl] : []
   };
 </script>
@@ -78,7 +79,7 @@
             />
             <ShareButton
               title="{creator.displayName} on Arabic Diraco"
-              url="https://diraco.com/creators/{creator.username}"
+              url="{$page.data.siteOrigin}/creators/{creator.username}"
             />
           </div>
         </div>

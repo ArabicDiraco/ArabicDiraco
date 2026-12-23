@@ -61,8 +61,10 @@ export function todayLine(now = new Date()): string {
   return now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-/** A story from our newsroom, or one from an outside RSS feed (now rendered on-site at /article/{hash}/{id}). */
-/** `byline`: who wrote an outside story, when its publisher says so. */
+/**
+ * A story from our newsroom, or one from another publisher: that one has a page here with its summary and a link to
+ * `externalUrl`, where it is read. `byline`: who wrote it, when its publisher says so.
+ */
 export type NewsItem = Article & { externalUrl?: string; sourceName?: string; byline?: string };
 
 export function isExternal(a: Article): boolean {
@@ -98,7 +100,7 @@ export function articleHref(a: Pick<Article, 'id' | 'slug'> & { externalUrl?: st
   return `/article/${hash}/${idNumber}`;
 }
 
-/** Articles always open on-site so the reader never leaves Arabic Diraco. */
+/** Every story opens its page here first; from there an outside story links to its publisher. */
 export function linkAttrs(_a: Article): Record<string, string> {
   return {};
 }

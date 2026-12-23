@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import FollowButton from '$components/social/FollowButton.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
@@ -16,7 +17,7 @@
     '@type': 'PodcastSeries',
     'name': podcast.title,
     'description': podcast.description,
-    'url': `https://diraco.com/podcasts/${podcast.slug}`,
+    'url': `${$page.data.siteOrigin}/podcasts/${podcast.slug}`,
     'image': podcast.coverImageUrl,
     'author': { '@type': 'Person', 'name': host }
   };

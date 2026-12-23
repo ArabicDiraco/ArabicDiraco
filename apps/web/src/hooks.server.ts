@@ -1,4 +1,5 @@
 import type { Handle } from '@sveltejs/kit';
+import { siteOrigin } from '$lib/server/siteOrigin';
 import { checkGeoAccess } from '@arabicdiraco/geo-guard';
 import { apiClient } from '$lib/server/api';
 import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
@@ -122,8 +123,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
   response.headers.set('X-Diraco-Country', geo.country);
   response.headers.set('X-Diraco-Geo-Policy', geo.policy);
-  // The Netlify address is a copy; search engines should only list the real domain.
-  if (event.url.hostname.endsWith('.netlify.app')) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  // Search engines list the website under its main address only, not a test version or a second address of it.
+  if (event.url.origin !== siteOrigin(event.url)) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   response.headers.set('X-Frame-Options', 'SAMEORIGIN');
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

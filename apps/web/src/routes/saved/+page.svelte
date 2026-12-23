@@ -1,164 +1,234 @@
 <script lang="ts">
-  import { itemHref } from '$lib/home/sectionPresentation';
+  import { onMount } from 'svelte';
   import { enhance } from '$app/forms';
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
+  import { itemHref } from '$lib/home/sectionPresentation';
+  import { deviceSaves, toggleSave } from '$lib/stores/deviceSaves';
 
   export let data;
 
   const typeOptions = [
-    { label: 'All Saved', value: '' },
-    { label: 'Articles', value: 'Article' },
+    { label: 'All', value: '' },
+    { label: 'Stories', value: 'Article' },
     { label: 'Podcasts', value: 'Podcast' },
     { label: 'Episodes', value: 'PodcastEpisode' },
     { label: 'Audio', value: 'Audio' },
     { label: 'Books', value: 'Book' }
   ];
+  const typeName: Record<string, string> = { Article: 'Story', Podcast: 'Podcast', PodcastEpisode: 'Episode', Audio: 'Audio', Book: 'Book' };
+
+  interface Entry {
+    id: string;
+    type: string;
+    title: string;
+    author?: string;
+    href: string;
+  }
+
+  let ready = false;
+  onMount(() => (ready = true));
+
+  // A member's saves come from the account; without an account they are in this browser.
+  $: entries = data.onDevice
+    ? $deviceSaves
+        .filter((s) => s.kind === 'content' && (!data.selectedType || s.type === data.selectedType))
+        .map((s): Entry => ({ id: s.id, type: s.type ?? 'Article', title: s.title, author: s.author, href: s.href ?? itemHref({ type: s.type ?? 'Article', id: s.id }) }))
+    : data.savedItems.map((s): Entry => ({
+        id: s.id,
+        type: s.contentType,
+        title: s.title ?? '',
+        author: s.author,
+        href: itemHref({ type: s.contentType, id: s.slug || s.contentId })
+      }));
+  $: coins = $deviceSaves.filter((s) => s.kind === 'crypto' || s.kind === 'stock').length;
+  $: homes = $deviceSaves.filter((s) => s.kind === 'home').length;
 </script>
 
-<SeoHead
-  title="Saved Content & Bookmarks — Arabic Diraco"
-  description="Your saved stories, episodes and books."
-  noIndex={true}
-/>
+<SeoHead title="Saved — Arabic Diraco" description="The stories, episodes and books you saved." noIndex={true} />
 
-<div class="ad-band">
-  <div class="ad-band-inner">
-    <h1 class="ad-title">Saved Content</h1>
-    <p class="ad-subtitle">Stories, episodes and books you kept for later.</p>
+<div class="au-page">
+  <header class="head">
+    <h1 class="au-hero-big">Saved</h1>
+    <p>
+      {#if data.onDevice}
+        What you save stays in this browser. You don't need an account.
+        {#if data.canLogIn}<a href="/login?redirectTo=/saved" data-sveltekit-reload>Log in</a> to have it on all your devices.{/if}
+      {:else}
+        Stories, episodes and books you kept for later.
+      {/if}
+    </p>
+  </header>
 
-    <!-- Type Pills -->
-    <nav class="ad-chips" aria-label="Filter saved content by type">
-      {#each typeOptions as opt}
-        <a
-          href="/saved{opt.value ? `?type=${opt.value}` : ''}"
-          class="ad-chip"
-          class:active={(!data.selectedType && !opt.value) || (data.selectedType === opt.value)}
-        >
-          {opt.label}
-        </a>
-      {/each}
-    </nav>
-  </div>
-</div>
+  <nav class="ad-chips" aria-label="Show">
+    {#each typeOptions as opt}
+      {@const active = (data.selectedType ?? '') === opt.value}
+      <a href="/saved{opt.value ? `?type=${opt.value}` : ''}" class="ad-chip" class:active aria-current={active ? 'true' : undefined} data-sveltekit-noscroll>{opt.label}</a>
+    {/each}
+  </nav>
 
-<div class="container saved-page">
-
-  {#if data.savedItems && data.savedItems.length > 0}
-    <div class="saved-grid">
-      {#each data.savedItems as item}
-        <article class="saved-item-card">
-          <div class="card-main">
-            <span class="type-badge">{item.contentType}</span>
-            <h2 class="card-title">
-              <a href={itemHref({ type: item.contentType, id: item.slug || item.contentId })}>{item.title}</a>
-            </h2>
-            {#if item.author}
-              <p class="card-author">{item.author}</p>
-            {/if}
+  {#if data.onDevice && !ready}
+    <p class="muted" role="status">Loading what you saved…</p>
+    <noscript><p class="muted">What you save is kept in your browser, so this page needs JavaScript.</p></noscript>
+  {:else if entries.length}
+    <ul class="list">
+      {#each entries as item (item.type + item.id)}
+        <li>
+          <div class="text">
+            <h2><a href={item.href}>{item.title}</a></h2>
+            <p>{typeName[item.type] ?? item.type}{item.author ? ` · ${item.author}` : ''}</p>
           </div>
-
-          <div class="card-footer">
+          {#if data.onDevice}
+            <button type="button" class="remove" aria-label="Remove {item.title}" on:click={() => toggleSave({ kind: 'content', id: item.id, title: item.title })}>Remove</button>
+          {:else}
             <form action="?/remove" method="POST" use:enhance>
               <input type="hidden" name="id" value={item.id} />
-              <button type="submit" class="btn-remove" aria-label="Remove from saved">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 6h18"/>
-                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                </svg>
-                <span>Remove</span>
-              </button>
+              <button class="remove" aria-label="Remove {item.title}">Remove</button>
             </form>
-          </div>
-        </article>
+          {/if}
+        </li>
       {/each}
-    </div>
+    </ul>
   {:else}
     <EmptyState
       sticker="saved"
-      title="Nothing saved yet"
-      description="Use the bookmark on any story, show or book to keep it here."
+      title={data.selectedType ? 'Nothing of this kind yet' : 'Nothing saved yet'}
+      description="Tap Save on a story, an episode or a book to find it back here."
+      actionLabel="Read the news"
+      actionHref="/news"
     />
   {/if}
+
+  <section class="more" aria-labelledby="more-h">
+    <h2 class="au-section-title" id="more-h">Also yours</h2>
+    <ul>
+      <li>
+        <a href="/markets/watchlist"><strong>Watchlist</strong><span>{data.onDevice && ready ? (coins ? `${coins} ${coins === 1 ? 'coin or stock' : 'coins and stocks'}` : 'Coins and stocks you follow') : 'Coins and stocks you follow'}</span></a>
+      </li>
+      <li>
+        <a href="/homenet/wishlist"><strong>Homes</strong><span>{data.onDevice && ready && homes ? `${homes} saved on HomeNet` : 'Homes you saved on HomeNet'}</span></a>
+      </li>
+      <li>
+        <a href="/invest/account"><strong>Practice account</strong><span>Your practice money and orders</span></a>
+      </li>
+    </ul>
+  </section>
 </div>
 
 <style>
-  .saved-page {
-    padding-top: 2rem;
-    padding-bottom: 5rem;
+  .head p {
+    max-width: 36rem;
+    margin: 0.75rem 0 1.5rem;
+    line-height: 1.6;
+    color: var(--ad-text);
   }
 
-  .saved-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .saved-item-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1.25rem;
-    transition: all 0.15s ease;
-  }
-
-  .saved-item-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--border-focus);
-  }
-
-  .card-main {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .type-badge {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
-
-  .card-title {
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    line-height: 1.35;
-  }
-
-  .card-title a:hover {
-    color: var(--accent);
-  }
-
-  .card-author {
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-
-  .card-footer {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .btn-remove {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.75rem;
-    color: var(--text-muted);
+  .head a {
     font-weight: 600;
-    transition: color 0.15s ease;
+    color: var(--ad-palm);
   }
 
-  .btn-remove:hover {
-    color: var(--danger);
+  .muted {
+    margin: 2rem 0;
+    color: var(--ad-muted);
+  }
+
+  .list {
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-top: 1px dashed var(--ad-line);
+  }
+
+  .text {
+    min-width: 0;
+  }
+
+  .text h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  .text a {
+    color: var(--ad-navy);
+    text-decoration: none;
+  }
+
+  .text a:hover {
+    text-decoration: underline;
+  }
+
+  .text p {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ad-muted);
+  }
+
+  .remove {
+    flex: none;
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ad-fill);
+    color: var(--ad-navy);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .remove:hover {
+    background: var(--ad-fill-hover);
+  }
+
+  .more {
+    margin-top: 3rem;
+  }
+
+  .more ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .more a {
+    display: grid;
+    gap: 0.2rem;
+    height: 100%;
+    padding: 1.1rem 1.25rem;
+    border-radius: 16px;
+    background: var(--ad-fill);
+    color: var(--ad-navy);
+    text-decoration: none;
+  }
+
+  .more a:hover {
+    background: var(--ad-fill-hover);
+  }
+
+  .more span {
+    font-size: 0.875rem;
+    color: var(--ad-muted);
+  }
+
+  @media (max-width: 720px) {
+    .more ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
   }
 </style>

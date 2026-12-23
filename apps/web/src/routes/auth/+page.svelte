@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import SeoHead from '$components/common/SeoHead.svelte';
+  import Sticker from '$components/common/Sticker.svelte';
   import type { PageData } from './$types';
 
   export let data: PageData;
@@ -76,9 +77,25 @@
   });
 </script>
 
-<SeoHead title="Sign in" description="Sign in to Arabic Diraco with AUTHENTIC." />
+<SeoHead title="Sign in" description="Sign in to Arabic Diraco with AUTHENTIC." noIndex={true} />
 
 <section class="login-wrap">
+  {#if !data.canLogIn}
+    <div class="login-card">
+      <Sticker name="hello" size="7.5rem" />
+      <h1>You don't need an account</h1>
+      <p class="lead">
+        {#if data.wanted}{data.wanted} will be there once you can log in, and that is not open yet. Everything else works without it.
+        {:else}Logging in is not open yet. You can read, listen and save without it.{/if}
+      </p>
+      <ul class="without">
+        <li><a href="/saved"><strong>Save stories, coins and homes</strong><span>They stay in this browser.</span></a></li>
+        <li><a href="/invest"><strong>Practise investing</strong><span>With $10,000 of made-up money.</span></a></li>
+        <li><a href="/support"><strong>Ask us something</strong><span>Look up an answer or write to us.</span></a></li>
+      </ul>
+      <a class="ad-btn" href="/">Go to the front page</a>
+    </div>
+  {:else}
   <div class="login-card">
     <div class="brand-row" dir="ltr">
       <img src="/authentic/app-icon.svg?v=4" alt="" class="brand-icon" width="30" height="30" />
@@ -87,7 +104,7 @@
 
     <h1>Sign in to Arabic Diraco</h1>
     <p class="lead">
-      Confirm with Face ID in the AUTHENTIC app on your phone — no passwords or SMS codes.
+      {data.authenticConfigured ? 'Confirm with Face ID in the AUTHENTIC app on your phone. No passwords or SMS codes.' : 'Use your DIRACO account.'}
     </p>
 
     {#if data.authenticConfigured}
@@ -103,18 +120,10 @@
           <li>Approve the sign-in with your face or fingerprint.</li>
         </ol>
       {/if}
-    {:else}
-      <div class="notice">
-        <strong>AUTHENTIC is not configured on this server yet</strong>
-        <p>
-          Set <code>AUTHENTIC_CLIENT_ID</code>, <code>AUTHENTIC_CLIENT_SECRET</code>, and
-          <code>SESSION_SECRET</code> in the server environment to enable sign-in.
-        </p>
-      </div>
     {/if}
 
     {#if data.legacyAuthConfigured}
-      <div class="divider"><span>or</span></div>
+      {#if data.authenticConfigured}<div class="divider"><span>or</span></div>{/if}
       <a
         href="/auth/login?redirectTo={encodeURIComponent(data.redirectTo)}"
         class="ad-btn ad-btn--outline legacy-btn"
@@ -128,6 +137,7 @@
       <a href="/">← Back to Arabic Diraco</a>
     </p>
   </div>
+  {/if}
 </section>
 
 <style>
@@ -244,18 +254,32 @@
     color: var(--ad-ink);
   }
 
-  .notice p {
-    margin: 0.45rem 0 0;
-    color: var(--ad-muted);
-    line-height: 1.5;
+  .without {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+    text-align: start;
   }
 
-  .notice code {
-    font-size: 0.8125rem;
-    background: #ffffff;
-    padding: 0.1rem 0.35rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--ad-line);
+  .without a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: 14px;
+    background: var(--ad-fill);
+    color: var(--ad-ink);
+    text-decoration: none;
+  }
+
+  .without a:hover {
+    background: var(--ad-fill-hover);
+  }
+
+  .without span {
+    font-size: 0.875rem;
+    color: var(--ad-muted);
   }
 
   .notice--err {

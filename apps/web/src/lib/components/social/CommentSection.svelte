@@ -14,6 +14,7 @@
 
   // only signed-in readers can write; everyone can read
   $: signedIn = Boolean($page.data.user);
+  $: canLogIn = Boolean($page.data.canLogIn);
   $: loginHref = `/login?redirectTo=${encodeURIComponent($page.url.pathname + '#comments')}`;
 
   async function handleSubmitComment(e: Event) {
@@ -77,6 +78,7 @@
   }
 </script>
 
+{#if signedIn || canLogIn || comments.length}
 <section class="comment-section" aria-label="Comments Discussion">
   <h3 class="section-title">Comments ({comments.length})</h3>
 
@@ -97,7 +99,7 @@
       </button>
     </div>
   </form>
-  {:else}
+  {:else if canLogIn}
     <div class="comment-login">
       <p class="comment-login-text">Log in to join the conversation.</p>
       <div class="comment-login-actions">
@@ -191,6 +193,7 @@
     {/if}
   </div>
 </section>
+{/if}
 
 <style>
   .comment-section {

@@ -2,12 +2,12 @@ import type { Article, ArticleComment, ArabicDiracoClient } from '@arabicdiraco/
 import { articleRouteParts, type NewsItem } from '$lib/news/articleView';
 import { afterResponse, readShared, writeShared } from '$lib/server/shared';
 import {
-  fetchExternalReaderContent,
+  fetchStoryCard,
   getStoredArticle,
   indexArticles,
   recordFromItem,
   recordToArticle,
-  updateStoredArticleContent,
+  updateStoredArticle,
   type StoredArticleRecord
 } from './articleStore';
 import { getFeedNews, PROPERTY_SOURCES } from './rss';
@@ -52,20 +52,17 @@ async function find(hash: string, idNumber: string, api: ArabicDiracoClient): Pr
   return recordFromItem(match);
 }
 
-/** The text and photo of an outside story, fetched from the publisher once when the feed left them out. */
+/** The picture and summary of an outside story, asked from the publisher once when the feed left them out. */
 async function complete(record: StoredArticleRecord): Promise<StoredArticleRecord> {
-  const enough = !!record.bodyText && record.bodyText.length >= 350 && !!record.imageUrl;
+  const enough = !!record.summary && !!record.imageUrl;
   const triedLately = !!record.fetchedAt && Date.now() - Date.parse(record.fetchedAt) < RETRY_MS;
   if (enough || triedLately || !record.externalUrl) return record;
 
-  const found = await fetchExternalReaderContent(record.externalUrl);
-  // Some publishers answer with less than their own feed has.
-  const bodyText = (found.bodyText ?? '').length > (record.bodyText ?? '').length ? found.bodyText : record.bodyText;
-  await updateStoredArticleContent(record.hash, record.idNumber, { ...found, bodyText }).catch(() => undefined);
+  const found = await fetchStoryCard(record.externalUrl);
+  await updateStoredArticle(record.hash, record.idNumber, found).catch(() => undefined);
   kept.delete(archiveKey(record.hash, record.idNumber));
   return {
     ...record,
-    bodyText,
     imageUrl: record.imageUrl || found.imageUrl || null,
     authorName: found.authorName || record.authorName,
     summary: record.summary || found.summary || null,

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import type { ContentType } from '@arabicdiraco/sdk';
+  import { itemHref } from '$lib/home/sectionPresentation';
+  import { deviceSaves, isKept, toggleSave } from '$lib/stores/deviceSaves';
 
   export let contentId: string;
   export let contentType: ContentType = 'Article';
@@ -11,10 +13,14 @@
 
   let isLoading = false;
 
+  // Members keep it in their account, everybody else in their own browser.
+  $: member = !!$page.data.user;
+  $: saved = member ? isSaved : isKept($deviceSaves, 'content', contentId);
+
   async function handleToggleSave() {
     if (isLoading) return;
-    if (!$page.data.user) {
-      window.location.href = `/login?redirectTo=${encodeURIComponent($page.url.pathname)}`;
+    if (!member) {
+      toggleSave({ kind: 'content', id: contentId, type: contentType, title, author, href: itemHref({ type: contentType, id: slug || contentId }) });
       return;
     }
 
@@ -48,16 +54,17 @@
 <button
   type="button"
   class="save-btn"
-  class:saved={isSaved}
+  class:saved
   on:click={handleToggleSave}
   disabled={isLoading}
-  aria-label={isSaved ? 'Remove from Saved' : 'Save for Later'}
-  aria-pressed={isSaved}
+  aria-label={saved ? 'Remove from Saved' : 'Save for Later'}
+  aria-pressed={saved}
+  title={member ? undefined : saved ? 'Saved in this browser' : 'Save in this browser'}
 >
-  <svg width="20" height="20" viewBox="0 0 24 24" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2">
     <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
   </svg>
-  <span class="label">{isSaved ? 'Saved' : 'Save'}</span>
+  <span class="label">{saved ? 'Saved' : 'Save'}</span>
 </button>
 
 <style>

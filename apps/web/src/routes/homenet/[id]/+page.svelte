@@ -1,5 +1,6 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
+  import { deviceSaves, isKept, toggleSave } from '$lib/stores/deviceSaves';
   import type { HomeNetProperty } from '$lib/server/homenetStore';
 
   export let data;
@@ -23,7 +24,7 @@
   })();
 
   let saved = data.isFavorite;
-  $: if (property.id) saved = data.isFavorite;
+  $: if (property.id) saved = data.user ? data.isFavorite : isKept($deviceSaves, 'home', property.id);
 
   let lightboxIndex: number | null = null;
   let copied = false;
@@ -38,7 +39,7 @@
 
   async function toggleFavorite() {
     if (!data.user) {
-      window.location.href = `/login?redirectTo=${encodeURIComponent(`/homenet/${property.slug}`)}`;
+      toggleSave({ kind: 'home', id: property.id, title: property.title });
       return;
     }
     saved = !saved;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import LikeButton from '$components/social/LikeButton.svelte';
   import SaveButton from '$components/social/SaveButton.svelte';
@@ -27,7 +28,7 @@
     'partOfSeries': {
       '@type': 'PodcastSeries',
       'name': podcast.title,
-      'url': `https://diraco.com/podcasts/${podcast.slug}`
+      'url': `${$page.data.siteOrigin}/podcasts/${podcast.slug}`
     }
   };
 

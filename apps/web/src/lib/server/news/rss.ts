@@ -8,6 +8,7 @@ import type { Article } from '@arabicdiraco/sdk';
 import { cachedForAll } from '$lib/server/markets/cache';
 import { getProviderNews, stocksAvailable, type ProviderStory } from '$lib/server/markets/stocks';
 import type { NewsItem } from '$lib/news/articleView';
+import { excerpt } from '$lib/news/excerpt';
 import { enrichMissingImages, indexArticles } from '$lib/server/news/articleStore';
 
 export interface FeedSource {
@@ -203,7 +204,7 @@ export function toArticle(item: RawItem, source: FeedSource): NewsItem {
     slug: '',
     title: item.title,
     summary: item.summary || undefined,
-    content: item.content || undefined,
+    content: excerpt(item.content) || undefined,
     heroImageUrl: item.image,
     authorId: '',
     authorName: source.name,

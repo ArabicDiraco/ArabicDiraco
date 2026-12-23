@@ -1,10 +1,5 @@
 import type { RequestHandler } from './$types';
-import { env } from '$env/dynamic/public';
-
-function siteOrigin(url: URL): string {
-  const configured = (env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
-  return configured || url.origin;
-}
+import { siteOrigin } from '$lib/server/siteOrigin';
 
 const AI_CRAWLERS = [
   'GPTBot',

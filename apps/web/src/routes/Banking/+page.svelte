@@ -1,51 +1,36 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
+  import CurrencyConverter from '$components/markets/CurrencyConverter.svelte';
 
   export let data;
 
+  /** The address of Diraco Pay, or empty while it has none. */
   $: payUrl = data.diracoPayUrl;
 
   let mode: 'personal' | 'business' = 'personal';
-  let convertAmount = 1000;
-  let fromCur: 'AED' | 'EUR' | 'USD' | 'GBP' = 'EUR';
-  let toCur: 'AED' | 'EUR' | 'USD' | 'GBP' = 'AED';
-
-  const RATES_USD: Record<'AED' | 'EUR' | 'USD' | 'GBP', number> = {
-    USD: 1,
-    AED: 3.6725,
-    EUR: 0.92,
-    GBP: 0.79
-  };
-
-  $: converted = (() => {
-    const amt = Number(convertAmount);
-    if (!Number.isFinite(amt) || amt <= 0) return 0;
-    const inUsd = amt / RATES_USD[fromCur];
-    return inUsd * RATES_USD[toCur];
-  })();
 
   const personalFeatures = [
     {
-      kicker: 'Multi-currency accounts',
-      title: 'Four currencies, one clear view.',
-      text: 'Hold UAE dirham, euro, US dollar and British pound side by side—each with its own IBAN and live consolidated balance.',
-      points: ['Dedicated IBAN per currency', 'Zero monthly account maintenance fee', 'Instant internal exchange at live rates'],
+      kicker: 'Accounts',
+      title: 'Four currencies, one total.',
+      text: 'Keep dirhams, euros, dollars and pounds next to each other, each with its own account number, and see what everything is worth together in dirham.',
+      points: ['An account number for each currency', 'Exchange between your own accounts', 'One total in dirham'],
       screen: 'your-accounts',
       reverse: false
     },
     {
-      kicker: 'Cards & controls',
-      title: 'Physical and virtual cards built around you.',
-      text: 'Issue a virtual card in seconds for online shopping or travel, freeze any card instantly, and set per-card spending limits.',
-      points: ['One-tap freeze & unfreeze', 'Single-use & subscription virtual cards', 'Card numbers protected behind Face ID'],
+      kicker: 'Cards',
+      title: 'Your card, your rules.',
+      text: 'Freeze your card with a tap, choose where it works and set limits. Make a separate virtual card for each shop or subscription.',
+      points: ['Freeze and unfreeze any time', 'Virtual cards with their own limit', 'Card details only after Face ID'],
       screen: 'card-settings',
       reverse: true
     },
     {
-      kicker: 'Global transfers',
-      title: 'Send abroad with zero guesswork.',
-      text: 'See the exact exchange rate, transfer fee, and estimated arrival time before you confirm—whether paying family or moving funds.',
-      points: ['UAE domestic & international beneficiaries', 'Upfront rate & arrival estimate', 'Scheduled and recurring transfers'],
+      kicker: 'Send abroad',
+      title: 'Know what arrives before you send.',
+      text: 'Enter the amount the other person should get. You see the rate, the fee, what you pay and when it arrives.',
+      points: ['To people in the UAE and abroad', 'The fee and the arrival time first', 'Scheduled and repeating payments'],
       screen: 'send-abroad',
       reverse: false
     }
@@ -53,44 +38,44 @@
 
   const businessFeatures = [
     {
-      kicker: 'Accept payments',
-      title: 'Get paid by link, QR, card or wallet.',
-      text: 'Share instant payment links or counter QR codes and accept cards, Apple Pay, Google Pay, iDEAL, Wero, and digital assets with automatic receipts.',
-      points: ['Instant payment links & counter QR codes', 'Automatic PDF receipts for bookkeeping', 'Real-time sales & settlement tracking'],
+      kicker: 'Get paid',
+      title: 'Get paid with a link or a QR code.',
+      text: 'Send a payment link or put a QR code on your counter. Your customer pays by card, and you have a receipt for your books.',
+      points: ['Payment links and QR codes', 'A receipt for every payment', 'Your sales in one list'],
       screen: 'receive-money',
       reverse: false
     },
     {
-      kicker: 'Team cards & spend',
-      title: 'Cards and budgets for every department.',
-      text: 'Issue physical or virtual company cards with custom monthly limits per employee or vendor subscription, and freeze any card without affecting the rest.',
-      points: ['Individual monthly limits per team card', 'Dedicated virtual cards per vendor', 'Real-time spend alerts & approvals'],
+      kicker: 'Cards for your team',
+      title: 'A card and a limit for everyone.',
+      text: 'Give people in your team a card with their own monthly limit, and make a separate card for each supplier. Freeze one without touching the others.',
+      points: ['A monthly limit per card', 'A virtual card per supplier', 'See who paid what'],
       screen: 'virtual-card',
       reverse: true
     },
     {
-      kicker: 'Treasury & security',
-      title: 'Role-based access and full audit trail.',
-      text: 'Assign viewer, finance, or approver roles across your organization with AUTHENTIC biometric sign-in and full device login history.',
-      points: ['Granular team roles & payment approvals', 'Supplier payouts in AED, EUR, USD & GBP', 'Direct debit controls & KYB verified'],
+      kicker: 'Safety',
+      title: 'You decide who may do what.',
+      text: 'Let one person look, another prepare payments and a third approve them. Every login and every device is in the list.',
+      points: ['Roles for looking, paying and approving', 'A second approval for large payments', 'All logins and devices in one list'],
       screen: 'security',
       reverse: false
     }
   ];
 
   const everydayScreens = [
-    { screen: 'payments', title: 'Instant transfers', text: 'Pay contacts, scan a QR code, or settle invoices in seconds.' },
-    { screen: 'cards', title: 'Smart cards', text: 'Manage physical and digital cards with instant lock controls.' },
-    { screen: 'spending', title: 'Spending insights', text: 'Track monthly outgoings by category in real time.' },
-    { screen: 'live-chat', title: '24/7 direct support', text: 'Reach a real advisor or report suspicious activity immediately.' }
+    { screen: 'payments', title: 'Payments', text: 'Pay a contact, scan a QR code or pay an invoice.' },
+    { screen: 'cards', title: 'Cards', text: 'Your physical and virtual cards, with a lock for each.' },
+    { screen: 'spending', title: 'Spending', text: 'What you spent this month, by category.' },
+    { screen: 'live-chat', title: 'Help', text: 'Ask a question or report fraud from inside the app.' }
   ];
 
   $: activeFeatures = mode === 'personal' ? personalFeatures : businessFeatures;
 </script>
 
 <SeoHead
-  title="Online Banking | Arabic Diraco"
-  description="Arabic Diraco Online Banking for Personal and Business: multi-currency IBAN accounts in AED, EUR, USD and GBP, smart cards, global transfers, and AUTHENTIC security."
+  title="Online Banking — Diraco Pay | Arabic Diraco"
+  description="Diraco Pay is the banking app we are building: accounts in dirham, euro, dollar and pound, cards, transfers and payment links. It is not open yet."
 />
 
 <div class="bk">
@@ -99,34 +84,22 @@
     <div class="hero-text">
       <h1>Online banking in one app.</h1>
       <p class="lead">
-        Accounts in dirham, euro, dollar and pound with physical and virtual cards, instant transfers, and biometric AUTHENTIC security.
+        Accounts in dirham, euro, dollar and pound, cards, transfers and payment links. That is Diraco Pay, the app we are building.
       </p>
-      <p class="lead">
-        Connected directly to your Arabic Diraco profile and investments.
+      <p class="not-yet" role="note">
+        <strong>Not open yet.</strong> Diraco Pay is not a licensed bank and no real money moves. The pictures show the app as it is
+        now, with example names and amounts.
       </p>
-
-      <div class="store-badges" aria-label="Download Diraco Banking">
-        <a href="{payUrl}/app" target="_blank" rel="noopener noreferrer" class="store-badge" dir="ltr" aria-label="Download on the App Store">
+      <div class="hero-act">
+        <span class="store-badge" dir="ltr">
           <svg class="store-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
             <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.52 2.72-1.3Z" />
           </svg>
-          <span class="store-text">
-            <small>Download on the</small>
-            <strong>App Store</strong>
-          </span>
-        </a>
-        <a href="{payUrl}/app" target="_blank" rel="noopener noreferrer" class="store-badge" dir="ltr" aria-label="Get it on Google Play">
-          <svg class="store-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1Z" />
-            <path fill="#34A853" d="m16 15.6-3.1-3.1v-.2L16 9.2l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0Z" />
-            <path fill="#FBBC05" d="m16.1 15.5-3.2-3.2-9.3 9.3c.3.4.9.4 1.6 0l10.9-6.1Z" />
-            <path fill="#EA4335" d="M16.1 9.3 5.2 3.2c-.7-.4-1.3-.3-1.6 0l9.3 9.3 3.2-3.2Z" />
-          </svg>
-          <span class="store-text">
-            <small>GET IT ON</small>
-            <strong>Google Play</strong>
-          </span>
-        </a>
+          <span class="store-text"><small>Coming soon to the</small><strong>App Store</strong></span>
+        </span>
+        {#if payUrl}
+          <a href="{payUrl}/dashboard" target="_blank" rel="noopener noreferrer" class="ad-btn ad-btn--outline ad-btn--auto">Try the test version</a>
+        {/if}
       </div>
     </div>
 
@@ -152,47 +125,20 @@
       </button>
     </div>
     <div class="bk-mode-links">
-      <a href={mode === 'personal' ? `${payUrl}/dashboard` : `${payUrl}/dashboard/business`} target="_blank" rel="noopener noreferrer" class="ad-btn ad-btn--auto">
-        {data.signedIn ? 'Open Dashboard' : mode === 'personal' ? 'Open Personal Account' : 'Open Business Account'}
-      </a>
-      <a href="/invest" class="ad-btn ad-btn--outline ad-btn--auto">Connect with Invest</a>
+      <a href="/support?about=pay#write" class="ad-btn ad-btn--auto">Ask about Diraco Pay</a>
+      <a href="/invest" class="ad-btn ad-btn--outline ad-btn--auto">Practise investing</a>
     </div>
   </div>
 
-  <!-- Live FX & Capabilities Bar -->
-  <section class="bk-fx-strip" aria-label="Live currency converter">
-    <div class="bk-fx-copy">
-      <h2>Transparent currency exchange</h2>
-      <p>Move funds between AED, EUR, USD and GBP instantly with clear rates before you confirm.</p>
-    </div>
-    <div class="bk-fx-box">
-      <div class="bk-fx-field">
-        <label for="fx-amt">You send</label>
-        <div class="bk-fx-input-row">
-          <input id="fx-amt" type="number" min="1" step="any" bind:value={convertAmount} />
-          <select bind:value={fromCur} aria-label="From currency">
-            <option value="EUR">EUR</option>
-            <option value="AED">AED</option>
-            <option value="USD">USD</option>
-            <option value="GBP">GBP</option>
-          </select>
-        </div>
+  {#if data.rates}
+    <section class="bk-fx-strip" aria-labelledby="fx-h">
+      <div class="bk-fx-copy">
+        <h2 id="fx-h">What is it worth today?</h2>
+        <p>Real prices, for every visitor. <a href="/markets/currencies">All currencies and gold</a></p>
       </div>
-      <span class="bk-fx-eq" aria-hidden="true">→</span>
-      <div class="bk-fx-field">
-        <label for="fx-out">Recipient gets</label>
-        <div class="bk-fx-input-row">
-          <output id="fx-out">{converted.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</output>
-          <select bind:value={toCur} aria-label="To currency">
-            <option value="AED">AED</option>
-            <option value="EUR">EUR</option>
-            <option value="USD">USD</option>
-            <option value="GBP">GBP</option>
-          </select>
-        </div>
-      </div>
-    </div>
-  </section>
+      <CurrencyConverter rates={data.rates} from="EUR" to="AED" codes={['AED', 'EUR', 'USD', 'GBP']} />
+    </section>
+  {/if}
 
   <!-- Mode-aware Feature Sections with real app screens -->
   {#each activeFeatures as f}
@@ -218,8 +164,8 @@
   <!-- 4-Screen Everyday App Row -->
   <section class="bk-screens">
     <div class="bk-screens-head">
-      <h2>Built for everyday control</h2>
-      <p>Your accounts, cards, spending breakdown and direct human support—unified inside the Diraco app.</p>
+      <h2>For every day</h2>
+      <p>Paying, your cards, what you spent, and help when something is wrong.</p>
     </div>
     <ul class="bk-screen-grid">
       {#each everydayScreens as item}
@@ -236,13 +182,17 @@
 
   <!-- Bottom CTA -->
   <section class="bk-bottom">
-    <h2>Start banking with Arabic Diraco.</h2>
-    <p>Sign in once with AUTHENTIC to access your banking dashboard, markets watchlist, HomeNet real estate, and app investment orders.</p>
+    <h2>Want to know when it opens?</h2>
+    <p>Write to us, also when you have a question about accounts or payments for your business. We answer by email.</p>
     <div class="bk-bottom-actions">
-      <a href="{payUrl}/dashboard" target="_blank" rel="noopener noreferrer" class="ad-btn ad-btn--auto">Go to Banking Dashboard</a>
-      <a href="/login?redirectTo=/Banking" class="ad-btn ad-btn--outline ad-btn--auto" data-sveltekit-reload>
-        {data.signedIn ? 'Account connected' : 'Sign in with AUTHENTIC'}
-      </a>
+      <a href="/support?about=pay#write" class="ad-btn ad-btn--auto">Write to us</a>
+      {#if data.canLogIn || data.signedIn}
+        <a href="/login?redirectTo=/Banking" class="ad-btn ad-btn--outline ad-btn--auto" data-sveltekit-reload>
+          {data.signedIn ? 'Account connected' : 'Sign in with AUTHENTIC'}
+        </a>
+      {:else}
+        <a href="/app" class="ad-btn ad-btn--outline ad-btn--auto">See the Arabic Diraco app</a>
+      {/if}
     </div>
   </section>
 </div>
@@ -280,11 +230,23 @@
     line-height: 1.55;
   }
 
-  .store-badges {
+  .not-yet {
+    margin: 1.25rem 0 0;
+    max-width: 28rem;
+    padding: 0.875rem 1rem;
+    border-radius: 14px;
+    background: #fdf6e7;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: #5f4a1b;
+  }
+
+  .hero-act {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.75rem;
-    margin-top: 2rem;
+    margin-top: 1.5rem;
   }
 
   .store-badge {
@@ -297,13 +259,6 @@
     background: #0b0d10;
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    text-decoration: none;
-    transition: transform 140ms ease, background-color 140ms ease;
-  }
-
-  .store-badge:hover {
-    background: #1b1f25;
-    transform: translateY(-1px);
   }
 
   .store-icon {
@@ -417,12 +372,12 @@
     flex-wrap: wrap;
   }
 
-  /* FX Strip */
+  /* What currencies are worth */
   .bk-fx-strip {
     display: grid;
-    grid-template-columns: 1fr 1.35fr;
-    gap: 2rem;
-    align-items: center;
+    grid-template-columns: 1fr 2.2fr;
+    gap: 1.5rem 3rem;
+    align-items: start;
     padding: 2.5rem var(--gutter);
     border-bottom: 1px solid var(--ad-line);
   }
@@ -439,69 +394,9 @@
     font-size: 0.9375rem;
   }
 
-  .bk-fx-box {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 0.85rem;
-    align-items: end;
-    padding: 1rem;
-    border-radius: var(--radius-xl, 18px);
-    background: var(--ad-band);
-  }
-
-  .bk-fx-field {
-    display: grid;
-    gap: 0.35rem;
-  }
-
-  .bk-fx-field label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--ad-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .bk-fx-input-row {
-    display: flex;
-    align-items: center;
-    background: #ffffff;
-    border: 1px solid var(--ad-line);
-    border-radius: var(--radius-md, 10px);
-    padding: 0.25rem 0.35rem 0.25rem 0.75rem;
-    gap: 0.5rem;
-  }
-
-  .bk-fx-input-row input,
-  .bk-fx-input-row output {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    font-family: var(--ad-heading-font);
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--ad-ink);
-    outline: none;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .bk-fx-input-row select {
-    border: 0;
-    background: var(--ad-band);
-    padding: 0.4rem 0.55rem;
-    border-radius: 6px;
-    font: inherit;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--ad-ink);
-    cursor: pointer;
-  }
-
-  .bk-fx-eq {
-    padding-bottom: 0.55rem;
-    font-weight: 800;
-    color: var(--ad-muted);
+  .bk-fx-copy a {
+    font-weight: 600;
+    color: var(--ad-palm);
   }
 
   /* Features */
@@ -728,14 +623,6 @@
   }
 
   @media (max-width: 640px) {
-    .bk-fx-box {
-      grid-template-columns: 1fr;
-    }
-
-    .bk-fx-eq {
-      display: none;
-    }
-
     .bk-screen-grid {
       grid-template-columns: 1fr;
     }

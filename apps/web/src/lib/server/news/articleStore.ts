@@ -1,6 +1,7 @@
 import type { Client } from '@libsql/client';
 import type { Article } from '@arabicdiraco/sdk';
 import { articleImage, articleRouteParts, authorName, categoryName, categorySlug, type NewsItem } from '$lib/news/articleView';
+import { excerpt } from '$lib/news/excerpt';
 import { cacheDb } from '$lib/server/localDb';
 
 const NAMED_ENTITIES: Record<string, string> = {
@@ -30,10 +31,8 @@ function safeUrl(raw: string, httpsOnly = false): string | undefined {
 }
 
 /**
- * Persistent on-site article store & safe full-text reader extractor.
- *
- * Indexes every CMS and RSS article under its deterministic `(hash, idNumber)` pair
- * so `/article/{hash}/{idNumber}` always resolves and keeps readers on Arabic Diraco.
+ * Every story of ours and of the feeds under its own `(hash, idNumber)`, so `/article/{hash}/{idNumber}` is always found.
+ * Of a story by another publisher it holds the headline, the summary, a short beginning and the link, never the whole text.
  */
 
 export interface StoredArticleRecord {
@@ -103,6 +102,7 @@ async function ensureArticleSchema(): Promise<void> {
 /** A story from the CMS or a feed, the way it is stored. */
 export function recordFromItem(a: NewsItem): StoredArticleRecord {
   const { hash, idNumber } = articleRouteParts(a);
+  const text = (a.content || a.bodyMarkdown || '').trim();
   return {
     hash,
     idNumber,
@@ -114,10 +114,10 @@ export function recordFromItem(a: NewsItem): StoredArticleRecord {
     title: a.title,
     subheadline: a.subheadline || null,
     summary: a.summary || null,
-    bodyHtml: a.bodyHtml || null,
-    bodyText: (a.content || a.bodyMarkdown || '').trim() || null,
+    bodyHtml: a.externalUrl ? null : a.bodyHtml || null,
+    bodyText: (a.externalUrl ? excerpt(text) : text) || null,
     imageUrl: articleImage(a) || null,
-    authorName: authorName(a),
+    authorName: a.byline || authorName(a),
     categoryName: categoryName(a) || null,
     categorySlug: categorySlug(a) || null,
     publishedAtUtc: a.publishedAtUtc || new Date().toISOString(),
@@ -146,6 +146,7 @@ export async function indexArticles(items: NewsItem[]): Promise<void> {
                 summary = COALESCE(excluded.summary, site_articles.summary),
                 body_html = COALESCE(excluded.body_html, site_articles.body_html),
                 body_text = CASE
+                  WHEN excluded.source_type = 'rss' THEN excluded.body_text
                   WHEN site_articles.body_text IS NOT NULL AND length(site_articles.body_text) > length(COALESCE(excluded.body_text, ''))
                   THEN site_articles.body_text
                   ELSE COALESCE(excluded.body_text, site_articles.body_text)
@@ -241,33 +242,23 @@ export async function deleteStoredArticle(hash: string, idNumber: string): Promi
   });
 }
 
-export async function updateStoredArticleContent(
+/** What a story's own page told us that its feed left out. */
+export async function updateStoredArticle(
   hash: string,
   idNumber: string,
-  patch: { bodyText?: string | null; imageUrl?: string | null; authorName?: string | null; summary?: string | null }
+  found: { imageUrl?: string | null; authorName?: string | null; summary?: string | null }
 ): Promise<void> {
   await ensureArticleSchema();
-  const db = articleDb();
   const now = new Date().toISOString();
-  await db.execute({
+  await articleDb().execute({
     sql: `UPDATE site_articles
-          SET body_text = COALESCE(?, body_text),
-              image_url = COALESCE(NULLIF(image_url, ''), ?),
+          SET image_url = COALESCE(NULLIF(image_url, ''), ?),
               author_name = COALESCE(?, author_name),
               summary = COALESCE(summary, ?),
               fetched_at = ?,
               updated_at = ?
           WHERE hash = ? AND id_number = ?`,
-    args: [
-      patch.bodyText ?? null,
-      patch.imageUrl ?? null,
-      patch.authorName ?? null,
-      patch.summary ?? null,
-      now,
-      now,
-      hash,
-      idNumber
-    ]
+    args: [found.imageUrl ?? null, found.authorName ?? null, found.summary ?? null, now, now, hash, idNumber]
   });
 }
 
@@ -299,54 +290,60 @@ export async function getStoredImages(
 const imageAttemptedAt = new Map<string, number>();
 const IMAGE_RETRY_MS = 30 * 60_000;
 
-function extractHeadImage(html: string): string | undefined {
-  const raw =
-    extractMeta(html, 'og:image:secure_url') ||
-    extractMeta(html, 'og:image') ||
-    extractMeta(html, 'twitter:image:src') ||
-    extractMeta(html, 'twitter:image') ||
-    extractJsonLdBody(html).image;
-  if (!raw) return undefined;
-  const normalized = raw.startsWith('http://') ? `https://${raw.slice(7)}` : raw;
-  return safeUrl(normalized, true);
-}
-
-/** Fast `<head>` fetch to resolve `og:image` for RSS items whose feed omits images (e.g. CNBC, Al Jazeera, TechCrunch). */
-export async function fetchOgImage(url: string): Promise<string | undefined> {
+/** The top of a publisher's page, up to `</head>`: the part that is made for links and previews. */
+async function fetchHead(url: string): Promise<string | null> {
   const safe = isSafePublicUrl(url);
-  if (!safe) return undefined;
+  if (!safe) return null;
   try {
     const res = await fetch(safe.href, {
-      headers: {
-        accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-        'accept-language': 'en-US,en;q=0.9',
-        'user-agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-      },
+      headers: { accept: 'text/html,application/xhtml+xml;q=0.9', 'accept-language': 'en', 'user-agent': 'Mozilla/5.0 (compatible; NewsReader/1.0)' },
       redirect: 'follow',
       signal: AbortSignal.timeout(4_000)
     });
-    if (!res.ok) return undefined;
-    const ct = res.headers.get('content-type') || '';
-    if (!ct.includes('html') && !ct.includes('xml')) return undefined;
-    const reader = res.body?.getReader();
-    let chunked = '';
-    if (reader) {
-      const dec = new TextDecoder();
-      while (chunked.length < 90_000) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunked += dec.decode(value, { stream: true });
-        if (chunked.includes('</head>')) break;
-      }
-      void reader.cancel().catch(() => {});
-    } else {
-      chunked = (await res.text()).slice(0, 90_000);
+    const type = res.headers.get('content-type') || '';
+    if (!res.ok || !res.body || !/html|xml/.test(type)) return null;
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let head = '';
+    while (head.length < 200_000 && !head.includes('</head>')) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      head += decoder.decode(value, { stream: true });
     }
-    return extractHeadImage(chunked);
+    void reader.cancel().catch(() => {});
+    return head.split('</head>')[0];
   } catch {
-    return undefined;
+    return null;
   }
+}
+
+function headImage(head: string): string | undefined {
+  const raw =
+    extractMeta(head, 'og:image:secure_url') ||
+    extractMeta(head, 'og:image') ||
+    extractMeta(head, 'twitter:image:src') ||
+    extractMeta(head, 'twitter:image') ||
+    fromJsonLd(head).image;
+  if (!raw) return undefined;
+  return safeUrl(raw.startsWith('http://') ? `https://${raw.slice(7)}` : raw, true);
+}
+
+/** The picture of a story whose feed has none (for example CNBC, Al Jazeera and TechCrunch). */
+export async function fetchOgImage(url: string): Promise<string | undefined> {
+  const head = await fetchHead(url);
+  return head ? headImage(head) : undefined;
+}
+
+/** The picture, the writer and the description a publisher gives for links to its story. */
+export async function fetchStoryCard(url: string): Promise<{ imageUrl?: string; authorName?: string; summary?: string }> {
+  const head = await fetchHead(url);
+  if (!head) return {};
+  const description = extractMeta(head, 'og:description') || extractMeta(head, 'description');
+  return {
+    imageUrl: headImage(head),
+    authorName: fromJsonLd(head).author,
+    summary: description && description.length > 40 ? excerpt(description, 320) : undefined
+  };
 }
 
 /** Hydrates cached `og:image`s from DB and resolves missing photos for the newest feed items. */
@@ -388,7 +385,7 @@ export async function enrichMissingImages(items: NewsItem[], maxFetch = 16): Pro
   return items;
 }
 
-// ---------- safe reader extraction for external RSS stories ----------
+// ---------- reading a publisher's page ----------
 
 const PRIVATE_HOST =
   /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|\[::1\]|172\.(1[6-9]|2\d|3[01])\.)/i;
@@ -405,28 +402,6 @@ function isSafePublicUrl(raw: string): URL | null {
   }
 }
 
-const BOILERPLATE_RE =
-  /^(advertisement|subscribe|sign up|log in|read more|copyright|all rights reserved|follow us|share this|related|cookie|privacy policy|terms of|newsletter|loading\.\.\.|continue reading|view comments|more from|recommended)/i;
-
-function cleanParagraph(raw: string): string {
-  const text = decodeEntities(
-    raw
-      .replace(/<(script|style|noscript|svg|iframe|figure|figcaption|aside|nav|form)[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<[^>]*>/g, ' ')
-  )
-    .replace(/\s+/g, ' ')
-    .replace(/\s+([,.;:!?])/g, '$1')
-    .trim();
-  return text;
-}
-
-function splitCleanParagraphs(text: string): string[] {
-  return text
-    .split(/\n{2,}/)
-    .map((p) => p.replace(/\s+/g, ' ').trim())
-    .filter((p) => p.length >= 40 && !BOILERPLATE_RE.test(p));
-}
-
 function extractMeta(html: string, key: string): string | undefined {
   const re = new RegExp(
     `<meta\\b[^>]*(?:property|name)=["']${key}["'][^>]*content=["']([^"']+)["']|<meta\\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["']${key}["']`,
@@ -437,7 +412,7 @@ function extractMeta(html: string, key: string): string | undefined {
   return val ? decodeEntities(val).trim() : undefined;
 }
 
-function extractJsonLdBody(html: string): { body?: string; author?: string; image?: string } {
+function fromJsonLd(html: string): { author?: string; image?: string } {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   for (const m of scripts) {
     try {
@@ -447,18 +422,12 @@ function extractJsonLdBody(html: string): { body?: string; author?: string; imag
         if (!node || typeof node !== 'object') continue;
         const t = Array.isArray(node['@type']) ? node['@type'].join(' ') : String(node['@type'] || '');
         if (!/article|news|posting|report/i.test(t)) continue;
-        const body = typeof node.articleBody === 'string' && node.articleBody.trim().length > 120 ? decodeEntities(node.articleBody).trim() : undefined;
-        let author: string | undefined;
-        if (typeof node.author === 'string') author = node.author.trim();
-        else if (Array.isArray(node.author) && node.author[0]?.name) author = String(node.author[0].name).trim();
-        else if (node.author?.name) author = String(node.author.name).trim();
-        let image: string | undefined;
-        if (typeof node.image === 'string') image = safeUrl(node.image, true);
-        else if (Array.isArray(node.image)) {
-          const first = node.image[0];
-          image = safeUrl(typeof first === 'string' ? first : first?.url || '', true);
-        } else if (node.image?.url) image = safeUrl(String(node.image.url), true);
-        if (body || author || image) return { body, author, image };
+        const writer = Array.isArray(node.author) ? node.author[0] : node.author;
+        const name = typeof writer === 'string' ? writer : writer?.name;
+        const author = typeof name === 'string' && name.trim() && name.length <= 80 && !/https?:/i.test(name) ? decodeEntities(name).trim() : undefined;
+        const first = Array.isArray(node.image) ? node.image[0] : node.image;
+        const image = safeUrl(typeof first === 'string' ? first : String(first?.url ?? ''), true);
+        if (author || image) return { author, image };
       }
     } catch {
       /* ignore invalid json-ld */
@@ -467,122 +436,18 @@ function extractJsonLdBody(html: string): { body?: string; author?: string; imag
   return {};
 }
 
-function paragraphsFromScope(scope: string): string[] {
-  const seen = new Set<string>();
-  const paragraphs: string[] = [];
-  for (const m of scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
-    const p = cleanParagraph(m[1]);
-    if (p.length < 40 || p.length > 2500) continue;
-    if (BOILERPLATE_RE.test(p)) continue;
-    const key = p.toLowerCase().slice(0, 80);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    paragraphs.push(p);
-    if (paragraphs.length >= 60) break;
-  }
-  return paragraphs;
-}
-
-function extractHtmlParagraphs(html: string): string[] {
-  const stripped = html.replace(
-    /<(script|style|noscript|svg|iframe|header|footer|nav|aside|form)[\s\S]*?<\/\1>/gi,
-    ' '
-  );
-
-  // Score every <article> and <main> container so a small header/card <article> doesn't hide the real story body
-  const structuredCandidates = [
-    ...[...stripped.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)].map((m) => m[1]),
-    ...[...stripped.matchAll(/<main\b[^>]*>([\s\S]*?)<\/main>/gi)].map((m) => m[1])
-  ];
-
-  let bestStructured: string[] = [];
-  let bestStructuredScore = 0;
-  for (const scope of structuredCandidates) {
-    const ps = paragraphsFromScope(scope);
-    const score = ps.reduce((sum, p) => sum + p.length, 0);
-    if (score > bestStructuredScore) {
-      bestStructuredScore = score;
-      bestStructured = ps;
-    }
-  }
-
-  if (bestStructuredScore >= 350 && bestStructured.length >= 2) {
-    return bestStructured;
-  }
-
-  const bodyScope = stripped.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] || stripped;
-  const bodyParas = paragraphsFromScope(bodyScope);
-  const bodyScore = bodyParas.reduce((sum, p) => sum + p.length, 0);
-  return bodyScore > bestStructuredScore ? bodyParas : bestStructured;
-}
-
-/**
- * Fetches an external story URL on the server and extracts clean plain-text paragraphs
- * so the article reads seamlessly on Arabic Diraco without injecting raw third-party HTML.
- */
-export async function fetchExternalReaderContent(url: string): Promise<{
-  bodyText: string | null;
-  imageUrl?: string;
-  authorName?: string;
-  summary?: string;
-}> {
-  const safe = isSafePublicUrl(url);
-  if (!safe) return { bodyText: null };
-
-  try {
-    const res = await fetch(safe.href, {
-      headers: {
-        accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-        'accept-language': 'en-US,en;q=0.9',
-        'user-agent':
-          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(8_000)
-    });
-    if (!res.ok) return { bodyText: null };
-    const ct = res.headers.get('content-type') || '';
-    if (!ct.includes('html') && !ct.includes('xml')) return { bodyText: null };
-
-    const html = (await res.text()).slice(0, 1_800_000);
-    const ld = extractJsonLdBody(html);
-    const headImage = extractHeadImage(html);
-    const fallbackImgMatch = html
-      .match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1]
-      ?.match(/<img\b[^>]*\bsrc=["'](https:\/\/[^"']+\.(?:jpg|jpeg|png|webp)[^"']*)["']/i)?.[1];
-    const fallbackImg = fallbackImgMatch ? safeUrl(fallbackImgMatch, true) : undefined;
-    const ogDesc = extractMeta(html, 'og:description') || extractMeta(html, 'description');
-
-    const htmlParas = extractHtmlParagraphs(html);
-    const htmlJoined = htmlParas.join('\n\n');
-    const ldParas = ld.body ? splitCleanParagraphs(ld.body) : [];
-    const ldJoined = (ldParas.length ? ldParas : ld.body ? [ld.body] : []).join('\n\n');
-
-    const bestBody = ldJoined.length > htmlJoined.length ? ldJoined : htmlJoined;
-
-    return {
-      bodyText: bestBody.length > 0 ? bestBody : null,
-      imageUrl: headImage || ld.image || fallbackImg,
-      authorName: ld.author,
-      summary: ogDesc && ogDesc.length > 40 ? ogDesc.slice(0, 320) : undefined
-    };
-  } catch {
-    return { bodyText: null };
-  }
-}
-
 /** Converts a stored record into an `Article` object for rendering in `ArticleReader`. */
 export function recordToArticle(rec: StoredArticleRecord): NewsItem {
+  const outside = !!rec.externalUrl;
   const wordCount = (rec.bodyText || rec.summary || '').split(/\s+/).filter(Boolean).length;
-  const readingTimeMinutes = Math.max(1, Math.round(wordCount / 220));
   return {
     id: rec.articleId,
     slug: rec.cmsSlug || `${rec.hash}/${rec.idNumber}`,
     title: rec.title,
     subheadline: rec.subheadline || undefined,
     summary: rec.summary || undefined,
-    bodyHtml: rec.bodyHtml || undefined,
-    content: rec.bodyText || undefined,
+    bodyHtml: (!outside && rec.bodyHtml) || undefined,
+    content: (outside ? excerpt(rec.bodyText) : rec.bodyText) || undefined,
     heroImageUrl: rec.imageUrl || undefined,
     authorId: '',
     authorName: rec.authorName || rec.sourceName || 'Arabic Diraco Newsroom',
@@ -590,7 +455,8 @@ export function recordToArticle(rec: StoredArticleRecord): NewsItem {
       ? { name: rec.categoryName, slug: rec.categorySlug || rec.categoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-') }
       : undefined,
     categoryNames: rec.categoryName ? [rec.categoryName] : [],
-    readingTimeMinutes,
+    // How long an outside story is, only its publisher knows.
+    readingTimeMinutes: outside ? undefined : Math.max(1, Math.round(wordCount / 220)),
     isBreakingNews: false,
     isFeatured: false,
     accessTier: 'Free' as Article['accessTier'],

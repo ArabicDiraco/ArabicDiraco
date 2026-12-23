@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Client } from '@libsql/client';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { UserProfile } from '@arabicdiraco/sdk';
 import { lastingDb } from './localDb';
@@ -50,8 +51,9 @@ function readEnv(name: string): string {
   return (env[name] || process.env[name] || '').trim();
 }
 
+/** Where Diraco Pay is. Empty on a website that wasn't told: Diraco Pay is not online yet. */
 export function diracoPayUrl(): string {
-  return (readEnv('PUBLIC_DIRACO_PAY_URL') || readEnv('DIRACO_PAY_URL') || 'http://localhost:3003').replace(/\/+$/, '');
+  return (readEnv('PUBLIC_DIRACO_PAY_URL') || readEnv('DIRACO_PAY_URL') || (dev ? 'http://localhost:3003' : '')).replace(/\/+$/, '');
 }
 
 function bankDb(): Client {

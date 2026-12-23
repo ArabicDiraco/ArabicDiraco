@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import { getBrowserClient } from '$lib/api';
 
   export let creatorId: string;
@@ -36,6 +37,7 @@
   }
 </script>
 
+{#if $page.data.user || $page.data.canLogIn}
 <button
   type="button"
   class="follow-btn"
@@ -51,6 +53,7 @@
     <span>+ Follow</span>
   {/if}
 </button>
+{/if}
 
 <style>
   .follow-btn {

@@ -1,20 +1,18 @@
 import type { RequestHandler } from './$types';
-import { env } from '$env/dynamic/public';
 import type { Article } from '@arabicdiraco/sdk';
-import { articleHref, type NewsItem } from '$lib/news/articleView';
-import { byDate, getFeedNews } from '$lib/server/news/rss';
+import { articleHref } from '$lib/news/articleView';
 import { listProperties } from '$lib/server/homenetStore';
+import { siteOrigin } from '$lib/server/siteOrigin';
 
 function xmlEscape(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const baseUrl = (env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '') || url.origin;
+  const baseUrl = siteOrigin(url);
 
-  const [articlesRes, feedNews, properties, podcastsRes, booksRes, stations] = await Promise.all([
+  const [articlesRes, properties, podcastsRes, booksRes, stations] = await Promise.all([
     locals.arabicdiraco.getNews({ pageSize: 100 }).catch(() => ({ items: [] as Article[] })),
-    getFeedNews().catch(() => [] as NewsItem[]),
     listProperties({ status: 'active' }).catch(() => []),
     locals.arabicdiraco.getPodcasts({ pageSize: 50 }).catch(() => ({ items: [] })),
     locals.arabicdiraco.getBooks({ pageSize: 50 }).catch(() => ({ items: [] })),
@@ -25,7 +23,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     { path: '', priority: '1.0', changefreq: 'hourly' },
     { path: '/news', priority: '0.9', changefreq: 'hourly' },
     { path: '/markets', priority: '0.9', changefreq: 'hourly' },
+    { path: '/markets/crypto', priority: '0.8', changefreq: 'hourly' },
+    { path: '/markets/currencies', priority: '0.8', changefreq: 'hourly' },
     { path: '/homenet', priority: '0.9', changefreq: 'hourly' },
+    { path: '/homenet/market', priority: '0.8', changefreq: 'weekly' },
+    { path: '/homenet/mortgage', priority: '0.8', changefreq: 'monthly' },
+    { path: '/homenet/agents', priority: '0.8', changefreq: 'monthly' },
+    { path: '/homenet/submit', priority: '0.6', changefreq: 'monthly' },
     { path: '/invest', priority: '0.8', changefreq: 'hourly' },
     { path: '/podcasts', priority: '0.8', changefreq: 'daily' },
     { path: '/audio', priority: '0.8', changefreq: 'daily' },
@@ -33,6 +37,11 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     { path: '/books', priority: '0.7', changefreq: 'daily' },
     { path: '/meetings', priority: '0.7', changefreq: 'daily' },
     { path: '/overview', priority: '0.7', changefreq: 'daily' },
+    { path: '/support', priority: '0.7', changefreq: 'monthly' },
+    { path: '/tv', priority: '0.7', changefreq: 'daily' },
+    { path: '/Banking', priority: '0.6', changefreq: 'monthly' },
+    { path: '/about', priority: '0.5', changefreq: 'monthly' },
+    { path: '/contact', priority: '0.5', changefreq: 'monthly' },
     { path: '/app', priority: '0.6', changefreq: 'monthly' },
     { path: '/stickers', priority: '0.4', changefreq: 'monthly' },
     { path: '/privacy', priority: '0.3', changefreq: 'yearly' },
@@ -42,7 +51,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     { path: '/llms-full.txt', priority: '0.5', changefreq: 'hourly' }
   ];
 
-  const allArticles: NewsItem[] = [...(articlesRes.items || []), ...feedNews].sort(byDate).slice(0, 150);
+  // Stories of other publishers are theirs to list; only our own are here.
+  const ownStories = articlesRes.items || [];
 
   const entries: string[] = [
     ...staticRoutes.map(
@@ -60,7 +70,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     <priority>0.85</priority>
   </url>`
     ),
-    ...allArticles.map(
+    ...ownStories.map(
       (a) => `  <url>
     <loc>${xmlEscape(`${baseUrl}${articleHref(a)}`)}</loc>
     <lastmod>${new Date(a.updatedAtUtc || a.publishedAtUtc || Date.now()).toISOString()}</lastmod>

@@ -1,9 +1,17 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { safeRedirectPath } from '$lib/server/authFlow';
-import { isAuthenticConfigured } from '$lib/server/authenticAuth';
-import { isCentralAuthConfigured } from '$lib/server/centralAuth';
-import { isSessionStoreConfigured } from '$lib/server/appSession';
+import { loginWays } from '$lib/server/loginWays';
+
+/** Pages that are only there for members, to say which one someone was looking for. */
+const MEMBER_PAGES: Record<string, string> = {
+  messages: 'Messages',
+  profile: 'Your profile',
+  workspace: 'Your workspace',
+  notifications: 'Notifications',
+  playlists: 'Playlists',
+  meetings: 'Your meetings'
+};
 
 export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
   const redirectTo = safeRedirectPath(
@@ -14,9 +22,11 @@ export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
 
   setHeaders({ 'cache-control': 'no-store' });
 
+  const ways = loginWays();
   return {
     redirectTo,
-    authenticConfigured: isAuthenticConfigured(),
-    legacyAuthConfigured: isCentralAuthConfigured() && isSessionStoreConfigured()
+    wanted: MEMBER_PAGES[redirectTo.split(/[/?#]/)[1] ?? ''] ?? null,
+    authenticConfigured: ways.authentic,
+    legacyAuthConfigured: ways.central
   };
 };

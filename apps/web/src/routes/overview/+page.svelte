@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
   import Directory from '$components/home/Directory.svelte';
@@ -51,10 +52,10 @@
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     'name': 'Arabic Diraco',
-    'url': 'https://diraco.com',
+    'url': $page.data.siteOrigin,
     'potentialAction': {
       '@type': 'SearchAction',
-      'target': 'https://diraco.com/search?q={search_term_string}',
+      'target': `${$page.data.siteOrigin}/search?q={search_term_string}`,
       'query-input': 'required name=search_term_string'
     }
   }}

@@ -3,13 +3,14 @@
   import { playerStore } from '$lib/stores/player';
 
   export let user: any = null;
+  export let canLogIn = true;
 
   $: items = [
     { label: 'Home', href: '/', icon: 'home' },
     { label: 'News', href: '/news', icon: 'news' },
     { label: 'Radio', href: '/radio', icon: 'radio' },
     { label: 'Podcasts', href: '/podcasts', icon: 'podcast' },
-    { label: user ? 'Account' : 'Log in', href: user ? '/profile' : '/login', icon: 'person' }
+    user ? { label: 'Account', href: '/profile', icon: 'person' } : canLogIn ? { label: 'Log in', href: '/login', icon: 'person' } : { label: 'Saved', href: '/saved', icon: 'saved' }
   ];
 
   function isActive(href: string) {
@@ -48,6 +49,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
               <rect x="9" y="2" width="6" height="12" rx="3" />
               <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" />
+            </svg>
+          {:else if item.icon === 'saved'}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
             </svg>
           {:else}
             <img class="person" src="/icons/user.svg" alt="" width="20" height="20" />

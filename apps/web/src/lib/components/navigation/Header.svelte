@@ -6,6 +6,8 @@
   import SmartSearch from './SmartSearch.svelte';
 
   export let user: UserProfile | null = null;
+  /** Without a way to log in, visitors get what they saved in this browser instead. */
+  export let canLogIn = true;
   export let unreadCount: number = 0;
   export let chatUnread: number = 0;
   /** Sign-in and consent screens: narrow bar with only the lock icon. */
@@ -76,7 +78,7 @@
       </nav>
 
       <div class="ad-user">
-        {#if !user}
+        {#if !user && canLogIn}
           <!-- Phones only: sleek pill button beside the person icon (same pattern as Diraco Pay) -->
           <a href="/register?redirectTo={encodeURIComponent(path)}" class="ad-mobile-cta" data-sveltekit-reload>Join</a>
         {/if}
@@ -118,9 +120,16 @@
               </form>
             </div>
           {/if}
-        {:else}
+        {:else if canLogIn}
           <a href="/login?redirectTo={encodeURIComponent(path)}" class="user-btn" data-sveltekit-reload aria-label="Log in">
             <img src="/icons/user.svg" alt="" width="32" height="32" />
+          </a>
+        {:else}
+          <a href="/saved" class="saved-btn" aria-current={isActive('/saved', path) ? 'page' : undefined}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18.5 20.5-6.5-4-6.5 4V5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2z" />
+            </svg>
+            Saved
           </a>
         {/if}
       </div>
@@ -275,6 +284,26 @@
   .user-btn:focus-visible {
     outline: none;
     box-shadow: 0 0 0 4px rgba(18, 20, 23, 0.12);
+  }
+
+  .saved-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2rem;
+    padding: 0 0.875rem 0 0.7rem;
+    border-radius: 999px;
+    background: var(--ad-fill);
+    color: var(--ad-ink);
+    font-family: var(--ad-heading-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .saved-btn:hover {
+    background: var(--ad-fill-hover);
   }
 
   .dot {

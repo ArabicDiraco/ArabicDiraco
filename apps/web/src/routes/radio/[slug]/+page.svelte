@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import { onMount, onDestroy } from 'svelte';
   import SeoHead from '$components/common/SeoHead.svelte';
   import ShareButton from '$components/social/ShareButton.svelte';
@@ -88,7 +89,7 @@
       byline={station.currentProgram || ''}
     >
       <svelte:fragment slot="actions">
-        <ShareButton title={station.name} url="https://diraco.com/radio/{station.slug}" />
+        <ShareButton title={station.name} url="{$page.data.siteOrigin}/radio/{station.slug}" />
       </svelte:fragment>
     </PlayerPanel>
   </div>

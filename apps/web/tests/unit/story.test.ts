@@ -16,6 +16,7 @@ vi.mock('$lib/server/localDb', () => ({
 }));
 
 import { articleRouteParts } from '$lib/news/articleView';
+import { EXCERPT_LENGTH, excerpt } from '$lib/news/excerpt';
 import { cachedForAll, clearMarketCache } from '$lib/server/markets/cache';
 import { loadStory } from '$lib/server/news/story';
 import { readShared, writeShared } from '$lib/server/shared';
@@ -67,7 +68,7 @@ describe('a story on a server that keeps no files', () => {
   it('comes from the feeds', async () => {
     const story = await loadStory(hash, idNumber, api);
     expect(story?.article.title).toBe('Dubai opens a bridge');
-    expect(story?.article.content).toContain('three years of work');
+    expect(story?.article.summary).toContain('three years of work');
     expect(await loadStory('aaaaaaaaaa', '12345678', api)).toBeNull();
   });
 
@@ -79,6 +80,24 @@ describe('a story on a server that keeps no files', () => {
     inFeed = false;
     clearMarketCache();
     expect((await loadStory(hash, idNumber, api))?.article.title).toBe('Dubai opens a bridge');
+  });
+});
+
+describe('a story by another publisher', () => {
+  it('shows a beginning and where to read the rest, never the whole text', async () => {
+    const { article } = (await loadStory(hash, idNumber, api))!;
+    expect(text.length).toBeGreaterThan(EXCERPT_LENGTH);
+    expect(article.content!.length).toBeLessThanOrEqual(EXCERPT_LENGTH);
+    expect(article.content!.endsWith('.')).toBe(true);
+    expect(article.externalUrl).toBe(link);
+    expect(article.readingTimeMinutes).toBeUndefined();
+  });
+
+  it('is cut off after a sentence, or after a word when the sentence is too long', () => {
+    expect(excerpt('Short.')).toBe('Short.');
+    expect(excerpt('One two three. Four five six.', 20)).toBe('One two three.');
+    expect(excerpt('one two three four five', 12)).toBe('one two…');
+    expect(excerpt(null)).toBe('');
   });
 });
 

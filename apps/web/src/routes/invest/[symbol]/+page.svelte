@@ -396,7 +396,12 @@
 
   @media (max-width: 520px) {
     .head {
+      flex-wrap: wrap;
       gap: 0.75rem;
+    }
+
+    .head-act {
+      flex-basis: 100%;
     }
   }
 </style>

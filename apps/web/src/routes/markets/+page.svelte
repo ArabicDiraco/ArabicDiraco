@@ -7,6 +7,7 @@
   import Sparkline from '$components/markets/Sparkline.svelte';
   import WatchButton from '$components/markets/WatchButton.svelte';
   import { simInstruments } from '$lib/invest/simMarket';
+  import { deviceWatchlist } from '$lib/markets/deviceWatchlist';
   import { formatPercent, formatPrice, tradingDay, trend } from '$lib/markets/format';
   import type { BrokerageInstrument } from '@arabicdiraco/sdk';
 
@@ -33,6 +34,7 @@
 
   /** The practice account is there without anything to open first. */
   $: practising = data.signedIn || data.onDevice;
+  $: watchlist = data.user ? data.watchlist : $deviceWatchlist.rows;
   $: watchedSet = new Set(data.watchedKeys ?? []);
   let now = 0;
   // Without an API the browser works out the same practice prices itself.
@@ -149,20 +151,20 @@
     </section>
   {/if}
 
-  <!-- watchlist (signed-in users only) -->
-  {#if data.user}
+  <!-- watchlist: a member's own, or what a visitor follows in this browser -->
+  {#if data.user || $deviceWatchlist.rows.length}
     <section class="au-section" aria-labelledby="wl-h">
       <div class="au-section-head">
         <h2 class="au-section-title" id="wl-h">Your watchlist</h2>
-        {#if data.watchlist.length}<a class="au-see-all" href="/markets/watchlist">See all</a>{/if}
+        {#if watchlist.length}<a class="au-see-all" href="/markets/watchlist">See all</a>{/if}
       </div>
-      {#if data.watchlist.length === 0}
+      {#if watchlist.length === 0}
         <div class="mk-empty">
           <strong>Your watchlist is empty</strong>
           Tap the star next to a stock or coin to follow it here.
         </div>
       {:else}
-        <AssetTable rows={data.watchlist.slice(0, 6)} caption="Your watchlist" />
+        <AssetTable rows={watchlist.slice(0, 6)} caption="Your watchlist" />
       {/if}
     </section>
   {/if}
@@ -311,7 +313,7 @@
               <th scope="col">Today / 24h</th>
               <th scope="col" class="mk-hide-sm">Sector</th>
               <th scope="col" class="mk-hide-sm">Market</th>
-              {#if data.user}<th scope="col" class="watch-col"><span class="sr-only">Watchlist</span></th>{/if}
+              <th scope="col" class="watch-col"><span class="sr-only">Watchlist</span></th>
             </tr>
           </thead>
           <tbody>
@@ -330,11 +332,9 @@
                 <td class="mk-{trend(item.changePercent)}">{formatPercent(item.changePercent)}</td>
                 <td class="mk-hide-sm muted">{item.sector}</td>
                 <td class="mk-hide-sm muted">{item.typeLabel}</td>
-                {#if data.user}
-                  <td class="watch-col">
-                    <WatchButton kind={item.kind} symbol={item.watchId} name={item.name} watched={item.watched} compact />
-                  </td>
-                {/if}
+                <td class="watch-col">
+                  <WatchButton kind={item.kind} symbol={item.watchId} name={item.name} watched={item.watched} compact />
+                </td>
               </tr>
             {/each}
           </tbody>

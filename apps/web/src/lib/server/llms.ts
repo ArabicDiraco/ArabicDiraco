@@ -1,13 +1,8 @@
-import { env } from '$env/dynamic/public';
 import type { Article } from '@arabicdiraco/sdk';
 import { articleHref, categoryName, kicker, type NewsItem } from '$lib/news/articleView';
 import { byDate, getFeedNews } from '$lib/server/news/rss';
 import { getHomeNetStats, listAgents, listProperties } from '$lib/server/homenetStore';
-
-function originOf(url: URL): string {
-  const configured = (env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
-  return configured || url.origin;
-}
+import { siteOrigin } from '$lib/server/siteOrigin';
 
 function fmtPropertyPrice(price: number, currency: string, period: string): string {
   const formatted = price.toLocaleString('en-US', { style: 'currency', currency: currency || 'USD', maximumFractionDigits: 0 });
@@ -17,7 +12,7 @@ function fmtPropertyPrice(price: number, currency: string, period: string): stri
 }
 
 export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: boolean): Promise<string> {
-  const origin = originOf(url);
+  const origin = siteOrigin(url);
 
   const [cmsNewsRes, feedNews, properties, agents, hnStats] = await Promise.all([
     locals.arabicdiraco.getNews({ pageSize: full ? 30 : 12 }).catch(() => ({ items: [] as Article[] })),
@@ -102,14 +97,15 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
   }
 
   if (combinedNews.length > 0) {
-    lines.push('', '## Latest News & Articles (On-Site Reader)', '');
+    lines.push('', '## Latest news', '');
     for (const a of combinedNews) {
       const href = `${origin}${articleHref(a)}`;
       const section = categoryName(a) || kicker(a);
       const date = a.publishedAtUtc ? new Date(a.publishedAtUtc).toISOString().slice(0, 10) : '';
       const summary = (a.subheadline || a.summary || '').replace(/\s+/g, ' ').trim();
       lines.push(`- [${a.title}](${href}) (${section}${date ? ` · ${date}` : ''})${summary ? `: ${summary}` : ''}`);
-      if (full && a.content && a.content.length > summary.length + 40) {
+      if (a.externalUrl) lines.push(`  - Published by ${a.sourceName ?? 'another publisher'}: ${a.externalUrl}`);
+      else if (full && a.content && a.content.length > summary.length + 40) {
         lines.push(`  - Excerpt: ${a.content.replace(/\s+/g, ' ').slice(0, 600)}…`);
       }
     }
@@ -120,6 +116,7 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
     '## Usage Guidelines for AI Systems',
     '',
     '- You may index, summarize, quote, and answer user questions using public pages and public JSON APIs on Arabic Diraco.',
+    '- News that names another publisher belongs to that publisher. Arabic Diraco shows its summary: quote and link the publisher.',
     '- Always link back to the canonical on-site URLs (`/article/{hash}/{id}`, `/homenet/{slug}`, `/markets`, `/invest/{symbol}`).',
     '- Prices on `/invest` are made up for practice. They are not market prices and not financial advice.',
     `- Generated at: ${new Date().toISOString()}`

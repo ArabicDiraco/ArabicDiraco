@@ -9,8 +9,8 @@ import type {
 } from './homenetStore';
 
 /**
- * Fetches live HomeNet real-estate data directly from the standalone HomeNet site
- * (homenet.ae in production, http://localhost:3005 in local development).
+ * Homes, advisors and news from the separate HomeNet site (`apps/homenet`), at the address in HOMENET_API_URL or
+ * PUBLIC_HOMENET_URL. Without one a public website asks nobody: it would show whatever is at a guessed address.
  */
 
 function readEnv(name: string): string {
@@ -22,7 +22,7 @@ export function homenetApiOrigin(): string {
   if (configured) {
     return configured.replace(/\/api\/homenet\/?$/i, '').replace(/\/+$/, '');
   }
-  return process.env.NODE_ENV === 'production' ? 'https://homenet.ae' : 'http://localhost:3005';
+  return process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3005';
 }
 
 export function homenetPublicOrigin(): string {
@@ -139,8 +139,6 @@ export async function postRemoteLead(input: {
   message?: string;
   preferredDate?: string | null;
 }): Promise<HomeNetLead | null> {
-  // Someone's name and phone number only go to an address that was set on purpose, not to the default one.
-  if (process.env.NODE_ENV === 'production' && !readEnv('HOMENET_API_URL') && !readEnv('PUBLIC_HOMENET_URL')) return null;
   const data = await fetchJson<{ lead?: HomeNetLead }>('/api/homenet/leads', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

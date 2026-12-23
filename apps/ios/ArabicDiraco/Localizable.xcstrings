@@ -3706,6 +3706,17 @@
           }
         }
       }
+    },
+    "Made with Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صُنع مع كلود"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

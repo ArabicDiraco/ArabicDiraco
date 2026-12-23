@@ -2,7 +2,7 @@ import SwiftUI
 
 struct StickersView: View {
     fileprivate enum Collection: String, CaseIterable, Identifiable {
-        case all = "All", messenger = "The messenger", life = "Life here", diraco = "Diraco"
+        case all = "All", messenger = "The messenger", life = "Life here", diraco = "Diraco", claude = "Made with Claude"
         var id: String { rawValue }
     }
 
@@ -13,7 +13,7 @@ struct StickersView: View {
         let collection: Collection
     }
 
-    /// The same names and groups as `stickers.ts` on the website.
+    /// The same names and groups as `stickers.ts` on the website. "Made with Claude" is only in the app: `apps/ios/stickers`.
     private static let pack: [Info] = [
         Info(id: "hello", label: "Hello", arabic: "مرحبا", collection: .messenger),
         Info(id: "yalla", label: "Let's go", arabic: "يلا", collection: .messenger),
@@ -39,7 +39,37 @@ struct StickersView: View {
         Info(id: "bank", label: "Bank cards", arabic: "بطاقات", collection: .diraco),
         Info(id: "technology", label: "Phone", arabic: "هاتف", collection: .diraco),
         Info(id: "search", label: "Magnifier", arabic: "عدسة", collection: .diraco),
-        Info(id: "unplugged", label: "Unplugged", arabic: "مقطوع", collection: .diraco)
+        Info(id: "unplugged", label: "Unplugged", arabic: "مقطوع", collection: .diraco),
+        Info(id: "made-with-claude", label: "Made with Claude", arabic: "صُنع مع كلود", collection: .claude),
+        Info(id: "claude-inside", label: "Claude inside", arabic: "كلود بالداخل", collection: .claude),
+        Info(id: "human-x-ai", label: "Human × AI", arabic: "الإنسان × الذكاء", collection: .claude),
+        Info(id: "think-differently", label: "Think differently", arabic: "فكّر باختلاف", collection: .claude),
+        Info(id: "the-claude-effect", label: "The Claude effect", arabic: "تأثير كلود", collection: .claude),
+        Info(id: "built-with-intelligence", label: "Built with intelligence", arabic: "بُني بذكاء", collection: .claude),
+        Info(id: "compiled-by-claude", label: "Compiled by Claude", arabic: "جمّعه كلود", collection: .claude),
+        Info(id: "zero-bugs-big-ideas", label: "Zero bugs. Big ideas.", arabic: "صفر أخطاء. أفكار كبيرة.", collection: .claude),
+        Info(id: "trust-the-process", label: "Trust the process", arabic: "ثق بالعملية", collection: .claude),
+        Info(id: "shipped-before-sunrise", label: "Shipped before sunrise", arabic: "أُطلق قبل الشروق", collection: .claude),
+        Info(id: "code-is-just-the-beginning", label: "Code is just the beginning", arabic: "الكود مجرد البداية", collection: .claude),
+        Info(id: "too-many-ideas", label: "Too many ideas", arabic: "أفكار كثيرة جداً", collection: .claude),
+        Info(id: "one-more-prompt", label: "One more prompt", arabic: "طلب واحد بعد", collection: .claude),
+        Info(id: "ctrl-create", label: "Ctrl + create", arabic: "كنترول + إبداع", collection: .claude),
+        Info(id: "beautifully-unpredictable", label: "Beautifully unpredictable", arabic: "غير متوقع بشكل جميل", collection: .claude),
+        Info(id: "thinking-in-tokens", label: "Thinking in tokens", arabic: "أفكر بالرموز", collection: .claude),
+        Info(id: "claude-creative-department", label: "Claude Creative Department", arabic: "قسم كلود الإبداعي", collection: .claude),
+        Info(id: "intelligence-reimagined", label: "Intelligence, reimagined", arabic: "الذكاء بتصوّر جديد", collection: .claude),
+        Info(id: "made-by-humans", label: "Made by humans. Powered by Claude.", arabic: "صنعه البشر. بدعم من كلود.", collection: .claude),
+        Info(id: "the-future-is-collaborative", label: "The future is collaborative", arabic: "المستقبل تعاوني", collection: .claude),
+        Info(id: "another-good-idea", label: "Another good idea", arabic: "فكرة جيدة أخرى", collection: .claude),
+        Info(id: "it-worked-on-the-first-try", label: "It worked on the first try", arabic: "اشتغل من أول محاولة", collection: .claude),
+        Info(id: "prompt-refine-repeat", label: "Prompt. Refine. Repeat.", arabic: "اطلب. حسّن. كرّر.", collection: .claude),
+        Info(id: "currently-overthinking", label: "Currently overthinking", arabic: "أبالغ في التفكير حالياً", collection: .claude),
+        Info(id: "just-one-last-change", label: "Just one last change", arabic: "آخر تعديل فقط", collection: .claude),
+        Info(id: "human-supervision-required", label: "Human supervision required", arabic: "مطلوب إشراف بشري", collection: .claude),
+        Info(id: "the-seal", label: "Made with Claude, the seal", arabic: "ختم صُنع مع كلود", collection: .claude),
+        Info(id: "the-intelligence-stamp", label: "The intelligence stamp", arabic: "طابع الذكاء", collection: .claude),
+        Info(id: "claude-originals", label: "Claude Originals", arabic: "كلود الأصلية", collection: .claude),
+        Info(id: "human-tested", label: "Human tested", arabic: "مُختبر من إنسان", collection: .claude)
     ]
 
     @State private var collection = Collection.all

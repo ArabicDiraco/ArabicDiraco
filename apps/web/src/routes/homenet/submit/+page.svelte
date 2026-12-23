@@ -159,8 +159,7 @@
 
 <style>
   .hn-submit-page {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding: 2rem var(--gutter) 3rem;
     max-width: 820px;
     margin: 0 auto;
   }

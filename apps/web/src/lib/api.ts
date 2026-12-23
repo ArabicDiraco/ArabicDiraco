@@ -1,14 +1,19 @@
 import { ArabicDiracoClient } from '@arabicdiraco/sdk';
 
-let clientInstance: ArabicDiracoClient | null = null;
+let address = '';
+let client: ArabicDiracoClient | null = null;
 
+/** The layout sets the address when the website starts; it is empty when there is no API. */
+export function setApiUrl(url: string): void {
+  if (url === address) return;
+  address = url;
+  client = null;
+}
+
+export const getApiUrl = () => address;
+
+/** The API for the browser. Throws without one, so a call that may fail anyway needs no check of its own. */
 export function getBrowserClient(): ArabicDiracoClient {
-  if (clientInstance) return clientInstance;
-
-  const baseUrl = typeof window !== 'undefined'
-    ? (window as any).__ARABICDIRACO_API_URL__ || 'http://localhost:5000'
-    : 'http://localhost:5000';
-
-  clientInstance = new ArabicDiracoClient({ baseUrl });
-  return clientInstance;
+  if (!address) throw new Error('This website has no API.');
+  return (client ??= new ArabicDiracoClient({ baseUrl: address }));
 }

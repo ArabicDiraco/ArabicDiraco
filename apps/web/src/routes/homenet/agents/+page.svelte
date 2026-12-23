@@ -208,12 +208,7 @@
   .hc-hero {
     background: linear-gradient(180deg, #fff8eb 0%, #ffffff 100%);
     border-bottom: 1px solid var(--ad-line);
-    padding: 2.75rem 0 2.5rem;
-  }
-
-  .hc-hero-inner {
-    max-width: 780px;
-    text-align: center;
+    padding: 2.25rem var(--gutter) 2rem;
   }
 
   .hc-hero-inner h1 {
@@ -223,14 +218,14 @@
   }
 
   .hc-sub {
-    margin: 0.7rem auto 0;
+    margin: 0.6rem 0 0;
     max-width: 60ch;
     color: var(--ad-muted);
     line-height: 1.55;
   }
 
   .hc-search {
-    margin: 1.5rem auto 0;
+    margin: 1.25rem 0 0;
     max-width: 580px;
     position: relative;
     display: flex;
@@ -276,8 +271,7 @@
   }
 
   .hc-body {
-    padding-top: 2.5rem;
-    padding-bottom: 3.5rem;
+    padding: 2.25rem var(--gutter) 3.5rem;
   }
 
   .hc-section {

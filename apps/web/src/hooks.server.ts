@@ -1,6 +1,6 @@
 import type { Handle } from '@sveltejs/kit';
-import { ArabicDiracoClient } from '@arabicdiraco/sdk';
 import { checkGeoAccess } from '@arabicdiraco/geo-guard';
+import { apiClient } from '$lib/server/api';
 import { getAppSession, SESSION_COOKIE } from '$lib/server/appSession';
 import { getAuthenticSessionUser } from '$lib/server/authenticSession';
 import { secureCookies } from '$lib/server/centralAuth';
@@ -58,18 +58,13 @@ export const handle: Handle = async ({ event, resolve }) => {
     });
   }
 
-  const apiUrl = process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000';
-
   if (isTursoConfigured()) {
     await ensureSiteSchema().catch(() => {
       // Sign-in reports the problem if Turso is unreachable.
     });
   }
 
-  const arabicdiraco = new ArabicDiracoClient({
-    baseUrl: apiUrl,
-    customFetch: event.fetch
-  });
+  const arabicdiraco = apiClient(event.fetch);
 
   event.locals.arabicdiraco = arabicdiraco;
   event.locals.user = null;

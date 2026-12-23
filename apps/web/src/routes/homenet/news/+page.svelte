@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ArticleCard from '$components/news/ArticleCard.svelte';
+  import CoverStory from '$components/news/CoverStory.svelte';
   import SeoHead from '$components/common/SeoHead.svelte';
 
   export let data;
@@ -29,7 +29,7 @@
         </div>
       </article>
     {/each}
-    {#each data.stories as story (story.id)}<ArticleCard article={story} />{/each}
+    {#each data.stories as story (story.id)}<CoverStory article={story} size="sm" headingLevel={2} />{/each}
   </div>
   {#if data.articles.length + data.stories.length === 0}
     <p class="news-sub">No stories about homes this week. <a href="/news">Read the other news</a>.</p>
@@ -38,8 +38,7 @@
 
 <style>
   .news-page {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding: 2rem var(--gutter) 3rem;
   }
 
   .news-back {
@@ -60,10 +59,15 @@
     max-width: 62ch;
   }
 
+  .news-sub a {
+    color: var(--ad-palm);
+    font-weight: 600;
+  }
+
   .news-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2rem 1.5rem;
   }
 
   .news-card {
@@ -105,9 +109,4 @@
     white-space: pre-line;
   }
 
-  @media (max-width: 820px) {
-    .news-grid {
-      grid-template-columns: 1fr;
-    }
-  }
 </style>

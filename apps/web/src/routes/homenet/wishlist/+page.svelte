@@ -53,8 +53,7 @@
 
 <style>
   .wl-page {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding: 2rem var(--gutter) 3rem;
   }
 
   .wl-back {

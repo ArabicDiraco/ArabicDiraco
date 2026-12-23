@@ -29,6 +29,11 @@ export const FEED_SOURCES: FeedSource[] = [
   { name: 'Decrypt', url: 'https://decrypt.co/feed', section: 'technology' }
 ];
 
+/** Only for the news about homes on /homenet/news; the news pages don't mix these in. */
+export const PROPERTY_SOURCES: FeedSource[] = [
+  { name: 'CNBC', url: 'https://www.cnbc.com/id/10000115/device/rss/rss.html', section: 'business' }
+];
+
 const SECTION_NAMES: Record<FeedSource['section'], string> = {
   world: 'World',
   business: 'Business',

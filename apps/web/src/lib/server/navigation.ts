@@ -1,4 +1,5 @@
 import type { PublicNavigation } from '@arabicdiraco/sdk';
+import { apiConfigured, apiUrl } from './api';
 
 /**
  * The menu bar and footer this website shows, from the navigation shared by every DIRACO website (admin: Menu &
@@ -11,10 +12,6 @@ const TIMEOUT_MS = 1_500;
 
 const cache = new Map<string, { at: number; value: PublicNavigation | null }>();
 const pending = new Map<string, Promise<PublicNavigation | null>>();
-
-function apiUrl(): string {
-  return (process.env.INTERNAL_ARABICDIRACO_API_URL || process.env.PUBLIC_ARABICDIRACO_API_URL || 'http://localhost:5000').replace(/\/$/, '');
-}
 
 async function load(site: string, lang: string, last: PublicNavigation | null): Promise<PublicNavigation | null> {
   try {
@@ -33,6 +30,7 @@ async function load(site: string, lang: string, last: PublicNavigation | null): 
 
 /** The shared navigation for this site, or null when the API has never answered. Never throws. */
 export function siteNavigation(site = 'main', lang = 'en'): Promise<PublicNavigation | null> {
+  if (!apiConfigured()) return Promise.resolve(null);
   const key = `${site}|${lang}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return Promise.resolve(hit.value);

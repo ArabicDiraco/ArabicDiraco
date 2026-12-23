@@ -377,8 +377,7 @@
 
 <style>
   .fd-page {
-    padding-top: 1.25rem;
-    padding-bottom: 3.5rem;
+    padding: 1.25rem var(--gutter) 3.5rem;
   }
 
   .fd-topbar {

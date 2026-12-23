@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Article } from '@arabicdiraco/sdk';
-  import { articleHref } from '$lib/news/articleView';
+  import { articleHref, categoryHref, categoryName, categorySlug } from '$lib/news/articleView';
 
   export let article: Article;
   export let layout: 'horizontal' | 'vertical' | 'compact' = 'vertical';
@@ -24,10 +24,8 @@
 
   <div class="content">
     <div class="category-row">
-      {#if article.category}
-        <a href="/news/category/{encodeURIComponent(article.category.toLowerCase())}" class="category-tag">
-          {article.category}
-        </a>
+      {#if categoryName(article)}
+        <a href={categoryHref(categorySlug(article) ?? '')} class="category-tag">{categoryName(article)}</a>
       {/if}
       <time datetime={article.publishedAtUtc} class="publish-time">
         {formatDate(article.publishedAtUtc)}

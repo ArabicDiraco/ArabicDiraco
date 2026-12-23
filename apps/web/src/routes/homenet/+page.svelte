@@ -623,8 +623,7 @@
 
 <style>
   .fn-wrap {
-    padding-top: 0.75rem;
-    padding-bottom: 3rem;
+    padding: 0.75rem var(--gutter) 3rem;
   }
 
   .fn-hero-wrap {
@@ -1240,10 +1239,6 @@
   }
 
   @media (max-width: 640px) {
-    .fn-wrap {
-      padding-inline: var(--gutter);
-    }
-
     .fn-hero-wrap {
       margin-inline: calc(var(--gutter) * -1);
     }

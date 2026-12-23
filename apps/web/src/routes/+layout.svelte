@@ -6,6 +6,7 @@
   import Footer from '$components/navigation/Footer.svelte';
   import MobileNav from '$components/navigation/MobileNav.svelte';
   import AudioPlayer from '$components/media/AudioPlayer.svelte';
+  import { setApiUrl } from '$lib/api';
   import { themeStore } from '$lib/stores/theme';
   import { createContentHub } from '$lib/services/signalr';
   import {
@@ -39,10 +40,10 @@
   ]);
   $: hasSky = skyRoutes.has($page.route.id ?? '');
 
+  // Before the page itself starts: it may ask the API as soon as it is there.
+  setApiUrl(data.apiUrl);
+
   onMount(() => {
-    if (typeof window !== 'undefined') {
-      (window as any).__ARABICDIRACO_API_URL__ = data.apiUrl;
-    }
     themeStore.init();
     if (audioRef) {
       registerAudioElement(audioRef);

@@ -10,7 +10,7 @@ import {
   updateStoredArticleContent,
   type StoredArticleRecord
 } from './articleStore';
-import { getFeedNews } from './rss';
+import { getFeedNews, PROPERTY_SOURCES } from './rss';
 
 /**
  * The story behind `/article/{hash}/{id}`. It is looked for in this server's own store, then in the storage all copies
@@ -38,11 +38,12 @@ async function find(hash: string, idNumber: string, api: ArabicDiracoClient): Pr
   const archived = await readShared<StoredArticleRecord>(ARCHIVE, archiveKey(hash, idNumber));
   if (archived?.title && archived.hash === hash) return archived;
 
-  const [feed, own] = await Promise.all([
+  const [feed, property, own] = await Promise.all([
     getFeedNews().catch(() => [] as NewsItem[]),
+    getFeedNews({}, PROPERTY_SOURCES).catch(() => [] as NewsItem[]),
     api.getNews({ page: 1, pageSize: 100 }).catch(() => ({ items: [] as Article[] }))
   ]);
-  const match = [...(own.items ?? []), ...feed].find((a) => {
+  const match = [...(own.items ?? []), ...feed, ...property].find((a) => {
     const parts = articleRouteParts(a);
     return parts.hash === hash && parts.idNumber === idNumber;
   });

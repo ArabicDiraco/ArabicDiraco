@@ -218,7 +218,7 @@
 
 <style>
   .mk-wrap {
-    padding-block: 1.5rem 4rem;
+    padding: 1.5rem var(--gutter) 4rem;
   }
 
   .mk-back {

@@ -66,7 +66,6 @@
 
 <div class="mg-body">
   <div class="mg-grid">
-    <!-- Left: Interactive AED Calculator Controls -->
     <section class="ad-card mg-calc-card">
       <div class="mg-card-head">
         <h2>Your loan</h2>
@@ -165,55 +164,52 @@
       </div>
     </section>
 
-    <!-- Right: Live AED Payment Summary + Pre-Approval Form -->
-    <aside class="mg-side">
-      <div class="ad-card mg-result-card">
-        <p class="ad-kicker">Estimated monthly payment</p>
-        <div class="mg-monthly">{fmt(monthlyPayment)}<span>/ mo</span></div>
+    <section class="ad-card mg-result-card" aria-label="What it costs">
+      <p class="ad-kicker">Estimated monthly payment</p>
+      <div class="mg-monthly">{fmt(monthlyPayment)}<span>/ mo</span></div>
 
-        <div class="mg-bar" aria-hidden="true">
-          <div class="mg-bar-principal" style="width: {principalSharePct}%"></div>
-        </div>
-        <div class="mg-bar-legend">
-          <span><i class="dot dot-p"></i> Principal ({principalSharePct}%)</span>
-          <span><i class="dot dot-i"></i> Interest ({100 - principalSharePct}%)</span>
-        </div>
-
-        <dl class="mg-breakdown">
-          <div>
-            <dt>Loan amount</dt>
-            <dd>{fmt(loanAmount)}</dd>
-          </div>
-          <div>
-            <dt>Down payment ({downPaymentPct}%)</dt>
-            <dd>{fmt(downPayment)}</dd>
-          </div>
-          <div>
-            <dt>Total interest ({years} yrs)</dt>
-            <dd>{fmt(totalInterest)}</dd>
-          </div>
-          <div>
-            <dt>Land Department (4%) and transfer office (AED 4,200)</dt>
-            <dd>{fmt(dldFees)}</dd>
-          </div>
-          <div>
-            <dt>Income a month at which this is 40%</dt>
-            <dd>{fmt(minMonthlyIncome)}+</dd>
-          </div>
-        </dl>
+      <div class="mg-bar" aria-hidden="true">
+        <div class="mg-bar-principal" style="width: {principalSharePct}%"></div>
+      </div>
+      <div class="mg-bar-legend">
+        <span><i class="dot dot-p"></i> Principal ({principalSharePct}%)</span>
+        <span><i class="dot dot-i"></i> Interest ({100 - principalSharePct}%)</span>
       </div>
 
-      <div class="ad-card mg-apply-card">
-        <h3>A question about this calculation?</h3>
-        <p class="mg-apply-sub">Send it to us, the numbers above go with it. HomeNet is not a bank and does not lend money.</p>
-        <MessageForm action="?/ask" topic="homenet-mortgage" {form} messageLabel="Your question" submitLabel="Send my question">
-          <input type="hidden" name="propertyPrice" value={Math.round(propertyPrice)} />
-          <input type="hidden" name="downPaymentPct" value={downPaymentPct} />
-          <input type="hidden" name="years" value={years} />
-          <input type="hidden" name="residency" value={residency} />
-        </MessageForm>
-      </div>
-    </aside>
+      <dl class="mg-breakdown">
+        <div>
+          <dt>Loan amount</dt>
+          <dd>{fmt(loanAmount)}</dd>
+        </div>
+        <div>
+          <dt>Down payment ({downPaymentPct}%)</dt>
+          <dd>{fmt(downPayment)}</dd>
+        </div>
+        <div>
+          <dt>Total interest ({years} yrs)</dt>
+          <dd>{fmt(totalInterest)}</dd>
+        </div>
+        <div>
+          <dt>Land Department (4%) and transfer office (AED 4,200)</dt>
+          <dd>{fmt(dldFees)}</dd>
+        </div>
+        <div>
+          <dt>Income a month at which this is 40%</dt>
+          <dd>{fmt(minMonthlyIncome)}+</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="ad-card mg-apply-card">
+      <h3>A question about this calculation?</h3>
+      <p class="mg-apply-sub">Send it to us, the numbers above go with it. HomeNet is not a bank and does not lend money.</p>
+      <MessageForm action="?/ask" topic="homenet-mortgage" {form} messageLabel="Your question" submitLabel="Send my question">
+        <input type="hidden" name="propertyPrice" value={Math.round(propertyPrice)} />
+        <input type="hidden" name="downPaymentPct" value={downPaymentPct} />
+        <input type="hidden" name="years" value={years} />
+        <input type="hidden" name="residency" value={residency} />
+      </MessageForm>
+    </section>
   </div>
 
   <!-- Dubai Homes Matching Calculated AED Budget -->
@@ -247,7 +243,7 @@
   .mg-hero {
     background: linear-gradient(180deg, #eef7fc 0%, #ffffff 100%);
     border-bottom: 1px solid var(--ad-line);
-    padding: 2.25rem 0 2rem;
+    padding: 2.25rem var(--gutter) 2rem;
   }
 
   .mg-hero-inner h1 {
@@ -263,18 +259,22 @@
   }
 
   .mg-body {
-    padding-top: 2rem;
-    padding-bottom: 3.5rem;
+    padding: 2rem var(--gutter) 3.5rem;
   }
 
   .mg-grid {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
+    grid-template-areas:
+      'loan result'
+      'ask result';
+    grid-template-rows: auto 1fr;
     gap: 1.75rem;
     align-items: start;
   }
 
   .mg-calc-card {
+    grid-area: loan;
     padding: 1.65rem;
     display: flex;
     flex-direction: column;
@@ -366,15 +366,19 @@
     gap: 1.25rem;
   }
 
-  .mg-side {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
   .mg-result-card,
   .mg-apply-card {
     padding: 1.5rem;
+  }
+
+  .mg-result-card {
+    grid-area: result;
+    position: sticky;
+    top: 5rem;
+  }
+
+  .mg-apply-card {
+    grid-area: ask;
   }
 
   .mg-monthly {
@@ -453,6 +457,7 @@
 
   .mg-breakdown dd {
     margin: 0;
+    white-space: nowrap;
     font-weight: 600;
     color: var(--ad-ink);
     font-variant-numeric: tabular-nums;
@@ -545,6 +550,15 @@
     .mg-grid,
     .mg-matches-grid {
       grid-template-columns: 1fr;
+    }
+
+    .mg-grid {
+      grid-template-areas: 'loan' 'result' 'ask';
+      grid-template-rows: none;
+    }
+
+    .mg-result-card {
+      position: static;
     }
   }
 

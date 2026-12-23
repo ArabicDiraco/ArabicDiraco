@@ -1,0 +1,180 @@
+{
+  "tabs": [
+    {
+      "key": "news",
+      "label": "News",
+      "visible": true
+    },
+    {
+      "key": "listen",
+      "label": "Listen",
+      "visible": true
+    },
+    {
+      "key": "markets",
+      "label": "Markets",
+      "visible": true
+    },
+    {
+      "key": "saved",
+      "label": "Saved",
+      "visible": true
+    },
+    {
+      "key": "more",
+      "label": "More",
+      "visible": true
+    }
+  ],
+  "sections": [
+    {
+      "key": "all",
+      "label": "All",
+      "visible": true
+    },
+    {
+      "key": "world",
+      "label": "World",
+      "visible": true
+    },
+    {
+      "key": "business",
+      "label": "Business",
+      "visible": true
+    },
+    {
+      "key": "technology",
+      "label": "Technology",
+      "visible": true
+    },
+    {
+      "key": "science",
+      "label": "Science",
+      "visible": true
+    },
+    {
+      "key": "culture",
+      "label": "Culture",
+      "visible": true
+    },
+    {
+      "key": "opinion",
+      "label": "Opinion",
+      "visible": true
+    }
+  ],
+  "tiles": [
+    {
+      "id": "tv",
+      "label": "TV",
+      "arabic": "تلفزيون",
+      "sticker": "tv",
+      "href": "/tv",
+      "visible": true,
+      "group": "entertainment",
+      "text": "Watch Diraco TV",
+      "textArabic": "شاهد تلفزيون درعكو"
+    },
+    {
+      "id": "books",
+      "label": "Books",
+      "arabic": "كتب",
+      "sticker": "books",
+      "href": "/books",
+      "visible": true,
+      "group": "reading",
+      "text": "Books to read online",
+      "textArabic": "كتب للقراءة"
+    },
+    {
+      "id": "audio",
+      "label": "Audio",
+      "arabic": "صوتيات",
+      "sticker": "oud",
+      "href": "/audio",
+      "visible": true,
+      "group": "entertainment",
+      "text": "Music and recordings",
+      "textArabic": "موسيقى وتسجيلات"
+    },
+    {
+      "id": "messages",
+      "label": "Messages",
+      "arabic": "رسائل",
+      "sticker": "hello",
+      "href": "/messages",
+      "visible": true,
+      "group": "communication",
+      "text": "Chat with other members",
+      "textArabic": "تحدّث مع الأعضاء"
+    },
+    {
+      "id": "banking",
+      "label": "Diraco Pay",
+      "arabic": "درعكو باي",
+      "sticker": "bank",
+      "href": "/Banking",
+      "visible": true,
+      "group": "finance",
+      "text": "Accounts, cards and transfers",
+      "textArabic": "حسابات وبطاقات وتحويلات"
+    },
+    {
+      "id": "homenet",
+      "label": "HomeNet",
+      "arabic": "هوم نت",
+      "sticker": "home",
+      "href": "/homenet",
+      "visible": true,
+      "group": "lifestyle",
+      "text": "Homes to buy and rent",
+      "textArabic": "منازل للبيع والإيجار"
+    },
+    {
+      "id": "meetings",
+      "label": "Meetings",
+      "arabic": "لقاءات",
+      "sticker": "meetings",
+      "href": "/meetings",
+      "visible": true,
+      "group": "lifestyle",
+      "text": "Events in and around Dubai",
+      "textArabic": "فعاليات في دبي وحولها"
+    },
+    {
+      "id": "creators",
+      "label": "Creators",
+      "arabic": "صنّاع المحتوى",
+      "sticker": "creators",
+      "href": "/creators",
+      "visible": true,
+      "group": "communication",
+      "text": "The people who make Diraco",
+      "textArabic": "من يصنعون درعكو"
+    }
+  ],
+  "features": {
+    "login": true,
+    "radio": true,
+    "podcasts": true,
+    "stocks": true,
+    "crypto": true,
+    "stickers": true,
+    "wallet": true,
+    "outsideNews": true
+  },
+  "topStorySlug": null,
+  "notice": {
+    "visible": false,
+    "text": "",
+    "href": null
+  },
+  "maintenance": {
+    "on": false,
+    "message": ""
+  },
+  "accentColor": "#121417",
+  "minimumVersion": null,
+  "updateUrl": null,
+  "payAppUrl": null
+}

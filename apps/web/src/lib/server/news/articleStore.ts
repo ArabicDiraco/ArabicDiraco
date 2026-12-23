@@ -1,9 +1,7 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
 import type { Article } from '@arabicdiraco/sdk';
 import { articleImage, articleRouteParts, authorName, categoryName, categorySlug, type NewsItem } from '$lib/news/articleView';
-import { getTurso, isTursoConfigured } from '$lib/server/turso';
+import { cacheDb } from '$lib/server/localDb';
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', hellip: '…', mdash: '—', ndash: '–',
@@ -59,16 +57,10 @@ export interface StoredArticleRecord {
   fetchedAt: string | null;
 }
 
-let localClient: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
 function articleDb(): Client {
-  if (isTursoConfigured()) return getTurso();
-  if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  localClient = createClient({ url: `file:${dbPath}` });
-  return localClient;
+  return cacheDb('social.db');
 }
 
 async function ensureArticleSchema(): Promise<void> {
@@ -108,6 +100,31 @@ async function ensureArticleSchema(): Promise<void> {
   await schemaReady;
 }
 
+/** A story from the CMS or a feed, the way it is stored. */
+export function recordFromItem(a: NewsItem): StoredArticleRecord {
+  const { hash, idNumber } = articleRouteParts(a);
+  return {
+    hash,
+    idNumber,
+    sourceType: a.externalUrl ? 'rss' : 'cms',
+    articleId: a.id || `${hash}-${idNumber}`,
+    cmsSlug: a.slug || null,
+    externalUrl: a.externalUrl || null,
+    sourceName: a.sourceName || null,
+    title: a.title,
+    subheadline: a.subheadline || null,
+    summary: a.summary || null,
+    bodyHtml: a.bodyHtml || null,
+    bodyText: (a.content || a.bodyMarkdown || '').trim() || null,
+    imageUrl: articleImage(a) || null,
+    authorName: authorName(a),
+    categoryName: categoryName(a) || null,
+    categorySlug: categorySlug(a) || null,
+    publishedAtUtc: a.publishedAtUtc || new Date().toISOString(),
+    fetchedAt: null
+  };
+}
+
 /** Upserts a list of CMS or RSS articles into the on-site index so `/article/{hash}/{id}` always resolves. */
 export async function indexArticles(items: NewsItem[]): Promise<void> {
   if (!items.length) return;
@@ -116,11 +133,7 @@ export async function indexArticles(items: NewsItem[]): Promise<void> {
     const db = articleDb();
     const now = new Date().toISOString();
 
-    for (const a of items) {
-      const { hash, idNumber } = articleRouteParts(a);
-      const sourceType: 'rss' | 'cms' = a.externalUrl ? 'rss' : 'cms';
-      const bodyText = (a.content || a.bodyMarkdown || '').trim() || null;
-
+    for (const r of items.map(recordFromItem)) {
       await db.execute({
         sql: `INSERT INTO site_articles (
                 hash, id_number, source_type, article_id, cms_slug, external_url, source_name,
@@ -143,23 +156,23 @@ export async function indexArticles(items: NewsItem[]): Promise<void> {
                 category_slug = COALESCE(excluded.category_slug, site_articles.category_slug),
                 updated_at = excluded.updated_at`,
         args: [
-          hash,
-          idNumber,
-          sourceType,
-          a.id || `${hash}-${idNumber}`,
-          a.slug || null,
-          a.externalUrl || null,
-          a.sourceName || null,
-          a.title,
-          a.subheadline || null,
-          a.summary || null,
-          a.bodyHtml || null,
-          bodyText,
-          articleImage(a) || null,
-          authorName(a),
-          categoryName(a) || null,
-          categorySlug(a) || null,
-          a.publishedAtUtc || now,
+          r.hash,
+          r.idNumber,
+          r.sourceType,
+          r.articleId,
+          r.cmsSlug,
+          r.externalUrl,
+          r.sourceName,
+          r.title,
+          r.subheadline,
+          r.summary,
+          r.bodyHtml,
+          r.bodyText,
+          r.imageUrl,
+          r.authorName,
+          r.categoryName,
+          r.categorySlug,
+          r.publishedAtUtc,
           now
         ]
       });
@@ -192,15 +205,20 @@ function rowToRecord(row: Record<string, unknown>): StoredArticleRecord {
   };
 }
 
+/** Null when the story isn't stored, and also when the store can't be reached: the page then looks further. */
 export async function getStoredArticle(hash: string, idNumber: string): Promise<StoredArticleRecord | null> {
-  await ensureArticleSchema();
-  const db = articleDb();
-  const res = await db.execute({
-    sql: 'SELECT * FROM site_articles WHERE hash = ? AND id_number = ? LIMIT 1',
-    args: [hash, idNumber]
-  });
-  const row = res.rows[0] as unknown as Record<string, unknown> | undefined;
-  return row ? rowToRecord(row) : null;
+  try {
+    await ensureArticleSchema();
+    const res = await articleDb().execute({
+      sql: 'SELECT * FROM site_articles WHERE hash = ? AND id_number = ? LIMIT 1',
+      args: [hash, idNumber]
+    });
+    const row = res.rows[0] as unknown as Record<string, unknown> | undefined;
+    return row ? rowToRecord(row) : null;
+  } catch (err) {
+    console.error(`Stored stories could not be read: ${(err as Error).message}`);
+    return null;
+  }
 }
 
 /** Known stories by their article id; unknown ones are left out. */

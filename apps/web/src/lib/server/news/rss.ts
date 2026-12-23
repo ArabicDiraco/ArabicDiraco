@@ -5,7 +5,7 @@
  * no markup survives, and only http(s) links and https images are kept.
  */
 import type { Article } from '@arabicdiraco/sdk';
-import { cached } from '$lib/server/markets/cache';
+import { cachedForAll } from '$lib/server/markets/cache';
 import { getProviderNews, stocksAvailable, type ProviderStory } from '$lib/server/markets/stocks';
 import type { NewsItem } from '$lib/news/articleView';
 import { enrichMissingImages, indexArticles } from '$lib/server/news/articleStore';
@@ -219,7 +219,7 @@ export function toArticle(item: RawItem, source: FeedSource): NewsItem {
 }
 
 async function loadFeed(source: FeedSource): Promise<NewsItem[]> {
-  return cached(`rss:${source.url}`, FEED_TTL, async () => {
+  return cachedForAll(`rss:${source.url}`, FEED_TTL, async () => {
     const res = await fetch(source.url, {
       headers: { accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8', 'user-agent': 'Mozilla/5.0 (compatible; NewsReader/1.0)' },
       signal: AbortSignal.timeout(8_000)

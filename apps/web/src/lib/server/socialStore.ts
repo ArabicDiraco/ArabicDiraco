@@ -1,7 +1,5 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { createClient, type Client } from '@libsql/client';
-import { isTursoConfigured, getTurso } from './turso';
+import type { Client } from '@libsql/client';
+import { lastingDb } from './localDb';
 
 /**
  * Real persistent storage for content likes, saves (bookmarks), and shares.
@@ -12,16 +10,10 @@ import { isTursoConfigured, getTurso } from './turso';
 
 const VALID_TYPES = new Set(['Article', 'Podcast', 'PodcastEpisode', 'Audio', 'AudioTrack', 'Book', 'RadioStation']);
 
-let localClient: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
 export function socialDb(): Client {
-  if (isTursoConfigured()) return getTurso();
-  if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  localClient = createClient({ url: `file:${dbPath}` });
-  return localClient;
+  return lastingDb('social.db', 'Likes and saved items are not available right now. Please try again later.');
 }
 
 async function ensureSocialSchema(): Promise<void> {

@@ -1,5 +1,5 @@
 import type { CryptoCoin, CryptoRange, PricePoint, SearchHit } from '$lib/markets/types';
-import { MarketError, cached, getJson } from './cache';
+import { MarketError, cachedForAll, getJson } from './cache';
 
 /**
  * Crypto prices from CoinGecko. Works without a key; with COINGECKO_API_KEY (a free demo key)
@@ -42,7 +42,7 @@ function toCoin(r: any): CryptoCoin {
 
 /** The top coins by market cap, with a 7-day sparkline. */
 export function getTopCoins(): Promise<CryptoCoin[]> {
-  return cached('crypto:top', 2 * MIN, async () => {
+  return cachedForAll('crypto:top', 2 * MIN, async () => {
     const rows = await call('/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&page=1&sparkline=true&price_change_percentage=24h,7d');
     if (!Array.isArray(rows)) throw new MarketError();
     return rows.map(toCoin);
@@ -57,7 +57,7 @@ export async function getCoins(ids: string[]): Promise<CryptoCoin[]> {
   const missing = ids.filter((id) => !found.has(id));
   if (missing.length) {
     const key = [...missing].sort().join(',');
-    const extra = await cached(`crypto:ids:${key}`, 2 * MIN, async () => {
+    const extra = await cachedForAll(`crypto:ids:${key}`, 2 * MIN, async () => {
       const rows = await call(
         `/coins/markets?vs_currency=usd&ids=${encodeURIComponent(key)}&sparkline=true&price_change_percentage=24h,7d`
       );
@@ -75,7 +75,7 @@ export async function getCoin(id: string): Promise<CryptoCoin | null> {
 const RANGE_DAYS: Record<CryptoRange, string> = { '1D': '1', '7D': '7', '1M': '30', '3M': '90', '1Y': '365' };
 
 export function getCoinChart(id: string, range: CryptoRange): Promise<PricePoint[]> {
-  return cached(`crypto:chart:${id}:${range}`, range === '1D' ? 5 * MIN : 30 * MIN, async () => {
+  return cachedForAll(`crypto:chart:${id}:${range}`, range === '1D' ? 5 * MIN : 30 * MIN, async () => {
     const json = await call(`/coins/${encodeURIComponent(id)}/market_chart?vs_currency=usd&days=${RANGE_DAYS[range]}`);
     return (json.prices ?? []).map(([t, price]: [number, number]) => ({ t, price }));
   });
@@ -85,7 +85,7 @@ export function getCoinChart(id: string, range: CryptoRange): Promise<PricePoint
 export function searchCoins(query: string, permit?: () => boolean): Promise<SearchHit[]> {
   const q = query.trim().slice(0, 40);
   if (!q) return Promise.resolve([]);
-  return cached(`crypto:search:${q.toLowerCase()}`, 10 * MIN, async () => {
+  return cachedForAll(`crypto:search:${q.toLowerCase()}`, 10 * MIN, async () => {
     if (permit && !permit()) throw new MarketError('Search is busy, try again in a moment.', 429);
     const json = await call(`/search?query=${encodeURIComponent(q)}`);
     return (json.coins ?? []).slice(0, 12).map((c: any) => ({

@@ -1,10 +1,8 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
 import { env } from '$env/dynamic/private';
 import type { UserProfile } from '@arabicdiraco/sdk';
-import { getTurso, isTursoConfigured } from './turso';
+import { lastingDb } from './localDb';
 
 /**
  * Diraco Bank account lookup & Diraco App investment order handoff.
@@ -46,7 +44,6 @@ export interface DiracoAppOrder {
   createdAtUtc: string;
 }
 
-let localClient: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
 function readEnv(name: string): string {
@@ -58,12 +55,7 @@ export function diracoPayUrl(): string {
 }
 
 function bankDb(): Client {
-  if (isTursoConfigured()) return getTurso();
-  if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  localClient = createClient({ url: `file:${dbPath}` });
-  return localClient;
+  return lastingDb('social.db', 'Your Diraco accounts are not available right now. Please try again later.');
 }
 
 async function ensureBankSchema(): Promise<void> {

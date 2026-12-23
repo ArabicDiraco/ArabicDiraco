@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import { afterResponse, readShared, writeShared } from '../shared';
+
 /**
  * Small in-memory cache for market data. The providers' free plans allow only a few
  * requests per minute, so every answer is kept for a while, concurrent requests for the
@@ -23,7 +26,8 @@ const store = new Map<string, Entry>();
 const inflight = new Map<string, Promise<unknown>>();
 const MAX_ENTRIES = 500;
 
-export async function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, staleMs = 12 * 3_600_000): Promise<T> {
+/** `load` says when its value was fetched, because it may have been kept elsewhere for a while already. */
+async function remember<T>(key: string, ttlMs: number, staleMs: number, load: () => Promise<{ at: number; value: T }>): Promise<T> {
   const now = Date.now();
   const hit = store.get(key);
   if (hit && hit.freshUntil > now) return hit.value as T;
@@ -33,9 +37,9 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
 
   const task = (async () => {
     try {
-      const value = await load();
+      const { at, value } = await load();
       if (store.size >= MAX_ENTRIES) store.delete(store.keys().next().value as string);
-      store.set(key, { value, freshUntil: Date.now() + ttlMs, keepUntil: Date.now() + ttlMs + staleMs });
+      store.set(key, { value, freshUntil: at + ttlMs, keepUntil: at + ttlMs + staleMs });
       return value;
     } catch (err) {
       // provider down or rate limited: fall back to the last good answer
@@ -47,6 +51,33 @@ export async function cached<T>(key: string, ttlMs: number, load: () => Promise<
   })();
   inflight.set(key, task);
   return task;
+}
+
+export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>, staleMs = 12 * 3_600_000): Promise<T> {
+  return remember(key, ttlMs, staleMs, async () => ({ value: await load(), at: Date.now() }));
+}
+
+const sharedKey = (key: string) =>
+  `${key.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}-${createHash('sha256').update(key).digest('hex').slice(0, 12)}`;
+
+/**
+ * `cached`, and every copy of this server uses the same answer. On Netlify a new copy starts with an empty memory, and
+ * the providers count all copies together. Only for values that are the same after being turned into JSON.
+ */
+export function cachedForAll<T>(key: string, ttlMs: number, load: () => Promise<T>, staleMs = 12 * 3_600_000): Promise<T> {
+  return remember(key, ttlMs, staleMs, async () => {
+    const kept = await readShared<{ at: number; value: T }>('cache', sharedKey(key));
+    if (kept && Date.now() - kept.at < ttlMs) return kept;
+    try {
+      const fresh = { value: await load(), at: Date.now() };
+      afterResponse(writeShared('cache', sharedKey(key), fresh));
+      return fresh;
+    } catch (err) {
+      // An old answer counts as fresh for a minute, so a provider in trouble isn't asked on every visit.
+      if (kept && Date.now() - kept.at < ttlMs + staleMs) return { value: kept.value, at: Date.now() - ttlMs + 60_000 };
+      throw err;
+    }
+  });
 }
 
 /** For tests. */

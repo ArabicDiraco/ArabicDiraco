@@ -93,7 +93,8 @@ export function searchCoins(query: string, permit?: () => boolean): Promise<Sear
       id: String(c.id),
       symbol: String(c.symbol ?? '').toUpperCase(),
       name: String(c.name ?? c.id),
-      image: typeof c.thumb === 'string' && c.thumb.startsWith('https://') ? c.thumb : null
+      image: typeof c.thumb === 'string' && c.thumb.startsWith('https://') ? c.thumb : null,
+      rank: Number(c.market_cap_rank) || undefined
     }));
   });
 }

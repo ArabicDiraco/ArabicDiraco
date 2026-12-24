@@ -2,13 +2,14 @@
   import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import NewsFront from '$components/news/NewsFront.svelte';
+  import TodayShelf from '$components/home/TodayShelf.svelte';
 
   export let data;
 </script>
 
 <SeoHead
   title="Arabic Diraco: news, radio, markets and homes"
-  description="News, podcasts, live radio, books, markets, online banking and homes from Arabic Diraco."
+  description="News, live radio, TV, podcasts, books, prices of coins, currencies and gold, and homes in Dubai. In one place and free."
   schema={{
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -33,4 +34,6 @@
   currentPage={data.currentPage}
   pageSize={data.pageSize}
   query={data.query}
-/>
+>
+  <TodayShelf slot="today" picks={data.picks} />
+</NewsFront>

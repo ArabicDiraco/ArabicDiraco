@@ -22,7 +22,9 @@ export interface SitePodcast extends Podcast {
 
 export interface SiteEpisode extends PodcastEpisode {
   website?: string;
+  /** Its own picture, when it has one. */
   picture?: string;
+  showPicture?: string;
 }
 
 export interface AudioPart {
@@ -53,6 +55,10 @@ export const showHref = (p: Pick<Podcast, 'slug' | 'id'>) => `/podcasts/${encode
 
 export const episodeHref = (e: Pick<PodcastEpisode, 'slug' | 'id'>, show: Pick<Podcast, 'slug' | 'id'>) =>
   `${showHref(show)}/episodes/${encodeURIComponent(e.slug || e.id)}`;
+
+/** The show of an episode that was found by itself. */
+export const episodeShow = (e: SiteEpisode) =>
+  ({ id: e.podcastId, slug: e.podcastSlug ?? '', title: e.podcastTitle ?? 'Podcast', picture: e.showPicture }) as SitePodcast;
 
 export const stationHref = (s: Pick<RadioStation, 'slug' | 'id'>) => `/radio/${encodeURIComponent(s.slug || s.id)}`;
 

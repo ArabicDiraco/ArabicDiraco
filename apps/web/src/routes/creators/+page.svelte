@@ -1,227 +1,196 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
+  import CoverArt from '$components/audio/CoverArt.svelte';
   import FollowButton from '$components/social/FollowButton.svelte';
-  import EmptyState from '$components/common/EmptyState.svelte';
+  import { count } from '$lib/listen';
 
   export let data;
 
-  $: totalPages = Math.ceil(data.totalCount / data.pageSize);
+  /** "podbean.com" of a.b.podbean.com, but "nostalgie.com.lb" stays whole. */
+  function domain(website: string): string {
+    const parts = new URL(website).hostname.split('.');
+    return parts.slice(/^(com|gov|co|org|net|edu)$/.test(parts.at(-2) ?? '') ? -3 : -2).join('.');
+  }
+  const pageHref = (page: number) => `/creators?${new URLSearchParams({ ...(data.query && { q: data.query }), page: String(page) })}`;
 </script>
 
 <SeoHead
-  title="Creators & Journalists Directory — Arabic Diraco"
-  description="The writers, hosts and artists who publish on Arabic Diraco."
+  title="Creators: who makes what you find here — Arabic Diraco"
+  description="The publishers, stations, podcast makers, volunteers and sources behind the news, radio, books and prices on Arabic Diraco."
 />
 
-<div class="ad-band">
-  <div class="ad-band-inner">
-    <h1 class="ad-title">Creators & Authors</h1>
-    <p class="ad-subtitle">The writers, hosts and artists who publish here.</p>
-  </div>
-</div>
-
-<div class="container creators-page">
-
-  {#if data.creators && data.creators.length > 0}
-    <div class="creators-grid">
-      {#each data.creators as creator}
-        <article class="creator-card">
-          <div class="creator-top">
-            <div class="creator-avatar">
-              {#if creator.avatarUrl}
-                <img src={creator.avatarUrl} alt="" class="avatar-img" />
-              {:else}
-                <div class="avatar-fallback">{creator.displayName[0]}</div>
-              {/if}
-            </div>
-
-            <div class="creator-header-meta">
-              <div class="name-row">
-                <h2 class="creator-name">
-                  <a href="/creators/{creator.username}">{creator.displayName}</a>
-                </h2>
-                {#if creator.isVerified}
-                  <svg class="verified-icon" width="16" height="16" viewBox="0 0 24 24" fill="var(--accent)">
-                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                  </svg>
-                {/if}
-              </div>
-              <span class="creator-handle">@{creator.username}</span>
-            </div>
-          </div>
-
-          {#if creator.bio}
-            <p class="creator-bio">{creator.bio}</p>
-          {/if}
-
-          <div class="creator-footer">
-            <span class="follower-count">
-              <strong>{creator.followerCount || 0}</strong> followers
-            </span>
-
-            <FollowButton
-              creatorId={creator.id}
-            />
-          </div>
-        </article>
-      {/each}
+<div class="au-page">
+  <header class="au-hero">
+    <div>
+      <h1 class="au-hero-big">Creators</h1>
+      <p class="lead">
+        The people and companies behind what you read, hear and look up here. Do you make something yourself?
+        <a href="/support?about=work#write">Write to us</a>.
+      </p>
     </div>
+  </header>
 
-    {#if totalPages > 1}
-      <nav class="pagination" aria-label="Creators pages">
-        {#if data.currentPage > 1}
-          <a href="/creators?page={data.currentPage - 1}" class="page-btn">Previous</a>
-        {/if}
-
-        <span class="page-info">Page {data.currentPage} of {totalPages}</span>
-
-        {#if data.currentPage < totalPages}
-          <a href="/creators?page={data.currentPage + 1}" class="page-btn">Next</a>
-        {/if}
-      </nav>
-    {/if}
-  {:else}
-    <EmptyState
-      sticker="creators"
-      title="No creators yet"
-      description="Profiles appear here once people start publishing."
-    />
+  {#if data.people.length}
+    <section aria-label="On Diraco">
+      <ul class="au-list">
+        {#each data.people as person (person.id)}
+          <li class="au-row">
+            <div class="au-row-art"><CoverArt title={person.displayName} image={person.avatarUrl} round showTitle={false} size={180} /></div>
+            <div class="au-row-main">
+              <h2 class="au-row-title"><a href="/creators/{person.username}">{person.displayName}</a></h2>
+              <p class="au-meta"><span>@{person.username}</span>{#if person.followerCount}<span class="sep"></span><span>{count(person.followerCount, 'follower')}</span>{/if}</p>
+            </div>
+            <span class="follow"><FollowButton creatorId={person.id} /></span>
+          </li>
+        {/each}
+      </ul>
+      {#if data.pages > 1}
+        <nav class="pages" aria-label="More people">
+          {#if data.page > 1}<a class="ad-btn ad-btn--outline ad-btn--auto" href={pageHref(data.page - 1)}>Previous</a>{/if}
+          <span>Page {data.page} of {data.pages}</span>
+          {#if data.page < data.pages}<a class="ad-btn ad-btn--outline ad-btn--auto" href={pageHref(data.page + 1)}>Next</a>{/if}
+        </nav>
+      {/if}
+    </section>
   {/if}
+
+  {#each data.groups as group, i (group.title)}
+    <section class="group" aria-labelledby="makers-{i}">
+      <div class="about">
+        <h2 class="au-section-title" id="makers-{i}">{group.title}</h2>
+        <p>{group.text}</p>
+      </div>
+      <ul>
+        {#each group.makers as m (m.name)}
+          <li>
+            <div class="who">
+              <h3 dir="auto">{#if m.href}<a href={m.href}>{m.name}</a>{:else}{m.name}{/if}</h3>
+              {#if m.note}<p dir="auto">{m.note}</p>{/if}
+            </div>
+            {#if m.website}<a class="site" href={m.website} target="_blank" rel="noopener" aria-label="{domain(m.website)}, the website of {m.name}">{domain(m.website)}</a>{/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
 </div>
 
 <style>
-  .creators-page {
-    padding-top: 2rem;
-    padding-bottom: 5rem;
+  .lead {
+    max-width: 36rem;
+    margin: 0.75rem 0 0;
+    line-height: 1.55;
+    color: var(--ad-muted);
   }
 
-  .creators-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 1.5rem;
+  .lead a {
+    font-weight: 600;
+    color: var(--ad-palm);
   }
 
-  .creator-card {
+  .follow {
+    position: relative;
+    z-index: 1;
+    flex: none;
+  }
+
+  .pages {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 2rem;
+    color: var(--ad-muted);
+  }
+
+  .group {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    gap: 1rem 3rem;
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--ad-line);
+  }
+
+  .about p {
+    margin: 0.5rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--ad-muted);
+  }
+
+  ul:not(.au-list) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .group li {
+    display: flex;
+    align-items: baseline;
     justify-content: space-between;
     gap: 1.25rem;
-    padding: 1.5rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
-    transition: all 0.2s ease;
+    padding: 0.75rem 0;
   }
 
-  .creator-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--border-focus);
-    box-shadow: var(--shadow-md);
+  .group li + li {
+    border-top: 1px dashed var(--ad-line);
   }
 
-  .creator-top {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
+  .group li:first-child {
+    padding-top: 0.25rem;
   }
 
-  .creator-avatar {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--bg-secondary);
-    flex-shrink: 0;
+  .who {
+    min-width: 0;
   }
 
-  .avatar-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .avatar-fallback {
-    width: 100%;
-    height: 100%;
-    background: var(--accent);
-    color: #FFFFFF;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    font-size: 1.25rem;
-  }
-
-  .name-row {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-
-  .creator-name {
-    font-size: 1.125rem;
-    font-weight: 800;
-    color: var(--text-primary);
-  }
-
-  .creator-name a:hover {
-    color: var(--accent);
-  }
-
-  .creator-handle {
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-
-  .creator-bio {
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .creator-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .follower-count {
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-
-  .follower-count strong {
-    color: var(--text-primary);
-  }
-
-  .pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 3.5rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .page-btn {
-    padding: 0.5rem 1.25rem;
-    border-radius: var(--radius-md);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
+  h3 {
+    margin: 0;
+    font-size: 1.0625rem;
     font-weight: 600;
-    font-size: 0.875rem;
+    line-height: 1.35;
+    text-align: left;
+    overflow-wrap: anywhere;
+    color: var(--ad-ink);
   }
 
-  .page-info {
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  h3 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .who p {
+    margin: 0.125rem 0 0;
     font-size: 0.875rem;
-    color: var(--text-secondary);
+    line-height: 1.45;
+    text-align: left;
+    color: var(--ad-muted);
+  }
+
+  .site {
+    flex: 0 1 auto;
+    max-width: 45%;
+    font-size: 0.875rem;
+    text-align: right;
+    overflow-wrap: anywhere;
+    color: var(--ad-palm);
+    text-decoration: none;
+  }
+
+  .site:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 760px) {
+    .group {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

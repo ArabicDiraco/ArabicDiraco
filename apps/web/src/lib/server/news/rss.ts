@@ -7,27 +7,46 @@
 import type { Article } from '@arabicdiraco/sdk';
 import { cachedForAll } from '$lib/server/markets/cache';
 import { getProviderNews, stocksAvailable, type ProviderStory } from '$lib/server/markets/stocks';
-import type { NewsItem } from '$lib/news/articleView';
+import { ARABIC, categorySlug, langOf, type NewsItem } from '$lib/news/articleView';
 import { excerpt } from '$lib/news/excerpt';
+import { matches, norm } from '$lib/search/types';
 import { enrichMissingImages, indexArticles } from '$lib/server/news/articleStore';
 
 export interface FeedSource {
   name: string;
   url: string;
+  /** Where people read it. */
+  site?: string;
   /** Site news section the stories go to. */
-  section: 'world' | 'business' | 'technology' | 'science' | 'culture' | 'opinion';
+  section: 'world' | 'business' | 'technology' | 'science' | 'culture' | 'opinion' | typeof ARABIC;
+  /** How many days a story stays, for publishers that don't write every day. */
+  days?: number;
 }
 
 export const FEED_SOURCES: FeedSource[] = [
-  { name: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', section: 'world' },
-  { name: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', section: 'business' },
-  { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', section: 'world' },
-  { name: 'TechCrunch', url: 'https://techcrunch.com/feed/', section: 'technology' },
-  { name: 'CNBC', url: 'https://www.cnbc.com/id/15839069/device/rss/rss.html', section: 'business' },
-  { name: 'CNBC', url: 'https://www.cnbc.com/id/10000664/device/rss/rss.html', section: 'world' },
-  { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/', section: 'business' },
-  { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss', section: 'business' },
-  { name: 'Decrypt', url: 'https://decrypt.co/feed', section: 'technology' }
+  { name: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', site: 'https://www.bbc.com/news', section: 'world' },
+  { name: 'BBC Business', url: 'https://feeds.bbci.co.uk/news/business/rss.xml', site: 'https://www.bbc.com/business', section: 'business' },
+  { name: 'Al Jazeera', url: 'https://www.aljazeera.com/xml/rss/all.xml', site: 'https://www.aljazeera.com', section: 'world' },
+  { name: 'TechCrunch', url: 'https://techcrunch.com/feed/', site: 'https://techcrunch.com', section: 'technology' },
+  { name: 'CNBC', url: 'https://www.cnbc.com/id/15839069/device/rss/rss.html', site: 'https://www.cnbc.com', section: 'business' },
+  { name: 'CNBC', url: 'https://www.cnbc.com/id/10000664/device/rss/rss.html', site: 'https://www.cnbc.com', section: 'world' },
+  { name: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/', site: 'https://www.coindesk.com', section: 'business' },
+  { name: 'Cointelegraph', url: 'https://cointelegraph.com/rss', site: 'https://cointelegraph.com', section: 'business' },
+  { name: 'Decrypt', url: 'https://decrypt.co/feed', site: 'https://decrypt.co', section: 'technology' },
+  { name: 'BBC News', url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml', site: 'https://www.bbc.com/news', section: 'science' },
+  { name: 'NASA', url: 'https://www.nasa.gov/news-release/feed/', site: 'https://www.nasa.gov', section: 'science', days: 21 },
+  { name: 'BBC News', url: 'https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml', site: 'https://www.bbc.com/news', section: 'culture' },
+  // These two let everyone pass on what they write (Creative Commons).
+  { name: 'Global Voices', url: 'https://globalvoices.org/-/topics/arts-culture/feed/', site: 'https://globalvoices.org', section: 'culture', days: 45 },
+  { name: 'The Conversation', url: 'https://theconversation.com/uk/home-page/articles.atom', site: 'https://theconversation.com', section: 'opinion', days: 21 }
+];
+
+/** News in Arabic, only on its own page and in a search with Arabic words. */
+export const ARABIC_SOURCES: FeedSource[] = [
+  { name: 'BBC News عربي', url: 'https://feeds.bbci.co.uk/arabic/rss.xml', site: 'https://www.bbc.com/arabic', section: ARABIC },
+  { name: 'الجزيرة نت', url: 'https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9', site: 'https://www.aljazeera.net', section: ARABIC },
+  { name: 'أخبار الأمم المتحدة', url: 'https://news.un.org/feed/subscribe/ar/news/all/rss.xml', site: 'https://news.un.org/ar', section: ARABIC, days: 14 },
+  { name: 'Global Voices', url: 'https://ar.globalvoices.org/feed/', site: 'https://ar.globalvoices.org', section: ARABIC, days: 45 }
 ];
 
 /** Only for the news about homes on /homenet/news; the news pages don't mix these in. */
@@ -41,13 +60,15 @@ const SECTION_NAMES: Record<FeedSource['section'], string> = {
   technology: 'Technology',
   science: 'Science',
   culture: 'Culture',
-  opinion: 'Opinion'
+  opinion: 'Analysis',
+  arabic: 'بالعربية'
 };
 
 const FEED_TTL = 10 * 60_000;
 const MAX_BYTES = 2_000_000;
 const PER_FEED = 25;
-const MAX_AGE_MS = 7 * 24 * 3_600_000;
+const DAY_MS = 24 * 3_600_000;
+const MAX_AGE_DAYS = 7;
 
 // ---------- parsing ----------
 
@@ -118,7 +139,7 @@ function imageOf(item: string): string | undefined {
     const u = c && safeUrl(c, true);
     if (u) {
       // BBC RSS thumbnails often default to 240px wide; request 976px HD variant for crisp cards
-      return u.replace(/^(https:\/\/ichef\.bbci\.co\.uk\/ace\/standard\/)240\//i, '$1976/');
+      return u.replace(/^(https:\/\/ichef\.bbci\.co\.uk\/ace\/standard\/)240\//i, '$1976/').replace(/^(https:\/\/ichef\.bbci\.co\.uk\/ace\/ws\/)240\//i, '$1800/');
     }
   }
   return undefined;
@@ -138,7 +159,9 @@ export interface RawItem {
  *  or the paper's own name, `The Paper by Lena Haddad`. */
 export function bylineOf(raw: string): string | undefined {
   const text = plainText(raw);
-  const name = (text.match(/^\S+@\S+\s+\(([^)]+)\)$/)?.[1] ?? text).replace(/^(.{1,40} )?by /i, '').trim();
+  let name = (text.match(/^\S+@\S+\s+\(([^)]+)\)$/)?.[1] ?? text).replace(/^(.{1,40} )?by /i, '').trim();
+  // "Lena Haddad, Professor of History, University of Leeds": only who it is.
+  if (name.length > 40 && name.indexOf(',') > 3) name = name.slice(0, name.indexOf(','));
   return name && name.length <= 80 && !/@|https?:|not specified|unknown/i.test(name) ? name : undefined;
 }
 
@@ -198,8 +221,13 @@ export function hashId(s: string): string {
   return (h >>> 0).toString(36);
 }
 
+/** Al Jazeera has one feed for everything; its addresses say what a story is about. */
+const AL_JAZEERA: Record<string, FeedSource['section']> = { economy: 'business', opinions: 'opinion' };
+const firstPart = (link: string) => new URL(link).pathname.split('/')[1];
+
 export function toArticle(item: RawItem, source: FeedSource): NewsItem {
-  const section = SECTION_NAMES[source.section];
+  const slug = (source.name === 'Al Jazeera' && AL_JAZEERA[firstPart(item.link)]) || source.section;
+  const section = SECTION_NAMES[slug];
   return {
     id: `rss-${hashId(item.link)}`,
     slug: '',
@@ -209,7 +237,7 @@ export function toArticle(item: RawItem, source: FeedSource): NewsItem {
     heroImageUrl: item.image,
     authorId: '',
     authorName: source.name,
-    category: { name: section, slug: source.section },
+    category: { name: section, slug },
     categoryNames: [section],
     isBreakingNews: false,
     isFeatured: false,
@@ -225,21 +253,39 @@ export function toArticle(item: RawItem, source: FeedSource): NewsItem {
   };
 }
 
+/** A publisher that doesn't answer is left alone for a while, or every visitor waits for it. */
+const restUntil = new Map<string, number>();
+const REST_MS = 5 * 60_000;
+
 async function loadFeed(source: FeedSource): Promise<NewsItem[]> {
-  return cachedForAll(`rss:${source.url}`, FEED_TTL, async () => {
-    const res = await fetch(source.url, {
-      headers: { accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8', 'user-agent': 'Mozilla/5.0 (compatible; NewsReader/1.0)' },
-      signal: AbortSignal.timeout(8_000)
+  if ((restUntil.get(source.url) ?? 0) > Date.now()) return [];
+  try {
+    const items = await cachedForAll(`rss:${source.url}`, FEED_TTL, async () => {
+      const res = await fetch(source.url, {
+        headers: { accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8', 'user-agent': 'Mozilla/5.0 (compatible; NewsReader/1.0)' },
+        signal: AbortSignal.timeout(6_000)
+      });
+      if (!res.ok) throw new Error(`feed ${res.status}`);
+      const len = Number(res.headers.get('content-length') || 0);
+      if (len > MAX_BYTES) throw new Error('feed too large');
+      const text = (await res.text()).slice(0, MAX_BYTES);
+      return parseFeed(text)
+        // A page with only a video has nothing to read.
+        .filter((i) => firstPart(i.link) !== 'video')
+        .slice(0, PER_FEED)
+        .map((i) => toArticle(i, source));
     });
-    if (!res.ok) throw new Error(`feed ${res.status}`);
-    const len = Number(res.headers.get('content-length') || 0);
-    if (len > MAX_BYTES) throw new Error('feed too large');
-    const text = (await res.text()).slice(0, MAX_BYTES);
-    return parseFeed(text)
-      .slice(0, PER_FEED)
-      .map((i) => toArticle(i, source));
-  });
+    const oldest = Date.now() - (source.days ?? MAX_AGE_DAYS) * DAY_MS;
+    return items.filter((a) => Date.parse(a.publishedAtUtc) >= oldest);
+  } catch (err) {
+    restUntil.set(source.url, Date.now() + REST_MS);
+    console.warn(`[news] ${new URL(source.url).host} could not be read (${(err as Error).message})`);
+    return [];
+  }
 }
+
+/** For tests. */
+export const clearResting = () => restUntil.clear();
 
 // ---------- Massive ----------
 
@@ -265,7 +311,9 @@ export function providerArticles(stories: ProviderStory[], allowReleases: boolea
 }
 
 async function marketNews(max: number): Promise<NewsItem[]> {
-  return stocksAvailable() ? providerArticles(await getProviderNews(), false).slice(0, max) : [];
+  if (!stocksAvailable()) return [];
+  const oldest = Date.now() - MAX_AGE_DAYS * DAY_MS;
+  return providerArticles(await getProviderNews(), false).filter((a) => Date.parse(a.publishedAtUtc) >= oldest).slice(0, max);
 }
 
 /** News about one stock. Empty when there is none or the provider doesn't answer. */
@@ -285,24 +333,26 @@ export interface FeedFilter {
   query?: string;
 }
 
+function sourcesFor(filter: FeedFilter): FeedSource[] {
+  if (filter.category === ARABIC) return ARABIC_SOURCES;
+  return langOf(filter.query ?? '') === 'ar' ? [...FEED_SOURCES, ...ARABIC_SOURCES] : FEED_SOURCES;
+}
+
 /** All outside stories, newest first, one per link, optionally for one section or matching a search. */
-export async function getFeedNews(filter: FeedFilter = {}, sources = FEED_SOURCES): Promise<NewsItem[]> {
-  const chosen = filter.category ? sources.filter((s) => s.section === filter.category) : sources;
-  const loads = chosen.map(loadFeed);
-  if (sources === FEED_SOURCES && (!filter.category || filter.category === 'business')) {
-    loads.push(marketNews(filter.category || filter.query ? MARKET_STORIES.business : MARKET_STORIES.all));
+export async function getFeedNews(filter: FeedFilter = {}, sources = sourcesFor(filter)): Promise<NewsItem[]> {
+  const loads = sources.map(loadFeed);
+  if (sources.includes(FEED_SOURCES[0]) && (!filter.category || filter.category === 'business')) {
+    loads.push(marketNews(filter.category || filter.query ? MARKET_STORIES.business : MARKET_STORIES.all).catch(() => []));
   }
-  const lists = await Promise.all(loads.map((l) => l.catch(() => [] as NewsItem[])));
-  const cutoff = Date.now() - MAX_AGE_MS;
   const seen = new Set<string>();
   const titles = new Set<string>();
-  const q = filter.query?.toLowerCase();
+  const query = filter.query?.trim();
   const out: NewsItem[] = [];
-  for (const a of lists.flat().sort(byDate)) {
-    const titleKey = a.title.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  for (const a of (await Promise.all(loads)).flat().sort(byDate)) {
+    if (filter.category && categorySlug(a) !== filter.category) continue;
+    const titleKey = norm(a.title);
     if (seen.has(a.id) || titles.has(titleKey)) continue;
-    if (Date.parse(a.publishedAtUtc) < cutoff) continue;
-    if (q && !`${a.title} ${a.summary ?? ''} ${a.sourceName}`.toLowerCase().includes(q)) continue;
+    if (query && !matches(query, `${a.title} ${a.summary ?? ''} ${a.sourceName}`)) continue;
     seen.add(a.id);
     titles.add(titleKey);
     out.push(a);

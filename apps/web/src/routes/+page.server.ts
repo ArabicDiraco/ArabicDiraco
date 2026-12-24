@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { getFeedNews, mixedPage } from '$lib/server/news/rss';
 import { indexArticles } from '$lib/server/news/articleStore';
+import { picksOfToday } from '$lib/server/today';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
@@ -11,10 +12,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   // Outside stories join the mix, except when filtering by one of our tags
   const feed = tag ? [] : await getFeedNews({ query });
 
-  const [articlesRes, featured, breaking] = await Promise.all([
+  const [articlesRes, featured, breaking, picks] = await Promise.all([
     mixedPage((count) => locals.arabicdiraco.getNews({ page: 1, pageSize: count, tag, query }), feed, page, pageSize),
     locals.arabicdiraco.getFeaturedNews().catch(() => []),
-    locals.arabicdiraco.getBreakingNews(5).catch(() => [])
+    locals.arabicdiraco.getBreakingNews(5).catch(() => []),
+    page === 1 && !query && !tag ? picksOfToday(locals.arabicdiraco) : []
   ]);
 
   void indexArticles([...featured, ...breaking]);
@@ -27,6 +29,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     selectedTag: tag,
     query: query ?? '',
     featured,
-    breaking
+    breaking,
+    picks
   };
 };

@@ -1,567 +1,281 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import ArticleCard from '$components/news/ArticleCard.svelte';
-  import MediaCard from '$components/media/MediaCard.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
+  import AudioCard from '$components/audio/AudioCard.svelte';
+  import CoverArt from '$components/audio/CoverArt.svelte';
+  import PlayRow from '$components/audio/PlayRow.svelte';
+  import ShowCard from '$components/audio/ShowCard.svelte';
+  import BookCard from '$components/books/BookCard.svelte';
+  import SectionShelf from '$components/home/SectionShelf.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
-  import CoverStory from '$components/news/CoverStory.svelte';
   import MeetingCard from '$components/meetings/MeetingCard.svelte';
+  import StoryRow from '$components/news/StoryRow.svelte';
+  import { episodeCover, episodeHref, episodeShow, episodeTrack, howLong, shortDay, stationHref, stationTrack } from '$lib/listen';
   import { formatPercent, formatPrice, trend } from '$lib/markets/format';
+  import { EXAMPLES } from '$lib/search/types';
+  import { channelHref } from '$lib/tv';
 
   export let data;
 
-
-  const typeTabs = [
-    { label: 'All', value: '' },
-    { label: 'HomeNet', value: 'HomeNet' },
-    { label: 'Articles', value: 'Article' },
-    { label: 'Podcasts', value: 'Podcast' },
-    { label: 'Episodes', value: 'PodcastEpisode' },
-    { label: 'Audio', value: 'Audio' },
-    { label: 'Books', value: 'Book' },
-    { label: 'Creators', value: 'Creator' },
-    { label: 'Radio', value: 'Radio' }
-  ];
-
-  $: hasResults =
-    (data.results
-      ? (data.results.articles?.length || 0) +
-        (data.results.podcasts?.length || 0) +
-        (data.results.episodes?.length || 0) +
-        (data.results.audio?.length || 0) +
-        (data.results.books?.length || 0) +
-        (data.results.creators?.length || 0) +
-        (data.results.radio?.length || 0)
-      : 0) +
-      data.assets.length +
-      (data.properties?.length || 0) +
-      data.feed.length +
-      data.meetings.length >
-    0;
+  const link = (kind = '') => `/search?q=${encodeURIComponent(data.query)}${kind ? `&type=${kind}` : ''}`;
+  const homePrice = (price: number, currency: string, period: string) =>
+    price.toLocaleString('en-US', { style: 'currency', currency: currency || 'AED', maximumFractionDigits: 0 }) +
+    (period === 'month' ? ' a month' : period === 'year' ? ' a year' : '');
 </script>
 
 <SeoHead
-  title={data.query ? `Search: "${data.query}" — Arabic Diraco` : 'Search — Arabic Diraco'}
-  description="Search across articles, podcasts, music tracks, audio, digital books, and creators on Arabic Diraco."
+  title={data.query ? `Search: “${data.query}” — Arabic Diraco` : 'Search — Arabic Diraco'}
+  description="Search news, prices, homes, podcasts, radio, TV, books and meetings on Arabic Diraco."
+  noIndex={true}
 />
 
-<div class="ad-band">
-  <div class="ad-band-inner">
-    <h1 class="ad-title">Search</h1>
-    {#if data.query}<p class="search-for">Results for “{data.query}”</p>{:else}<p class="search-for">Type in the search bar above to search stocks, crypto, news, meetings, podcasts and more.</p>{/if}
-
-    <!-- Type Filters -->
+<div class="au-page">
+  <header class="head">
+    <h1 class="au-hero-big">Search</h1>
     {#if data.query}
-      <nav class="ad-chips" aria-label="Filter results by media type">
-        {#each typeTabs as tab}
-          <a
-            href="/search?q={encodeURIComponent(data.query)}{tab.value ? `&type=${tab.value}` : ''}"
-            class="ad-chip"
-            class:active={(!data.type && !tab.value) || (data.type === tab.value)}
-          >
-            {tab.label}
-          </a>
-        {/each}
-      </nav>
-    {/if}
-  </div>
-</div>
-
-<div class="container search-page">
-
-  <!-- Search Results Content -->
-  {#if data.query}
-    {#if hasResults}
-      <div class="results-container">
-        {#if data.assets.length > 0}
-          <section class="results-group" aria-labelledby="markets-heading">
-            <h2 id="markets-heading" class="group-title">Markets</h2>
-            <ul class="asset-list">
-              {#each data.assets as a (a.kind + a.id)}
-                <li>
-                  <a href={a.href} class="asset-row">
-                    <AssetMark symbol={a.symbol} kind={a.kind} image={a.image} size={44} />
-                    <span class="asset-text"><strong>{a.name}</strong><span>{a.symbol} · {a.kind === 'crypto' ? 'Crypto' : 'Stock'}</span></span>
-                    {#if a.price !== null}
-                      <span class="asset-price"><strong>{formatPrice(a.price)}</strong>{#if a.changePercent !== null}<span class="mk-{trend(a.changePercent)}">{formatPercent(a.changePercent)}</span>{/if}</span>
-                    {/if}
-                  </a>
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/if}
-
-        {#if data.properties && data.properties.length > 0}
-          <section class="results-group" aria-labelledby="homenet-heading">
-            <h2 id="homenet-heading" class="group-title">HomeNet Real Estate ({data.properties.length})</h2>
-            <ul class="homenet-list">
-              {#each data.properties as p (p.id)}
-                <li>
-                  <a href="/homenet/{p.slug}" class="homenet-row">
-                    <img src={p.images[0]} alt={p.title} loading="lazy" />
-                    <span class="homenet-text">
-                      <strong>{p.title}</strong>
-                      <span>{p.purpose === 'rent' ? 'For Rent' : 'For Sale'} · {p.neighborhood ? `${p.neighborhood}, ` : ''}{p.city}{#if p.bedrooms > 0} · {p.bedrooms} bd{/if} · {p.areaSqft.toLocaleString()} sq ft</span>
-                    </span>
-                    <span class="homenet-price">
-                      <strong>{p.price.toLocaleString('en-US', { style: 'currency', currency: p.currency || 'USD', maximumFractionDigits: 0 })}{p.pricePeriod === 'month' ? '/mo' : ''}</strong>
-                      <span class="homenet-cat">{p.category}</span>
-                    </span>
-                  </a>
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/if}
-
-        {#if data.meetings.length > 0}
-          <section class="results-group" aria-labelledby="meetings-heading">
-            <h2 id="meetings-heading" class="group-title">Meetings ({data.meetings.length})</h2>
-            <ul class="meeting-list">
-              {#each data.meetings as m (m.slug)}<li><MeetingCard meeting={m} compact /></li>{/each}
-            </ul>
-          </section>
-        {/if}
-
-        {#if data.feed.length > 0}
-          <section class="results-group" aria-labelledby="feed-heading">
-            <h2 id="feed-heading" class="group-title">From the news feeds ({data.feed.length})</h2>
-            <ul class="feed-grid">
-              {#each data.feed as a (a.id)}<li><CoverStory article={a} size="sm" /></li>{/each}
-            </ul>
-          </section>
-        {/if}
-
-        <!-- Articles Results -->
-        {#if (!data.type || data.type === 'Article') && data.results?.articles && data.results.articles.length > 0}
-          <section class="results-group" aria-labelledby="articles-heading">
-            <h2 id="articles-heading" class="group-title">Articles ({data.results.articles.length})</h2>
-            <div class="articles-grid ad-swipe">
-              {#each data.results.articles as article}
-                <ArticleCard {article} />
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        <!-- Podcasts Results -->
-        {#if (!data.type || data.type === 'Podcast') && data.results?.podcasts && data.results.podcasts.length > 0}
-          <section class="results-group" aria-labelledby="podcasts-heading">
-            <h2 id="podcasts-heading" class="group-title">Podcasts ({data.results.podcasts.length})</h2>
-            <div class="media-grid ad-swipe">
-              {#each data.results.podcasts as pod}
-                <MediaCard
-                  id={pod.id}
-                  title={pod.title}
-                  creator={pod.authorName || 'Arabic Diraco Podcast'}
-                  artworkUrl={pod.coverImageUrl}
-                  type="podcast"
-                  href="/podcasts/{pod.slug}"
-                />
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        <!-- Audio Results -->
-        {#if (!data.type || data.type === 'Audio') && data.results?.audio && data.results.audio.length > 0}
-          <section class="results-group" aria-labelledby="audio-heading">
-            <h2 id="audio-heading" class="group-title">Audio & Music ({data.results.audio.length})</h2>
-            <div class="media-grid ad-swipe">
-              {#each data.results.audio as track}
-                <MediaCard
-                  id={track.id}
-                  title={track.title}
-                  creator={track.artist || 'Arabic Diraco Artist'}
-                  artworkUrl={track.coverImageUrl}
-                  type="audio"
-                  href="/audio/{track.id}"
-                  streamUrl={track.streamUrl || `/api/v1/audio/${track.id}/stream`}
-                  durationSeconds={track.durationSeconds}
-                />
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        <!-- Books Results -->
-        {#if (!data.type || data.type === 'Book') && data.results?.books && data.results.books.length > 0}
-          <section class="results-group" aria-labelledby="books-heading">
-            <h2 id="books-heading" class="group-title">Books ({data.results.books.length})</h2>
-            <div class="media-grid ad-swipe">
-              {#each data.results.books as book}
-                <MediaCard
-                  id={book.id}
-                  title={book.title}
-                  creator={book.author || 'Arabic Diraco Author'}
-                  artworkUrl={book.coverImageUrl}
-                  type="book"
-                  href="/books/{book.slug || book.id}"
-                />
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        <!-- Creators Results -->
-        {#if (!data.type || data.type === 'Creator') && data.results?.creators && data.results.creators.length > 0}
-          <section class="results-group" aria-labelledby="creators-heading">
-            <h2 id="creators-heading" class="group-title">Creators ({data.results.creators.length})</h2>
-            <div class="creators-grid ad-swipe">
-              {#each data.results.creators as creator}
-                <a href="/creators/{creator.username}" class="creator-card">
-                  <div class="creator-avatar">
-                    {#if creator.avatarUrl}
-                      <img src={creator.avatarUrl} alt="" class="avatar-img" />
-                    {:else}
-                      <div class="avatar-fallback">{creator.displayName[0]}</div>
-                    {/if}
-                  </div>
-                  <div class="creator-details">
-                    <h3 class="creator-name">{creator.displayName}</h3>
-                    <span class="creator-handle">@{creator.username}</span>
-                    {#if creator.bio}
-                      <p class="creator-bio">{creator.bio}</p>
-                    {/if}
-                  </div>
-                </a>
-              {/each}
-            </div>
-          </section>
-        {/if}
-
-        <!-- Radio Results -->
-        {#if (!data.type || data.type === 'Radio') && data.results?.radio && data.results.radio.length > 0}
-          <section class="results-group" aria-labelledby="radio-heading">
-            <h2 id="radio-heading" class="group-title">Radio Stations ({data.results.radio.length})</h2>
-            <div class="media-grid ad-swipe">
-              {#each data.results.radio as station}
-                <MediaCard
-                  id={station.id}
-                  title={station.name}
-                  creator={station.currentProgram || 'Live Radio'}
-                  artworkUrl={station.logoUrl}
-                  type="radio"
-                  href="/radio/{station.slug}"
-                  streamUrl={station.streamUrl}
-                  badge="LIVE"
-                />
-              {/each}
-            </div>
-          </section>
-        {/if}
-      </div>
+      <p class="lead">
+        {#if data.groups.length || data.pages.length}Results for <strong dir="auto">“{data.query}”</strong>{:else}Nothing found for <strong dir="auto">“{data.query}”</strong>{/if}
+      </p>
     {:else}
-      <EmptyState
-        title="Nothing found"
-        description="Nothing matches &quot;{data.query}&quot;. Try another word."
-      />
+      <p class="lead">Type a word in the field at the top. For example:</p>
+      <ul class="ad-chips examples">
+        {#each EXAMPLES as word}<li><a class="ad-chip" href="/search?q={encodeURIComponent(word)}" dir="auto">{word}</a></li>{/each}
+      </ul>
     {/if}
-  {:else}
-    <div class="search-initial">
-      <EmptyState title="What are you looking for?" description="Search stocks, coins, homes, news, podcasts, books and people." />
-    </div>
+  </header>
+
+  {#if data.kinds.length > 1}
+    <nav class="ad-chips" aria-label="Show">
+      <a class="ad-chip" class:active={!data.kind} aria-current={!data.kind ? 'true' : undefined} href={link()} data-sveltekit-noscroll>All</a>
+      {#each data.kinds as k (k.kind)}
+        <a class="ad-chip" class:active={data.kind === k.kind} aria-current={data.kind === k.kind ? 'true' : undefined} href={link(k.kind)} data-sveltekit-noscroll>
+          {k.name}&nbsp;<span class="n">{k.count}</span>
+        </a>
+      {/each}
+    </nav>
   {/if}
+
+  {#if data.pages.length}
+    <nav class="goto" aria-label="Pages about this">
+      {#each data.pages as p (p.href)}
+        <a href={p.href}>
+          <strong>{p.label}</strong>
+          <span>{p.hint}</span>
+        </a>
+      {/each}
+    </nav>
+  {/if}
+
+  {#each data.groups as group (group.kind)}
+    <section class="au-section" aria-labelledby="{group.kind}-h">
+      <div class="au-section-head">
+        <h2 class="au-section-title" id="{group.kind}-h">{group.name}</h2>
+        {#if group.count > group.items.length}<a class="au-see-all" href={link(group.kind)}>See all {group.count}</a>{/if}
+      </div>
+
+      {#if group.kind === 'Market'}
+        <ul class="au-list">
+          {#each group.items as a (a.kind + a.id)}
+            <li class="au-row">
+              <AssetMark symbol={a.symbol} kind={a.kind} image={a.image} size={48} />
+              <div class="au-row-main">
+                <h3 class="au-row-title"><a href={a.href}>{a.name}</a></h3>
+                <p class="au-meta"><span>{a.symbol}</span><span class="sep"></span><span>{a.kind === 'crypto' ? 'Coin' : 'Stock'}</span></p>
+              </div>
+              {#if a.price !== null}
+                <p class="price"><strong>{formatPrice(a.price)}</strong>{#if a.changePercent !== null}<span class="mk-{trend(a.changePercent)}">{formatPercent(a.changePercent)}</span>{/if}</p>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {:else if group.kind === 'Article'}
+        <ul class="au-list">{#each group.items as article (article.id)}<StoryRow {article} />{/each}</ul>
+      {:else if group.kind === 'HomeNet'}
+        <ul class="au-list">
+          {#each group.items as h (h.id)}
+            <li class="au-row">
+              <div class="au-row-art"><CoverArt title={h.title} image={h.images[0]} showTitle={false} size={180} /></div>
+              <div class="au-row-main">
+                <h3 class="au-row-title wrap"><a href="/homenet/{h.slug}">{h.title}</a></h3>
+                <p class="au-meta">
+                  <span>{h.purpose === 'rent' ? 'For rent' : 'For sale'}</span><span class="sep"></span>
+                  <span>{h.neighborhood || h.city}</span>
+                  {#if h.bedrooms > 0}<span class="sep"></span><span>{h.bedrooms} {h.bedrooms === 1 ? 'bedroom' : 'bedrooms'}</span>{/if}
+                </p>
+                <p class="au-meta"><strong>{homePrice(h.price, h.currency, h.pricePeriod)}</strong></p>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {:else if group.kind === 'Podcast'}
+        <div class="covers" class:row={!data.kind}>{#each group.items as show (show.id)}<ShowCard {show} />{/each}</div>
+      {:else if group.kind === 'Audio'}
+        <div class="covers" class:row={!data.kind}>{#each group.items as track (track.id)}<AudioCard {track} />{/each}</div>
+      {:else if group.kind === 'Book'}
+        <div class="covers" class:row={!data.kind}>{#each group.items as book (book.id)}<BookCard {book} level={3} />{/each}</div>
+      {:else if group.kind === 'PodcastEpisode'}
+        <ul class="au-list">
+          {#each group.items as e (e.id)}
+            {@const show = episodeShow(e)}
+            <PlayRow wrap title={e.title} href={episodeHref(e, show)} image={episodeCover(e, show)} by={show.title} details={[shortDay(e.publishedAtUtc), howLong(e.durationSeconds)]} track={episodeTrack(e, show)} />
+          {/each}
+        </ul>
+      {:else if group.kind === 'Radio'}
+        <ul class="au-list">
+          {#each group.items as s (s.id)}
+            <PlayRow title={s.name} href={stationHref(s)} image={s.logoUrl} details={[s.genre, s.country, s.language]} track={stationTrack(s)} />
+          {/each}
+        </ul>
+      {:else if group.kind === 'TV'}
+        <ul class="au-list">
+          {#each group.items as c (c.slug)}
+            <li class="au-row">
+              <div class="au-row-art"><CoverArt title={c.name} size={180} /></div>
+              <div class="au-row-main">
+                <h3 class="au-row-title"><a href={channelHref(c)}>{c.name}</a></h3>
+                <p class="au-meta"><span>Live, in {c.language}</span></p>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {:else if group.kind === 'Meeting'}
+        <ul class="au-list">{#each group.items as m (m.slug)}<li><MeetingCard meeting={m} compact /></li>{/each}</ul>
+      {:else}
+        <ul class="au-list">
+          {#each group.items as c (c.id)}
+            <li class="au-row">
+              <div class="au-row-art"><CoverArt title={c.displayName} image={c.avatarUrl} round showTitle={false} size={180} /></div>
+              <div class="au-row-main">
+                <h3 class="au-row-title"><a href="/creators/{c.username}">{c.displayName}</a></h3>
+                <p class="au-meta"><span>@{c.username}</span></p>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {/each}
+
+  {#if data.query && !data.groups.length && !data.pages.length}
+    <EmptyState
+      sticker="search"
+      title="We don’t have that"
+      description="Check the spelling, or try one word instead of more. You can also ask us."
+      actionLabel="Ask us"
+      actionHref="/support#write"
+    />
+  {/if}
+
+  {#if !data.query || !data.groups.length}<SectionShelf />{/if}
 </div>
 
 <style>
-  .search-for {
-    margin: 0.5rem 0 0;
+  .head {
+    margin-bottom: 1.75rem;
+  }
+
+  .lead {
+    margin: 0.75rem 0 0;
     font-size: 1.0625rem;
     color: var(--ad-muted);
+    overflow-wrap: anywhere;
   }
 
-  .asset-list,
-  .meeting-list,
-  .feed-grid {
+  .lead strong {
+    color: var(--ad-ink);
+  }
+
+  .examples {
+    margin-top: 1rem;
+    margin-bottom: 0;
+    padding-block: 0;
     list-style: none;
-    margin: 0;
-    padding: 0;
   }
 
-  .asset-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: 0.5rem 1.5rem;
-  }
-
-  .asset-row {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    padding: 0.75rem 0.875rem;
-    border-radius: 1rem;
-    color: var(--ad-navy);
-    text-decoration: none;
-  }
-
-  .asset-row:hover {
-    background: var(--ad-band, #f1f3f5);
-  }
-
-  .asset-text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-  }
-
-  .asset-text strong {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .asset-text span,
-  .asset-price span {
-    font-size: 0.8125rem;
-    color: var(--ad-muted);
-  }
-
-  .asset-price {
-    display: grid;
-    justify-items: end;
+  .n {
     font-variant-numeric: tabular-nums;
+    opacity: 0.65;
   }
 
-  .asset-price .mk-up {
-    color: var(--mk-up);
-  }
-
-  .asset-price .mk-down {
-    color: var(--mk-down);
-  }
-
-  .homenet-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .goto {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
-    gap: 0.85rem 1.25rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.5rem;
   }
 
-  .homenet-row {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    padding: 0.75rem;
-    border-radius: var(--radius-lg, 14px);
-    background: var(--ad-band);
+  .goto a {
+    display: grid;
+    gap: 0.125rem;
+    align-content: center;
+    padding: 0.875rem 1.125rem;
+    border-radius: var(--radius-md);
+    background: var(--ad-fill);
     color: var(--ad-ink);
     text-decoration: none;
-    transition: background 0.15s ease;
   }
 
-  .homenet-row:hover {
-    background: var(--ad-fill-hover, var(--ad-fill));
+  .goto a:hover {
+    background: var(--ad-fill-hover);
   }
 
-  .homenet-row img {
-    width: 4.25rem;
-    height: 3.25rem;
-    border-radius: var(--radius-md, 10px);
-    object-fit: cover;
-    flex: none;
-  }
-
-  .homenet-text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 0.15rem;
-  }
-
-  .homenet-text strong {
-    font-size: 0.9375rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .homenet-text span {
-    font-size: 0.8125rem;
+  .goto span {
+    font-size: 0.875rem;
+    line-height: 1.4;
     color: var(--ad-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
-  .homenet-price {
+  .price {
+    flex: none;
     display: grid;
     justify-items: end;
-    flex: none;
+    margin: 0;
+    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
 
-  .homenet-cat {
-    font-size: 0.75rem;
-    color: var(--ad-muted);
-    text-transform: capitalize;
+  .price strong {
+    font-size: 1rem;
+    color: var(--ad-ink);
   }
 
-  .meeting-list {
+  .covers {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
-    gap: 1rem 1.5rem;
-  }
-
-  .feed-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
     gap: 2rem 1.5rem;
   }
 
-  .search-page {
-    padding-top: 2rem;
-    padding-bottom: 5rem;
+  .covers.row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .main-search-bar {
-    display: flex;
-    gap: 0.75rem;
-    max-width: 720px;
-    margin-top: 1rem;
+  @media (max-width: 900px) {
+    .covers.row {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: 9rem;
+      gap: 1rem;
+      margin: 0 calc(-1 * var(--gutter));
+      padding: 0 var(--gutter) 0.5rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+
+    .covers.row > :global(*) {
+      scroll-snap-align: start;
+    }
+
+    .goto {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
-  .input-wrapper {
-    position: relative;
-    flex: 1;
-    display: flex;
-    align-items: center;
-  }
-
-  .search-icon {
-    position: absolute;
-    left: 1.2rem;
-    color: var(--text-muted);
-    pointer-events: none;
-  }
-
-  .search-text-input {
-    width: 100%;
-    padding: 0.85rem 1rem 0.85rem 3.2rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--ad-input-line);
-    background: #ffffff;
-    color: var(--ad-text);
-    font-size: 1rem;
-    min-height: 3rem;
-  }
-
-  .search-text-input:focus {
-    outline: none;
-    border-color: var(--border-focus);
-    box-shadow: 0 0 0 3px rgba(77, 116, 164, 0.2);
-  }
-
-  .submit-search-btn {
-    padding: 0.85rem 1.75rem;
-    border-radius: var(--radius-md);
-    background: var(--accent);
-    color: #FFFFFF;
-    font-family: var(--ad-heading-font);
-    font-weight: 600;
-    font-size: 1rem;
-    min-height: 3rem;
-    transition: background 0.15s ease;
-  }
-
-  .submit-search-btn:hover {
-    background: var(--accent-hover);
-  }
-
-  .results-group {
-    margin-bottom: 3.5rem;
-  }
-
-  .group-title {
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin-bottom: 1.25rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .articles-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .media-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .creators-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1.25rem;
-  }
-
-  .creator-card {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 1rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    transition: transform 0.15s ease;
-  }
-
-  .creator-card:hover {
-    transform: translateY(-2px);
-    border-color: var(--border-focus);
-  }
-
-  .creator-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--bg-secondary);
-    flex-shrink: 0;
-  }
-
-  .creator-details {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-
-  .creator-name {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-
-  .creator-handle {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-
-  .creator-bio {
-    font-size: 0.8125rem;
-    color: var(--text-secondary);
-    margin-top: 0.25rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .search-initial {
-    padding: 4rem 0;
-    text-align: center;
-  }
-
-  .search-prompt {
-    font-size: 1.125rem;
-    color: var(--text-muted);
+  @media (max-width: 640px) {
+    .covers:not(.row) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 1rem;
+    }
   }
 </style>

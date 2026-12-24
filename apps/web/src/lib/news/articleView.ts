@@ -1,15 +1,25 @@
 import type { Article } from '@arabicdiraco/sdk';
 
 /** Sections shown as tabs on the news pages. */
+/** Stories in Arabic have a place of their own: the other subjects are in English. */
+export const ARABIC = 'arabic';
+
 export const newsCategories = [
   { name: 'All', slug: '' },
+  { name: 'بالعربية', slug: ARABIC },
   { name: 'World', slug: 'world' },
   { name: 'Business', slug: 'business' },
   { name: 'Technology', slug: 'technology' },
   { name: 'Science', slug: 'science' },
   { name: 'Culture', slug: 'culture' },
-  { name: 'Opinion', slug: 'opinion' }
+  { name: 'Analysis', slug: 'opinion' }
 ];
+
+export type Lang = 'en' | 'ar';
+const LOCALES: Record<Lang, string> = { en: 'en-US', ar: 'ar-AE' };
+
+/** The language a headline is written in. */
+export const langOf = (text: string): Lang => (/[\u0600-\u06ff]/.test(text) ? 'ar' : 'en');
 
 export function categoryHref(slug: string): string {
   return slug ? `/news/category/${encodeURIComponent(slug)}` : '/news';
@@ -46,19 +56,19 @@ export function authorUsername(a: Article): string | undefined {
   return a.author?.username || a.authorUsername || undefined;
 }
 
-export function shortDate(d: string | undefined): string {
+export function shortDate(d: string | undefined, lang: Lang = 'en'): string {
   if (!d) return '';
-  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(d).toLocaleDateString(LOCALES[lang], { month: 'short', day: 'numeric' });
 }
 
-export function longDate(d: string | undefined): string {
+export function longDate(d: string | undefined, lang: Lang = 'en'): string {
   if (!d) return '';
-  return new Date(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return new Date(d).toLocaleDateString(LOCALES[lang], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 /** "Wednesday, December 9" – the small date line above the page title. */
-export function todayLine(now = new Date()): string {
-  return now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+export function todayLine(lang: Lang = 'en', now = new Date()): string {
+  return now.toLocaleDateString(LOCALES[lang], { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
 /**

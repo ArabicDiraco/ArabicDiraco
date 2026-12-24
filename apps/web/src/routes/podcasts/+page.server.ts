@@ -1,9 +1,9 @@
 import type { SitePodcast } from '$lib/listen';
 import { newestEpisodes } from '$lib/server/listen/shows';
+import { ofTheDay } from '$lib/server/today';
 import type { PageServerLoad } from './$types';
 
 const PAGE = 24;
-const DAY = 86_400_000;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
   const page = Math.max(1, parseInt(url.searchParams.get('page') ?? '1', 10) || 1);
@@ -31,7 +31,6 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     query,
     kinds: [...kinds].map(([name, count]) => ({ name, count })),
     newest,
-    // Another show every day, so that each gets its turn.
-    today: filtered || page > 1 || !shows.length ? null : shows[Math.floor(Date.now() / DAY) % shows.length]
+    today: filtered || page > 1 ? null : (ofTheDay(shows) ?? null)
   };
 };

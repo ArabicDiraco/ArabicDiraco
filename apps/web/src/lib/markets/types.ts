@@ -64,6 +64,8 @@ export interface SearchHit {
   symbol: string;
   name: string;
   image?: string | null;
+  /** Its place by market value, the biggest first; only coins have one. */
+  rank?: number;
 }
 
 export interface WatchItem {

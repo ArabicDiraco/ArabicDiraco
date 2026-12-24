@@ -7,7 +7,7 @@
   <div class="dir-hero-text">
     <h1 class="au-hero-big">Diraco</h1>
     <p class="dir-ar" lang="ar" dir="rtl">درعكو العربية</p>
-    <p class="dir-lead">News, radio, markets, banking and homes, under one name and one login.</p>
+    <p class="dir-lead">News, radio, TV, books, prices, homes and more. All of it is free.</p>
   </div>
   <Sticker name="hello" size="clamp(9rem, 24vw, 15rem)" />
 </header>

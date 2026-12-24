@@ -14,7 +14,6 @@ export interface AssetSuggestion {
 export interface StorySuggestion {
   title: string;
   href: string;
-  external: boolean;
   source: string;
   date: string;
   image: string | null;
@@ -43,6 +42,15 @@ export interface PropertySuggestion {
   image: string | null;
 }
 
+/** Something to hear, watch or read. */
+export interface MediaSuggestion {
+  kind: 'Book' | 'Podcast' | 'Episode' | 'Recording' | 'Radio' | 'TV';
+  title: string;
+  by: string;
+  href: string;
+  image?: string | null;
+}
+
 export interface PageSuggestion {
   label: string;
   hint: string;
@@ -54,11 +62,15 @@ export interface Suggestions {
   assets: AssetSuggestion[];
   properties: PropertySuggestion[];
   stories: StorySuggestion[];
+  media: MediaSuggestion[];
   meetings: MeetingSuggestion[];
   pages: PageSuggestion[];
 }
 
-export const EMPTY_SUGGESTIONS: Suggestions = { q: '', assets: [], properties: [], stories: [], meetings: [], pages: [] };
+export const EMPTY_SUGGESTIONS: Suggestions = { q: '', assets: [], properties: [], stories: [], media: [], meetings: [], pages: [] };
+
+/** Words to try on the search page. Each one finds something, also when others don't answer. */
+export const EXAMPLES = ['Gold', 'Bitcoin', 'Dubai', 'The Prophet', 'Mortgage', 'Jazz', 'القرآن', 'Sherlock Holmes'];
 
 /**
  * Normalise for matching: lower case, accents and punctuation off. In Arabic the small signs go as well, and letters that
@@ -77,9 +89,22 @@ export function norm(s: string): string {
 
 /** Whether every word of the query is somewhere in the text. "alices" finds "Alice's", "rubaiyat" finds "Rubáiyát". */
 export function matches(query: string, text: string): boolean {
-  const plain = (s: string) => norm(s.replace(/['’]/g, ''));
   const all = plain(text);
   return plain(query).split(' ').every((w) => all.includes(w));
+}
+
+const plain = (s: string) => norm(s.replace(/['’]/g, ''));
+
+/** How close a name is to what someone typed: first what is called that, then what has the words in its name, then whose maker has. */
+export function closeness(query: string, title: string, by = ''): number {
+  const q = plain(query);
+  const name = plain(title);
+  if (!q) return 0;
+  if (name === q) return 5;
+  if (name.startsWith(q)) return 4;
+  if (` ${name}`.includes(` ${q}`)) return 3;
+  if (matches(query, title)) return 2;
+  return matches(query, `${title} ${by}`) ? 1 : 0;
 }
 
 /**

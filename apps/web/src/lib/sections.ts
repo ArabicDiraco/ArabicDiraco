@@ -15,11 +15,11 @@ export const sectionGroups: { title: string; ar: string; items: SiteSection[] }[
     ar: 'اقرأ واستمع',
     items: [
       { name: 'News', ar: 'أخبار', text: 'World, business, technology, science and culture.', href: '/news', sticker: 'news' },
-      { name: 'Podcasts', ar: 'بودكاست', text: 'Shows and episodes to follow.', href: '/podcasts', sticker: 'podcast' },
-      { name: 'Live radio', ar: 'راديو', text: 'Stations you can play while you browse.', href: '/radio', sticker: 'radio' },
-      { name: 'TV', ar: 'تلفزيون', text: 'Live and recorded video.', href: '/tv', sticker: 'tv' },
-      { name: 'Books', ar: 'كتب', text: 'Read chapter by chapter, on any screen.', href: '/books', sticker: 'books' },
-      { name: 'Audio', ar: 'صوتيات', text: 'Music and recordings.', href: '/audio', sticker: 'oud' }
+      { name: 'Podcasts', ar: 'بودكاست', text: 'Shows in English and Arabic, with new episodes every day.', href: '/podcasts', sticker: 'podcast' },
+      { name: 'Live radio', ar: 'راديو', text: 'Stations from the Emirates and beyond. They play on while you browse.', href: '/radio', sticker: 'radio' },
+      { name: 'TV', ar: 'تلفزيون', text: 'News channels in Arabic and English that broadcast live.', href: '/tv', sticker: 'tv' },
+      { name: 'Books', ar: 'كتب', text: 'Classics to read for free, chapter by chapter.', href: '/books', sticker: 'books' },
+      { name: 'Audio', ar: 'صوتيات', text: 'Books read aloud, and music.', href: '/audio', sticker: 'oud' }
     ]
   },
   {
@@ -37,8 +37,8 @@ export const sectionGroups: { title: string; ar: string; items: SiteSection[] }[
     ar: 'الناس',
     items: [
       { name: 'Meetings', ar: 'لقاءات', text: 'Talks and events in and around Dubai.', href: '/meetings', sticker: 'meetings' },
-      { name: 'Creators', ar: 'صنّاع المحتوى', text: 'Who writes, hosts and records here.', href: '/creators', sticker: 'creators' },
-      { name: 'Discover', ar: 'اكتشف', text: 'What others are reading and playing.', href: '/discover', sticker: 'discover' },
+      { name: 'Creators', ar: 'صنّاع المحتوى', text: 'Who makes what you read and hear here.', href: '/creators', sticker: 'creators' },
+      { name: 'Discover', ar: 'اكتشف', text: 'Something for today from every section.', href: '/discover', sticker: 'discover' },
       { name: 'Help', ar: 'مساعدة', text: 'Answers to questions, and a way to write to us.', href: '/support', sticker: 'hello' }
     ]
   }

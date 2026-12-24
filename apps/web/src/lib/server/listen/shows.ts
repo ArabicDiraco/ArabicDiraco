@@ -111,7 +111,7 @@ export async function newestEpisodes(max: number, perShow = 1): Promise<{ episod
     .slice(0, max);
 }
 
-export async function searchEpisodes(query: string, max = 12): Promise<SiteEpisode[]> {
+export async function searchEpisodes(query: string, max = 48): Promise<SiteEpisode[]> {
   if (!norm(query)) return [];
   return (await all())
     .flatMap(({ entry, show }) => show.episodes.filter((e) => matches(query, `${e.title} ${show.title}`)).map((e) => toEpisode(entry.slug, show, e)))

@@ -5,6 +5,7 @@
   import ContinueListening from '$components/audio/ContinueListening.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
   import PlayRow from '$components/audio/PlayRow.svelte';
+  import ShowCard from '$components/audio/ShowCard.svelte';
   import { count, episodeCover, episodeHref, episodeTrack, howLong, shortDay, showAuthor, showCover, showHref } from '$lib/listen';
   import type { StickerName } from '$lib/stickers';
 
@@ -106,13 +107,7 @@
         {#if data.query}<a class="au-see-all" href="/podcasts">All shows</a>{/if}
       </div>
       <div class="cards">
-        {#each data.shows as p (p.id)}
-          <a class="card" href={showHref(p)}>
-            <CoverArt title={p.title} image={showCover(p)} size={440} />
-            <h3 class="card-title" dir="auto">{p.title}</h3>
-            <p class="card-sub" dir="auto">{showAuthor(p)}</p>
-          </a>
-        {/each}
+        {#each data.shows as show (show.id)}<ShowCard {show} />{/each}
       </div>
     </section>
 
@@ -246,42 +241,6 @@
     gap: 2rem 1.5rem;
   }
 
-  .card {
-    min-width: 0;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .card-title {
-    display: -webkit-box;
-    margin: 0.75rem 0 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    font-family: var(--ad-heading-font);
-    font-size: 1.0625rem;
-    font-weight: 700;
-    line-height: 1.3;
-    text-align: left;
-    color: var(--ad-navy);
-  }
-
-  .card:hover .card-title {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .card-sub {
-    margin: 0.25rem 0 0;
-    overflow: hidden;
-    font-size: 0.875rem;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--ad-muted);
-  }
-
   .pages {
     display: flex;
     align-items: center;
@@ -334,10 +293,6 @@
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1.5rem 1rem;
-    }
-
-    .card-title {
-      font-size: 1rem;
     }
   }
 </style>

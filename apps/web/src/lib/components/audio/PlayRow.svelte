@@ -32,7 +32,7 @@
   {#if number !== undefined}
     <span class="number" aria-hidden="true">{number}</span>
   {:else}
-    <div class="au-row-art"><CoverArt {title} {image} size={180} /></div>
+    <div class="au-row-art"><CoverArt {title} {image} size={180} showTitle={title.length < 25} /></div>
   {/if}
   <div class="au-row-main">
     <h3 class="au-row-title" class:wrap dir="auto">

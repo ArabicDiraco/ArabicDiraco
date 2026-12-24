@@ -126,6 +126,8 @@ const slugOf = (title: string) =>
 export const episodeSlug = (e: Pick<FeedEpisode, 'key' | 'title'>) => [slugOf(e.title), e.key].filter(Boolean).join('-');
 export const keyOf = (slug: string) => slug.slice(slug.lastIndexOf('-') + 1);
 
+const pictureOf = (slug: string, show: FeedShow) => show.image && `/pictures/show/${slug}.jpg`;
+
 export function toPodcast(slug: string, category: string, show: FeedShow): SitePodcast {
   return {
     id: `show-${slug}`,
@@ -135,7 +137,7 @@ export function toPodcast(slug: string, category: string, show: FeedShow): SiteP
     creatorId: '',
     authorName: show.author || undefined,
     coverImageUrl: show.image,
-    picture: show.image && `/pictures/show/${slug}.jpg`,
+    picture: pictureOf(slug, show),
     language: show.language,
     category,
     subscriberCount: 0,
@@ -162,6 +164,7 @@ export function toEpisode(slug: string, show: FeedShow, e: FeedEpisode): SiteEpi
     audioStreamUrl: e.audio,
     coverImageUrl: e.image,
     picture: e.image && e.image !== show.image ? `/pictures/show/${slug}/${e.key}.jpg` : undefined,
+    showPicture: pictureOf(slug, show),
     accessTier: 'Free' as SiteEpisode['accessTier'],
     publishedAtUtc: e.published,
     website: e.website

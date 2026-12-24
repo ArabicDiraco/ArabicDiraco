@@ -4,13 +4,14 @@
   export let data;
 
   type SortKey = 'name' | 'price' | 'rent' | 'net' | 'charge' | 'sales';
-  const COLUMNS: { key: SortKey; label: string }[] = [
+  /** On a phone the `wide` ones stand in small letters under the name of the area. */
+  const COLUMNS: { key: SortKey; label: string; wide?: boolean }[] = [
     { key: 'name', label: 'Area' },
     { key: 'price', label: 'Price per sq ft' },
-    { key: 'rent', label: 'Rent per sq ft a year' },
+    { key: 'rent', label: 'Rent per sq ft a year', wide: true },
     { key: 'net', label: 'Yield after service charge' },
-    { key: 'charge', label: 'Service charge per sq ft' },
-    { key: 'sales', label: 'Sales counted' }
+    { key: 'charge', label: 'Service charge per sq ft', wide: true },
+    { key: 'sales', label: 'Sales counted', wide: true }
   ];
 
   let sort: SortKey = 'net';
@@ -90,14 +91,14 @@
       <div><dt>Yield before service charge</dt><dd>{number(data.city.gross, 1)}%</dd></div>
       <div><dt>Yield after service charge</dt><dd>{number(data.city.net, 1)}%</dd></div>
     </dl>
-    <ul>
+    <ul aria-label="Yield after service charge, by size">
+      <li class="by-size" aria-hidden="true">Yield after service charge, by size</li>
       {#each data.beds as b}
         <li>
           <span>{b.beds ? `${b.beds} bed` : 'Studio'}</span>
           <strong>{number(b.net, 1)}%</strong>
         </li>
       {/each}
-      <li class="mk-note">Yield after service charge, by size</li>
     </ul>
   </section>
 
@@ -111,7 +112,7 @@
         <thead>
           <tr>
             {#each COLUMNS as c}
-              <th scope="col" aria-sort={sort === c.key ? (down ? 'descending' : 'ascending') : undefined}>
+              <th scope="col" class:wide={c.wide} aria-sort={sort === c.key ? (down ? 'descending' : 'ascending') : undefined}>
                 <button type="button" on:click={() => sortBy(c.key)}>
                   {c.label}<span aria-hidden="true">{sort === c.key ? (down ? '↓' : '↑') : ''}</span>
                 </button>
@@ -122,12 +123,15 @@
         <tbody>
           {#each areas as a (a.name)}
             <tr>
-              <th scope="row">{a.name}</th>
+              <th scope="row">
+                {a.name}
+                <span class="under">Rent {formatAed(a.rent)} · charge {formatAed(a.charge)} · {number(a.sales)} sales</span>
+              </th>
               <td>{formatAed(a.price)}</td>
-              <td>{formatAed(a.rent)}</td>
+              <td class="wide">{formatAed(a.rent)}</td>
               <td>{number(a.net, 1)}%</td>
-              <td>{formatAed(a.charge)}</td>
-              <td>{number(a.sales)}</td>
+              <td class="wide">{formatAed(a.charge)}</td>
+              <td class="wide">{number(a.sales)}</td>
             </tr>
           {:else}
             <tr><td colspan={COLUMNS.length}>No area with that name.</td></tr>
@@ -271,7 +275,7 @@
   }
 
   dt,
-  .mk-note {
+  .by-size {
     font-size: 0.85rem;
     opacity: 0.88;
   }
@@ -291,7 +295,7 @@
     list-style: none;
   }
 
-  li:not(.mk-note) {
+  li:not(.by-size) {
     display: flex;
     justify-content: space-between;
     padding-bottom: 0.45rem;
@@ -351,6 +355,35 @@
     text-align: start;
     font-weight: 600;
     color: var(--ad-ink);
+  }
+
+  .under {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .wide {
+      display: none;
+    }
+
+    th,
+    td {
+      padding-inline: 0.5rem;
+    }
+
+    th:first-child {
+      padding-inline-start: 0;
+      white-space: normal;
+    }
+
+    .under {
+      display: block;
+      margin-top: 0.125rem;
+      font-size: 0.8rem;
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--ad-muted);
+    }
   }
 
   thead th {

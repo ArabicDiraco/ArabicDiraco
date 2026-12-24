@@ -66,7 +66,7 @@
 />
 
 <div class="au-page">
-  <a href="/radio" class="ad-back">Back to Radio</a>
+  <a href="/radio" class="ad-back">Radio</a>
 
   {#if !station.isLive}
     <p class="ad-alert" role="status">This station was silent the last time we listened. You can try it; often it is back after a while.</p>

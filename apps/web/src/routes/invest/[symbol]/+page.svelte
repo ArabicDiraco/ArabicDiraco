@@ -53,7 +53,7 @@
 <SeoHead title="{i.name} ({i.symbol}) — Practice investing — Arabic Diraco" description="Simulated practice price and chart of {i.name} ({i.symbol}). No real money is involved." />
 
 <div class="au-page">
-  <a class="back" href="/invest">← Practice market</a>
+  <a class="ad-back" href="/invest">Practice market</a>
 
   <header class="head">
     <AssetMark kind="stock" symbol={i.symbol} size={56} />
@@ -157,19 +157,6 @@
 </div>
 
 <style>
-  .back {
-    display: inline-block;
-    margin-bottom: 1rem;
-    color: var(--ad-muted);
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .back:hover {
-    color: var(--ad-navy);
-  }
-
   .head {
     display: flex;
     align-items: center;

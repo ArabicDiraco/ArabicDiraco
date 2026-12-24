@@ -108,7 +108,7 @@
   }
 
   .mt-online {
-    color: #138a4b;
+    color: var(--mk-up);
     font-weight: 600;
   }
 

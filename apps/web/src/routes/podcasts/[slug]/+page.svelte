@@ -46,7 +46,7 @@
 />
 
 <div class="au-page">
-  <a href="/podcasts" class="ad-back">Back to Podcasts</a>
+  <a href="/podcasts" class="ad-back">Podcasts</a>
 
   <header class="show">
     <div class="show-art"><CoverArt title={podcast.title} image={showCover(podcast)} size={480} /></div>

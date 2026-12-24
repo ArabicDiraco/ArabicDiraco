@@ -17,7 +17,7 @@
 <SeoHead title="{c.name} ({c.symbol}) price — Markets — Arabic Diraco" description="{c.name} price, chart and market figures." image={c.image ?? undefined} />
 
 <div class="au-page">
-  <a class="ad-back" href="/markets">← Markets</a>
+  <a class="ad-back" href="/markets">Markets</a>
 
   <header class="head">
     <AssetMark kind="crypto" symbol={c.symbol} image={c.image} size={56} />

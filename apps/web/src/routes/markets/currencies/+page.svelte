@@ -19,7 +19,7 @@
 />
 
 <div class="au-page">
-  <a class="ad-back" href="/markets">← Markets</a>
+  <a class="ad-back" href="/markets">Markets</a>
 
   <header class="au-hero">
     <div>
@@ -177,6 +177,11 @@
     .name {
       display: block;
       font-size: 0.8125rem;
+    }
+
+    .mk-table th,
+    .mk-table td:first-child {
+      white-space: normal;
     }
   }
 </style>

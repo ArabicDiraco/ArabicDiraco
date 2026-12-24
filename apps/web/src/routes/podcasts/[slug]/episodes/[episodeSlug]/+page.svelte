@@ -41,7 +41,7 @@
 />
 
 <div class="au-page">
-  <a href={showHref(podcast)} class="ad-back">Back to <bdi>{podcast.title}</bdi></a>
+  <a href={showHref(podcast)} class="ad-back"><bdi>{podcast.title}</bdi></a>
 
   <div class="player-wrap">
     <PlayerPanel

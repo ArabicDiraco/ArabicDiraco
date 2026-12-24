@@ -101,6 +101,12 @@ export interface AssetRow {
   volume?: number | null;
   sector?: string | null;
   sparkline?: number[];
+  /** The price is made up, for practising. */
+  practice?: boolean;
+  /** Trading in it is stopped for a moment. */
+  halted?: boolean;
+  /** "Coin", "Stock" or "Fund", for a list with all of them. */
+  label?: string;
   href: string;
   watched: boolean;
 }

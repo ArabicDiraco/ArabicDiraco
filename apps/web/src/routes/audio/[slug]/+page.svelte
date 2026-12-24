@@ -56,7 +56,7 @@
 />
 
 <div class="au-page">
-  <a href="/audio" class="ad-back">All recordings</a>
+  <a href="/audio" class="ad-back">Audio</a>
 
   <header class="rec">
     <div class="rec-art"><CoverArt title={coverTitle(track.title)} image={track.coverImageUrl} tone={recordingTone(track.title)} size={480} /></div>

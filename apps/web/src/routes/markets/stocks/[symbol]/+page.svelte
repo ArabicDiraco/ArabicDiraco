@@ -19,7 +19,7 @@
 <SeoHead title="{data.name} ({data.symbol}) — Markets — Arabic Diraco" description="Price, chart and company profile of {data.name} ({data.symbol})." />
 
 <div class="au-page">
-  <a class="ad-back" href="/markets">← Markets</a>
+  <a class="ad-back" href="/markets">Markets</a>
 
   <header class="head">
     <AssetMark kind="stock" symbol={data.symbol} size={56} />

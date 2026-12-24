@@ -5,32 +5,15 @@
   import AssetTable from '$components/markets/AssetTable.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
   import Sparkline from '$components/markets/Sparkline.svelte';
-  import WatchButton from '$components/markets/WatchButton.svelte';
   import { simInstruments } from '$lib/invest/simMarket';
   import { deviceWatchlist } from '$lib/markets/deviceWatchlist';
   import { amountText, convert, goldGram, ratesTime } from '$lib/markets/currencies';
   import { formatPercent, formatPrice, tradingDay, trend } from '$lib/markets/format';
+  import { practiceRow } from '$lib/markets/practiceRow';
+  import type { AssetRow } from '$lib/markets/types';
   import type { BrokerageInstrument } from '@arabicdiraco/sdk';
 
   export let data;
-
-  interface UnifiedAsset {
-    key: string;
-    kind: 'crypto' | 'stock';
-    watchId: string;
-    symbol: string;
-    name: string;
-    href: string;
-    image?: string;
-    price: number | null;
-    changePercent: number | null;
-    sector: string;
-    typeLabel: 'Coin' | 'Stock' | 'ETF';
-    /** The price is made up, for practising. */
-    practice?: boolean;
-    watched: boolean;
-    halted?: boolean;
-  }
 
   let query = '';
   let filter = 'all';
@@ -53,42 +36,12 @@
   let now = 0;
   // Without an API the browser works out the same practice prices itself.
   $: instruments = (data.onDevice && now ? simInstruments(now) : (data.instruments ?? [])) as BrokerageInstrument[];
-  $: allCoins = data.allCoins ?? [];
+  $: stockAssets = instruments.map((i) => practiceRow(i, watchedSet));
+  $: cryptoAssets = (data.allCoins ?? []).map<AssetRow>((c) => ({ ...c, sector: 'Crypto', label: 'Coin' }));
 
-  $: stockAssets = instruments.map<UnifiedAsset>((i) => ({
-    key: `stock:${i.id}`,
-    kind: 'stock',
-    watchId: i.symbol,
-    symbol: i.symbol,
-    name: i.name,
-    href: `/invest/${i.symbol}`,
-    price: i.quote?.price ?? null,
-    changePercent: i.quote?.changePercent ?? null,
-    sector: i.sector ?? 'Equities',
-    typeLabel: i.kind === 'etf' ? 'ETF' : 'Stock',
-    practice: true,
-    watched: watchedSet.has(`stock:${i.symbol}`),
-    halted: i.status === 'halted'
-  }));
-
-  $: cryptoAssets = allCoins.map<UnifiedAsset>((c) => ({
-    key: `crypto:${c.id}`,
-    kind: 'crypto',
-    watchId: c.id,
-    symbol: c.ticker,
-    name: c.name,
-    href: c.href,
-    image: c.image ?? undefined,
-    price: c.price,
-    changePercent: c.changePercent,
-    sector: 'Crypto',
-    typeLabel: 'Coin',
-    watched: c.watched
-  }));
-
-  // Combined unified market list: interleave top crypto and normal stocks/ETFs so both appear together in "All"
+  // By turns, so that "All" begins with both.
   $: unifiedAssets = (() => {
-    const out: UnifiedAsset[] = [];
+    const out: AssetRow[] = [];
     const max = Math.max(cryptoAssets.length, stockAssets.length);
     for (let idx = 0; idx < max; idx++) {
       if (idx < stockAssets.length) out.push(stockAssets[idx]);
@@ -98,6 +51,12 @@
   })();
 
   $: sectors = [...new Set(instruments.map((i) => i.sector).filter((s): s is string => !!s))].sort();
+  $: filters = [
+    { key: 'all', name: `All (${unifiedAssets.length})` },
+    { key: 'crypto', name: `Coins (${cryptoAssets.length})` },
+    { key: 'stocks', name: `Stocks and funds (${stockAssets.length})` },
+    ...sectors.map((s) => ({ key: s, name: s }))
+  ];
   $: needle = query.trim().toLowerCase();
 
   $: filteredAssets = unifiedAssets.filter((a) => {
@@ -107,19 +66,12 @@
       (filter === 'stocks' && a.kind === 'stock') ||
       (a.kind === 'stock' && a.sector === filter);
     const matchesQuery =
-      !needle ||
-      a.symbol.toLowerCase().includes(needle) ||
-      a.name.toLowerCase().includes(needle) ||
-      a.sector.toLowerCase().includes(needle) ||
-      a.typeLabel.toLowerCase().includes(needle);
+      !needle || `${a.ticker} ${a.name} ${a.sector} ${a.label}`.toLowerCase().includes(needle);
     return matchesFilter && matchesQuery;
   });
 
   // Only real prices run along here; practice prices are always marked as such.
-  $: tickerItems = [
-    ...cryptoAssets.slice(0, 12),
-    ...[...data.gainers, ...data.losers].map((q) => ({ key: `real:${q.id}`, symbol: q.ticker, href: q.href, price: q.price, changePercent: q.changePercent }))
-  ];
+  $: tickerItems = [...cryptoAssets.slice(0, 12), ...data.gainers, ...data.losers];
   $: pricedUnified = unifiedAssets.filter((a) => a.changePercent != null && !a.halted);
   $: risingToday = [...pricedUnified].sort((a, b) => (b.changePercent ?? 0) - (a.changePercent ?? 0)).slice(0, 4);
   $: fallingToday = [...pricedUnified].sort((a, b) => (a.changePercent ?? 0) - (b.changePercent ?? 0)).slice(0, 4);
@@ -266,7 +218,7 @@
     </div>
 
     <p class="sim" role="note">
-      Coins have their real price, from CoinGecko. Stocks and funds marked <span class="type-pill">Practice</span> have a
+      Coins have their real price, from CoinGecko. Stocks and funds marked <span class="mk-tag">Practice</span> have a
       made-up price: you buy and sell them with practice money, to learn how it works.
     </p>
 
@@ -275,10 +227,10 @@
         <div class="ticker-track">
           {#each [0, 1] as copy}
             <ul aria-hidden={copy === 1 ? 'true' : undefined}>
-              {#each tickerItems as item (item.key)}
+              {#each tickerItems as item (item.kind + item.id)}
                 <li>
                   <a href={item.href} tabindex={copy === 1 ? -1 : undefined}>
-                    <strong>{item.symbol}</strong>
+                    <strong>{item.ticker}</strong>
                     <span>{formatPrice(item.price)}</span>
                     <span class="mk-{trend(item.changePercent)}">{formatPercent(item.changePercent)}</span>
                   </a>
@@ -296,12 +248,12 @@
           <section aria-label={group.title}>
             <h3 class="inv-movers-title">{group.title}</h3>
             <ul>
-              {#each group.list as item (item.key)}
+              {#each group.list as item (item.kind + item.id)}
                 <li>
                   <a href={item.href}>
-                    <AssetMark kind={item.kind} symbol={item.symbol} image={item.image} size={32} />
+                    <AssetMark kind={item.kind} symbol={item.ticker} image={item.image} size={32} />
                     <span class="mv-name">
-                      <strong>{item.symbol} <small class="type-pill">{item.practice ? 'Practice' : item.typeLabel}</small></strong>
+                      <strong>{item.ticker} <small class="mk-tag">{item.practice ? 'Practice' : item.label}</small></strong>
                       <span>{item.name}</span>
                     </span>
                     <span class="mv-num">
@@ -325,12 +277,9 @@
         placeholder="Search a coin, stock or fund"
         aria-label="Search a coin, stock or fund"
       />
-      <div class="chips" role="radiogroup" aria-label="Market category">
-        <button type="button" role="radio" aria-checked={filter === 'all'} on:click={() => (filter = 'all')}>All ({unifiedAssets.length})</button>
-        <button type="button" role="radio" aria-checked={filter === 'crypto'} on:click={() => (filter = 'crypto')}>Coins ({cryptoAssets.length})</button>
-        <button type="button" role="radio" aria-checked={filter === 'stocks'} on:click={() => (filter = 'stocks')}>Stocks and funds ({stockAssets.length})</button>
-        {#each sectors as s}
-          <button type="button" role="radio" aria-checked={filter === s} on:click={() => (filter = s)}>{s}</button>
+      <div class="ad-chips" role="group" aria-label="What to show">
+        {#each filters as f (f.key)}
+          <button type="button" class="ad-chip" class:active={filter === f.key} aria-pressed={filter === f.key} on:click={() => (filter = f.key)}>{f.name}</button>
         {/each}
       </div>
     </div>
@@ -341,43 +290,7 @@
         {unifiedAssets.length ? 'Try another name, or choose All.' : 'Please try again in a few minutes.'}
       </div>
     {:else}
-      <div class="wrap">
-        <table class="mk-table">
-          <caption class="sr-only">Coins with their real price, and practice stocks and funds</caption>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Price</th>
-              <th scope="col">24 hours</th>
-              <th scope="col" class="mk-hide-sm">Sector</th>
-              <th scope="col" class="mk-hide-sm">Kind</th>
-              <th scope="col" class="watch-col"><span class="sr-only">Watchlist</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each filteredAssets as item (item.key)}
-              <tr>
-                <td>
-                  <a class="mk-asset" href={item.href}>
-                    <AssetMark kind={item.kind} symbol={item.symbol} image={item.image} size={36} />
-                    <span class="mk-asset-text">
-                      <strong>{item.symbol}{#if item.halted} <span class="halt">Halted</span>{/if}</strong>
-                      <span>{#if item.practice}<b class="practice">Practice</b> · {/if}{item.name}</span>
-                    </span>
-                  </a>
-                </td>
-                <td class="mk-num-strong">{formatPrice(item.price)}</td>
-                <td class="mk-{trend(item.changePercent)}">{formatPercent(item.changePercent)}</td>
-                <td class="mk-hide-sm muted">{item.sector}</td>
-                <td class="mk-hide-sm muted">{item.typeLabel}</td>
-                <td class="watch-col">
-                  <WatchButton kind={item.kind} symbol={item.watchId} name={item.name} watched={item.watched} compact />
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
+      <AssetTable rows={filteredAssets} caption="Coins with their real price, and practice stocks and funds" columns={['sector', 'kind']} />
     {/if}
   </section>
 
@@ -406,11 +319,6 @@
   .acct {
     flex: none;
     align-self: center;
-  }
-
-  .watch-col {
-    width: 3rem;
-    text-align: right;
   }
 
   .indices {
@@ -702,16 +610,6 @@
     font-size: 0.95rem;
   }
 
-  .type-pill {
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    background: var(--ad-fill);
-    color: var(--ad-muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
   .mv-name span {
     font-size: 0.8125rem;
     color: var(--ad-muted);
@@ -753,65 +651,6 @@
   .search:focus-visible {
     outline: 2px solid var(--ad-sky);
     outline-offset: 1px;
-  }
-
-  .chips {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 0.125rem;
-  }
-
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-
-  .chips button {
-    flex: none;
-    height: 2.25rem;
-    padding: 0 0.95rem;
-    border: 0;
-    border-radius: 999px;
-    background: var(--ad-fill);
-    color: var(--ad-ink);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .chips button:hover {
-    background: var(--ad-fill-hover);
-  }
-
-  .chips button[aria-checked='true'] {
-    background: var(--ad-navy);
-    color: #ffffff;
-  }
-
-  .wrap {
-    position: relative;
-    overflow-x: auto;
-  }
-
-  .practice {
-    font-weight: 600;
-    color: var(--ad-text);
-  }
-
-  .muted {
-    color: var(--ad-muted);
-  }
-
-  .halt {
-    margin-left: 0.25rem;
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    background: var(--ad-band);
-    color: var(--ad-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
   }
 
   .how ol {

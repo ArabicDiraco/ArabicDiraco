@@ -13,7 +13,7 @@
 <SeoHead title="Your watchlist — Markets — Arabic Diraco" description="The stocks and coins you follow." />
 
 <div class="au-page">
-  <a class="ad-back" href="/markets">← Markets</a>
+  <a class="ad-back" href="/markets">Markets</a>
 
   <header class="au-hero">
     <div>
@@ -39,7 +39,7 @@
     {#if stocks.length}
       <section aria-labelledby="ws-h">
         <div class="au-section-head"><h2 class="au-section-title" id="ws-h">Stocks</h2></div>
-        <AssetTable rows={stocks} caption="Stocks you follow" columns={['volume']} />
+        <AssetTable rows={stocks} caption="Stocks you follow" columns={stocks.some((r) => r.practice) ? ['sector'] : ['volume']} />
       </section>
     {/if}
     {#if coins.length}
@@ -49,8 +49,12 @@
       </section>
     {/if}
     <p class="mk-note">
-      Tap a star to remove an item. Coins refresh every few minutes; stocks that open in the practice market have practice prices, others the close of the
-      latest trading day.
+      Tap a star to remove it. {#if coins.length}The prices of coins are real and a few minutes old at most.{/if}
+      {#if stocks.some((r) => r.practice)}
+        A price marked Practice is made up, to <a href="/invest">practise investing</a>.
+      {:else if stocks.length}
+        Stocks have the close of the last trading day.
+      {/if}
     </p>
   {/if}
   {#if data.onDevice && !loading}<p class="mk-note">Your watchlist is kept in this browser only.</p>{/if}

@@ -502,6 +502,12 @@ a.arabicdiraco-link:hover {
   text-decoration: none;
 }
 
+/* The arrow comes from here, so a link says only where it goes ("Markets"). Screen readers skip it. */
+.ad-back::before {
+  content: '← ';
+  content: '← ' / '';
+}
+
 .ad-back:hover {
   text-decoration: underline;
 }
@@ -1269,7 +1275,7 @@ a.ad-card:hover {
 
 /* ---------- Markets (stocks, crypto, watchlist) ---------- */
 :root {
-  --mk-up: #138a4b;
+  --mk-up: #107a43;
   --mk-down: #c8372d;
 }
 
@@ -1386,6 +1392,16 @@ a.ad-card:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 16rem;
+}
+
+.mk-tag {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--ad-fill);
+  color: var(--ad-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
 .mk-num-strong {

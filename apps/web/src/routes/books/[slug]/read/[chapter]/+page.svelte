@@ -565,4 +565,15 @@
       padding-top: 2rem;
     }
   }
+
+  @media (max-width: 370px) {
+    .tool {
+      min-width: 1.875rem;
+      padding: 0 0.25rem;
+    }
+
+    .chapters .tool {
+      padding: 0 0.75rem;
+    }
+  }
 </style>

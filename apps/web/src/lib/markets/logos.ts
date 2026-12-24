@@ -7,11 +7,14 @@ import type { AssetKind } from './types';
  */
 const DEFAULT_PUBLISHABLE_KEY = 'pk_YduLGPUOQXWS_vdhm52BAA';
 
+/** Tickers for which logo.dev has the logo of another company. */
+const BY_WEBSITE: Record<string, string> = { 'BRK.B': 'berkshirehathaway.com' };
+
 export function logoUrl(kind: AssetKind, ticker: string, size: number): string | null {
   const token = env.PUBLIC_LOGODEV_KEY || DEFAULT_PUBLISHABLE_KEY;
   const sym = ticker.trim().toUpperCase();
   if (!token || !/^[A-Z0-9.\-_]{1,20}$/.test(sym)) return null;
-  const path = kind === 'stock' ? `ticker/${sym}` : `crypto/${sym}`;
+  const path = kind === 'stock' ? (BY_WEBSITE[sym] ?? `ticker/${sym}`) : `crypto/${sym}`;
   // twice the shown size for sharp logos on high-density screens; 404 instead of a monogram,
   // so the next source (or the initials tile) takes over when logo.dev has no logo
   const px = Math.min(Math.max(Math.round(size * 2), 32), 256);

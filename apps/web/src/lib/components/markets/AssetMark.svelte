@@ -2,13 +2,13 @@
   import { logoUrl } from '$lib/markets/logos';
   import type { AssetKind } from '$lib/markets/types';
 
-  /** Logo of a stock or coin: logo.dev first, then the provider's image, then a ticker tile. */
+  /** Logo of a stock (logo.dev) or coin (the picture that comes with its price, then logo.dev); without one a tile with its letters. */
   export let symbol: string;
   export let kind: AssetKind = 'stock';
   export let image: string | null | undefined = null;
   export let size = 40;
 
-  $: sources = [logoUrl(kind, symbol, size), image].filter((s): s is string => !!s);
+  $: sources = (kind === 'crypto' ? [image, logoUrl(kind, symbol, size)] : [logoUrl(kind, symbol, size), image]).filter((s): s is string => !!s);
   let failed = 0;
   // start again when the asset changes
   $: symbol, kind, image, (failed = 0);
@@ -24,7 +24,7 @@
   }
 
   $: label = symbol.replace(/[^A-Z0-9]/gi, '').slice(0, symbol.length > 4 ? 3 : 4).toUpperCase();
-  const tints = ['#0e2a3f', '#4d74a4', '#6295d1', '#2f7d6d', '#a2603a', '#7b5ea7'];
+  const tints = ['#0e2a3f', '#4d74a4', '#3f74b5', '#2f7d6d', '#a2603a', '#7b5ea7'];
   $: tint = tints[[...symbol].reduce((n, c) => n + c.charCodeAt(0), 0) % tints.length];
 </script>
 

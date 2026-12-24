@@ -6,10 +6,13 @@
   export let data;
 </script>
 
-<SeoHead title="Stocks — Markets — Arabic Diraco" description="Prices of the biggest US companies, with charts and company profiles." />
+<SeoHead
+  title="Stocks — Markets — Arabic Diraco"
+  description={data.practice ? 'The biggest US companies and index funds, to practise investing with made-up prices.' : 'Prices of the biggest US companies, with charts and company profiles.'}
+/>
 
 <div class="au-page">
-  <a class="ad-back" href="/markets">← Markets</a>
+  <a class="ad-back" href="/markets">Markets</a>
 
   <header class="au-hero">
     <div>
@@ -18,19 +21,25 @@
     </div>
   </header>
 
-  {#if !data.q}
-    <ul class="sectors" aria-label="Sectors">
-      <li><a class="sector" class:on={!data.sector} href="/markets/stocks">All</a></li>
-      {#each data.sectors as s}
-        <li><a class="sector" class:on={data.sector === s} href="/markets/stocks?sector={encodeURIComponent(s)}">{s}</a></li>
-      {/each}
-    </ul>
+  {#if data.practice}
+    <p class="sim" role="note">
+      Real stock prices are not here yet. These are the prices of <a href="/invest">practice investing</a>: made up, and moving like real
+      ones. You buy and sell with practice money, to learn how it works.
+    </p>
   {/if}
 
-  <section aria-labelledby="list-h">
+  {#if !data.q}
+    <nav class="ad-chips" aria-label="Sectors">
+      {#each ['', ...data.sectors] as s (s)}
+        <a class="ad-chip" href="/markets/stocks{s ? `?sector=${encodeURIComponent(s)}` : ''}" aria-current={data.sector === s ? 'page' : undefined} data-sveltekit-noscroll>{s || 'All'}</a>
+      {/each}
+    </nav>
+  {/if}
+
+  <section class="list" aria-labelledby="list-h">
     <div class="au-section-head">
       <h2 class="au-section-title" id="list-h">
-        {#if data.q}Results for “{data.q}”{:else if data.sector}{data.sector}{:else}Most followed{/if}
+        {#if data.q}Results for “{data.q}”{:else if data.sector}{data.sector}{:else}Companies and funds{/if}
       </h2>
       {#if data.q}<a class="au-see-all" href="/markets/stocks">All stocks</a>{/if}
     </div>
@@ -40,42 +49,24 @@
     {:else if data.rows.length === 0}
       <p class="mk-empty"><strong>No stocks found</strong>Try a company name such as “Apple” or a ticker such as “AAPL”.</p>
     {:else}
-      <AssetTable rows={data.rows} caption="Stocks" columns={['volume']} />
+      <AssetTable rows={data.rows} caption="Stocks" columns={data.practice ? ['sector', 'kind'] : ['volume']} />
       {#if data.asOf}<p class="mk-note">Close of {tradingDay(data.asOf)}. Day change compared with the close the trading day before.</p>{/if}
     {/if}
   </section>
 </div>
 
 <style>
-  .sectors {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0 0 2rem;
-    padding: 0;
-    list-style: none;
+  .sim {
+    max-width: 44rem;
+    margin: 0 0 1.75rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--radius-lg);
+    background: var(--ad-band);
+    font-size: 0.9375rem;
+    line-height: 1.55;
   }
 
-  .sector {
-    display: inline-flex;
-    align-items: center;
-    height: 2.25rem;
-    padding: 0 0.95rem;
-    border: 1px solid var(--ad-line);
-    border-radius: 999px;
-    color: var(--ad-navy);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .sector:hover {
-    border-color: var(--ad-palm);
-  }
-
-  .sector.on {
-    border-color: var(--ad-navy);
-    background: var(--ad-navy);
-    color: #fff;
+  .list {
+    margin-top: 2rem;
   }
 </style>

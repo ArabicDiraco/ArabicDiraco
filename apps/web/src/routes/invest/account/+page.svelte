@@ -117,7 +117,7 @@
 <SeoHead title="Your practice account — Arabic Diraco" description="Your practice portfolio: practice money, simulated orders and holdings." />
 
 <div class="au-page">
-  <a class="back" href="/invest">← Practice market</a>
+  <a class="ad-back" href="/invest">Practice market</a>
 
   <header class="head">
     <div>
@@ -396,19 +396,6 @@
 <style>
   .ad-field p {
     margin: 0;
-  }
-
-  .back {
-    display: inline-block;
-    margin-bottom: 1rem;
-    color: var(--ad-muted);
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .back:hover {
-    color: var(--ad-navy);
   }
 
   .head {

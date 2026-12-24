@@ -52,7 +52,7 @@
 />
 
 <div class="page">
-  <a href="/books" class="ad-back">All books</a>
+  <a href="/books" class="ad-back">Books</a>
 
   <header>
     <div class="cover"><BookCover title={book.title} {author} image={book.coverImageUrl} /></div>

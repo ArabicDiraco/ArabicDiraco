@@ -1,4 +1,7 @@
+import type { ArabicDiracoClient } from '@arabicdiraco/sdk';
+import { practiceRow } from '$lib/markets/practiceRow';
 import { assetHref, type AssetRow } from '$lib/markets/types';
+import { practiceInstruments } from '$lib/server/invest/practice';
 import { getCoins, getTopCoins, searchCoins } from './crypto';
 import { coinRow, stockRow } from './rows';
 import { getCatalogQuotes, getStockQuotes, searchStocks } from './stocks';
@@ -18,6 +21,16 @@ export async function listStocks(q: string, sector: string, watched: Set<string>
       : { kind: 'stock', id: h.symbol, ticker: h.symbol, name: h.name, image: null, price: null, changePercent: null, href: assetHref('stock', h.symbol), watched: watched.has(`stock:${h.symbol}`) };
   });
   return { rows, asOf: [...quotes.values()][0]?.asOf ?? null };
+}
+
+/** The companies and funds to practise with. Their prices are made up: only for a page that says so. */
+export async function listPracticeStocks(api: ArabicDiracoClient, q: string, sector: string, watched: Set<string>) {
+  const all = (await practiceInstruments(api)).filter((i) => i.status !== 'delisted').map((i) => practiceRow(i, watched));
+  const needle = q.toLowerCase();
+  return {
+    rows: all.filter((r) => (needle ? `${r.ticker} ${r.name}`.toLowerCase().includes(needle) : !sector || r.sector === sector)),
+    sectors: [...new Set(all.map((r) => r.sector).filter((s): s is string => !!s))]
+  };
 }
 
 /** The top coins, or what a search finds, with prices. */

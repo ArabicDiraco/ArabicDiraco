@@ -14,6 +14,7 @@ import { canLogIn } from '$lib/server/loginWays';
 import type { PracticeAccess } from '$lib/invest/access';
 import type { TicketInput } from '$lib/invest/ticket';
 import { catalogEntry } from '$lib/markets/catalog';
+import { stocksAvailable } from '$lib/server/markets/stocks';
 import { isWatched } from '$lib/server/markets/watchlist';
 
 export const load: PageServerLoad = async ({ params, url, locals, depends, setHeaders }) => {
@@ -44,7 +45,7 @@ export const load: PageServerLoad = async ({ params, url, locals, depends, setHe
     symbol,
     detail,
     watched,
-    realMarket: catalogEntry(symbol) ? `/markets/stocks/${encodeURIComponent(symbol)}` : null,
+    realMarket: stocksAvailable() && catalogEntry(symbol) ? `/markets/stocks/${encodeURIComponent(symbol)}` : null,
     signedIn: !!locals.user,
     canLogIn: canLogIn(),
     diracoBank,

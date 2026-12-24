@@ -8,7 +8,7 @@
 <SeoHead title="Crypto — Markets — Arabic Diraco" description="Live prices of the top 50 cryptocurrencies by market cap, with charts." />
 
 <div class="au-page">
-  <a class="ad-back" href="/markets">← Markets</a>
+  <a class="ad-back" href="/markets">Markets</a>
 
   <header class="au-hero">
     <div>

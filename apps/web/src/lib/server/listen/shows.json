@@ -1,0 +1,21 @@
+[
+  {"slug": "trending-middle-east", "feed": "https://feed.podbean.com/thenationalnewstrendingmiddleeast/feed.xml", "category": "News"},
+  {"slug": "fnjan", "feed": "https://files.hosting.thmanyah.com/podcasts/89/1713955813943-768/rss-feed.rss", "category": "Culture"},
+  {"slug": "beyond-the-headlines", "feed": "https://feed.podbean.com/thenationalnewsbeyondtheheadlines/feed.xml", "category": "News"},
+  {"slug": "business-breakfast", "feed": "https://feeds.simplecast.com/tcFVyDap", "category": "Business"},
+  {"slug": "swalif-business", "feed": "https://files.hosting.thmanyah.com/podcasts/71/1711997528372-292/rss-feed.rss", "category": "Business"},
+  {"slug": "the-take", "feed": "https://www.omnycontent.com/d/playlist/9c074afa-3313-47e8-b802-a9f900789975/09af2160-238f-48b2-b20b-ad4b00ebd8e7/b86dddc1-67a5-41c2-a13c-ad4b00ebd8f5/podcast.rss", "category": "News"},
+  {"slug": "culture-bites", "feed": "https://feed.podbean.com/culturebites/feed.xml", "category": "Culture"},
+  {"slug": "dubai-property-podcast", "feed": "https://feed.podbean.com/DubaiPropertyPodcast/feed.xml", "category": "Property"},
+  {"slug": "the-inside-brief", "feed": "https://feed.podbean.com/thenationalnewstheinsidebrief/feed.xml", "category": "Business"},
+  {"slug": "startup-spotlights", "feed": "https://rss.buzzsprout.com/2374388.rss", "category": "Business"},
+  {"slug": "socrates", "feed": "https://files.hosting.thmanyah.com/podcasts/87/1713892895500-429/rss-feed.rss", "category": "News"},
+  {"slug": "unchained", "feed": "https://feeds.megaphone.fm/LSHML4761942757", "category": "Crypto"},
+  {"slug": "business-extra", "feed": "https://feed.podbean.com/thenationalnewsbusinessextra/feed.xml", "category": "Business"},
+  {"slug": "afikra", "feed": "https://feeds.simplecast.com/mQeVlZL1", "category": "Culture"},
+  {"slug": "cinema-newsletter", "feed": "https://files.hosting.thmanyah.com/podcasts/133/1717599484698-169/rss-feed.rss", "category": "Culture", "website": "https://thmanyah.com/"},
+  {"slug": "tell-me-why", "feed": "https://rss.buzzsprout.com/1942178.rss", "category": "News"},
+  {"slug": "curious-universe", "feed": "https://feeds.megaphone.fm/NATIONALAERONAUTICSANDSPACEADMINISTRATION8162188566", "category": "Science"},
+  {"slug": "houston-we-have-a-podcast", "feed": "https://feeds.megaphone.fm/NATIONALAERONAUTICSANDSPACEADMINISTRATION1776343825", "category": "Science"},
+  {"slug": "kerning-cultures", "feed": "https://feeds.acast.com/public/shows/647e1597fd4cb90011c317b1", "category": "Culture"}
+]

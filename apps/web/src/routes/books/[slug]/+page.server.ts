@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { audioHref } from '$lib/listen';
+import { recordingOf } from '$lib/server/listen/recordings';
 import { getContentSocial } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -24,11 +26,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       }))
     ]);
 
+    const recording = recordingOf(book.slug);
     return {
       book,
       chapters,
       progress,
-      social
+      social,
+      // The same book read aloud.
+      listen: recording ? audioHref(recording) : null
     };
   } catch (err: unknown) {
     if ((err as any)?.status === 404) throw err;

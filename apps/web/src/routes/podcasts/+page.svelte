@@ -2,178 +2,159 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import Sticker from '$components/common/Sticker.svelte';
+  import ContinueListening from '$components/audio/ContinueListening.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
+  import PlayRow from '$components/audio/PlayRow.svelte';
+  import { count, episodeCover, episodeHref, episodeTrack, howLong, shortDay, showAuthor, showCover, showHref } from '$lib/listen';
   import type { StickerName } from '$lib/stickers';
-  import type { Podcast } from '@arabicdiraco/sdk';
 
   export let data;
 
-  const categories: { name: string; key: string; sticker: StickerName }[] = [
-    { name: 'News & Politics', key: 'News', sticker: 'news' },
-    { name: 'Business', key: 'Business', sticker: 'markets' },
-    { name: 'Technology', key: 'Technology', sticker: 'technology' },
-    { name: 'Culture & Arts', key: 'Culture', sticker: 'oud' },
-    { name: 'Science', key: 'Science', sticker: 'science' }
-  ];
+  const stickers: Record<string, StickerName> = {
+    News: 'news',
+    Business: 'markets',
+    Technology: 'technology',
+    Culture: 'oud',
+    Science: 'science',
+    Property: 'home',
+    Crypto: 'to-the-moon'
+  };
 
-  $: podcasts = (data.podcasts ?? []) as Podcast[];
-  $: filtered = !!data.selectedCategory || !!data.searchQuery;
-  $: featured = !filtered ? podcasts[0] : undefined;
-  $: popular = filtered ? podcasts : podcasts.slice(1, 5);
-  $: mostListened = [...podcasts].sort((a, b) => (b.subscriberCount ?? 0) - (a.subscriberCount ?? 0)).slice(0, 6);
-  $: totalPages = Math.ceil(data.totalCount / data.pageSize);
-  $: categoryName = categories.find((c) => c.key === data.selectedCategory)?.name ?? data.selectedCategory;
-
-  function author(p: Podcast): string {
-    return p.authorName || p.creatorName || p.creator?.displayName || 'Arabic Diraco';
-  }
-
-  function countIn(key: string): number {
-    return podcasts.filter((p) => p.category === key).length;
-  }
-
-  function plural(n: number, word: string): string {
-    return `${n} ${word}${n === 1 ? '' : 's'}`;
-  }
-
-  function fmtCount(n: number): string {
-    return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${n}`;
-  }
+  $: filtered = !!data.category || !!data.query;
 
   function pageHref(page: number): string {
     const q = new URLSearchParams();
-    if (data.selectedCategory) q.set('category', data.selectedCategory);
-    if (data.searchQuery) q.set('q', data.searchQuery);
-    q.set('page', String(page));
-    return `/podcasts?${q}`;
+    if (data.category) q.set('category', data.category);
+    if (data.query) q.set('q', data.query);
+    if (page > 1) q.set('page', String(page));
+    return `/podcasts${q.size ? `?${q}` : ''}`;
   }
 </script>
 
 <SeoHead
-  title="Podcasts — Arabic Diraco"
-  description="Podcast shows and episodes on Arabic Diraco, by category."
+  title="Podcasts from the Gulf and the world — Arabic Diraco"
+  description="Listen to podcasts from the Emirates, Saudi Arabia and the rest of the world, in English and Arabic: news, business, property, culture and science."
 />
 
 <div class="au-page">
   <header class="au-hero">
     <div>
       <h1 class="au-hero-big">Podcasts</h1>
+      <p class="lead">Shows in English and Arabic. New episodes come in by themselves, and this browser remembers where you stopped.</p>
     </div>
-
   </header>
 
-  {#if featured}
-    <a class="feature" href="/podcasts/{featured.slug}">
+  {#if !filtered && data.page === 1}<ContinueListening type="podcast" most={3} />{/if}
+
+  {#if data.today}
+    {@const show = data.today}
+    <a class="feature" href={showHref(show)}>
       <div class="feature-text">
-        <p class="feature-kicker">Featured show</p>
-        <h2 class="feature-title">{featured.title}</h2>
-        <p class="feature-by">{author(featured)}</p>
-        {#if featured.description}<p class="feature-desc">{featured.description}</p>{/if}
-        <span class="au-pill">
-          <span class="au-pill-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
-          {plural(featured.totalEpisodes, 'episode')}
-        </span>
+        <p class="ad-kicker">Show of the day</p>
+        <h2 class="feature-title" dir="auto">{show.title}</h2>
+        <p class="feature-by" dir="auto">{showAuthor(show)}</p>
+        {#if show.description}<p class="feature-desc" dir="auto">{show.description}</p>{/if}
       </div>
-      <div class="feature-art"><CoverArt title={featured.title} image={featured.coverImageUrl} /></div>
+      <div class="feature-art"><CoverArt title={show.title} image={showCover(show)} size={560} /></div>
     </a>
   {/if}
 
-  <section class="au-section" aria-labelledby="cat-h">
-    <div class="au-section-head">
-      <h2 class="au-section-title" id="cat-h">Top categories</h2>
-      {#if data.selectedCategory}<a class="au-see-all" href="/podcasts">All shows</a>{/if}
-    </div>
-    <div class="cats">
-      {#each categories as cat}
-        <a class="cat" class:active={data.selectedCategory === cat.key} href="/podcasts?category={cat.key}">
-          <span class="cat-art"><Sticker name={cat.sticker} size="78%" /></span>
-          <span class="cat-name">{cat.name}</span>
-          {#if !filtered && countIn(cat.key)}<span class="cat-count">{plural(countIn(cat.key), 'podcast')}</span>{/if}
-        </a>
-      {/each}
-    </div>
-  </section>
+  {#if data.newest.length}
+    <section class="au-section" aria-labelledby="new-h">
+      <div class="au-section-head"><h2 class="au-section-title" id="new-h">New episodes</h2></div>
+      <ul class="au-list">
+        {#each data.newest as { episode, show } (episode.id)}
+          <PlayRow
+            wrap
+            title={episode.title}
+            href={episodeHref(episode, show)}
+            image={episodeCover(episode, show)}
+            by={show.title}
+            details={[shortDay(episode.publishedAtUtc), howLong(episode.durationSeconds)]}
+            track={episodeTrack(episode, show)}
+          />
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
-  {#if podcasts.length === 0}
-    <div class="au-section">
-      <EmptyState
-        sticker="podcast"
-        title={filtered ? 'No matching podcasts' : 'No podcasts yet'}
-        description={data.searchQuery ? `Nothing matches “${data.searchQuery}”. Try another word.` : filtered ? 'There are no shows in this category yet.' : 'New shows appear here as soon as they are published.'}
-      />
-    </div>
-  {:else}
-    <section class="au-section" aria-labelledby="pop-h">
+  {#if data.kinds.length > 1}
+    <section class="au-section" aria-labelledby="cat-h">
       <div class="au-section-head">
-        <h2 class="au-section-title" id="pop-h">
-          {#if data.searchQuery}Results for “{data.searchQuery}”{:else if data.selectedCategory}{categoryName}{:else}Popular podcasts{/if}
+        <h2 class="au-section-title" id="cat-h">What are you in the mood for?</h2>
+        {#if filtered}<a class="au-see-all" href="/podcasts">All shows</a>{/if}
+      </div>
+      <div class="cats" style="--kinds: {data.kinds.length}">
+        {#each data.kinds as kind (kind.name)}
+          {@const active = data.category === kind.name}
+          <a class="cat" class:active aria-current={active ? 'true' : undefined} href="/podcasts?category={encodeURIComponent(kind.name)}" data-sveltekit-noscroll>
+            <span class="cat-art"><Sticker name={stickers[kind.name] ?? 'podcast'} size="78%" /></span>
+            <span class="cat-name">{kind.name}</span>
+            <span class="cat-count">{count(kind.count, 'show')}</span>
+          </a>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#if data.shows.length}
+    <section class="au-section" aria-labelledby="shows-h">
+      <div class="au-section-head">
+        <h2 class="au-section-title" id="shows-h">
+          {#if data.query}{count(data.totalCount, 'show')} for “{data.query}”{:else if data.category}{data.category}{:else}All shows{/if}
         </h2>
+        {#if data.query}<a class="au-see-all" href="/podcasts">All shows</a>{/if}
       </div>
       <div class="cards">
-        {#each popular as p}
-          <article class="card">
-            <a class="card-art" href="/podcasts/{p.slug}" aria-label={p.title}>
-              <CoverArt title={p.title} image={p.coverImageUrl} />
-              <span class="au-pill card-pill">
-                <span class="au-pill-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
-                {plural(p.totalEpisodes, 'episode')}
-              </span>
-            </a>
-            <div class="card-foot">
-              <div class="card-text">
-                <h3 class="card-title"><a href="/podcasts/{p.slug}">{p.title}</a></h3>
-                <p class="card-sub">{p.category || author(p)}</p>
-              </div>
-              <a class="au-round sm" href="/podcasts/{p.slug}" aria-label="Open {p.title}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-              </a>
-            </div>
-          </article>
+        {#each data.shows as p (p.id)}
+          <a class="card" href={showHref(p)}>
+            <CoverArt title={p.title} image={showCover(p)} size={440} />
+            <h3 class="card-title" dir="auto">{p.title}</h3>
+            <p class="card-sub" dir="auto">{showAuthor(p)}</p>
+          </a>
         {/each}
       </div>
     </section>
 
-    {#if !filtered && mostListened.length}
-      <section class="au-section" aria-labelledby="most-h">
-        <div class="au-section-head">
-          <h2 class="au-section-title" id="most-h">Most listened</h2>
-        </div>
-        <ul class="au-list">
-          {#each mostListened as p, i}
-            <li class="au-row">
-              <div class="au-row-art"><CoverArt title={p.title} image={p.coverImageUrl} /></div>
-              <div class="au-row-main">
-                <h3 class="au-row-title"><a href="/podcasts/{p.slug}">{p.title}</a></h3>
-                <p class="au-meta">
-                  <span>{p.category || 'Podcast'}</span><span class="sep"></span><span>{fmtCount(p.subscriberCount ?? 0)} followers</span>
-                </p>
-              </div>
-              <a class="au-round sm" class:ghost={i > 0} href="/podcasts/{p.slug}" aria-label="Listen to {p.title}">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {/if}
-
-    {#if totalPages > 1}
-      <nav class="pagination" aria-label="Podcast pages">
-        {#if data.currentPage > 1}<a href={pageHref(data.currentPage - 1)} class="page-btn">Previous</a>{/if}
-        <span class="page-info">Page {data.currentPage} of {totalPages}</span>
-        {#if data.currentPage < totalPages}<a href={pageHref(data.currentPage + 1)} class="page-btn">Next</a>{/if}
+    {#if data.pages > 1}
+      <nav class="pages" aria-label="More shows">
+        {#if data.page > 1}<a class="ad-btn ad-btn--outline ad-btn--auto" href={pageHref(data.page - 1)}>Previous</a>{/if}
+        <span>Page {data.page} of {data.pages}</span>
+        {#if data.page < data.pages}<a class="ad-btn ad-btn--outline ad-btn--auto" href={pageHref(data.page + 1)}>Next</a>{/if}
       </nav>
     {/if}
+
+    <p class="about">
+      The makers of these shows publish them for every podcast app. The sound comes straight from them. Do you make one yourself, or do
+      you miss a show? <a href="/support#write">Write to us</a>.
+    </p>
+  {:else}
+    <div class="au-section">
+      <EmptyState
+        sticker="podcast"
+        title={filtered ? 'No show like that' : 'No shows right now'}
+        description={filtered ? 'Look through all the shows, or try another word.' : 'The makers of our shows don’t answer at the moment. Try again in a minute.'}
+        actionLabel={filtered ? 'All shows' : 'Listen to the radio'}
+        actionHref={filtered ? '/podcasts' : '/radio'}
+      />
+    </div>
   {/if}
 </div>
 
 <style>
+  .lead {
+    max-width: 34rem;
+    margin: 0.75rem 0 0;
+    line-height: 1.55;
+    color: var(--ad-muted);
+  }
+
   .feature {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
     gap: 2rem;
     align-items: center;
-    padding: 2rem 2.25rem;
+    padding: 1.75rem 2.25rem;
     border-radius: 1rem;
     background: var(--ad-band);
     color: inherit;
@@ -185,40 +166,41 @@
     background: var(--ad-fill-hover);
   }
 
-  .feature-kicker {
+  .feature .ad-kicker {
     margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ad-muted);
   }
 
   .feature-title {
     margin: 0.5rem 0 0;
     font-family: var(--ad-heading-font);
-    font-size: clamp(1.625rem, 3vw, 2.25rem);
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
     font-weight: 800;
+    line-height: 1.15;
+    text-align: left;
     color: var(--ad-navy);
   }
 
   .feature-by {
-    margin: 0.25rem 0 0;
-    font-size: 1rem;
+    margin: 0.375rem 0 0;
+    text-align: left;
     color: var(--ad-muted);
   }
 
   .feature-desc {
-    margin: 1rem 0 1.5rem;
-    max-width: 34rem;
-    font-size: 1rem;
+    display: -webkit-box;
+    max-width: 36rem;
+    margin: 1rem 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     line-height: 1.6;
     color: var(--ad-text);
   }
 
   .cats {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--kinds), minmax(0, 11rem));
     gap: 1.25rem;
   }
 
@@ -249,7 +231,6 @@
   .cat-name {
     margin-top: 0.75rem;
     font-family: var(--ad-heading-font);
-    font-size: 1rem;
     font-weight: 700;
     color: var(--ad-navy);
   }
@@ -261,101 +242,88 @@
 
   .cards {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 2rem 1.5rem;
   }
 
-  .card-art {
-    position: relative;
-    display: block;
-  }
-
-  .card-pill {
-    position: absolute;
-    left: 0.75rem;
-    bottom: 0.75rem;
-  }
-
-  .card-foot {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: 0.875rem;
-  }
-
-  .card-text {
+  .card {
     min-width: 0;
-  }
-
-  .card-title {
-    margin: 0;
-    font-family: var(--ad-heading-font);
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: var(--ad-navy);
-  }
-
-  .card-title a {
     color: inherit;
     text-decoration: none;
   }
 
+  .card-title {
+    display: -webkit-box;
+    margin: 0.75rem 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-family: var(--ad-heading-font);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: left;
+    color: var(--ad-navy);
+  }
+
+  .card:hover .card-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .card-sub {
     margin: 0.25rem 0 0;
+    overflow: hidden;
     font-size: 0.875rem;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--ad-muted);
   }
 
-  .pagination {
+  .pages {
     display: flex;
-    justify-content: center;
     align-items: center;
+    justify-content: center;
     gap: 1rem;
-    margin-top: 3rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--ad-line);
-  }
-
-  .page-btn {
-    padding: 0.5rem 1.25rem;
-    border-radius: 0.5rem;
-    background: var(--ad-band);
-    color: var(--ad-navy);
-    font-weight: 600;
-    font-size: 0.875rem;
-    text-decoration: none;
-  }
-
-  .page-info {
-    font-size: 0.875rem;
+    margin-top: 2.5rem;
     color: var(--ad-muted);
+  }
+
+  .about {
+    max-width: 42rem;
+    margin: 3rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
+  }
+
+  .about a {
+    font-weight: 600;
+    color: var(--ad-palm);
   }
 
   @media (max-width: 900px) {
-    .cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .cats {
       display: flex;
+      margin: 0 calc(-1 * var(--gutter));
+      padding: 0.25rem var(--gutter) 0.75rem;
       overflow-x: auto;
       scrollbar-width: none;
-      margin: 0 -1.25rem;
-      padding: 0.25rem 1.25rem 0.75rem;
     }
 
     .cat {
-      flex: 0 0 8.5rem;
+      flex: 0 0 8rem;
     }
   }
 
   @media (max-width: 640px) {
     .feature {
-      grid-template-columns: minmax(0, 1fr) 7.5rem;
+      grid-template-columns: minmax(0, 1fr) 7rem;
       gap: 1rem;
-      padding: 1.25rem;
       margin-inline: -1.25rem;
+      padding: 1.25rem;
       border-radius: 0;
     }
 
@@ -363,22 +331,13 @@
       display: none;
     }
 
-    .feature-by {
-      margin-bottom: 1rem;
-    }
-
     .cards {
-      gap: 1.25rem 1rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 1rem;
     }
 
     .card-title {
       font-size: 1rem;
-    }
-
-    .card-pill {
-      left: 0.5rem;
-      bottom: 0.5rem;
-      font-size: 0.75rem;
     }
   }
 </style>

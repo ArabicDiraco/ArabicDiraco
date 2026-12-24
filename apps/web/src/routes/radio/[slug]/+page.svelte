@@ -1,78 +1,66 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { onMount, onDestroy } from 'svelte';
+  import { browser } from '$app/environment';
+  import { onDestroy } from 'svelte';
   import SeoHead from '$components/common/SeoHead.svelte';
+  import SaveButton from '$components/social/SaveButton.svelte';
   import ShareButton from '$components/social/ShareButton.svelte';
-  import CoverArt from '$components/audio/CoverArt.svelte';
   import PlayerPanel from '$components/audio/PlayerPanel.svelte';
-  import { createRadioHub } from '$lib/services/signalr';
-  import { playbackController, playerStore, type PlayableTrack } from '$lib/stores/player';
-  import type { RadioStation } from '@arabicdiraco/sdk';
+  import PlayRow from '$components/audio/PlayRow.svelte';
+  import { stationHref, stationTrack } from '$lib/listen';
 
   export let data;
 
   $: station = data.station;
 
-  // Reactive `station` is not set yet while the component starts, so read the initial values from data.
-  let liveListeners = data.station.listenerCount || 0;
-  let currentTrackTitle = data.station.nowPlayingTrack || '';
-  let currentArtist = '';
-  let hubClient: ReturnType<typeof createRadioHub> = null;
+  // What our own stations play now comes in while the page is open; of the others only the station knows.
+  let now: { station: string; title?: string; artist?: string; listeners?: number } = { station: '' };
 
-  onMount(() => {
-    hubClient = createRadioHub({
-      onNowPlaying: (event) => {
-        if (event.stationId === station.id) {
-          currentTrackTitle = event.trackTitle;
-          currentArtist = event.artistName || '';
-        }
-      },
-      onListenerCount: (stationId, count) => {
-        if (stationId === station.id) liveListeners = count;
-      }
-    });
-    hubClient?.joinStation(station.id);
-  });
-
-  onDestroy(() => {
-    if (hubClient) {
-      hubClient.leaveStation(station.id);
-      hubClient.disconnect();
-    }
-  });
-
-  $: nowPlaying = currentArtist ? `${currentArtist} — ${currentTrackTitle}` : currentTrackTitle;
-  $: track = {
-    id: station.id,
-    title: station.name,
-    creator: nowPlaying || station.currentProgram || 'Arabic Diraco Radio',
-    artworkUrl: station.logoUrl,
-    streamUrl: station.streamUrl,
-    type: 'radio',
-    durationSeconds: 0
-  } satisfies PlayableTrack;
-
-  function tuneIn(s: RadioStation) {
-    if ($playerStore.currentTrack?.id === s.id) return playbackController.togglePlay();
-    playbackController.playTrack({
-      id: s.id,
-      title: s.name,
-      creator: s.currentProgram || s.nowPlayingTrack || 'Arabic Diraco Radio',
-      artworkUrl: s.logoUrl,
-      streamUrl: s.streamUrl,
-      type: 'radio',
-      durationSeconds: 0
-    });
+  /** Follows one station; returns how to stop. */
+  function follow(id: string): () => void {
+    let stop = () => {};
+    let gone = false;
+    import('$lib/services/signalr')
+      .then(({ createRadioHub }) => {
+        if (gone) return;
+        const hub = createRadioHub({
+          onNowPlaying: (e) => (now = { ...(now.station === e.stationId ? now : {}), station: e.stationId, title: e.trackTitle, artist: e.artistName }),
+          onListenerCount: (id, listeners) => (now = { ...(now.station === id ? now : {}), station: id, listeners })
+        });
+        hub?.joinStation(id);
+        stop = () => {
+          hub?.leaveStation(id);
+          hub?.disconnect();
+        };
+      })
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+      stop();
+    };
   }
 
-  function listeners(n: number): string {
-    return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${n}`;
+  let unfollow = () => {};
+  $: if (browser && data.apiUrl && !station.website) {
+    unfollow();
+    unfollow = follow(station.id);
   }
+  onDestroy(() => unfollow());
+
+  $: live = now.station === station.id ? now : null;
+  $: playing = live?.title ? [live.artist, live.title].filter(Boolean).join(' — ') : (station.nowPlayingTrack ?? '');
+  $: listeners = live?.listeners ?? station.listenerCount;
+  $: track = { ...stationTrack(station), creator: playing || station.currentProgram || station.genre || 'Radio' };
+  $: facts = [
+    { name: 'Plays', value: station.genre },
+    { name: 'Language', value: station.language },
+    { name: 'Country', value: station.country }
+  ].filter((f) => f.value);
 </script>
 
 <SeoHead
-  title="{station.name} — Live Arabic Diraco Radio"
-  description="Listen live to {station.name}. {station.description || 'Broadcasting 24/7 in real-time audio.'}"
+  title="{station.name}: listen live — Arabic Diraco"
+  description="Listen live to {station.name}. {station.description ?? ''}"
   image={station.logoUrl}
   type="website"
 />
@@ -80,28 +68,37 @@
 <div class="au-page">
   <a href="/radio" class="ad-back">Back to Radio</a>
 
+  {#if !station.isLive}
+    <p class="ad-alert" role="status">This station was silent the last time we listened. You can try it; often it is back after a while.</p>
+  {/if}
+
   <div class="player-wrap">
     <PlayerPanel
       {track}
       live
       image={station.logoUrl}
-      kicker={[station.genre, `${listeners(liveListeners)} listening`].filter(Boolean).join(' · ')}
-      byline={station.currentProgram || ''}
+      kicker={[station.genre, listeners ? `${listeners.toLocaleString('en-US')} listening` : station.country].filter(Boolean).join(' · ')}
+      byline={playing ? `Now playing: ${playing}` : station.currentProgram || station.description || ''}
     >
       <svelte:fragment slot="actions">
-        <ShareButton title={station.name} url="{$page.data.siteOrigin}/radio/{station.slug}" />
+        <SaveButton contentId={station.id} contentType="RadioStation" title={station.name} slug={station.slug} author={station.genre ?? ''} />
+        <ShareButton title={station.name} url="{$page.data.siteOrigin}{stationHref(station)}" />
       </svelte:fragment>
     </PlayerPanel>
   </div>
 
   <div class="station-body">
-    <section class="about">
-      {#if nowPlaying}
-        <p class="now"><span class="now-label">Now playing</span>{nowPlaying}</p>
+    <section aria-labelledby="about-h">
+      <h2 class="au-section-title" id="about-h">About this station</h2>
+      {#if station.description}<p class="desc">{station.description}</p>{/if}
+      {#if facts.length}
+        <dl>
+          {#each facts as f}<div><dt>{f.name}</dt><dd>{f.value}</dd></div>{/each}
+        </dl>
       {/if}
-      {#if station.description}
-        <h2 class="au-section-title">About this station</h2>
-        <p class="desc">{station.description}</p>
+      {#if station.website}
+        <a class="ad-btn ad-btn--outline ad-btn--auto" href={station.website} target="_blank" rel="noopener">Website of {station.name}</a>
+        <p class="note">{station.name} makes these programmes, not Arabic Diraco. The sound comes straight from the station.</p>
       {/if}
     </section>
 
@@ -112,22 +109,8 @@
           <a class="au-see-all" href="/radio">See all</a>
         </div>
         <ul class="au-list one">
-          {#each data.others as s}
-            {@const on = $playerStore.isPlaying && $playerStore.currentTrack?.id === s.id}
-            <li class="au-row">
-              <div class="au-row-art"><CoverArt title={s.name} image={s.logoUrl} /></div>
-              <div class="au-row-main">
-                <h3 class="au-row-title"><a href="/radio/{s.slug}">{s.name}</a></h3>
-                <p class="au-meta"><span>{s.currentProgram || s.genre || 'Live'}</span><span class="sep"></span><span>{listeners(s.listenerCount ?? 0)} listening</span></p>
-              </div>
-              <button type="button" class="au-round sm" class:ghost={!on} on:click={() => tuneIn(s)} aria-label={on ? `Pause ${s.name}` : `Tune in to ${s.name}`}>
-                {#if on}
-                  <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1" /><rect x="13.7" y="5" width="3.8" height="14" rx="1" /></svg>
-                {:else}
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                {/if}
-              </button>
-            </li>
+          {#each data.others as s (s.id)}
+            <PlayRow title={s.name} href={stationHref(s)} image={s.logoUrl} details={[s.currentProgram || s.genre, s.country !== station.country && s.country]} track={stationTrack(s)} />
           {/each}
         </ul>
       </section>
@@ -147,41 +130,45 @@
     margin-top: 3rem;
   }
 
-  .now {
-    margin: 0 0 2rem;
-    padding: 1rem 1.25rem;
-    border-radius: 0.75rem;
-    background: var(--ad-band);
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--ad-navy);
-  }
-
-  .now-label {
-    display: block;
-    margin-bottom: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ad-muted);
-  }
-
   .desc {
     margin: 0.75rem 0 0;
-    font-size: 1rem;
     line-height: 1.7;
     color: var(--ad-text);
   }
 
-  .au-list.one {
-    grid-template-columns: minmax(0, 1fr);
+  dl {
+    margin: 1.25rem 0 1.5rem;
+  }
+
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--ad-line);
+  }
+
+  dt {
+    color: var(--ad-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .note {
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
   }
 
   @media (max-width: 860px) {
     .station-body {
       grid-template-columns: minmax(0, 1fr);
-      gap: 2rem;
+      gap: 2.5rem;
       margin-top: 2rem;
     }
   }

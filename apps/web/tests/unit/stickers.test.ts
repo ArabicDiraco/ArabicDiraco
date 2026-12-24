@@ -1,7 +1,8 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { messagePreview, stickerIn, stickerMessage, stickerNames } from '$lib/stickers';
 import { homeSections, sectionGroups } from '$lib/sections';
+import { hasPage } from '../routes';
 
 describe('sticker pack', () => {
   it('has exactly one drawing for every name', () => {
@@ -25,7 +26,8 @@ describe('sticker pack', () => {
 describe('site sections', () => {
   it('only links to pages that exist', () => {
     for (const s of [...homeSections, ...sectionGroups.flatMap((g) => g.items)]) {
-      expect(existsSync(`src/routes${s.href}/+page.svelte`), s.href).toBe(true);
+      expect(hasPage(s.href), s.href).toBe(true);
     }
+    expect(hasPage('/no-such-page')).toBe(false);
   });
 });

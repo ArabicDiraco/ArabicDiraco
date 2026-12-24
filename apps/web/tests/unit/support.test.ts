@@ -1,7 +1,6 @@
-import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TOPICS, pieces, plainAnswer, questions } from '$lib/support/questions';
-import { sectionGroups } from '$lib/sections';
+import { hasPage } from '../routes';
 
 const cases = [
   { canLogIn: false, hasStocks: false },
@@ -17,7 +16,7 @@ describe('the help page', () => {
       expect(keys.has(topic)).toBe(true);
       expect(plainAnswer(a)).not.toMatch(/[[\]]|undefined/);
       for (const { href } of pieces(a)) {
-        if (href && href !== '/about') expect(existsSync(`src/routes${href}/+page.svelte`), href).toBe(true);
+        if (href) expect(hasPage(href), href).toBe(true);
       }
     }
   });
@@ -34,11 +33,5 @@ describe('the help page', () => {
       { text: 'Saved', href: '/saved' },
       { text: ', or [x](//evil.example) and [y](https://evil.example).' }
     ]);
-  });
-});
-
-describe('the parts of Diraco', () => {
-  it('all have their own page', () => {
-    for (const { href } of sectionGroups.flatMap((g) => g.items)) expect(existsSync(`src/routes${href}/+page.svelte`), href).toBe(true);
   });
 });

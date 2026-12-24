@@ -43,18 +43,27 @@ export function createRadioHub(callbacks: {
     });
   }
 
-  connection.start().catch(() => {
-    // Non-fatal if offline
-  });
+  // The page asks for a station before the connection is there, and after a break it has to be asked again.
+  let wanted: string | null = null;
+  const join = async () => {
+    if (wanted && connection.state === signalR.HubConnectionState.Connected) await connection.invoke('JoinStationGroup', wanted).catch(() => {});
+  };
+  connection.onreconnected(join);
+  connection
+    .start()
+    .then(join)
+    .catch(() => {
+      // Non-fatal if offline
+    });
 
   return {
     connection,
-    joinStation: async (stationId: string) => {
-      if (connection.state === signalR.HubConnectionState.Connected) {
-        await connection.invoke('JoinStationGroup', stationId).catch(() => {});
-      }
+    joinStation: (stationId: string) => {
+      wanted = stationId;
+      return join();
     },
     leaveStation: async (stationId: string) => {
+      if (wanted === stationId) wanted = null;
       if (connection.state === signalR.HubConnectionState.Connected) {
         await connection.invoke('LeaveStationGroup', stationId).catch(() => {});
       }

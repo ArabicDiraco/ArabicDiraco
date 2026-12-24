@@ -1,6 +1,6 @@
 <script lang="ts">
   /** The front of a book: its own picture, or one drawn in the house colours with the star of the logo. */
-  import { hash, palettes } from '$components/audio/CoverArt.svelte';
+  import { hash, palettes } from '$lib/covers';
 
   export let title: string;
   export let author = '';

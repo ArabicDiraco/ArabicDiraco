@@ -11,6 +11,8 @@ export default defineConfig({
       '$app/environment': path.resolve(__dirname, './tests/mocks/app-environment.ts')
     }
   },
+  // vite.config.ts fills this in for the website.
+  define: { __NETLIFY__: 'false' },
   test: {
     include: ['tests/unit/**/*.{test,spec}.ts'],
     environment: 'node',

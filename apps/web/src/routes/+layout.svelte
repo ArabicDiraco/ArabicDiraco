@@ -9,21 +9,11 @@
   import { setApiUrl } from '$lib/api';
   import { followSaves } from '$lib/stores/deviceSaves';
   import { themeStore } from '$lib/stores/theme';
-  import { createContentHub } from '$lib/services/signalr';
-  import {
-    playerStore,
-    registerAudioElement,
-    onTimeUpdate,
-    onEnded,
-    onLoadedMetadata,
-    onProgress,
-    onError
-  } from '$lib/stores/player';
+  import { playerStore } from '$lib/stores/player';
   import '../app.css';
 
   export let data;
 
-  let audioRef: HTMLAudioElement;
   let scrollY = 0;
   $: scrolled = scrollY > 4;
 
@@ -38,7 +28,7 @@
   // The first page of each section has the soft sky of the iPhone app. Stories and HomeNet, which has its own colours, don't.
   const skyRoutes = new Set([
     '/', '/news', '/news/category/[category]', '/overview', '/discover', '/markets', '/markets/stocks', '/markets/crypto', '/markets/currencies', '/markets/watchlist',
-    '/radio', '/podcasts', '/audio', '/tv', '/books', '/playlists', '/creators', '/meetings', '/stickers', '/search', '/saved', '/profile',
+    '/radio', '/podcasts', '/audio', '/tv/[[channel]]', '/books', '/playlists', '/creators', '/meetings', '/stickers', '/search', '/saved', '/profile',
     '/settings', '/notifications', '/invest', '/invest/account', '/app', '/Banking', '/support'
   ]);
   $: hasSky = skyRoutes.has($page.route.id ?? '');
@@ -49,17 +39,24 @@
   onMount(() => {
     themeStore.init();
     const unfollow = followSaves();
-    if (audioRef) {
-      registerAudioElement(audioRef);
-    }
 
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    const hub = createContentHub(() => {
-      clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(() => {
-        invalidateAll();
-      }, 300);
-    });
+    let hub: { disconnect: () => void } | null = null;
+    let gone = false;
+    // The live connection is a large script, and only an API of our own has news to send over it.
+    if (data.apiUrl) {
+      import('$lib/services/signalr')
+        .then(({ createContentHub }) => {
+          if (gone) return;
+          hub = createContentHub(() => {
+            clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(() => {
+              invalidateAll();
+            }, 300);
+          });
+        })
+        .catch(() => undefined);
+    }
 
     // new chat messages light up the chat icon without a page reload
     const chatTimer = setInterval(() => {
@@ -67,6 +64,7 @@
     }, 30000);
 
     return () => {
+      gone = true;
       clearInterval(chatTimer);
       clearTimeout(refreshTimer);
       unfollow();
@@ -106,19 +104,8 @@
     <MobileNav user={data.user} canLogIn={data.canLogIn} />
   {/if}
 
-  <!-- Persistent Global Audio Player -->
+  <!-- Plays on while someone goes to another page -->
   <AudioPlayer />
-
-  <!-- Underlying Persistent HTML5 Audio Element -->
-  <audio
-    bind:this={audioRef}
-    on:timeupdate={onTimeUpdate}
-    on:ended={onEnded}
-    on:loadedmetadata={onLoadedMetadata}
-    on:progress={onProgress}
-    on:error={onError}
-    preload="metadata"
-  ></audio>
 </div>
 
 <style>

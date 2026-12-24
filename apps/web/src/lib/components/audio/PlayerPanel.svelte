@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import CoverArt from './CoverArt.svelte';
   import Waveform from './Waveform.svelte';
+  import { placeIn } from '$lib/stores/listening';
   import { playbackController, playerStore, type PlayableTrack } from '$lib/stores/player';
 
   /** Big "now playing" panel: round cover with a progress ring, waveform and controls. */
@@ -11,10 +13,16 @@
   export let live = false;
   export let queue: PlayableTrack[] | undefined = undefined;
 
+  // Where someone was last time is only known in their own browser.
+  let ready = false;
+  onMount(() => (ready = true));
+  $: kept = ready && !live ? placeIn(track.id) : 0;
+
   $: isCurrent = $playerStore.currentTrack?.id === track.id;
   $: isPlaying = isCurrent && $playerStore.isPlaying;
+  $: isLoading = isCurrent && $playerStore.isLoading;
   $: duration = isCurrent && $playerStore.duration ? $playerStore.duration : track.durationSeconds || 0;
-  $: position = isCurrent ? $playerStore.currentTime : 0;
+  $: position = isCurrent ? $playerStore.currentTime : kept;
   $: progress = live ? (isPlaying ? 1 : 0) : duration ? Math.min(1, position / duration) : 0;
   $: rate = isCurrent ? $playerStore.playbackRate : 1;
 
@@ -34,14 +42,11 @@
 
   function play() {
     if (isCurrent) playbackController.togglePlay();
-    else playbackController.playTrack(track, queue);
+    else playbackController.playTrack(track, queue ?? [track]);
   }
 
   function seekTo(frac: number) {
-    if (!isCurrent) {
-      playbackController.playTrack(track, queue);
-      return;
-    }
+    if (!isCurrent) playbackController.playTrack(track, queue ?? [track]);
     playbackController.seek(frac * duration);
   }
 
@@ -71,7 +76,7 @@
         {/if}
       </svg>
       <div class="disc-art">
-        <CoverArt title={track.title} {image} round />
+        <CoverArt title={track.title} {image} round size={640} />
       </div>
     </div>
 
@@ -81,15 +86,14 @@
   </div>
 
   <div class="info-col">
-    {#if kicker}<p class="kicker">{kicker}</p>{/if}
-    <h1 class="title">{track.title}</h1>
+    {#if kicker}<p class="kicker" dir="auto">{kicker}</p>{/if}
+    <h1 class="title" dir="auto">{track.title}</h1>
     {#if byline}<p class="byline">{byline}</p>{/if}
 
     <div class="scrub">
       {#if live}
         <span class="live-pill"><span class="dot"></span>LIVE</span>
         <Waveform seed={track.id} animated={isPlaying} progress={0} />
-        <span class="time">{isPlaying ? 'On air' : 'Paused'}</span>
       {:else}
         <span class="time">{fmt(position)}</span>
         <Waveform seed={track.id} {progress} on:seek={(e) => seekTo(e.detail)} label="Seek in {track.title}" />
@@ -99,13 +103,15 @@
 
     <div class="controls">
       {#if !live}
-        <button type="button" class="ctl" on:click={() => isCurrent && playbackController.skip(-10)} aria-label="Back 10 seconds" disabled={!isCurrent}>
-          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v4.5h4.5" /><text x="12" y="15.5" text-anchor="middle">10</text></svg>
+        <button type="button" class="ctl" on:click={() => isCurrent && playbackController.skip(-15)} aria-label="Back 15 seconds" disabled={!isCurrent}>
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v4.5h4.5" /><text x="12" y="15.5" text-anchor="middle">15</text></svg>
         </button>
       {/if}
 
       <button type="button" class="play" on:click={play} aria-label={isPlaying ? 'Pause' : 'Play'}>
-        {#if isPlaying}
+        {#if isLoading}
+          <span class="wait"></span>
+        {:else if isPlaying}
           <svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" /><rect x="13.7" y="5" width="3.8" height="14" rx="1" /></svg>
         {:else}
           <svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
@@ -113,8 +119,8 @@
       </button>
 
       {#if !live}
-        <button type="button" class="ctl" on:click={() => isCurrent && playbackController.skip(10)} aria-label="Forward 10 seconds" disabled={!isCurrent}>
-          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v4.5h-4.5" /><text x="12" y="15.5" text-anchor="middle">10</text></svg>
+        <button type="button" class="ctl" on:click={() => isCurrent && playbackController.skip(30)} aria-label="Forward 30 seconds" disabled={!isCurrent}>
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v4.5h-4.5" /><text x="12" y="15.5" text-anchor="middle">30</text></svg>
         </button>
         <button type="button" class="rate" on:click={cycleRate} aria-label="Playback speed" disabled={!isCurrent}>{rate}x</button>
       {/if}
@@ -130,8 +136,9 @@
     align-items: center;
     padding: 2.5rem;
     background: #ffffff;
-    border: 1px solid var(--ad-line);
+    border: 1px solid var(--ad-card-line);
     border-radius: 1rem;
+    box-shadow: var(--shadow-md);
   }
 
   .disc-col,
@@ -162,7 +169,7 @@
 
   .ring-track {
     fill: none;
-    stroke: #e6e9ed;
+    stroke: var(--ad-line);
     stroke-width: 1.6;
   }
 
@@ -204,15 +211,19 @@
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    text-align: left;
     color: var(--ad-muted);
   }
 
   .title {
     margin: 0;
     font-family: var(--ad-heading-font);
-    font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+    font-size: clamp(1.625rem, 2.8vw, 2.375rem);
     font-weight: 800;
-    line-height: 1.1;
+    line-height: 1.2;
+    text-align: left;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     color: var(--ad-navy);
   }
 
@@ -248,7 +259,7 @@
     gap: 0.375rem;
     padding: 0.25rem 0.5rem;
     border-radius: 0.375rem;
-    background: #d92d20;
+    background: var(--ad-error);
     color: #ffffff;
     font-size: 0.75rem;
     font-weight: 800;
@@ -311,12 +322,27 @@
     border-radius: 50%;
     background: var(--ad-navy);
     color: #ffffff;
-    box-shadow: 0 10px 24px rgba(16, 18, 24, 0.25);
+    box-shadow: var(--shadow-lg);
     transition: background 0.15s ease, transform 0.15s ease;
   }
 
+  .wait {
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 3px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: turn 0.7s linear infinite;
+  }
+
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   .play:hover {
-    background: var(--ad-palm);
+    background: #2a2e35;
     transform: scale(1.04);
   }
 
@@ -337,6 +363,11 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 2rem;
       padding: 1.5rem;
+      text-align: center;
+    }
+
+    .title,
+    .kicker {
       text-align: center;
     }
 
@@ -373,6 +404,12 @@
     .controls {
       gap: 1.25rem;
       margin-top: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wait {
+      animation-duration: 2s;
     }
   }
 

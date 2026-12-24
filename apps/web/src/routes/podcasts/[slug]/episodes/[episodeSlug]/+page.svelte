@@ -5,67 +5,35 @@
   import SaveButton from '$components/social/SaveButton.svelte';
   import ShareButton from '$components/social/ShareButton.svelte';
   import CommentSection from '$components/social/CommentSection.svelte';
-  import CoverArt from '$components/audio/CoverArt.svelte';
   import PlayerPanel from '$components/audio/PlayerPanel.svelte';
-  import { playbackController, playerStore, type PlayableTrack } from '$lib/stores/player';
-  import type { PodcastEpisode } from '@arabicdiraco/sdk';
+  import PlayRow from '$components/audio/PlayRow.svelte';
+  import { day, episodeCover, episodeHref, episodeTrack, howLong, shortDay, showAuthor, showHref } from '$lib/listen';
 
   export let data;
 
   $: episode = data.episode;
   $: podcast = data.podcast;
-  $: host = episode.hosts || podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco';
+  $: author = episode.hosts || showAuthor(podcast);
+  $: transcript = episode.transcript || episode.transcriptText;
+  $: queue = [episode, ...data.more].map((e) => episodeTrack(e, podcast));
 
-  let activeTab: 'notes' | 'transcript' = 'notes';
+  let tab: 'notes' | 'transcript' = 'notes';
 
   $: schema = {
     '@context': 'https://schema.org',
     '@type': 'PodcastEpisode',
-    'name': episode.title,
-    'description': episode.description,
-    'datePublished': episode.publishedAtUtc,
-    'timeRequired': `PT${Math.floor(episode.durationSeconds || 0)}S`,
-    'partOfSeries': {
-      '@type': 'PodcastSeries',
-      'name': podcast.title,
-      'url': `${$page.data.siteOrigin}/podcasts/${podcast.slug}`
-    }
+    name: episode.title,
+    description: episode.description,
+    datePublished: episode.publishedAtUtc,
+    ...(episode.durationSeconds && { timeRequired: `PT${Math.floor(episode.durationSeconds)}S` }),
+    ...(episode.audioStreamUrl && { associatedMedia: { '@type': 'MediaObject', contentUrl: episode.audioStreamUrl } }),
+    partOfSeries: { '@type': 'PodcastSeries', name: podcast.title, url: `${$page.data.siteOrigin}${showHref(podcast)}` }
   };
-
-  function toTrack(e: PodcastEpisode): PlayableTrack {
-    return {
-      id: e.id,
-      title: e.title,
-      creator: podcast.title,
-      artworkUrl: e.coverImageUrl || podcast.coverImageUrl,
-      streamUrl: e.audioStreamUrl || `/api/v1/episodes/${e.id}/audio`,
-      type: 'podcast',
-      durationSeconds: e.durationSeconds || 0,
-      episodeNumber: e.episodeNumber,
-      podcastSlug: podcast.slug
-    };
-  }
-
-  $: more = (data.more ?? []) as PodcastEpisode[];
-  $: queue = [toTrack(episode), ...more.map(toTrack)];
-
-  function playOther(ep: PodcastEpisode) {
-    if ($playerStore.currentTrack?.id === ep.id) return playbackController.togglePlay();
-    playbackController.playTrack(toTrack(ep), queue);
-  }
-
-  function minutes(seconds: number): string {
-    return `${Math.max(1, Math.round((seconds || 0) / 60))} min`;
-  }
-
-  $: dateText = episode.publishedAtUtc
-    ? new Date(episode.publishedAtUtc).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-    : '';
 </script>
 
 <SeoHead
-  title="{episode.title} — {podcast.title} | Arabic Diraco"
-  description={episode.description || episode.title}
+  title="{episode.title} — {podcast.title}"
+  description={episode.description || `An episode of ${podcast.title}.`}
   image={episode.coverImageUrl || podcast.coverImageUrl}
   type="article"
   publishedTime={episode.publishedAtUtc}
@@ -73,15 +41,15 @@
 />
 
 <div class="au-page">
-  <a href="/podcasts/{podcast.slug}" class="ad-back">Back to {podcast.title}</a>
+  <a href={showHref(podcast)} class="ad-back">Back to <bdi>{podcast.title}</bdi></a>
 
   <div class="player-wrap">
     <PlayerPanel
-      track={toTrack(episode)}
+      track={queue[0]}
       {queue}
-      image={episode.coverImageUrl || podcast.coverImageUrl}
-      kicker="{podcast.title}{episode.episodeNumber ? ` · Episode ${episode.episodeNumber}` : ''}"
-      byline="By {host}{dateText ? ` · ${dateText}` : ''}"
+      image={episodeCover(episode, podcast)}
+      kicker={[podcast.title, episode.episodeNumber ? `Episode ${episode.episodeNumber}` : ''].filter(Boolean).join(' · ')}
+      byline={[author === podcast.title ? '' : author, day(episode.publishedAtUtc), howLong(episode.durationSeconds)].filter(Boolean).join(' · ')}
     >
       <svelte:fragment slot="actions">
         <LikeButton contentId={episode.id} contentType="PodcastEpisode" count={data.social.likeCount} isLiked={data.social.isLiked} />
@@ -91,61 +59,55 @@
           isSaved={data.social.isSaved}
           title={episode.title}
           slug="{podcast.slug}/episodes/{episode.slug || episode.id}"
-          author={host}
+          author={podcast.title}
         />
-        <ShareButton
-          title={episode.title}
-          contentId={episode.id}
-          contentType="PodcastEpisode"
-          count={data.social.shareCount}
-        />
+        <ShareButton title={episode.title} contentId={episode.id} contentType="PodcastEpisode" count={data.social.shareCount} />
       </svelte:fragment>
     </PlayerPanel>
   </div>
 
-  <div class="ep-body">
+  <div class="ep-body" class:alone={!data.more.length}>
     <div class="ep-main">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={activeTab === 'notes'} class:active={activeTab === 'notes'} on:click={() => (activeTab = 'notes')}>Episode notes</button>
-        {#if episode.transcript || episode.transcriptText}
-          <button type="button" role="tab" aria-selected={activeTab === 'transcript'} class:active={activeTab === 'transcript'} on:click={() => (activeTab = 'transcript')}>Transcript</button>
-        {/if}
-      </div>
+      {#if transcript}
+        <div class="ad-chips" role="tablist" aria-label="About this episode">
+          <button type="button" role="tab" class="ad-chip" class:active={tab === 'notes'} aria-selected={tab === 'notes'} on:click={() => (tab = 'notes')}>Notes</button>
+          <button type="button" role="tab" class="ad-chip" class:active={tab === 'transcript'} aria-selected={tab === 'transcript'} on:click={() => (tab = 'transcript')}>Transcript</button>
+        </div>
+      {:else}
+        <h2 class="au-section-title">About this episode</h2>
+      {/if}
 
-      <div class="tab-pane">
-        {#if activeTab === 'notes'}
-          <p class="text">{episode.description || 'No show notes provided for this episode.'}</p>
-        {:else}
-          <p class="text">{episode.transcript || episode.transcriptText}</p>
-        {/if}
-      </div>
+      <div class="text" dir="auto">{tab === 'transcript' ? transcript : episode.description || 'The makers wrote nothing about this episode.'}</div>
 
-      <CommentSection contentId={episode.id} contentType="PodcastEpisode" comments={data.comments} />
+      {#if podcast.outside}
+        <p class="from">
+          Made by {showAuthor(podcast)}. The sound comes straight from them.
+          {#if episode.website || podcast.website}
+            <a href={episode.website || podcast.website} target="_blank" rel="noopener">{episode.website ? 'This episode on their website' : 'Website of the show'}</a>
+          {/if}
+        </p>
+      {:else}
+        <CommentSection contentId={episode.id} contentType="PodcastEpisode" comments={data.comments} />
+      {/if}
     </div>
 
-    {#if more.length}
+    {#if data.more.length}
       <aside aria-labelledby="next-h">
         <div class="au-section-head">
-          <h2 class="au-section-title" id="next-h">Up next</h2>
-          <a class="au-see-all" href="/podcasts/{podcast.slug}">See all</a>
+          <h2 class="au-section-title" id="next-h">More episodes</h2>
+          <a class="au-see-all" href={showHref(podcast)}>See all</a>
         </div>
         <ul class="au-list one">
-          {#each more as ep}
-            {@const on = $playerStore.isPlaying && $playerStore.currentTrack?.id === ep.id}
-            <li class="au-row">
-              <div class="au-row-art"><CoverArt title={ep.title} image={ep.coverImageUrl || podcast.coverImageUrl} /></div>
-              <div class="au-row-main">
-                <h3 class="au-row-title"><a href="/podcasts/{podcast.slug}/episodes/{ep.slug || ep.id}">{ep.title}</a></h3>
-                <p class="au-meta">{#if ep.episodeNumber}<span>Ep. {ep.episodeNumber}</span><span class="sep"></span>{/if}<span>{minutes(ep.durationSeconds)}</span></p>
-              </div>
-              <button type="button" class="au-round sm" class:ghost={!on} on:click={() => playOther(ep)} aria-label={on ? `Pause ${ep.title}` : `Play ${ep.title}`}>
-                {#if on}
-                  <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1" /><rect x="13.7" y="5" width="3.8" height="14" rx="1" /></svg>
-                {:else}
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-                {/if}
-              </button>
-            </li>
+          {#each data.more as e, i (e.id)}
+            <PlayRow
+              wrap
+              title={e.title}
+              href={episodeHref(e, podcast)}
+              image={episodeCover(e, podcast)}
+              details={[shortDay(e.publishedAtUtc), howLong(e.durationSeconds)]}
+              track={queue[i + 1]}
+              {queue}
+            />
           {/each}
         </ul>
       </aside>
@@ -165,49 +127,36 @@
     margin-top: 3rem;
   }
 
-  .tabs {
-    display: flex;
-    gap: 1.5rem;
-    border-bottom: 1px solid var(--ad-line);
-  }
-
-  .tabs button {
-    padding: 0 0 0.75rem;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    background: none;
-    font-family: var(--ad-heading-font);
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--ad-muted);
-    cursor: pointer;
-  }
-
-  .tabs button.active {
-    color: var(--ad-navy);
-    border-bottom-color: var(--ad-palm);
-  }
-
-  .tab-pane {
-    padding: 1.25rem 0 2rem;
+  .ep-body.alone {
+    grid-template-columns: minmax(0, 44rem);
   }
 
   .text {
-    margin: 0;
+    margin: 1rem 0 0;
     white-space: pre-line;
-    font-size: 1rem;
+    overflow-wrap: anywhere;
     line-height: 1.75;
     color: var(--ad-text);
   }
 
-  .au-list.one {
-    grid-template-columns: minmax(0, 1fr);
+  .from {
+    margin: 2rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ad-line);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
+  }
+
+  .from a {
+    font-weight: 600;
+    color: var(--ad-palm);
   }
 
   @media (max-width: 900px) {
     .ep-body {
       grid-template-columns: minmax(0, 1fr);
-      gap: 2rem;
+      gap: 2.5rem;
       margin-top: 2rem;
     }
   }

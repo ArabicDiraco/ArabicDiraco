@@ -1,184 +1,143 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
-  import MediaCard from '$components/media/MediaCard.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
-  import { playbackController } from '$lib/stores/player';
-  import type { AudioTrack } from '@arabicdiraco/sdk';
+  import AudioCard from '$components/audio/AudioCard.svelte';
+  import ContinueListening from '$components/audio/ContinueListening.svelte';
+  import { count } from '$lib/listen';
 
   export let data;
 
-  const genres = [
-    { name: 'All Genres', href: '/audio' },
-    { name: 'Electronic', href: '/audio?genre=Electronic' },
-    { name: 'Ambient', href: '/audio?genre=Ambient' },
-    { name: 'Classical', href: '/audio?genre=Classical' },
-    { name: 'Jazz', href: '/audio?genre=Jazz' },
-    { name: 'Soundtrack', href: '/audio?genre=Soundtrack' },
-    { name: 'Lo-Fi', href: '/audio?genre=Lo-Fi' }
-  ];
+  $: filtered = !!data.genre || !!data.query;
+  // Without a choice every kind has its own shelf.
+  $: shelves = filtered
+    ? [{ name: '', tracks: data.tracks }]
+    : [...new Set(data.tracks.map((t) => t.genre ?? ''))].map((name) => ({ name, tracks: data.tracks.filter((t) => (t.genre ?? '') === name) }));
 
-  $: totalPages = Math.ceil(data.totalCount / data.pageSize);
-
-  function handlePlayAll() {
-    if (!data.tracks || data.tracks.length === 0) return;
-    const queue = data.tracks.map(t => ({
-      id: t.id,
-      title: t.title,
-      creator: t.artist || t.creator?.displayName || 'Arabic Diraco Artist',
-      artworkUrl: t.coverImageUrl,
-      streamUrl: t.streamUrl || `/api/v1/audio/${t.id}/stream`,
-      type: 'audio' as const,
-      durationSeconds: t.durationSeconds || 0
-    }));
-
-    playbackController.playTrack(queue[0], queue);
+  function href(change: { genre?: string; page?: number }): string {
+    const q = new URLSearchParams();
+    const genre = 'genre' in change ? change.genre : data.genre;
+    if (genre) q.set('genre', genre);
+    if (data.query) q.set('q', data.query);
+    if (change.page && change.page > 1) q.set('page', String(change.page));
+    return `/audio${q.size ? `?${q}` : ''}`;
   }
 </script>
 
 <SeoHead
-  title="Audio — Arabic Diraco"
-  description="Music and recordings to play on Arabic Diraco."
+  title="Free audiobooks and classical music — Arabic Diraco"
+  description="Listen for free to books read aloud, in English and Arabic: The Prophet, Kalila wa Dimna, The Arabian Nights, Sherlock Holmes. And to Bach and Chopin."
 />
 
-<div class="ad-band">
-  <div class="ad-band-inner">
-    <div class="header-main">
-      <div>
-        <h1 class="ad-title">Audio & Music</h1>
-        <p class="ad-subtitle">Music and recordings to play while you browse.</p>
-      </div>
-
-      {#if data.tracks && data.tracks.length > 0}
-        <button type="button" class="play-all-btn" on:click={handlePlayAll}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-          <span>Play All</span>
-        </button>
-      {/if}
+<div class="au-page">
+  <header class="au-hero">
+    <div>
+      <h1 class="au-hero-big">Audiobooks and music</h1>
+      <p class="lead">Books read aloud, in English and Arabic, and classical music. All of it is free, and this browser remembers where you stopped.</p>
     </div>
+  </header>
 
-    <!-- Genre Filter Pills -->
-    <nav class="ad-chips" aria-label="Audio Genres">
-      {#each genres as g}
-        <a
-          href={g.href}
-          class="ad-chip"
-          class:active={(!data.selectedGenre && g.href === '/audio') || (data.selectedGenre && g.href.includes(data.selectedGenre))}
-        >
-          {g.name}
-        </a>
+  {#if !filtered && data.page === 1}<ContinueListening type="audio" most={3} />{/if}
+
+  {#if data.genres.length > 1}
+    <nav class="ad-chips" aria-label="Kinds of recordings">
+      <a href={href({ genre: undefined })} class="ad-chip" class:active={!data.genre} aria-current={!data.genre ? 'true' : undefined} data-sveltekit-noscroll>Everything</a>
+      {#each data.genres as g}
+        <a href={href({ genre: g })} class="ad-chip" class:active={data.genre === g} aria-current={data.genre === g ? 'true' : undefined} data-sveltekit-noscroll>{g}</a>
       {/each}
     </nav>
-  </div>
-</div>
+  {/if}
 
-<div class="container audio-page">
+  {#if data.query}<p class="found">{count(data.totalCount, 'recording')} for “{data.query}”. <a href="/audio">Show everything</a></p>{/if}
 
-  {#if data.tracks && data.tracks.length > 0}
-    <div class="tracks-grid">
-      {#each data.tracks as track}
-        <MediaCard
-          id={track.id}
-          title={track.title}
-          creator={track.artist || track.creator?.displayName || 'Arabic Diraco Artist'}
-          artworkUrl={track.coverImageUrl}
-          type="audio"
-          href="/audio/{track.id}"
-          streamUrl={track.streamUrl || `/api/v1/audio/${track.id}/stream`}
-          durationSeconds={track.durationSeconds}
-          badge={track.genre}
-        />
-      {/each}
-    </div>
+  {#if data.tracks.length}
+    {#each shelves as shelf}
+      <section class="shelf" aria-label={shelf.name || 'Recordings'}>
+        {#if shelf.name}<h2 class="au-section-title">{shelf.name}</h2>{/if}
+        <div class="cards">
+          {#each shelf.tracks as t (t.id)}<AudioCard track={t} />{/each}
+        </div>
+      </section>
+    {/each}
 
-    <!-- Pagination -->
-    {#if totalPages > 1}
-      <nav class="pagination" aria-label="Audio pages">
-        {#if data.currentPage > 1}
-          <a href="/audio?page={data.currentPage - 1}{data.selectedGenre ? `&genre=${data.selectedGenre}` : ''}" class="page-btn">Previous</a>
-        {/if}
-
-        <span class="page-info">Page {data.currentPage} of {totalPages}</span>
-
-        {#if data.currentPage < totalPages}
-          <a href="/audio?page={data.currentPage + 1}{data.selectedGenre ? `&genre=${data.selectedGenre}` : ''}" class="page-btn">Next</a>
-        {/if}
+    {#if data.pages > 1}
+      <nav class="pages" aria-label="More recordings">
+        {#if data.page > 1}<a class="ad-btn ad-btn--outline ad-btn--auto" href={href({ page: data.page - 1 })}>Previous</a>{/if}
+        <span>Page {data.page} of {data.pages}</span>
+        {#if data.page < data.pages}<a class="ad-btn ad-btn--outline ad-btn--auto" href={href({ page: data.page + 1 })}>Next</a>{/if}
       </nav>
     {/if}
+
+    <p class="about">
+      The books are read by the volunteers of <a href="https://librivox.org" target="_blank" rel="noopener">LibriVox</a>, and the players of
+      the music gave their recordings to everyone. The sound comes from the
+      <a href="https://archive.org" target="_blank" rel="noopener">Internet Archive</a>. Do you like to read a book yourself?
+      <a href="/books">Go to Books</a>.
+    </p>
   {:else}
     <EmptyState
       sticker="oud"
-      title="No tracks here yet"
-      description="Try another genre, or come back later."
+      title={filtered ? 'Nothing like that' : 'Nothing to hear right now'}
+      description={filtered ? 'Look through all the recordings, or try another word.' : 'Come back in a moment.'}
+      actionLabel={filtered ? 'Everything' : 'Listen to the radio'}
+      actionHref={filtered ? '/audio' : '/radio'}
     />
   {/if}
 </div>
 
 <style>
-  .audio-page {
-    padding-top: 2rem;
-    padding-bottom: 4rem;
+  .lead {
+    max-width: 34rem;
+    margin: 0.75rem 0 0;
+    line-height: 1.55;
+    color: var(--ad-muted);
   }
 
-  .header-main {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.5rem;
+  .shelf {
+    margin-top: 2.25rem;
   }
 
-  .play-all-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1.4rem;
-    border-radius: var(--radius-md);
-    background: var(--accent);
-    color: #FFFFFF;
-    font-weight: 700;
-    font-size: 0.9375rem;
-    transition: transform 0.15s ease;
+  .shelf .au-section-title {
+    margin-bottom: 1.25rem;
   }
 
-  .play-all-btn:hover {
-    transform: scale(1.03);
-  }
-
-  .tracks-grid {
+  .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 2rem;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 2rem 1.5rem;
   }
 
-  .pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 3.5rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--border-subtle);
+  .found {
+    margin: 1.5rem 0 0;
+    color: var(--ad-muted);
   }
 
-  .page-btn {
-    padding: 0.5rem 1.25rem;
-    border-radius: var(--radius-md);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
+  .found a,
+  .about a {
     font-weight: 600;
-    font-size: 0.875rem;
-    transition: background 0.15s ease;
+    color: var(--ad-palm);
   }
 
-  .page-btn:hover {
-    background: var(--bg-tertiary);
+  .about {
+    max-width: 42rem;
+    margin: 3rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
   }
 
-  .page-info {
-    font-size: 0.875rem;
-    color: var(--text-secondary);
+  .pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    color: var(--ad-muted);
+  }
+
+  @media (max-width: 640px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem 1rem;
+    }
   }
 </style>

@@ -15,7 +15,7 @@ export function hasPreferences(): boolean {
   }
 }
 
-/** Deletes all of it: saves, watchlist, homes, where someone is in a book, the practice account and the preferences. */
+/** Deletes all of it: saves, watchlist, homes, where someone is in a book or an episode, the practice account and the preferences. */
 export function forgetDeviceData(): void {
   try {
     for (const key of keys()) localStorage.removeItem(key);

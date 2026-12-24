@@ -4,6 +4,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import { itemHref } from '$lib/home/sectionPresentation';
+  import type { ContentType } from '@arabicdiraco/sdk';
   import { deviceSaves, toggleSave } from '$lib/stores/deviceSaves';
 
   export let data;
@@ -13,10 +14,18 @@
     { label: 'Stories', value: 'Article' },
     { label: 'Podcasts', value: 'Podcast' },
     { label: 'Episodes', value: 'PodcastEpisode' },
-    { label: 'Audio', value: 'Audio' },
+    { label: 'Audiobooks and music', value: 'AudioTrack' },
+    { label: 'Radio', value: 'RadioStation' },
     { label: 'Books', value: 'Book' }
   ];
-  const typeName: Record<string, string> = { Article: 'Story', Podcast: 'Podcast', PodcastEpisode: 'Episode', Audio: 'Audio', Book: 'Book' };
+  const typeName: Record<string, string> = {
+    Article: 'Story',
+    Podcast: 'Podcast',
+    PodcastEpisode: 'Episode',
+    AudioTrack: 'Recording',
+    RadioStation: 'Radio station',
+    Book: 'Book'
+  };
 
   interface Entry {
     id: string;
@@ -41,11 +50,14 @@
         author: s.author,
         href: itemHref({ type: s.contentType, id: s.slug || s.contentId })
       }));
+  // In this browser we know which kinds there are; empty ones need no button.
+  $: here = new Set($deviceSaves.filter((s) => s.kind === 'content').map((s) => s.type ?? 'Article'));
+  $: options = data.onDevice ? typeOptions.filter((o) => !o.value || o.value === data.selectedType || here.has(o.value as ContentType)) : typeOptions;
   $: coins = $deviceSaves.filter((s) => s.kind === 'crypto' || s.kind === 'stock').length;
   $: homes = $deviceSaves.filter((s) => s.kind === 'home').length;
 </script>
 
-<SeoHead title="Saved — Arabic Diraco" description="The stories, episodes and books you saved." noIndex={true} />
+<SeoHead title="Saved — Arabic Diraco" description="The stories, shows, stations and books you saved." noIndex={true} />
 
 <div class="au-page">
   <header class="head">
@@ -60,12 +72,14 @@
     </p>
   </header>
 
+  {#if options.length > 2}
   <nav class="ad-chips" aria-label="Show">
-    {#each typeOptions as opt}
+    {#each options as opt}
       {@const active = (data.selectedType ?? '') === opt.value}
       <a href="/saved{opt.value ? `?type=${opt.value}` : ''}" class="ad-chip" class:active aria-current={active ? 'true' : undefined} data-sveltekit-noscroll>{opt.label}</a>
     {/each}
   </nav>
+  {/if}
 
   {#if data.onDevice && !ready}
     <p class="muted" role="status">Loading what you saved…</p>
@@ -75,8 +89,8 @@
       {#each entries as item (item.type + item.id)}
         <li>
           <div class="text">
-            <h2><a href={item.href}>{item.title}</a></h2>
-            <p>{typeName[item.type] ?? item.type}{item.author ? ` · ${item.author}` : ''}</p>
+            <h2 dir="auto"><a href={item.href}>{item.title}</a></h2>
+            <p>{typeName[item.type] ?? item.type}{#if item.author}&nbsp;· <bdi>{item.author}</bdi>{/if}</p>
           </div>
           {#if data.onDevice}
             <button type="button" class="remove" aria-label="Remove {item.title}" on:click={() => toggleSave({ kind: 'content', id: item.id, title: item.title })}>Remove</button>
@@ -156,6 +170,7 @@
     margin: 0;
     font-size: 1.0625rem;
     line-height: 1.35;
+    text-align: left;
     overflow-wrap: anywhere;
   }
 

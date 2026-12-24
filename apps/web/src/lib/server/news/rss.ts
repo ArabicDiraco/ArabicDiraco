@@ -66,7 +66,7 @@ export function decodeEntities(s: string): string {
   });
 }
 
-function unwrapCdata(s: string): string {
+export function unwrapCdata(s: string): string {
   return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
 }
 
@@ -80,12 +80,12 @@ export function plainText(raw: string): string {
   return s.replace(/\s+/g, ' ').trim();
 }
 
-function tag(xml: string, name: string): string {
+export function tag(xml: string, name: string): string {
   const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i'));
   return m ? m[1].trim() : '';
 }
 
-function attr(el: string, name: string): string {
+export function attr(el: string, name: string): string {
   const m = el.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, 'i'));
   return m ? decodeEntities(m[1]).trim() : '';
 }
@@ -142,7 +142,8 @@ export function bylineOf(raw: string): string | undefined {
   return name && name.length <= 80 && !/@|https?:|not specified|unknown/i.test(name) ? name : undefined;
 }
 
-function extractFeedParagraphs(raw: string): string | undefined {
+/** Text from a feed field, with its paragraphs. */
+export function extractFeedParagraphs(raw: string): string | undefined {
   if (!raw) return undefined;
   let s = decodeEntities(unwrapCdata(raw));
   s = s.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
@@ -191,7 +192,7 @@ export function parseFeed(xml: string): RawItem[] {
 
 // ---------- fetching ----------
 
-function hashId(s: string): string {
+export function hashId(s: string): string {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);

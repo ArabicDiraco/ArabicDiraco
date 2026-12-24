@@ -3,6 +3,7 @@
  * The list is always at hand; the text of a book is only loaded when someone opens it.
  */
 import type { SiteBook, SiteChapter } from '$lib/books';
+import { matches } from '$lib/search/types';
 import list from './library/index.json';
 
 interface Listed {
@@ -45,16 +46,10 @@ export const freeBooks: SiteBook[] = listed.map((b) => ({
   free: { year: b.year, translator: b.translator, source: b.source }
 }));
 
-/** Capitals and accents don't matter: "rubaiyat" finds "Rubáiyát". */
-const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').toLowerCase();
-
-export function findFreeBooks({ genre, query }: { genre?: string; query?: string } = {}): SiteBook[] {
-  const words = plain(query ?? '').split(/\s+/).filter(Boolean);
-  return freeBooks.filter((b) => {
-    if (genre && b.genre !== genre) return false;
-    const text = plain(`${b.title} ${b.authorNames} ${b.free?.translator ?? ''} ${b.genre} ${b.description}`);
-    return words.every((w) => text.includes(w));
-  });
+export function findFreeBooks({ genre, query = '' }: { genre?: string; query?: string } = {}): SiteBook[] {
+  return freeBooks.filter(
+    (b) => (!genre || b.genre === genre) && matches(query, `${b.title} ${b.authorNames} ${b.free?.translator ?? ''} ${b.genre} ${b.description}`)
+  );
 }
 
 const entry = (idOrSlug: string) => listed.find((b) => b.slug === (idOrSlug.startsWith(ID) ? idOrSlug.slice(ID.length) : idOrSlug));

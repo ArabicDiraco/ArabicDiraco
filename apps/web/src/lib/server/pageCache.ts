@@ -40,7 +40,7 @@ const PAGES: Record<string, Keep> = {
   '/podcasts/[slug]/episodes/[episodeSlug]': STORIES,
   '/audio': LISTS,
   '/audio/[slug]': STORIES,
-  '/tv': LISTS,
+  '/tv/[[channel]]': LISTS,
   '/books': LISTS,
   '/books/[slug]': STORIES,
   '/books/[slug]/read/[chapter]': TEXTS,

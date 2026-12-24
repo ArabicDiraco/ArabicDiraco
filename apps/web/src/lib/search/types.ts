@@ -60,14 +60,26 @@ export interface Suggestions {
 
 export const EMPTY_SUGGESTIONS: Suggestions = { q: '', assets: [], properties: [], stories: [], meetings: [], pages: [] };
 
-/** Normalise for matching: lower case, accents and punctuation off. */
+/**
+ * Normalise for matching: lower case, accents and punctuation off. In Arabic the small signs go as well, and letters that
+ * are often written for each other become the same one: "اذاعة" finds "إذاعة".
+ */
 export function norm(s: string): string {
   return s
     .toLowerCase()
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9؀-ۿ]+/g, ' ')
+    .replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g, '')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
     .trim();
+}
+
+/** Whether every word of the query is somewhere in the text. "alices" finds "Alice's", "rubaiyat" finds "Rubáiyát". */
+export function matches(query: string, text: string): boolean {
+  const plain = (s: string) => norm(s.replace(/['’]/g, ''));
+  const all = plain(text);
+  return plain(query).split(' ').every((w) => all.includes(w));
 }
 
 /**

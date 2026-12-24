@@ -1,6 +1,9 @@
 import type { ArabicDiracoClient, UserProfile } from '@arabicdiraco/sdk';
 
 declare global {
+  /** True in the version made for Netlify; see vite.config.ts. */
+  const __NETLIFY__: boolean;
+
   namespace App {
     interface Locals {
       arabicdiraco: ArabicDiracoClient;

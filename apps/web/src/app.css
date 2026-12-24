@@ -777,6 +777,7 @@ a.arabicdiraco-link:hover {
 .ad-alert {
   padding: 0.75rem 1rem;
   border-radius: 12px;
+  background: var(--ad-band);
   font-size: 0.875rem;
   margin-bottom: 1rem;
   border: 0;
@@ -1044,7 +1045,7 @@ a.ad-card:hover {
 }
 
 .au-round:hover {
-  background: var(--ad-palm);
+  background: #2a2e35;
 }
 
 .au-round svg {
@@ -1177,6 +1178,8 @@ a.ad-card:hover {
   font-size: 1.0625rem;
   font-weight: 700;
   color: var(--ad-navy);
+  /* Arabic names run from right to left, but stand under the others. */
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -98,7 +98,8 @@
 
     <p class="about">
       The copyright of these books has ended, so everyone may read and share them. Most texts were made ready by the volunteers of
-      <a href="https://standardebooks.org" rel="noopener" target="_blank">Standard Ebooks</a>.
+      <a href="https://standardebooks.org" rel="noopener" target="_blank">Standard Ebooks</a>. Would you rather listen? Many of them are also
+      <a href="/audio">read aloud</a>.
     </p>
   {:else}
     <EmptyState

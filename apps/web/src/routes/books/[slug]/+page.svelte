@@ -76,6 +76,7 @@
         {#if next}
           <a class="ad-btn ad-btn--auto" href="/books/{slug}/read/{next}">{here || data.progress ? 'Continue reading' : 'Start reading'}</a>
         {/if}
+        {#if data.listen}<a class="ad-btn ad-btn--outline ad-btn--auto" href={data.listen}>Listen to it</a>{/if}
         <SaveButton contentId={book.id} contentType="Book" isSaved={data.social.isSaved} title={book.title} {slug} {author} />
         <ShareButton title={book.title} contentId={book.id} contentType="Book" count={data.social.shareCount} />
       </div>

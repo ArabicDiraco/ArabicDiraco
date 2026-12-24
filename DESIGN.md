@@ -45,7 +45,9 @@ Shadows and greys are neutral. Never blue-tinted (`rgba(14, 42, 63, …)` is the
 - **Primary button** (`.ad-btn`): `--ad-ink` background, white text, 12px corners, no shadow, hover `#2a2e35`.
 - **Secondary button** (`.ad-btn--outline`): `--ad-fill` background, no border, ink text.
 - **Inputs** (`.ad-input`, search): `--ad-fill` background, no visible border, 12px corners; on focus white with a soft `#cfd1d6` border and a 4px `rgba(18,20,23,.06)` ring.
-- **Chips and tabs** (`.ad-chip`, `.mk-tabs`, news categories): pill (`999px`), `--ad-fill`; active one is `--ad-ink` with white text.
+- **Chips and tabs** (`.ad-chip`, `.mk-tabs`, news categories): pill (`999px`), `--ad-fill`; active one is `--ad-ink` with white text. On a phone the row (`.ad-chips`) scrolls sideways and brings the active one into view by itself.
+- **Links in a sentence** are underlined: colour alone is not enough for everybody. Links on their own (lists, cards, buttons) are not.
+- **Pictures** get a `size` in `CoverArt` (about twice their width on the page), so that a phone doesn't fetch a poster for a stamp.
 - **Cards** (`.ad-card`): white, 16px corners, `--ad-card-line` hairline, `--shadow-md`; hover raises to `--shadow-lg`. No coloured hover borders.
 - **Tables** (`.mk-table`): rows separated by a 1px **dashed** `--ad-line`; numbers use tabular figures.
   On a phone a table keeps the name, one or two numbers and the star; the rest goes in small letters under them. Nothing scrolls sideways

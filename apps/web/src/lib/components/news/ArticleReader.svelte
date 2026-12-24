@@ -142,7 +142,7 @@
     </div>
 
     <figure class="nw-figure">
-      <CoverArt title={article.title} {image} ratio="16 / 9" showTitle={false} />
+      <CoverArt title={article.title} {image} ratio="16 / 9" showTitle={false} size={1200} />
       {#if article.coverImageCaption}
         <figcaption>{article.coverImageCaption}</figcaption>
       {/if}

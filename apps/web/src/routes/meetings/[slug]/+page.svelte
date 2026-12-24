@@ -8,7 +8,7 @@
 
   $: m = data.meeting;
   $: when = meetingWhen(m);
-  $: paragraphs = m.description.split(/\n{2,}|(?<=[.!?])\s{2,}/).filter((p) => p.trim());
+  $: paragraphs = m.description.replace(/([.!?])\s{2,}/g, '$1\n\n').split(/\n{2,}/).filter((p) => p.trim());
   $: schema = {
     '@context': 'https://schema.org',
     '@type': 'Event',

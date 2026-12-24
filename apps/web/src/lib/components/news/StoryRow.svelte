@@ -10,7 +10,7 @@
 </script>
 
 <li class="au-row">
-  <div class="au-row-art"><CoverArt title={article.title} image={articleImage(article)} showTitle={false} size={180} /></div>
+  <div class="au-row-art"><CoverArt title={article.title} image={articleImage(article)} showTitle={false} size={240} /></div>
   <div class="au-row-main">
     <h3 class="au-row-title wrap" dir="auto"><a href={articleHref(article)} {...linkAttrs(article)}>{article.title}</a></h3>
     <p class="au-meta"><span>{kicker(article)}</span><span class="sep"></span><span>{shortDate(article.publishedAtUtc, lang)}</span></p>

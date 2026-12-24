@@ -19,7 +19,7 @@
 
 <article class="story {size}">
   <a class="story-art" href={articleHref(article)} {...linkAttrs(article)} tabindex="-1" aria-hidden="true">
-    <CoverArt title={article.title} image={articleImage(article)} ratio={size === 'lg' ? '16 / 10' : '4 / 3'} showTitle={false} />
+    <CoverArt title={article.title} image={articleImage(article)} ratio={size === 'lg' ? '16 / 10' : '4 / 3'} showTitle={false} size={size === 'lg' ? 1200 : 640} />
     {#if article.isBreakingNews}<span class="story-flag">Breaking</span>{/if}
   </a>
   <div class="story-card">

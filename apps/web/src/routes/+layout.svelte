@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { invalidate, invalidateAll } from '$app/navigation';
+  import { afterNavigate, invalidate, invalidateAll } from '$app/navigation';
   import { page } from '$app/stores';
   import Header from '$components/navigation/Header.svelte';
   import Footer from '$components/navigation/Footer.svelte';
@@ -31,6 +31,15 @@
     '/settings', '/notifications', '/invest', '/invest/account', '/app', '/Banking', '/support'
   ]);
   $: hasSky = skyRoutes.has($page.route.id ?? '');
+
+  // On a phone a row of choices goes on beyond the edge. The one that is chosen has to be in sight.
+  afterNavigate(() => {
+    for (const chip of document.querySelectorAll('.ad-chips .ad-chip.active')) {
+      const row = chip.closest('.ad-chips') as Element;
+      const [a, b] = [chip.getBoundingClientRect(), row.getBoundingClientRect()];
+      row.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+    }
+  });
 
   // Before the page itself starts: it may ask the API as soon as it is there.
   setApiUrl(data.apiUrl);

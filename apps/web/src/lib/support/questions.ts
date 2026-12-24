@@ -18,6 +18,7 @@ export interface SupportTopic {
 export const TOPICS: SupportTopic[] = [
   { key: 'site', name: 'Using the site', about: 'Something is broken, or I can’t find something' },
   { key: 'news', name: 'News', about: 'A story, or a mistake in one' },
+  { key: 'listen', name: 'Radio, podcasts and TV', about: 'A station, a show, a TV channel or a book' },
   { key: 'markets', name: 'Markets', about: 'Prices or practice investing' },
   { key: 'homenet', name: 'HomeNet', about: 'A home, or my own home on HomeNet' },
   { key: 'pay', name: 'Diraco Pay', about: 'Diraco Pay and banking' },
@@ -26,7 +27,14 @@ export const TOPICS: SupportTopic[] = [
   { key: 'work', name: 'Work with us', about: 'Advertising, press or working together' }
 ];
 
-export function questions({ canLogIn, hasStocks }: { canLogIn: boolean; hasStocks: boolean }): Question[] {
+export interface SiteFacts {
+  canLogIn: boolean;
+  hasStocks: boolean;
+  /** Whether our own newsroom writes here, next to the publishers. */
+  hasNewsroom: boolean;
+}
+
+export function questions({ canLogIn, hasStocks, hasNewsroom }: SiteFacts): Question[] {
   return [
     {
       topic: 'site',
@@ -47,6 +55,11 @@ export function questions({ canLogIn, hasStocks }: { canLogIn: boolean; hasStock
     },
     {
       topic: 'site',
+      q: 'Is the website there in Arabic?',
+      a: 'Not yet: the pages are in English. [News in Arabic](/news/category/arabic) is there, and so are [radio](/radio), [podcasts](/podcasts) and [TV](/tv) in Arabic. You can also search with Arabic words.'
+    },
+    {
+      topic: 'site',
       q: 'Why can’t I open the website in another country?',
       a: 'The website is made for the United Arab Emirates. It also opens in most of Europe, Africa, America and Australia, but not in most other countries of Asia, such as India, China or Saudi Arabia. A VPN can make it look as if you are somewhere else: turn it off and try again.'
     },
@@ -58,7 +71,7 @@ export function questions({ canLogIn, hasStocks }: { canLogIn: boolean; hasStock
     {
       topic: 'news',
       q: 'Where does the news come from?',
-      a: 'From our own newsroom and from publishers such as the BBC, CNBC, Al Jazeera, TechCrunch and CoinDesk. Of their stories we show the beginning. The button under it opens the whole story on their website.'
+      a: `From ${hasNewsroom ? 'our own newsroom and from ' : ''}publishers such as the BBC, Al Jazeera, CNBC, TechCrunch and CoinDesk. Of their stories we show the beginning. The button under it opens the whole story on their website. [Who makes it](/creators) names them all.`
     },
     {
       topic: 'news',
@@ -69,6 +82,31 @@ export function questions({ canLogIn, hasStocks }: { canLogIn: boolean; hasStock
       topic: 'news',
       q: 'There is a mistake in a story. What can I do?',
       a: 'Look at the name above the story. If it is another publisher, tell them: only they can change it. If it is ours, write to us with the form on this page and put the address of the story in your message.'
+    },
+    {
+      topic: 'listen',
+      q: 'A station, an episode or a TV channel doesn’t play. What can I do?',
+      a: 'Press play once more, and then try another one. If that one does play, the first has a problem of its own, and most of the time it is back later. If nothing plays, check the sound and the internet of your device. Does it go on? Tell us its name with the form on this page.'
+    },
+    {
+      topic: 'listen',
+      q: 'Can I go on where I stopped?',
+      a: 'Yes. An episode or audiobook goes on where you stopped it. What you started is at the top of [Podcasts](/podcasts) and [Audio](/audio), and the books you are reading are at the top of [Books](/books). Only the browser you used knows this.'
+    },
+    {
+      topic: 'listen',
+      q: 'Does the sound go on when I open another page?',
+      a: 'Yes, radio, podcasts and audiobooks play on while you read. TV stops when you leave its page.'
+    },
+    {
+      topic: 'listen',
+      q: 'Where do the radio, podcasts, TV and books come from?',
+      a: 'From the people who make them. The sound of a station or podcast comes straight from its maker, and a TV channel from its own page on YouTube. The books are classics whose copyright has ended, and the audiobooks are read by volunteers. [Who makes it](/creators) names them all.'
+    },
+    {
+      topic: 'listen',
+      q: 'I make a podcast or have a radio station. Can it be here?',
+      a: 'Yes, if everyone can listen to it for free. Send us its address with the form on this page. And if yours is here and you don’t want that, tell us and we take it off.'
     },
     {
       topic: 'markets',
@@ -124,7 +162,7 @@ export function questions({ canLogIn, hasStocks }: { canLogIn: boolean; hasStock
     {
       topic: 'app',
       q: 'Is there an app?',
-      a: 'An iPhone app is on its way; [here you can see it](/app). Until then you can put this website on your home screen: open it in Safari, tap the share button and choose “Add to Home Screen”.'
+      a: 'An iPhone app is on its way; [here you can see it](/app). Until then you can put this website on your home screen, and it opens like an app. On an iPhone: open it in Safari, tap the share button and choose “Add to Home Screen”. On an Android phone: open it in Chrome, tap the three dots and choose “Add to Home screen”. On an iPhone it keeps its own list of what you save, apart from Safari.'
     },
     {
       topic: 'privacy',

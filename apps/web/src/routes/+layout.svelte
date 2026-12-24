@@ -8,7 +8,6 @@
   import AudioPlayer from '$components/media/AudioPlayer.svelte';
   import { setApiUrl } from '$lib/api';
   import { followSaves } from '$lib/stores/deviceSaves';
-  import { themeStore } from '$lib/stores/theme';
   import { playerStore } from '$lib/stores/player';
   import '../app.css';
 
@@ -37,7 +36,6 @@
   setApiUrl(data.apiUrl);
 
   onMount(() => {
-    themeStore.init();
     const unfollow = followSaves();
 
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;

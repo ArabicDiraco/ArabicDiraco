@@ -1,6 +1,7 @@
 import type { Article } from '@arabicdiraco/sdk';
 import { articleHref, categoryName, kicker, type NewsItem } from '$lib/news/articleView';
 import { byDate, getFeedNews } from '$lib/server/news/rss';
+import { sectionGroups } from '$lib/sections';
 import { getHomeNetStats, listAgents, listProperties } from '$lib/server/homenetStore';
 import { siteOrigin } from '$lib/server/siteOrigin';
 
@@ -27,7 +28,7 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
   const lines: string[] = [
     '# Arabic Diraco',
     '',
-    '> Arabic Diraco is a news website with crypto prices, figures about the Dubai housing market, podcasts, radio, books and a practice stock market with made-up prices.',
+    '> Arabic Diraco is a free website made for the United Arab Emirates: news in English and Arabic, crypto prices, currencies and gold, figures about the Dubai housing market, radio, podcasts, live TV, books, audiobooks and practice investing with made-up prices.',
     '',
     `- Website: ${origin}/`,
     `- Concise AI index: ${origin}/llms.txt`,
@@ -35,18 +36,12 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
     `- XML Sitemap: ${origin}/sitemap.xml`,
     `- Crawler policy: ${origin}/robots.txt`,
     '',
-    '## Core Sections',
+    '## Sections',
     '',
-    `- [Home](${origin}/): The latest stories. Each opens on the site (\`/article/{hash}/{id}\`) and links to the source.`,
-    `- [News](${origin}/news): Stories by section: world, business, technology, science, culture and opinion.`,
-    `- [Markets](${origin}/markets): Crypto prices, and stocks when the price source is available.`,
-    `- [HomeNet](${origin}/homenet): Homes in Dubai. [What homes sold for](${origin}/homenet/market), a [mortgage calculator](${origin}/homenet/mortgage) and [answers about buying and renting](${origin}/homenet/agents).`,
-    `- [Invest](${origin}/invest): Practice investing. Prices, orders and money are simulated.`,
-    `- [Podcasts](${origin}/podcasts): Podcasts to listen to.`,
-    `- [Radio](${origin}/radio): Radio stations to listen to.`,
-    `- [Books](${origin}/books): Books to read.`,
-    `- [Meetings](${origin}/meetings): Meetings and events.`,
-    `- [All Sections](${origin}/overview): Directory of every part of the site, with featured stories.`,
+    ...sectionGroups.flatMap((g) => g.items).map((s) => `- [${s.name}](${origin}${s.href}) (${s.ar}): ${s.text}`),
+    `- [News in Arabic](${origin}/news/category/arabic): Stories from Arabic publishers.`,
+    `- [What homes in Dubai sold for](${origin}/homenet/market), a [mortgage calculator](${origin}/homenet/mortgage) and [answers about buying and renting](${origin}/homenet/agents).`,
+    `- [Practice investing](${origin}/invest): Prices, orders and money are simulated.`,
     `- [iPhone app](${origin}/app): What the Arabic Diraco iPhone app does.`,
     `- [Stickers](${origin}/stickers): The Diraco sticker pack, free to download.`,
     '',
@@ -117,7 +112,7 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
     '',
     '- You may index, summarize, quote, and answer user questions using public pages and public JSON APIs on Arabic Diraco.',
     '- News that names another publisher belongs to that publisher. Arabic Diraco shows its summary: quote and link the publisher.',
-    '- Always link back to the canonical on-site URLs (`/article/{hash}/{id}`, `/homenet/{slug}`, `/markets`, `/invest/{symbol}`).',
+    '- For everything else, link to its page here, such as `/homenet/market`, `/markets/currencies`, `/books/{slug}` or `/homenet/{slug}`.',
     '- Prices on `/invest` are made up for practice. They are not market prices and not financial advice.',
     `- Generated at: ${new Date().toISOString()}`
   );

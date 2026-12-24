@@ -9,7 +9,7 @@
     {
       kicker: 'News',
       title: 'The day, in one list.',
-      text: 'Our own stories and those of other newsrooms, newest first. Choose a section, or search for a subject.',
+      text: 'Stories of publishers you know, newest first. Choose a section, or search for a subject.',
       points: ['World, business, technology and more', 'Save a story to read later', 'Every story names its source'],
       screen: 'news',
       reverse: false

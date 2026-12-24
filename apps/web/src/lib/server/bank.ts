@@ -22,8 +22,8 @@ const read = (name: string) => (env[name] || process.env[name] || '').trim();
 const apiUrl = () => read('DIRACO_PAY_API_URL').replace(/\/+$/, '');
 export const bankConfigured = () => Boolean(apiUrl() && read('DIRACO_PAY_API_KEY'));
 
-/** Where people pay a payment link: the Diro checkout. */
-export const diroUrl = () => (read('DIRO_URL') || 'https://diro.diraco.com').replace(/\/+$/, '');
+/** Where people pay a payment link: the Diro checkout. Empty until it is set, because a guess could send money to a stranger. */
+export const diroUrl = () => read('DIRO_URL').replace(/\/+$/, '');
 
 /**
  * The person's id at Diraco Pay. A DIRACO login has the same id everywhere. An AUTHENTIC login has another id for every

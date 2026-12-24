@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Client } from '@libsql/client';
-import { keepMessage } from './inbox';
+import { keepMessage, newReference } from './inbox';
 import { lastingDb } from './localDb';
 import {
   fetchRemoteAgents,
@@ -688,7 +688,7 @@ export async function createLead(input: {
 }
 
 async function insertLead(db: Client, input: Parameters<typeof createLead>[0]): Promise<HomeNetLead> {
-  const id = makeId('lead');
+  const id = newReference();
   const now = new Date().toISOString();
   await db.execute({
     sql: `INSERT INTO homenet_leads

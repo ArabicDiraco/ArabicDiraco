@@ -3,8 +3,8 @@ import { TOPICS, pieces, plainAnswer, questions } from '$lib/support/questions';
 import { hasPage } from '../routes';
 
 const cases = [
-  { canLogIn: false, hasStocks: false },
-  { canLogIn: true, hasStocks: true }
+  { canLogIn: false, hasStocks: false, hasNewsroom: false },
+  { canLogIn: true, hasStocks: true, hasNewsroom: true }
 ];
 
 describe('the help page', () => {
@@ -25,6 +25,7 @@ describe('the help page', () => {
     const text = JSON.stringify(questions(cases[0]));
     expect(text).toContain('nothing to log in to at the moment');
     expect(text).toContain('We don’t have real stock prices yet');
+    expect(text).not.toContain('our own newsroom');
   });
 
   it('makes links only of addresses on this website', () => {

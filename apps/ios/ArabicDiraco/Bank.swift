@@ -22,7 +22,7 @@ struct Bank: Decodable {
     /// Payments that wait for this person's approval, in the Diro app.
     let waiting: Int
     let isTest: Bool
-    /// The website where payment links are paid.
+    /// The website where payment links are paid. Empty when there is none yet.
     let diro: String
 }
 
@@ -107,7 +107,7 @@ struct DiroLink: Equatable {
 
     var app: URL? { URL(string: "diro://\(kind)/\(code)") }
     /// Always on Diro's own website, wherever the pasted link went, so a false link can't lead to another page.
-    func web(_ diro: String) -> URL? { URL(string: "\(diro)/\(kind)/\(code)") }
+    func web(_ diro: String) -> URL? { diro.isEmpty ? nil : URL(string: "\(diro)/\(kind)/\(code)") }
 }
 
 /// Opens the Diro app. iOS says whether it is there; without it the web page opens, or the app says so.

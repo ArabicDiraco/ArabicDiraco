@@ -16,7 +16,8 @@ vi.mock('$lib/server/localDb', async () => {
   };
 });
 vi.mock('$lib/server/inbox', () => ({
-  keepMessage: async (m: unknown) => (kept.works ? (kept.messages.push(m), 'ABC2345') : null)
+  keepMessage: async (m: unknown) => (kept.works ? (kept.messages.push(m), 'ABC2345') : null),
+  newReference: () => 'DEF6789'
 }));
 import { canKeepHomes, createLead, createProperty, getHomeNetStats, getPropertyByIdOrSlug, getUserFavorites, listAgents, listNews, listProperties } from '$lib/server/homenetStore';
 import { clearMarketCache } from '$lib/server/markets/cache';
@@ -98,7 +99,7 @@ describe('homenet with its own database', () => {
     const added = await createProperty({ title: 'Flat in Arjan', purpose: 'rent', category: 'apartment', price: 80_000, currency: 'AED', city: 'Dubai' });
     expect(added.agentId).toBeNull();
     expect((await listProperties({ purpose: 'rent' })).map((p) => p.title)).toEqual(['Flat in Arjan']);
-    expect(await createLead(ask)).toMatchObject({ name: 'Sami', status: 'new' });
+    expect(await createLead(ask)).toMatchObject({ id: 'DEF6789', name: 'Sami', status: 'new' });
     expect(kept.messages).toEqual([]);
   });
 });

@@ -80,7 +80,7 @@ export const appBank = (user: UserProfile, chosen: string | null) =>
         reusable: l.reusable,
         payments: l.paymentCount,
         paid: moneyText(l.paid, l.currency),
-        url: `${diroUrl()}/l/${encodeURIComponent(l.code)}`
+        url: diroUrl() && `${diroUrl()}/l/${encodeURIComponent(l.code)}`
       })),
       waiting: overview.pendingApprovals,
       isTest: overview.sandbox.simulated,

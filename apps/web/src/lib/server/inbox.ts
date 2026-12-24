@@ -21,7 +21,7 @@ export interface Message {
 
 /** No letters or digits that look alike: people read it out or type it over. */
 const SIGNS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789';
-const newReference = () => [...randomBytes(7)].map((b) => SIGNS[b % SIGNS.length]).join('');
+export const newReference = () => [...randomBytes(7)].map((b) => SIGNS[b % SIGNS.length]).join('');
 
 /** The number the person can refer to, or null when the message could not be kept anywhere. */
 export async function keepMessage(message: Message): Promise<string | null> {

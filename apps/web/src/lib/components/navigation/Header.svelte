@@ -1,6 +1,5 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { themeStore } from '$lib/stores/theme';
   import type { PublicNavigation, PublicNavigationLink } from '@arabicdiraco/sdk';
   import type { UserProfile } from '@arabicdiraco/sdk';
   import SmartSearch from './SmartSearch.svelte';
@@ -114,7 +113,6 @@
               <a href="/profile" class="dropdown-item" class:current={isActive('/profile', path)} role="menuitem" on:click={closeMenus}>Profile</a>
               <a href="/saved" class="dropdown-item" class:current={isActive('/saved', path)} role="menuitem" on:click={closeMenus}>Saved</a>
               <a href="/settings" class="dropdown-item" class:current={isActive('/settings', path)} role="menuitem" on:click={closeMenus}>Settings</a>
-              <button type="button" class="dropdown-item" role="menuitem" on:click={() => themeStore.toggle()}>Toggle theme</button>
               <form action="/api/auth/logout" method="POST">
                 <button type="submit" class="dropdown-item danger" role="menuitem">Sign out</button>
               </form>

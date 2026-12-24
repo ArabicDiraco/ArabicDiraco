@@ -3,7 +3,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
 
   // Keep this page true: change it together with the code when we store or share something new.
-  const updated = '23 December 2026';
+  const updated = '24 December 2026';
   const email = (env.PUBLIC_PRIVACY_EMAIL || '').trim();
 
   export let data;
@@ -27,7 +27,10 @@
     <h2>In short</h2>
     <ul>
       <li>You can use the website without an account. What you save then stays in your own browser.</li>
-      <li>We don't show ads from other companies, use advertising trackers or sell your data.</li>
+      <li>
+        We don't show ads from other companies, use advertising trackers or sell your data. Radio, podcasts and TV can have ads of
+        their own makers in them.
+      </li>
       <li>Our cookies are only for logging in and staying logged in.</li>
       <li>You can use the iPhone app without logging in. Stories you save then stay on your phone.</li>
     </ul>
@@ -42,8 +45,8 @@
     <h2>What stays in your browser</h2>
     <p>
       Without an account, your browser keeps what you save here: stories, shows, books, homes, the stocks and coins you follow and
-      your practice account. It also keeps which books you are reading and how far you are, and your volume, playback speed and
-      reading settings, with or without an account. We don't get that list. When you open your
+      your practice account. It also keeps which books you are reading and which episodes and audiobooks you started, with how far
+      you are, and your volume, playback speed and reading settings, with or without an account. We don't get that list. When you open your
       watchlist or your saved homes, your browser asks us for today's price of those stocks and coins, or for the details of those
       homes, without saying who you are. You can see and delete it in <a href="/settings">Settings</a>.
     </p>
@@ -80,6 +83,7 @@
       and the app shows your name, photo, email address, saved stories and watchlist. The login is kept in your phone's keychain
       and ends after 30 days or when you log out. The app doesn't ask for your location,
       contacts, photos, camera or microphone. Pages such as Messages and HomeNet open our website, where the rest of this page applies.
+      Sound, pictures and logos come from the same companies as on the website, listed below.
     </p>
     <p>
       If you have an account at Diraco Pay, a version of the app with banking shows your accounts, cards, payment links and activity
@@ -109,14 +113,24 @@
         <li><strong>ipwho.is</strong> may receive your IP address to tell us which country you are in, because some countries can't use the site.</li>
       {/if}
       <li><strong>AUTHENTIC</strong> handles login when you use it.</li>
-      <li><strong>Luma</strong> handles registration for meetings. What you type in its form goes to Luma.</li>
+      <li>
+        <strong>Radio stations, podcast makers and the Internet Archive</strong> send the sound straight to you when you press play,
+        so they receive your IP address. The covers come through us.
+      </li>
+      <li>
+        <strong>YouTube</strong> shows the TV channels and their videos. It gets nothing from you until you press play. Then it
+        receives your IP address and can keep something in your browser.
+      </li>
+      <li>
+        <strong>News publishers</strong> send the pictures with their stories, so they receive your IP address. The same happens when
+        you open a story on their website.
+      </li>
+      <li>
+        <strong>Luma</strong> sends the pictures of meetings and handles registration for them. What you type in its form goes to Luma.
+      </li>
       <li>
         <strong>logo.dev and CoinGecko</strong> send the logos of companies and coins on the market pages, so they receive your IP
         address.
-      </li>
-      <li>
-        <strong>News, picture and audio sources:</strong> pictures, radio streams and podcasts can come straight from the publisher or
-        station, which then receives your IP address. The same happens when you open a story on a publisher's site.
       </li>
     </ul>
     <p>

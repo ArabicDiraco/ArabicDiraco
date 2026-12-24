@@ -199,6 +199,7 @@
     <div>
       <h2 id="ask-h">Ask your question</h2>
       <p>Is your question not here? Send it to us. Say which area and what kind of home it is about, if you know.</p>
+      <p>Is it about another part of Diraco, such as the news or the radio? See <a href="/support">Help</a>.</p>
     </div>
     <MessageForm action="?/ask" topic="homenet-question" {form} messageLabel="Your question" submitLabel="Send my question" />
   </section>

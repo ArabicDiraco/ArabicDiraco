@@ -101,14 +101,6 @@
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
 
-  :global(html.dark) .mini-dock-inner {
-    background: linear-gradient(rgba(44, 46, 52, 0.72), rgba(28, 30, 34, 0.6));
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-      inset 0 1px 1px rgba(255, 255, 255, 0.2),
-      0 10px 32px rgba(0, 0, 0, 0.4);
-  }
-
   .dock-item {
     display: flex;
     flex-direction: column;
@@ -145,26 +137,9 @@
     outline-offset: -2px;
   }
 
-  :global(html.dark) .dock-item {
-    color: #d3d6db;
-  }
-
-  :global(html.dark) .dock-item:hover,
-  :global(html.dark) .dock-item.active {
-    color: #ffffff;
-  }
-
-  :global(html.dark) .dock-item.active {
-    background: rgba(255, 255, 255, 0.14);
-  }
-
   @media (prefers-reduced-transparency: reduce) {
     .mini-dock-inner {
       background: #ffffff;
-    }
-
-    :global(html.dark) .mini-dock-inner {
-      background: #1c1e22;
     }
   }
 

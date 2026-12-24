@@ -23,7 +23,7 @@
 
 <SeoHead
   title="Help — Arabic Diraco"
-  description="Answers to questions about Arabic Diraco: news, prices, practice investing, HomeNet, Diraco Pay and your data. Or write to us."
+  description="Answers to questions about Arabic Diraco: news, radio, podcasts, prices, practice investing, HomeNet, Diraco Pay and your data. Or write to us."
   schema={{
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -85,7 +85,7 @@
             <option value="other">Something else</option>
           </select>
         </label>
-        {#if about === 'site' || about === 'news'}
+        {#if about === 'site' || about === 'news' || about === 'listen'}
           <label class="ad-field">
             <span>Which page, if you know</span>
             <input class="ad-input" name="page" maxlength="300" placeholder="For example: /markets" value={values.page ?? data.from} />

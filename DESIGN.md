@@ -8,7 +8,8 @@ to need something else, ask the owner first. Don't quietly restore old values.
 
 Look and feel: clean, tight and neutral, like a modern dashboard. Near-black
 ink on white, light-grey filled controls, pill tabs, white cards with a soft
-shadow, generous but consistent rounding.
+shadow, generous but consistent rounding. There is one look, a light one: the
+old dark theme changed only a few colours and is gone.
 
 The brand kit (`ArabicDiraco/ArabicDiraco.kitpack`) still governs the
 **logo, logo colours and fonts**. Its "Diraco Navy" is for the logo and

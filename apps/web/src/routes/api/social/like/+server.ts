@@ -8,7 +8,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
   let body: { contentId?: unknown; contentType?: unknown } = {};
   try {
-    body = (await request.json()) as { contentId?: unknown; contentType?: unknown };
+    body = ((await request.json()) ?? {}) as { contentId?: unknown; contentType?: unknown };
   } catch {
     return json({ error: 'invalid_json' }, { status: 400 });
   }

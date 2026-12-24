@@ -1,6 +1,7 @@
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { ArabicDiracoApiError, type ArabicDiracoClient, type Site, type SiteEntry, type SitePage } from '@arabicdiraco/sdk';
 import { collectionKey } from '$lib/corporate/content';
+import { apiConfigured } from './api';
 import content from './corporateContent.json';
 
 /**
@@ -20,9 +21,9 @@ function client(event: RequestEvent): ArabicDiracoClient {
   return event.locals.arabicdiraco;
 }
 
-/** A 404 for a missing page or entry, a 503 when the CMS cannot be reached. */
+/** A 404 for a missing page or entry, a 503 when the CMS cannot be reached. Without a CMS there is nothing but the built-in pages. */
 function rethrow(err: unknown, what: string): never {
-  if (isMissing(err)) error(404, `${what} not found`);
+  if (isMissing(err) || !apiConfigured()) error(404, `${what} not found`);
   console.error(`[corporate] Could not load ${what}:`, err);
   error(503, 'This page is temporarily unavailable.');
 }

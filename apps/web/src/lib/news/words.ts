@@ -15,6 +15,8 @@ interface NewsWords {
   upNext: string;
   recommended: string;
   all: string;
+  back: (subject: string | undefined) => string;
+  minutes: (n: number) => string;
   none: string;
   noneText: string;
 }
@@ -36,6 +38,8 @@ export const newsWords: Record<Lang, NewsWords> = {
     upNext: 'Up next',
     recommended: 'Recommended',
     all: 'See all',
+    back: (subject) => `Back to ${subject || 'News'}`,
+    minutes: (n) => `${n} min read`,
     none: 'No stories yet',
     noneText: 'There are no stories in this section right now.'
   },
@@ -54,6 +58,8 @@ export const newsWords: Record<Lang, NewsWords> = {
     upNext: 'اقرأ أيضًا',
     recommended: 'قد يهمك أيضًا',
     all: 'عرض الكل',
+    back: () => 'العودة إلى الأخبار',
+    minutes: (n) => `مدة القراءة: ${n} د`,
     none: 'لا توجد أخبار الآن',
     noneText: 'لم تصلنا أخبار جديدة بعد. عُد بعد قليل.'
   }

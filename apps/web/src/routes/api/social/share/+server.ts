@@ -4,7 +4,7 @@ import { normalizeContentId, normalizeContentType, recordShare } from '$lib/serv
 export const POST: RequestHandler = async ({ request, locals }) => {
   let body: { contentId?: unknown; contentType?: unknown; channel?: unknown } = {};
   try {
-    body = (await request.json()) as typeof body;
+    body = ((await request.json()) ?? {}) as typeof body;
   } catch {
     return json({ error: 'invalid_json' }, { status: 400 });
   }

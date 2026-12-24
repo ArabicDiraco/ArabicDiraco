@@ -46,11 +46,11 @@
   }
 </script>
 
-<button type="button" class="watch" class:compact class:on on:click|preventDefault|stopPropagation={toggle} aria-pressed={on} aria-label={label} title={error || label} disabled={busy}>
+<button type="button" class="watch" class:compact class:on on:click|preventDefault|stopPropagation={toggle} aria-pressed={on} aria-label={compact ? label : undefined} title={error || label} disabled={busy}>
   <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
   </svg>
-  {#if !compact}<span>{on ? 'In watchlist' : 'Add to watchlist'}</span>{/if}
+  {#if !compact}<span>{on ? 'In watchlist' : 'Add to watchlist'}<span class="sr-only">: {name}</span></span>{/if}
 </button>
 
 <style>

@@ -87,6 +87,8 @@
 
   .lead a {
     color: var(--ad-palm);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   .group + .group {

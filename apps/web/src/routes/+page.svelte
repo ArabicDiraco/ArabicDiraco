@@ -27,6 +27,7 @@
   title={data.selectedTag ? `#${data.selectedTag}` : 'News'}
   basePath="/"
   leadWithCover={true}
+  heading="Arabic Diraco: news, radio, markets and homes"
   articles={data.articles}
   featured={data.featured}
   breaking={data.breaking}

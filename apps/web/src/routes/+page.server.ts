@@ -9,6 +9,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const query = url.searchParams.get('q')?.trim() || undefined;
   const pageSize = 12;
 
+  // Asked for first, so it comes in while the stories do.
+  const today = page === 1 && !query && !tag ? picksOfToday(locals.arabicdiraco).catch(() => []) : [];
+
   // Outside stories join the mix, except when filtering by one of our tags
   const feed = tag ? [] : await getFeedNews({ query });
 
@@ -16,7 +19,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
     mixedPage((count) => locals.arabicdiraco.getNews({ page: 1, pageSize: count, tag, query }), feed, page, pageSize),
     locals.arabicdiraco.getFeaturedNews().catch(() => []),
     locals.arabicdiraco.getBreakingNews(5).catch(() => []),
-    page === 1 && !query && !tag ? picksOfToday(locals.arabicdiraco) : []
+    today
   ]);
 
   void indexArticles([...featured, ...breaking]);

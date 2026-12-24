@@ -54,7 +54,7 @@
           {/each}
         </ul>
         <p class="mk-note">
-          World market price, {ratesTime(rates.at)}. In a shop you also pay for making the jewellery, and VAT.
+          World market price, {ratesTime(rates.goldAt)}. In a shop you also pay for making the jewellery, and VAT.
           {#if rates.silver}One ounce of silver (31.1 grams) costs {amountText(convert(rates.silver, 'USD', base, rates))} {base}.{/if}
         </p>
       </section>
@@ -77,7 +77,7 @@
           {/each}
         </tbody>
       </table>
-      <p class="mk-note">Prices from CoinGecko, {ratesTime(rates.at)}. For information only: check the price of your bank or exchange office before you pay.</p>
+      <p class="mk-note">Rates of {ratesTime(rates.at)}. Sources: the open Exchange API and CoinGecko. For information only: check the price of your bank or exchange office before you pay.</p>
     </section>
   {:else}
     <p class="mk-empty"><strong>The prices are not available right now</strong>Please try again in a few minutes.</p>

@@ -17,7 +17,7 @@
     followerCount = isFollowing ? followerCount + 1 : Math.max(0, followerCount - 1);
 
     try {
-      const client = getBrowserClient();
+      const client = await getBrowserClient();
       if (isFollowing) {
         const res = await client.followCreator(creatorId);
         isFollowing = res.isFollowing;

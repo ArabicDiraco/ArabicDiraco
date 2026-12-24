@@ -8,6 +8,8 @@ const config = {
   kit: {
     // Netlify sets NETLIFY while it builds, its command line tool NETLIFY_LOCAL. Everywhere else (Docker) the site is a Node server.
     adapter: process.env.NETLIFY || process.env.NETLIFY_LOCAL ? netlify() : node({ out: 'build', precompress: true }),
+    // Small style files go along with the page, so the first view waits for one file instead of ten.
+    inlineStyleThreshold: 5000,
     /**
      * What a page may load, for the browser to enforce: scripts only from this website, so that a script someone smuggles
      * into a text does nothing. Pictures, sound and embedded players come from many publishers, always over https.

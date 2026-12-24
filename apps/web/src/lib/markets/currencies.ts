@@ -1,13 +1,15 @@
 /** Currencies and gold: which ones the website shows and how it counts. The prices come from `$lib/server/markets/currencies`. */
 
 export interface Rates {
-  /** When the prices were asked for. */
+  /** From when the currencies are: a time, or only the day ("2026-12-24"). */
   at: string;
   /** What one US dollar is worth in each currency. */
   perDollar: Record<string, number>;
   /** What one troy ounce costs in US dollars. */
   gold: number | null;
   silver: number | null;
+  /** From when gold and silver are. */
+  goldAt: string;
 }
 
 export interface Currency {
@@ -23,15 +25,21 @@ export const CURRENCIES: Currency[] = [
   { code: 'GBP', name: 'British pound' },
   { code: 'SAR', name: 'Saudi riyal' },
   { code: 'KWD', name: 'Kuwaiti dinar' },
+  { code: 'QAR', name: 'Qatari riyal' },
   { code: 'BHD', name: 'Bahraini dinar' },
+  { code: 'OMR', name: 'Omani rial' },
   { code: 'JOD', name: 'Jordanian dinar' },
   { code: 'EGP', name: 'Egyptian pound' },
   { code: 'LBP', name: 'Lebanese pound' },
+  { code: 'IQD', name: 'Iraqi dinar' },
   { code: 'MAD', name: 'Moroccan dirham' },
+  { code: 'DZD', name: 'Algerian dinar' },
+  { code: 'TND', name: 'Tunisian dinar' },
   { code: 'INR', name: 'Indian rupee' },
   { code: 'PKR', name: 'Pakistani rupee' },
   { code: 'BDT', name: 'Bangladeshi taka' },
   { code: 'LKR', name: 'Sri Lankan rupee' },
+  { code: 'NPR', name: 'Nepalese rupee' },
   { code: 'PHP', name: 'Philippine peso' },
   { code: 'IDR', name: 'Indonesian rupiah' },
   { code: 'TRY', name: 'Turkish lira' },
@@ -72,8 +80,9 @@ export function amountText(value: number | null): string {
   return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-/** The same for everybody, so the server and the browser write the same time. */
+/** "24 Dec, 16:05, UAE time", or only the day. The same for everybody, so the server and the browser write the same time. */
 export function ratesTime(at: string): string {
-  const when = new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });
-  return `${when}, UAE time`;
+  const day = { day: 'numeric', month: 'short', timeZone: 'Asia/Dubai' } as const;
+  if (/^\d{4}-\d\d-\d\d$/.test(at)) return new Date(at).toLocaleString('en-GB', day);
+  return `${new Date(at).toLocaleString('en-GB', { ...day, hour: '2-digit', minute: '2-digit' })}, UAE time`;
 }

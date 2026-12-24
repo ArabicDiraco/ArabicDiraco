@@ -1,4 +1,5 @@
-import type { Client } from '@libsql/client';
+import { createHash } from 'node:crypto';
+import type { Client, InStatement } from '@libsql/client';
 import type { Article } from '@arabicdiraco/sdk';
 import { articleImage, articleRouteParts, authorName, categoryName, categorySlug, type NewsItem } from '$lib/news/articleView';
 import { excerpt } from '$lib/news/excerpt';
@@ -125,62 +126,79 @@ export function recordFromItem(a: NewsItem): StoredArticleRecord {
   };
 }
 
+/** What this server has stored, as it was then. Every news page hands over hundreds of stories, and few of them are new. */
+const storedAs = new Map<string, string>();
+const MAX_KNOWN = 5_000;
+const BATCH = 50;
+const keyOf = (r: { hash: string; idNumber: string }) => `${r.hash}/${r.idNumber}`;
+
 /** Upserts a list of CMS or RSS articles into the on-site index so `/article/{hash}/{id}` always resolves. */
 export async function indexArticles(items: NewsItem[]): Promise<void> {
-  if (!items.length) return;
+  const changed = items
+    .map(recordFromItem)
+    .map((record) => ({ record, print: createHash('sha1').update(JSON.stringify(record)).digest('base64') }))
+    .filter(({ record, print }) => storedAs.get(keyOf(record)) !== print);
+  if (!changed.length) return;
   try {
     await ensureArticleSchema();
     const db = articleDb();
     const now = new Date().toISOString();
+    if (storedAs.size > MAX_KNOWN) storedAs.clear();
 
-    for (const r of items.map(recordFromItem)) {
-      await db.execute({
-        sql: `INSERT INTO site_articles (
-                hash, id_number, source_type, article_id, cms_slug, external_url, source_name,
-                title, subheadline, summary, body_html, body_text, image_url, author_name,
-                category_name, category_slug, published_at, fetched_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
-              ON CONFLICT (hash, id_number) DO UPDATE SET
-                title = excluded.title,
-                subheadline = COALESCE(excluded.subheadline, site_articles.subheadline),
-                summary = COALESCE(excluded.summary, site_articles.summary),
-                body_html = COALESCE(excluded.body_html, site_articles.body_html),
-                body_text = CASE
-                  WHEN excluded.source_type = 'rss' THEN excluded.body_text
-                  WHEN site_articles.body_text IS NOT NULL AND length(site_articles.body_text) > length(COALESCE(excluded.body_text, ''))
-                  THEN site_articles.body_text
-                  ELSE COALESCE(excluded.body_text, site_articles.body_text)
-                END,
-                image_url = COALESCE(NULLIF(site_articles.image_url, ''), excluded.image_url),
-                author_name = COALESCE(site_articles.author_name, excluded.author_name),
-                category_name = COALESCE(excluded.category_name, site_articles.category_name),
-                category_slug = COALESCE(excluded.category_slug, site_articles.category_slug),
-                updated_at = excluded.updated_at`,
-        args: [
-          r.hash,
-          r.idNumber,
-          r.sourceType,
-          r.articleId,
-          r.cmsSlug,
-          r.externalUrl,
-          r.sourceName,
-          r.title,
-          r.subheadline,
-          r.summary,
-          r.bodyHtml,
-          r.bodyText,
-          r.imageUrl,
-          r.authorName,
-          r.categoryName,
-          r.categorySlug,
-          r.publishedAtUtc,
-          now
-        ]
-      });
+    for (let i = 0; i < changed.length; i += BATCH) {
+      const part = changed.slice(i, i + BATCH);
+      await db.batch(part.map(({ record }) => upsert(record, now)), 'write');
+      for (const { record, print } of part) storedAs.set(keyOf(record), print);
     }
   } catch {
     // Non-fatal: indexing failure should never break feed rendering
   }
+}
+
+function upsert(r: StoredArticleRecord, now: string): InStatement {
+  return {
+    sql: `INSERT INTO site_articles (
+            hash, id_number, source_type, article_id, cms_slug, external_url, source_name,
+            title, subheadline, summary, body_html, body_text, image_url, author_name,
+            category_name, category_slug, published_at, fetched_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+          ON CONFLICT (hash, id_number) DO UPDATE SET
+            title = excluded.title,
+            subheadline = COALESCE(excluded.subheadline, site_articles.subheadline),
+            summary = COALESCE(excluded.summary, site_articles.summary),
+            body_html = COALESCE(excluded.body_html, site_articles.body_html),
+            body_text = CASE
+              WHEN excluded.source_type = 'rss' THEN excluded.body_text
+              WHEN site_articles.body_text IS NOT NULL AND length(site_articles.body_text) > length(COALESCE(excluded.body_text, ''))
+              THEN site_articles.body_text
+              ELSE COALESCE(excluded.body_text, site_articles.body_text)
+            END,
+            image_url = COALESCE(NULLIF(site_articles.image_url, ''), excluded.image_url),
+            author_name = COALESCE(site_articles.author_name, excluded.author_name),
+            category_name = COALESCE(excluded.category_name, site_articles.category_name),
+            category_slug = COALESCE(excluded.category_slug, site_articles.category_slug),
+            updated_at = excluded.updated_at`,
+    args: [
+      r.hash,
+      r.idNumber,
+      r.sourceType,
+      r.articleId,
+      r.cmsSlug,
+      r.externalUrl,
+      r.sourceName,
+      r.title,
+      r.subheadline,
+      r.summary,
+      r.bodyHtml,
+      r.bodyText,
+      r.imageUrl,
+      r.authorName,
+      r.categoryName,
+      r.categorySlug,
+      r.publishedAtUtc,
+      now
+    ]
+  };
 }
 
 function rowToRecord(row: Record<string, unknown>): StoredArticleRecord {
@@ -240,6 +258,7 @@ export async function deleteStoredArticle(hash: string, idNumber: string): Promi
     sql: 'DELETE FROM site_articles WHERE hash = ? AND id_number = ?',
     args: [hash, idNumber]
   });
+  storedAs.delete(keyOf({ hash, idNumber }));
 }
 
 /** What a story's own page told us that its feed left out. */

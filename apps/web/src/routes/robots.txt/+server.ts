@@ -56,9 +56,10 @@ export const GET: RequestHandler = async ({ url }) => {
     'User-agent: *',
     RULES,
     '',
-    ...AI_CRAWLERS.flatMap((bot) => [`User-agent: ${bot}`, RULES, '']),
-    `Sitemap: ${origin}/sitemap.xml`,
-    `Llms-Txt: ${origin}/llms.txt`
+    ...AI_CRAWLERS.map((bot) => `User-agent: ${bot}`),
+    RULES,
+    '',
+    `Sitemap: ${origin}/sitemap.xml`
   ];
 
   return new Response(blocks.join('\n') + '\n', {

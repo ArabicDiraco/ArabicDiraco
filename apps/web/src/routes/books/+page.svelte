@@ -236,6 +236,8 @@
   .found a,
   .about a {
     color: var(--ad-palm);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   .pages {

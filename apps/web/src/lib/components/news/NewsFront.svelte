@@ -27,6 +27,8 @@
   export let query = '';
   export let basePath: string | null = null;
   export let leadWithCover = false;
+  /** What the first page is about, for screen readers and search engines: people see the cover story at once. */
+  export let heading = '';
 
   $: lang = (category === ARABIC ? 'ar' : 'en') as Lang;
   $: words = newsWords[lang];
@@ -55,10 +57,11 @@
 <div class="au-page news" lang={lang === 'ar' ? 'ar' : undefined} dir={lang === 'ar' ? 'rtl' : undefined}>
   {#if coverFirst && cover}
     <!-- Home screen leads directly with Cover story + Latest right below the navbar -->
+    <h1 class="sr-only">{heading || title}</h1>
     <section class="au-section nw-top is-lead" aria-labelledby="nw-cover">
       <div>
         <div class="au-section-head">
-          <h1 class="au-section-title" id="nw-cover">{words.cover}</h1>
+          <h2 class="au-section-title" id="nw-cover">{words.cover}</h2>
         </div>
         <CoverStory article={cover} {lang} />
       </div>

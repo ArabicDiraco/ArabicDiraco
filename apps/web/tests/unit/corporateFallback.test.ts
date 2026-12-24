@@ -25,6 +25,16 @@ describe('corporate pages without the CMS', () => {
     expect(others).toHaveLength(5);
   });
 
+  it('says that a page does not exist, and only "later" when a CMS did not answer', async () => {
+    const api = vi.spyOn(await import('$lib/server/api'), 'apiConfigured');
+    api.mockReturnValue(false);
+    await expect(loadCorporatePage(event(offline), 'corporate/qwerty')).rejects.toMatchObject({ status: 404 });
+    await expect(loadActivity(event(offline), 'qwerty')).rejects.toMatchObject({ status: 404 });
+    api.mockReturnValue(true);
+    await expect(loadActivity(event(offline), 'qwerty')).rejects.toMatchObject({ status: 503 });
+    api.mockRestore();
+  });
+
   it('keeps a page the CMS removed away', async () => {
     const gone = () => {
       throw new ArabicDiracoApiError(404, { code: 'not_found', message: 'Not found' });

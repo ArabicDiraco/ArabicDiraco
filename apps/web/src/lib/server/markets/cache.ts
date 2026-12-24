@@ -94,7 +94,7 @@ export async function getJson(url: string, headers: Record<string, string> = {})
   for (let again = false; ; again = true) {
     let res: Response | null = null;
     try {
-      res = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(12_000) });
+      res = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(8_000) });
       if (res.ok) return await res.json();
     } catch (err) {
       // A provider that takes too long is not asked twice: the visitor is waiting.

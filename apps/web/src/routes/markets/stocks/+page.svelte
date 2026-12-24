@@ -56,6 +56,11 @@
 </div>
 
 <style>
+  .sim a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .sim {
     max-width: 44rem;
     margin: 0 0 1.75rem;

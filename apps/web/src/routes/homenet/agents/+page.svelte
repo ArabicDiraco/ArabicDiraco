@@ -390,6 +390,12 @@
     color: var(--ad-muted);
   }
 
+  .hc-note a,
+  .hc-ask p a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
   .hc-ask {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);

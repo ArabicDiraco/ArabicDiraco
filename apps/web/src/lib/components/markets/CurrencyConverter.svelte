@@ -49,8 +49,7 @@
   </div>
   <p class="one">1 {from} = {amountText(one)} {to} <span aria-hidden="true">·</span> 1 {to} = {amountText(back)} {from}</p>
   <p class="mk-note">
-    World market prices from CoinGecko, {ratesTime(rates.at)}. A bank or exchange office adds its own costs, so you usually get a
-    little less.
+    Rates of {ratesTime(rates.at)}. A bank or exchange office adds its own costs, so you usually get a little less.
   </p>
 </div>
 

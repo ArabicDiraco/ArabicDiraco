@@ -63,8 +63,9 @@
     keepPlace({ slug, title: book.title, author: bookAuthor(book), chapter: chapter.id, chapterName: chapterName(chapter), place, done });
     // Members keep it in their account too, when this website has its own API.
     if (data.user && getApiUrl() && !book.free) {
+      const [id, at] = [book.id, { chapterNumber: chapter.chapterNumber, percentage: done }];
       getBrowserClient()
-        .updateReadingProgress(book.id, { chapterNumber: chapter.chapterNumber, percentage: done })
+        .then((api) => api.updateReadingProgress(id, at))
         .catch(() => undefined);
     }
   }

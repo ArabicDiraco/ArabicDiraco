@@ -3,6 +3,7 @@
   import type { ContentType } from '@arabicdiraco/sdk';
   import { itemHref } from '$lib/home/sectionPresentation';
   import { deviceSaves, isKept, toggleSave } from '$lib/stores/deviceSaves';
+  import type { Lang } from '$lib/news/articleView';
 
   export let contentId: string;
   export let contentType: ContentType = 'Article';
@@ -10,6 +11,13 @@
   export let title: string = '';
   export let slug: string = '';
   export let author: string = '';
+  export let lang: Lang = 'en';
+
+  const WORDS: Record<Lang, { save: string; saved: string; add: string; remove: string; addHere: string; savedHere: string }> = {
+    en: { save: 'Save', saved: 'Saved', add: 'Save for Later', remove: 'Remove from Saved', addHere: 'Save in this browser', savedHere: 'Saved in this browser' },
+    ar: { save: 'حفظ', saved: 'محفوظ', add: 'حفظ للقراءة لاحقًا', remove: 'إزالة من المحفوظات', addHere: 'حفظ في هذا المتصفح', savedHere: 'محفوظ في هذا المتصفح' }
+  };
+  $: words = WORDS[lang];
 
   let isLoading = false;
 
@@ -57,14 +65,14 @@
   class:saved
   on:click={handleToggleSave}
   disabled={isLoading}
-  aria-label={saved ? 'Remove from Saved' : 'Save for Later'}
+  aria-label={saved ? words.remove : words.add}
   aria-pressed={saved}
-  title={member ? undefined : saved ? 'Saved in this browser' : 'Save in this browser'}
+  title={member ? undefined : saved ? words.savedHere : words.addHere}
 >
   <svg width="20" height="20" viewBox="0 0 24 24" fill={saved ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2">
     <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
   </svg>
-  <span class="label">{saved ? 'Saved' : 'Save'}</span>
+  <span class="label">{saved ? words.saved : words.save}</span>
 </button>
 
 <style>

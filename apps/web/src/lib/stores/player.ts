@@ -441,7 +441,7 @@ function updateMediaSession(track: PlayableTrack) {
 
 async function syncHeartbeat(track: PlayableTrack, position: number, duration: number, isCompleted = false) {
   try {
-    const client = getBrowserClient();
+    const client = await getBrowserClient();
     await client.sendPlaybackHeartbeat({
       mediaId: track.id,
       positionSeconds: Math.floor(position),

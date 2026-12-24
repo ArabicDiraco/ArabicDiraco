@@ -3,6 +3,7 @@ import { articleHref, kicker, langOf, newsCategories, shortDate } from '../../sr
 import { newsWords } from '../../src/lib/news/words';
 import { clearMarketCache } from '../../src/lib/server/markets/cache';
 import { ARABIC_SOURCES, bylineOf, clearResting, FEED_SOURCES, getFeedNews } from '../../src/lib/server/news/rss';
+import { load } from '../../src/routes/news/category/[category]/+page.server';
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toUTCString();
 const item = (title: string, link: string, hours = 1) => `<item><title>${title}</title><link>${link}</link><description>${title}.</description><pubDate>${ago(hours)}</pubDate><media:content url="https://img.example.com/${encodeURIComponent(link)}.jpg" medium="image"/></item>`;
@@ -97,5 +98,29 @@ describe('news in Arabic', () => {
     expect(shortDate('2026-12-24T12:00:00Z', 'ar')).toBe('24 ديسمبر');
     expect(Object.keys(newsWords.ar).sort()).toEqual(Object.keys(newsWords.en).sort());
     for (const [key, word] of Object.entries(newsWords.ar)) expect(langOf(typeof word === 'string' ? word : key === 'by' ? 'ب' : (word as (a: any, b?: any) => string)('X', 2)), key).toBe('ar');
+  });
+});
+
+describe('the page of a subject', () => {
+  const none = { getNews: async () => ({ items: [], totalCount: 0 }) };
+  const open = (category: string, search = '', arabicdiraco: unknown = none) =>
+    Promise.resolve(load({ params: { category }, url: new URL(`https://site.test/news/category/${category}${search}`), locals: { arabicdiraco } } as never)).then(
+      (data) => ({ status: 200, category: (data as { category: string }).category }),
+      (e: { status: number; location?: string }) => ({ status: e.status, location: e.location })
+    );
+
+  it('is there for every subject, also when no publisher answers', async () => {
+    for (const c of newsCategories.slice(1)) expect(await open(c.slug), c.name).toEqual({ status: 200, category: c.slug });
+  });
+
+  it('is not there for a subject that nobody writes about', async () => {
+    for (const c of ['qwerty', 'constructor', '__proto__']) expect((await open(c)).status, c).toBe(404);
+    expect((await open('sport', '', { getNews: async () => ({ items: [{ id: 'a', title: 'A match', publishedAtUtc: ago(1) }], totalCount: 1 }) })).status).toBe(200);
+  });
+
+  it('sends other names of a subject to its address', async () => {
+    expect(await open('analysis', '?page=2')).toEqual({ status: 301, location: '/news/category/opinion?page=2' });
+    expect(await open('Business')).toEqual({ status: 301, location: '/news/category/business' });
+    expect(await open('all')).toEqual({ status: 301, location: '/news' });
   });
 });

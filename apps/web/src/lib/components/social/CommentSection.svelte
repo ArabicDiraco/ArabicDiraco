@@ -23,7 +23,7 @@
     isSubmitting = true;
 
     try {
-      const client = getBrowserClient();
+      const client = await getBrowserClient();
       const created = await client.postComment({
         contentId,
         contentType,
@@ -43,7 +43,7 @@
     isSubmitting = true;
 
     try {
-      const client = getBrowserClient();
+      const client = await getBrowserClient();
       const created = await client.postComment({
         contentId,
         contentType,

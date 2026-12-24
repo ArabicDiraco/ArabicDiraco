@@ -111,7 +111,7 @@ export function questions({ canLogIn, hasStocks, hasNewsroom }: SiteFacts): Ques
     {
       topic: 'markets',
       q: 'Are the prices real?',
-      a: `Coins, currencies and gold: yes. They come from CoinGecko, and a price can be a few minutes old. ${
+      a: `Coins, currencies and gold: yes. Coins and gold can be a few minutes old, currencies get their new rate once a day. ${
         hasStocks
           ? 'Stocks on the Markets page are real closing prices of the last trading day.'
           : 'We don’t have real stock prices yet.'

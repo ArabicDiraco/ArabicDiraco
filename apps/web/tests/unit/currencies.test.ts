@@ -3,7 +3,7 @@ import { amountText, convert, goldGram, ratesTime, type Rates } from '$lib/marke
 import { clearMarketCache } from '$lib/server/markets/cache';
 import { getRates } from '$lib/server/markets/currencies';
 
-const rates: Rates = { at: '2026-12-23T18:00:00.000Z', perDollar: { USD: 1, AED: 3.6725, EUR: 0.9 }, gold: 3110.34768, silver: null };
+const rates: Rates = { at: '2026-12-23T18:00:00.000Z', perDollar: { USD: 1, AED: 3.6725, EUR: 0.9 }, gold: 3110.34768, silver: null, goldAt: '2026-12-23T18:00:00.000Z' };
 
 describe('counting with currencies and gold', () => {
   it('goes through the dollar in both directions', () => {
@@ -30,24 +30,65 @@ describe('counting with currencies and gold', () => {
     expect(amountText(0.00001117)).toBe('0.000011');
     expect(amountText(null)).toBe('—');
     expect(ratesTime(rates.at)).toBe('23 Dec, 22:00, UAE time');
+    expect(ratesTime('2026-12-24')).toBe('24 Dec');
   });
 });
 
-describe('the prices from CoinGecko', () => {
-  beforeEach(clearMarketCache);
-  afterEach(() => vi.unstubAllGlobals());
-  const answer = (rates: unknown) => vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ rates })));
+describe('the prices of currencies and gold', () => {
+  const NOW = new Date('2026-12-24T12:00:00.000Z');
+  beforeEach(() => {
+    clearMarketCache();
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
-  it('are counted from what one bitcoin costs', async () => {
-    answer({ usd: { value: 100_000 }, aed: { value: 367_250 }, xau: { value: 25 }, eur: { value: 'x' } });
+  const COINGECKO = { rates: { usd: { value: 100_000 }, aed: { value: 367_300 }, sar: { value: 376_000 }, egp: { value: 5_000_000 }, xau: { value: 25 }, eur: { value: 'x' } } };
+  const DAY = { date: '2026-12-24', usd: { usd: 1, aed: 3.6725, sar: 3.75, qar: 3.64, eur: 0.9, egp: 12, xau: 0.0002, xag: 0.02 } };
+  const asked: string[] = [];
+  /** `null`: this address doesn't answer. */
+  const answer = (byHost: Record<string, unknown>) => {
+    asked.length = 0;
+    vi.stubGlobal('fetch', async (url: string) => {
+      const { host } = new URL(url);
+      asked.push(host);
+      return byHost[host] ? new Response(JSON.stringify(byHost[host])) : new Response('no', { status: 403 });
+    });
+  };
+
+  it('are the rates of the day, with gold from this moment', async () => {
+    answer({ 'latest.currency-api.pages.dev': DAY, 'api.coingecko.com': COINGECKO });
     const got = await getRates();
-    expect(got.perDollar).toEqual({ USD: 1, AED: 3.6725 });
-    expect(got.gold).toBe(4000);
-    expect(got.silver).toBeNull();
+    expect(got).toMatchObject({ at: '2026-12-24', goldAt: NOW.toISOString(), gold: 4000, silver: null });
+    // The Egyptian pound of the day can't be right, so there the other one counts.
+    expect(got.perDollar).toEqual({ USD: 1, AED: 3.6725, SAR: 3.75, QAR: 3.64, EUR: 0.9, EGP: 50 });
+  });
+
+  it('are all there when CoinGecko is busy, also from the second address of the list', async () => {
+    answer({ 'cdn.jsdelivr.net': DAY });
+    const got = await getRates();
+    expect(asked).toContain('latest.currency-api.pages.dev');
+    expect(got).toMatchObject({ at: '2026-12-24', goldAt: '2026-12-24' });
+    expect(got.gold).toBeCloseTo(5000);
+    expect(got.silver).toBeCloseTo(50);
+  });
+
+  it('come from CoinGecko when the list of the day is missing or a week old', async () => {
+    for (const list of [undefined, { ...DAY, date: '2026-12-10' }, { ...DAY, date: 'soon' }]) {
+      clearMarketCache();
+      answer({ 'latest.currency-api.pages.dev': list, 'api.coingecko.com': COINGECKO });
+      expect(await getRates()).toMatchObject({ at: NOW.toISOString(), gold: 4000, perDollar: { USD: 1, AED: 3.673, SAR: 3.76, EGP: 50 } });
+    }
   });
 
   it('are refused when the dollar or the dirham is missing', async () => {
-    answer({ usd: { value: 100_000 } });
+    answer({ 'api.coingecko.com': { rates: { usd: { value: 100_000 } } } });
+    await expect(getRates()).rejects.toThrow('not available');
+    answer({});
     await expect(getRates()).rejects.toThrow('not available');
   });
 });

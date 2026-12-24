@@ -110,7 +110,7 @@
 <div class="au-page nw-read" lang={lang === 'ar' ? 'ar' : undefined} dir={lang === 'ar' ? 'rtl' : undefined}>
   <article class="nw-article" itemscope itemtype="https://schema.org/NewsArticle">
     <div class="nw-topbar">
-      <a href={catSlug ? `/news/category/${catSlug}` : '/'} class="au-round sm ghost" aria-label="Back to {categoryName(article) || 'News'}">
+      <a href={catSlug ? `/news/category/${catSlug}` : '/'} class="au-round sm ghost" aria-label={words.back(categoryName(article))}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg>
       </a>
       <time class="nw-when" datetime={article.publishedAtUtc} itemprop="datePublished">{longDate(article.publishedAtUtc, lang)}</time>
@@ -138,7 +138,7 @@
       {#if categoryName(article)}
         <a class="nw-tag" href="/news/category/{catSlug}">{categoryName(article)}</a>
       {/if}
-      {#if article.readingTimeMinutes}<span class="nw-muted">{article.readingTimeMinutes} min read</span>{/if}
+      {#if article.readingTimeMinutes}<span class="nw-muted">{words.minutes(article.readingTimeMinutes)}</span>{/if}
     </div>
 
     <figure class="nw-figure">
@@ -194,6 +194,7 @@
           title={article.title}
           slug={canonicalHref}
           author={author}
+          {lang}
         />
         <ShareButton
           title={article.title}
@@ -201,6 +202,7 @@
           contentId={article.id}
           contentType="Article"
           count={social.shareCount}
+          {lang}
         />
       </div>
     </div>

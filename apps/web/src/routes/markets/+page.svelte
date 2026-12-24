@@ -194,7 +194,7 @@
         <h2 class="au-section-title" id="fx-h">Currencies and gold</h2>
         <a class="au-see-all" href="/markets/currencies">See all</a>
       </div>
-      <a class="fx" href="/markets/currencies" aria-label="Currencies and gold: all prices">
+      <a class="fx" href="/markets/currencies">
         {#each fx as item (item.name)}
           <span class="fx-item">
             <span class="fx-name">{item.name}</span>
@@ -203,7 +203,7 @@
           </span>
         {/each}
       </a>
-      <p class="mk-note">World market prices from CoinGecko, {ratesTime(data.rates.at)}.</p>
+      <p class="mk-note">Rates of {ratesTime(data.rates.at)}. World market price of gold, {ratesTime(data.rates.goldAt)}.</p>
     </section>
   {/if}
 

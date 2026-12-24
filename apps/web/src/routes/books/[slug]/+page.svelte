@@ -254,6 +254,8 @@
 
   .source a {
     color: var(--ad-palm);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   @media (max-width: 640px) {

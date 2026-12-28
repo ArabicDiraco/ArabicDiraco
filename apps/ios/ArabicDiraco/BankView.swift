@@ -28,6 +28,7 @@ struct BankHome: View {
             }
             accounts
             if !bank.cards.isEmpty { cards }
+            MakeCardRow()
             links
             VStack(alignment: .leading, spacing: Space.xs) {
                 BankTitle("Recent activity")

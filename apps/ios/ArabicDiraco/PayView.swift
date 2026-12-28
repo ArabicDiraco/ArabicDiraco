@@ -72,7 +72,11 @@ struct PayView: View {
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 48) {
             VStack(alignment: .leading, spacing: Space.xl) {
-                PayCard().padding(.vertical, Space.s)
+                VStack(spacing: Space.l) {
+                    PayCard()
+                    MakeCardRow()
+                }
+                .padding(.vertical, Space.s)
                 VStack(alignment: .leading, spacing: Space.m) {
                     Text("Diraco Pay").textStyle(.label).foregroundStyle(Color.paySky)
                     Text("Accounts, cards and transfers in one app.").textStyle(.title).foregroundStyle(.white)
@@ -182,6 +186,34 @@ struct PayButton: ButtonStyle {
             .background(.white, in: RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
             .opacity(configuration.isPressed ? 0.8 : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// To the card maker on the website: pattern, colours, finish and stickers, in 3D. What people make there is a design; it can't pay.
+struct MakeCardRow: View {
+    @State private var page: WebPage?
+
+    var body: some View {
+        Button { page = WebPage(url: API.page("/Banking/card")) } label: {
+            HStack(spacing: Space.l) {
+                Image(systemName: "paintpalette")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Color.paySky)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Make your own card").textStyle(.row).foregroundStyle(.white)
+                    Text("Choose the colours and turn it round in 3D.").textStyle(.text).foregroundStyle(Color.payText)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Chevron()
+            }
+            .padding(Space.l)
+            .background(Color.payCard, in: RoundedRectangle(cornerRadius: Radius.large, style: .continuous))
+        }
+        .buttonStyle(RowButton())
+        .webPage($page)
     }
 }
 

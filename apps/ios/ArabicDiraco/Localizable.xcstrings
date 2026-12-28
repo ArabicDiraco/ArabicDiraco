@@ -682,6 +682,17 @@
         }
       }
     },
+    "Choose the colours and turn it round in 3D.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر الألوان وقلّب البطاقة بشكل ثلاثي الأبعاد."
+          }
+        }
+      }
+    },
     "Circulating supply": {
       "extractionState": "manual",
       "localizations": {
@@ -1899,6 +1910,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "صُنع مع درعكو"
+          }
+        }
+      }
+    },
+    "Make your own card": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صمّم بطاقتك بنفسك"
           }
         }
       }

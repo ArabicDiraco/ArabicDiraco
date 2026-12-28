@@ -79,4 +79,5 @@ look before Face ID, for every kind of transaction. Tokens that somebody added n
 ## Diraco Pay
 
 Navy (`payNavy`) in light and dark, with the wing of the logo in its four colours. The drawn card has no number, name or
-balance. The example screens always carry the note that names and amounts are made up.
+balance. The example screens always carry the note that names and amounts are made up. **Make your own card** opens the 3D card
+maker of the website (`/Banking/card`) in the app's browser: one maker for the website, Diraco Pay and this app.

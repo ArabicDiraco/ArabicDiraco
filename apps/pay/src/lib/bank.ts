@@ -30,7 +30,12 @@ export interface BankBeneficiary { id: string; name: string; type: string; accou
 export interface BankQuote { id: string; sellCurrency: string; buyCurrency: string; sellAmount: string; buyAmount: string; customerRate: string; spreadBasisPoints: number; expiresAtUtc: string }
 export interface BankTransfer { id: string; reference: string; type: string; fromAccountNumber: string; toAccountNumber: string | null; beneficiaryName: string | null; amount: string; currency: string; creditAmount: string; creditCurrency: string; fxRate: string | null; fee: string; description: string | null; status: string; statusReason: string | null; rail: string | null; providerReference: string | null; createdAtUtc: string; completedAtUtc: string | null; cryptoNetwork: string | null; cryptoAddress: string | null }
 export interface BankStatement { account: BankAccount; from: string; to: string; openingBalance: string; closingBalance: string; totalIn: string; totalOut: string; lines: BankActivity[]; truncated: boolean }
-export interface BankCard { id: string; accountId: string; accountNumber: string; holderName: string; form: string; brand: string; last4: string; expiry: string; status: string; dailyLimit: string | null; monthlyLimit: string | null; onlinePayments: boolean; contactless: boolean; currency: string }
+export interface BankCard {
+  id: string; accountId: string; accountNumber: string; holderName: string; form: string; brand: string; last4: string; expiry: string; status: string;
+  dailyLimit: string | null; monthlyLimit: string | null; onlinePayments: boolean; contactless: boolean; currency: string;
+  /** The look its holder made (src/lib/card.ts). Without it the card is white. */
+  design?: string | null;
+}
 export interface BankPage<T> { items: T[]; total: number; page: number; pageSize: number }
 
 /** "1250.50" → "1,250.50"; crypto keeps its decimals but drops trailing zeros after the second ("0.00995000" → "0.00995"). */

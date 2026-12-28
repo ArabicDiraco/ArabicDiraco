@@ -30,7 +30,8 @@ Platform documents: [ARCHITECTURE.md](ARCHITECTURE.md) · [API_DOCUMENTATION.md]
 | `/dashboard/accounts` | Accounts and wallets; open a money account (AED, EUR, USD, GBP) or a crypto wallet (USDC, BTC, ETH) | `src/routes/dashboard/accounts/` |
 | `/dashboard/send` | Send: to a Diraco account, to a bank (IBAN beneficiary), crypto to a wallet address (with network), Exchange (price first, then confirm) | `src/routes/dashboard/send/` |
 | `/dashboard/receive` | Account number, or the wallet's address per network with Copy; sandbox test deposit for crypto | `src/routes/dashboard/receive/` |
-| `/dashboard/card` | Order a virtual or physical card, freeze/unfreeze, activate, cancel; sandbox test card payment | `src/routes/dashboard/card/` |
+| `/dashboard/card` | Order a virtual or physical card (with an own design, or the white one), freeze/unfreeze, activate, cancel; sandbox test card payment | `src/routes/dashboard/card/`, `src/lib/components/bank/CardFace.svelte` |
+| `/dashboard/card/design` | The 3D card maker: pattern, colours, finish, sticker and background; save it as a picture or a video. `?card={id}` changes the look of a virtual card, `?design={text}` starts with a design. The name is the one the bank prints, and the digits of a card are never on a picture people save | `src/routes/dashboard/card/design/`, `src/lib/card.ts`, `packages/card-studio` |
 | `/dashboard/activity` | Banking activity: a table on desktop, by day on phones; filter per account, page by page | `src/routes/dashboard/activity/` |
 | `/dashboard/receipts` | Invoices: every DIRACO invoice receipt as a slip | `src/routes/dashboard/receipts/` |
 | `/dashboard/profile` | Account details, account settings, sign out | `src/routes/dashboard/profile/` |

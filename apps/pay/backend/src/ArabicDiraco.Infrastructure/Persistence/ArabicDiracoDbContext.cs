@@ -1744,6 +1744,7 @@ public class ArabicDiracoDbContext : DbContext, IApplicationDbContext
             b.HasOne<BankAccount>().WithMany().HasForeignKey(c => c.AccountId).OnDelete(DeleteBehavior.Restrict);
             b.Property(c => c.HolderName).HasMaxLength(26).IsRequired();
             b.Property(c => c.Form).HasMaxLength(16).IsRequired();
+            b.Property(c => c.Design).HasMaxLength(100);
             b.Property(c => c.Brand).HasMaxLength(20).IsRequired();
             b.Property(c => c.Last4).HasMaxLength(4).IsFixedLength().IsRequired();
             b.Property(c => c.ProviderToken).HasMaxLength(100).IsRequired();

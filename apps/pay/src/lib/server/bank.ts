@@ -170,7 +170,10 @@ export const bank = {
   transfers: (u: PayUser, r: string) => call<BankPage<BankTransfer>>(u, `/customers/${ref(r)}/transfers?page=1&pageSize=50`),
   transferById: (u: PayUser, r: string, id: string) => call<BankTransfer>(u, `/customers/${ref(r)}/transfers/${ref(id)}`),
   cards: (u: PayUser, r: string) => call<BankCard[]>(u, `/customers/${ref(r)}/cards`),
-  orderCard: (u: PayUser, r: string, accountId: string, form: 'virtual' | 'physical') => call<BankCard>(u, `/customers/${ref(r)}/cards`, post({ accountId, form })),
+  orderCard: (u: PayUser, r: string, accountId: string, form: 'virtual' | 'physical', design: string | null = null) =>
+    call<BankCard>(u, `/customers/${ref(r)}/cards`, post({ accountId, form, design })),
+  cardDesign: (u: PayUser, r: string, id: string, design: string) =>
+    call<BankCard>(u, `/customers/${ref(r)}/cards/${ref(id)}/design`, { method: 'PUT', body: JSON.stringify({ design }) }),
   cardAction: (u: PayUser, r: string, id: string, action: 'freeze' | 'unfreeze' | 'activate' | 'cancel') =>
     call<BankCard>(u, `/customers/${ref(r)}/cards/${ref(id)}/${action}`, post({})),
   registerBusiness: (u: PayUser, input: { legalName: string; displayName: string; registrationNumber: string; countryCode: string; currency: string; phone?: string }) =>

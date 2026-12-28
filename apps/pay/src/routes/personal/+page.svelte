@@ -63,11 +63,22 @@
   />
 
   <ScreenFeature
+    picture={{ src: '/app/design-your-card.webp', width: 1120, height: 960 }}
+    kicker="Cards"
+    title="A card you designed yourself."
+    text="Choose a pattern, colours and a finish, add a sticker, and turn your card round in 3D before you order it. A virtual card can get a new look whenever you like."
+    points={['Twelve designs, or your own colours', 'Satin, glossy or metal', 'Save it as a picture or a video']}
+    href="/dashboard/card/design"
+    linkLabel="Design your card"
+  />
+
+  <ScreenFeature
     screen="card-settings"
     kicker="Cards"
     title="Your card, your rules."
     text="Freeze your card, choose where it works (online, abroad, contactless, at ATMs), change your PIN and set limits. Make a virtual card for each shop or subscription."
     points={['Freeze and unfreeze any time', 'Virtual cards with their own limit', 'Card details only after Face ID']}
+    reverse
   />
 
   <ScreenFeature
@@ -76,7 +87,6 @@
     title="Safe by default."
     text="Diro locks with Face ID, asks again for sensitive steps, and shows every device and sign-in. Identity verification follows UAE rules, step by step."
     points={['Face ID lock and confirmation', 'Trusted devices and login history', 'Identity verification in four steps']}
-    reverse
   />
 
   <ScreenRow title="Help when you need it" text="Support is in the app, day and night, with a direct way to report fraud." items={[...help]} />

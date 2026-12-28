@@ -81,6 +81,11 @@
 </header>
 
 <style>
+  /* The height of this bar, for what stays in sight right under it (dashboard/card/design). */
+  :global(:root) {
+    --topbar: 65px;
+  }
+
   .topbar {
     position: sticky;
     top: 0;
@@ -258,6 +263,10 @@
   }
 
   @media (max-width: 860px) {
+    :global(:root) {
+      --topbar: 117px;
+    }
+
     .topbar-inner {
       flex-wrap: wrap;
       row-gap: 0.625rem;
@@ -274,6 +283,10 @@
   }
 
   @media (max-width: 640px) {
+    :global(:root) {
+      --topbar: 115px;
+    }
+
     .topbar-inner {
       position: relative;
       flex-direction: column;
@@ -301,6 +314,14 @@
 
     .get-app {
       display: inline-flex;
+    }
+  }
+
+  /* The smallest phones: the button stays clear of the logo. */
+  @media (max-width: 350px) {
+    .get-app {
+      padding: 0 0.625rem;
+      font-size: 0.75rem;
     }
   }
 </style>

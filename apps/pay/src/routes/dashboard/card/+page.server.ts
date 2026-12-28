@@ -2,17 +2,17 @@ import { fail, type Cookies } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { bank, BankError, currentCustomer } from '$lib/server/bank';
 import type { BankCard } from '$lib/bank';
+import { designFrom } from '$lib/card';
 import type { PayUser } from '$lib/server/authFlow';
 
-export const load: PageServerLoad = async ({ parent, locals, depends }) => {
+export const load: PageServerLoad = async ({ parent, locals, depends, url }) => {
   depends('bank:cards');
   const { overview } = await parent();
-  if (!locals.user || overview?.customer.status !== 'active') return { cards: [] as BankCard[] };
-  try {
-    return { cards: await bank.cards(locals.user, overview.customer.reference) };
-  } catch {
-    return { cards: [] as BankCard[] };
-  }
+  /** `?design=` orders a card with the look someone just made, `?card=` shows that card. */
+  const design = designFrom(url.searchParams.get('design'));
+  const shown = url.searchParams.get('card');
+  if (!locals.user || overview?.customer.status !== 'active') return { cards: [] as BankCard[], design, shown };
+  return { cards: await bank.cards(locals.user, overview.customer.reference).catch(() => [] as BankCard[]), design, shown };
 };
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -40,8 +40,8 @@ export const actions: Actions = {
     const f = await request.formData();
     const form = text(f, 'form') === 'physical' ? 'physical' : 'virtual';
     return run(locals.user, cookies, async (ref, u) => {
-      const card = await bank.orderCard(u, ref, text(f, 'accountId'), form);
-      return { done: form === 'virtual' ? `Your virtual card •••• ${card.last4} is ready to use.` : `Your card •••• ${card.last4} is ordered. Activate it when it arrives.` };
+      const card = await bank.orderCard(u, ref, text(f, 'accountId'), form, designFrom(text(f, 'design')));
+      return { card: card.id, done: form === 'virtual' ? `Your virtual card •••• ${card.last4} is ready to use.` : `Your card •••• ${card.last4} is ordered. Activate it when it arrives.` };
     });
   },
 

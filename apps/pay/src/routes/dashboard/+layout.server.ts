@@ -10,7 +10,7 @@ import type { BankMembership, BankOverview } from '$lib/bank';
  * (balances, accounts and wallets) for all dashboard pages.
  */
 export const load: LayoutServerLoad = async ({ locals, cookies, url, depends }) => {
-  if (!locals.user) redirect(303, `/login?redirectTo=${encodeURIComponent(url.pathname)}`);
+  if (!locals.user) redirect(303, `/login?redirectTo=${encodeURIComponent(url.pathname + url.search)}`);
   depends('bank:overview');
   const receipts = await readReceipts(cookies, locals.user);
   let memberships: BankMembership[] = [];

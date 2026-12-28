@@ -124,6 +124,10 @@ public static class CmsMigrator
             {
                 "UPDATE \"DiroPaymentRequests\" SET \"Handle\" = NULL WHERE \"Handle\" IS NOT NULL AND (length(\"Handle\") <> 20 OR \"Handle\" ~ '[^0-9a-z]');",
             }),
+
+        new("20261228_01_banking_card_design",
+            "Diraco Pay cards: the look a cardholder made with the card maker (colours, pattern, finish and sticker). Empty is the standard white card",
+            _ => new[] { "ALTER TABLE \"BankCards\" ADD COLUMN IF NOT EXISTS \"Design\" character varying(100);" }),
     };
 
     /// <summary>The DIRO ledger and payment history are append-only: the database refuses UPDATE and DELETE on them (PostgreSQL).</summary>

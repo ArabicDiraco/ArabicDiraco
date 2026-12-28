@@ -230,6 +230,7 @@ async function mediaSuggestions(q: string, client: ArabicDiracoClient | undefine
 const PAGES: (PageSuggestion & { words: string })[] = [
   { label: 'HomeNet', hint: 'Homes to buy or rent in Dubai', href: '/homenet', words: 'homenet real estate property properties homes villas apartments offices rent buy vastgoed huizen بيوت عقارات شقق ايجار' },
   { label: 'Online Banking', hint: 'Diraco Pay, not open yet', href: '/Banking', words: 'banking online banking diraco pay invoice payments account bank betalen بنك دفع' },
+  { label: 'Make your card', hint: 'Your own card in 3D', href: '/Banking/card', words: 'card cards make design own 3d bank credit debit kaart kaartje pas ontwerp maken carte بطاقة تصميم' },
   { label: 'Markets', hint: 'Stock and crypto prices', href: '/markets', words: 'markets stocks shares crypto prices beurs bourse اسواق اسهم' },
   { label: 'Invest', hint: 'Practise with money that doesn’t exist', href: '/invest', words: 'invest investing practice trading orders stop loss beleggen استثمار تداول' },
   { label: 'Crypto', hint: 'The biggest coins', href: '/markets/crypto', words: 'crypto coins bitcoin ethereum عملات رقمية' },
@@ -246,6 +247,7 @@ const PAGES: (PageSuggestion & { words: string })[] = [
   { label: 'Discover', hint: 'Something for today from every section', href: '/discover', words: 'discover today ontdek اكتشف' },
   { label: 'All sections', hint: 'Everything on one page', href: '/overview', words: 'sections overview all menu overzicht' },
   { label: 'Help', hint: 'Answers, and a way to write to us', href: '/support', words: 'help support contact question problem hulp aide klantenservice مساعدة' },
+  { label: 'Your profile', hint: 'Your name, picture and what you saved', href: '/profile', words: 'profile account me my name picture photo avatar profiel naam foto profil حساب ملف' },
   { label: 'Settings', hint: 'What this browser keeps', href: '/settings', words: 'settings instellingen delete preferences اعدادات' },
   { label: 'Saved', hint: 'Stories and shows you kept', href: '/saved', words: 'saved bewaard favorites library' },
   { label: 'Mortgage calculator', hint: 'What a home in Dubai costs a month', href: '/homenet/mortgage', words: 'mortgage calculator loan hypotheek credit' },

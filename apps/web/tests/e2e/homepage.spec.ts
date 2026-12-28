@@ -1,38 +1,24 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arabic Diraco Homepage', () => {
-  test('renders header navigation, logo, and core sections', async ({ page }) => {
+test.describe('Arabic Diraco front page', () => {
+  test('has the logo, the menu and the search field at the top', async ({ page, isMobile }) => {
     await page.goto('/');
 
-    // Check brand logo link
-    const brand = page.locator('a.brand-logo');
-    await expect(brand).toBeVisible();
-    await expect(brand).toHaveAttribute('href', '/');
+    const top = page.locator('header.ad-topbar');
+    await expect(top.getByRole('link', { name: 'Arabic Diraco home' })).toHaveAttribute('href', '/');
+    await expect(top.getByRole('combobox').or(top.getByRole('searchbox')).first()).toBeVisible();
 
-    // Check desktop primary nav links
-    const nav = page.locator('nav.desktop-nav');
-    await expect(nav.getByRole('link', { name: 'News', exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Podcasts', exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Radio', exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Books', exact: true })).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Discover', exact: true })).toBeVisible();
-
-    // Check search button in header
-    const searchBtn = page.locator('a.search-trigger');
-    await expect(searchBtn).toBeVisible();
+    if (!isMobile) {
+      const menu = page.getByRole('navigation', { name: 'Main menu' });
+      for (const name of ['Online Banking', 'Markets', 'HomeNet']) await expect(menu.getByRole('link', { name, exact: true })).toBeVisible();
+    }
   });
 
-  test('toggles theme between light and dark mode', async ({ page }) => {
-    await page.goto('/');
-
-    const themeBtn = page.locator('button.theme-toggle');
-    await expect(themeBtn).toBeVisible();
-
-    // Click theme toggle
-    await themeBtn.click();
-
-    // Verify localStorage persists preference
-    const storedTheme = await page.evaluate(() => localStorage.getItem('arabicdiraco_theme'));
-    expect(storedTheme).toBeDefined();
+  test('stays light on a device that is set to dark', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/privacy');
+    const [paper, ink] = await page.evaluate(() => [document.documentElement, document.querySelector('h1')!].map((e, i) => getComputedStyle(e)[i ? 'color' : 'backgroundColor']));
+    expect(paper).toBe('rgb(255, 255, 255)');
+    expect(ink).not.toBe('rgb(255, 255, 255)');
   });
 });

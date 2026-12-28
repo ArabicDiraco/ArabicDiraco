@@ -1,32 +1,17 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arabic Diraco Authentication Flow', () => {
-  test('renders login page with email and password fields', async ({ page }) => {
-    await page.goto('/login');
-    await expect(page).toHaveTitle(/Sign In/);
-
-    const emailInput = page.locator('input[name="email"]');
-    const passwordInput = page.locator('input[name="password"]');
-    const submitBtn = page.locator('button[type="submit"]');
-
-    await expect(emailInput).toBeVisible();
-    await expect(passwordInput).toBeVisible();
-    await expect(submitBtn).toBeVisible();
-    await expect(submitBtn).toContainText(/Sign In/i);
+/** Logging in happens at Authentic, our own login server. The website itself never asks for a password. */
+test.describe('Arabic Diraco login', () => {
+  test('explains itself without asking for a password', async ({ page }) => {
+    await page.goto('/auth');
+    await expect(page).toHaveTitle(/Sign in/i);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
   });
 
-  test('renders register page with accessibility labels and validation attributes', async ({ page }) => {
+  test('the old address for registering still leads somewhere', async ({ page }) => {
     await page.goto('/register');
-    await expect(page).toHaveTitle(/Create an Account/);
-
-    const emailInput = page.locator('input[name="email"]');
-    const usernameInput = page.locator('input[name="username"]');
-    const passwordInput = page.locator('input[name="password"]');
-    const confirmPassword = page.locator('input[name="confirmPassword"]');
-
-    await expect(emailInput).toBeVisible();
-    await expect(usernameInput).toBeVisible();
-    await expect(passwordInput).toBeVisible();
-    await expect(confirmPassword).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toHaveCount(0);
+    await expect(page.getByRole('link').first()).toBeVisible();
   });
 });

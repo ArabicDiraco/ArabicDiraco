@@ -12,6 +12,7 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
+    "@arabicdiraco/card-studio": "workspace:*",
     "@arabicdiraco/geo-guard": "workspace:*",
     "@prysel/sso": "file:./vendor/prysel-sso",
     "@sveltejs/adapter-node": "^5.2.11",

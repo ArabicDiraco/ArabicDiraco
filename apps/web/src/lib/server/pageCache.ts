@@ -54,6 +54,7 @@ const PAGES: Record<string, Keep> = {
   '/homenet/mortgage': TEXTS,
   '/homenet/news': LISTS,
   '/Banking': LISTS,
+  '/Banking/card': TEXTS,
   '/app': TEXTS,
   '/stickers': TEXTS,
   '/privacy': TEXTS,

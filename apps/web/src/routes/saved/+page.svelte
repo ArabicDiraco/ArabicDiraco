@@ -3,6 +3,7 @@
   import { enhance } from '$app/forms';
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
+  import Tiles from '$components/profile/Tiles.svelte';
   import { itemHref } from '$lib/home/sectionPresentation';
   import type { ContentType } from '@arabicdiraco/sdk';
   import { deviceSaves, toggleSave } from '$lib/stores/deviceSaves';
@@ -55,6 +56,11 @@
   $: options = data.onDevice ? typeOptions.filter((o) => !o.value || o.value === data.selectedType || here.has(o.value as ContentType)) : typeOptions;
   $: coins = $deviceSaves.filter((s) => s.kind === 'crypto' || s.kind === 'stock').length;
   $: homes = $deviceSaves.filter((s) => s.kind === 'home').length;
+  $: yours = [
+    { href: '/markets/watchlist', title: 'Watchlist', text: data.onDevice && coins ? `${coins} ${coins === 1 ? 'coin or stock' : 'coins and stocks'}` : 'Coins and stocks you follow' },
+    { href: '/homenet/wishlist', title: 'Homes', text: data.onDevice && homes ? `${homes} saved on HomeNet` : 'Homes you saved on HomeNet' },
+    { href: '/invest/account', title: 'Practice account', text: 'Your practice money and orders' }
+  ];
 </script>
 
 <SeoHead title="Saved — Arabic Diraco" description="The stories, shows, stations and books you saved." noIndex={true} />
@@ -115,17 +121,7 @@
 
   <section class="more" aria-labelledby="more-h">
     <h2 class="au-section-title" id="more-h">Also yours</h2>
-    <ul>
-      <li>
-        <a href="/markets/watchlist"><strong>Watchlist</strong><span>{data.onDevice && ready ? (coins ? `${coins} ${coins === 1 ? 'coin or stock' : 'coins and stocks'}` : 'Coins and stocks you follow') : 'Coins and stocks you follow'}</span></a>
-      </li>
-      <li>
-        <a href="/homenet/wishlist"><strong>Homes</strong><span>{data.onDevice && ready && homes ? `${homes} saved on HomeNet` : 'Homes you saved on HomeNet'}</span></a>
-      </li>
-      <li>
-        <a href="/invest/account"><strong>Practice account</strong><span>Your practice money and orders</span></a>
-      </li>
-    </ul>
+    <Tiles items={yours} />
   </section>
 </div>
 
@@ -209,41 +205,5 @@
 
   .more {
     margin-top: 3rem;
-  }
-
-  .more ul {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-    margin: 1rem 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .more a {
-    display: grid;
-    gap: 0.2rem;
-    height: 100%;
-    padding: 1.1rem 1.25rem;
-    border-radius: 16px;
-    background: var(--ad-fill);
-    color: var(--ad-navy);
-    text-decoration: none;
-  }
-
-  .more a:hover {
-    background: var(--ad-fill-hover);
-  }
-
-  .more span {
-    font-size: 0.875rem;
-    color: var(--ad-muted);
-  }
-
-  @media (max-width: 720px) {
-    .more ul {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.75rem;
-    }
   }
 </style>

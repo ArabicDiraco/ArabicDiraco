@@ -2,6 +2,8 @@
   import { page } from '$app/stores';
   import type { PublicNavigation, PublicNavigationLink } from '@arabicdiraco/sdk';
   import type { UserProfile } from '@arabicdiraco/sdk';
+  import ProfilePicture from '$components/profile/ProfilePicture.svelte';
+  import { deviceProfile } from '$lib/stores/deviceProfile';
   import SmartSearch from './SmartSearch.svelte';
 
   export let user: UserProfile | null = null;
@@ -14,9 +16,6 @@
   /** Links shared by every DIRACO website (admin: Menu & footer); null until the API has answered. */
   export let navigation: PublicNavigation | null = null;
 
-  let isUserMenuOpen = false;
-  const userMenuId = 'user-menu';
-
   const primaryLinks: PublicNavigationLink[] = [
     { label: 'Online Banking', href: '/Banking', external: false },
     { label: 'Markets', href: '/markets', external: false },
@@ -25,11 +24,6 @@
 
   $: void navigation;
   $: path = $page.url.pathname;
-  // Close dropdown after any navigation.
-  $: if ($page.url) {
-    isUserMenuOpen = false;
-  }
-
   $: totalUnread = unreadCount + chatUnread;
 
   function isActive(href: string, currentPath: string) {
@@ -38,17 +32,7 @@
     const b = currentPath.toLowerCase();
     return b === a || b.startsWith(`${a}/`);
   }
-
-  function closeMenus() {
-    isUserMenuOpen = false;
-  }
-
-  function toggleUserMenu() {
-    isUserMenuOpen = !isUserMenuOpen;
-  }
 </script>
-
-<svelte:window on:click={closeMenus} on:keydown={(e) => e.key === 'Escape' && closeMenus()} />
 
 <header class="ad-topbar" class:is-secure={secure}>
   <div class="ad-topbar-inner">
@@ -82,53 +66,24 @@
           <a href="/register?redirectTo={encodeURIComponent(path)}" class="ad-mobile-cta" data-sveltekit-reload>Join</a>
         {/if}
 
-        {#if user}
-          <button
-            type="button"
-            class="user-btn"
-            class:active={isUserMenuOpen}
-            on:click|stopPropagation={toggleUserMenu}
-            aria-expanded={isUserMenuOpen}
-            aria-haspopup="menu"
-            aria-controls={userMenuId}
-            aria-label={totalUnread > 0 ? `Account menu (${totalUnread} unread)` : 'Account menu'}
-          >
-            <img src={user.avatarUrl || '/icons/user.svg'} alt="" width="32" height="32" />
-            {#if totalUnread > 0}<span class="dot"></span>{/if}
-          </button>
-
-          {#if isUserMenuOpen}
-            <div class="dropdown" id={userMenuId} role="menu" tabindex="-1" on:click|stopPropagation on:keydown|stopPropagation>
-              <div class="dropdown-head">
-                <strong>{user.displayName}</strong>
-                <span>@{user.username}</span>
-              </div>
-              <a href="/messages" class="dropdown-item" class:current={isActive('/messages', path)} role="menuitem" on:click={closeMenus}>
-                Messages{#if chatUnread > 0} ({chatUnread}){/if}
-              </a>
-              <a href="/workspace" class="dropdown-item" class:current={isActive('/workspace', path)} role="menuitem" on:click={closeMenus}>Workspace</a>
-              <a href="/notifications" class="dropdown-item" class:current={isActive('/notifications', path)} role="menuitem" on:click={closeMenus}>
-                Notifications{#if unreadCount > 0} ({unreadCount}){/if}
-              </a>
-              <a href="/profile" class="dropdown-item" class:current={isActive('/profile', path)} role="menuitem" on:click={closeMenus}>Profile</a>
-              <a href="/saved" class="dropdown-item" class:current={isActive('/saved', path)} role="menuitem" on:click={closeMenus}>Saved</a>
-              <a href="/settings" class="dropdown-item" class:current={isActive('/settings', path)} role="menuitem" on:click={closeMenus}>Settings</a>
-              <form action="/api/auth/logout" method="POST">
-                <button type="submit" class="dropdown-item danger" role="menuitem">Sign out</button>
-              </form>
-            </div>
-          {/if}
-        {:else if canLogIn}
-          <a href="/login?redirectTo={encodeURIComponent(path)}" class="user-btn" data-sveltekit-reload aria-label="Log in">
-            <img src="/icons/user.svg" alt="" width="32" height="32" />
-          </a>
-        {:else}
-          <a href="/saved" class="saved-btn" aria-current={isActive('/saved', path) ? 'page' : undefined}>
+        {#if user || !canLogIn}
+          <a href="/saved" class="saved-btn" aria-label="Saved" aria-current={isActive('/saved', path) ? 'page' : undefined}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
               <path d="m18.5 20.5-6.5-4-6.5 4V5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2z" />
             </svg>
-            Saved
+            <span>Saved</span>
           </a>
+          <a
+            href="/profile"
+            class="user-btn"
+            aria-label={totalUnread > 0 ? `Your profile (${totalUnread} unread)` : 'Your profile'}
+            aria-current={isActive('/profile', path) ? 'page' : undefined}
+          >
+            {#if user}<ProfilePicture photo={user.avatarUrl} />{:else}<ProfilePicture picture={$deviceProfile.picture} />{/if}
+            {#if totalUnread > 0}<span class="dot"></span>{/if}
+          </a>
+        {:else}
+          <a href="/login?redirectTo={encodeURIComponent(path)}" class="user-btn" data-sveltekit-reload aria-label="Log in"><ProfilePicture /></a>
         {/if}
       </div>
     {/if}
@@ -266,17 +221,19 @@
     cursor: pointer;
   }
 
-  .user-btn img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    transition: opacity 0.15s ease;
+  /* Room for a thumb, without a bigger picture. */
+  .user-btn::after {
+    content: '';
+    position: absolute;
+    inset: -0.375rem;
   }
 
-  .user-btn:hover img,
-  .user-btn.active img {
+  .user-btn:hover {
     opacity: 0.85;
+  }
+
+  .user-btn[aria-current='page'] {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ad-ink);
   }
 
   .user-btn:focus-visible {
@@ -313,60 +270,6 @@
     border-radius: 50%;
     background: var(--ad-error);
     border: 1.5px solid #ffffff;
-  }
-
-  .dropdown {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: 0;
-    z-index: 40;
-    min-width: 13rem;
-    padding: 0.375rem 0;
-    background: #ffffff;
-    border: 1px solid var(--ad-card-line);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .dropdown-head {
-    display: flex;
-    flex-direction: column;
-    padding: 0.5rem 1rem 0.625rem;
-    margin-bottom: 0.25rem;
-    border-bottom: 1px solid var(--ad-line);
-    font-size: 0.875rem;
-  }
-
-  .dropdown-head strong {
-    color: var(--ad-ink);
-  }
-
-  .dropdown-head span {
-    font-size: 0.8125rem;
-    color: var(--ad-muted);
-  }
-
-  .dropdown-item {
-    display: block;
-    width: 100%;
-    padding: 0.5rem 1rem;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 0.875rem;
-    text-align: left;
-    color: var(--ad-text);
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .dropdown-item.danger {
-    color: var(--ad-error);
-  }
-
-  .dropdown-item:hover,
-  .dropdown-item.current {
-    background: var(--ad-band);
   }
 
   @media (max-width: 860px) {
@@ -412,6 +315,17 @@
 
     .ad-mobile-cta {
       display: inline-flex;
+    }
+  }
+
+  /* The smallest phones, and tablets where the search field stands in the same line: the bookmark says enough. */
+  @media (max-width: 350px), (min-width: 861px) and (max-width: 960px) {
+    .saved-btn {
+      padding: 0 0.5rem;
+    }
+
+    .saved-btn span {
+      display: none;
     }
   }
 </style>

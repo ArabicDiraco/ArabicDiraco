@@ -279,6 +279,7 @@
     color: var(--ad-text);
     font: inherit;
     font-size: 0.9375rem;
+    text-overflow: ellipsis;
     appearance: none;
     -webkit-appearance: none;
   }

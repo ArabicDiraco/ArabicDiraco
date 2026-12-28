@@ -6,8 +6,8 @@
   import { listeningNow, stopListening, type Listening } from '$lib/stores/listening';
   import { playbackController, playerStore, type PlayableTrack } from '$lib/stores/player';
 
-  /** What someone began to hear in this browser and didn't finish. Nothing when there is nothing. */
-  export let type: PlayableTrack['type'];
+  /** What someone began to hear in this browser and didn't finish. Nothing when there is nothing. Without a type: everything. */
+  export let type: PlayableTrack['type'] | undefined = undefined;
   export let most = 6;
 
   let list: Listening[] = [];

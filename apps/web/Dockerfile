@@ -14,6 +14,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
 COPY packages/prysel-sso ./packages/prysel-sso
 COPY packages/geo-guard ./packages/geo-guard
+COPY packages/card-studio ./packages/card-studio
 COPY apps/web ./apps/web
 
 RUN pnpm install --filter @arabicdiraco/sdk... --filter @prysel/sso... --filter @arabicdiraco/geo-guard... --filter @arabicdiraco/web...

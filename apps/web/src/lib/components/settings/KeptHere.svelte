@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { keptCard } from '$lib/banking/myCard';
   import { deviceAccount, watchDevice } from '$lib/invest/deviceStore';
   import { forgetDeviceData, hasPreferences } from '$lib/stores/deviceData';
+  import { deviceProfile } from '$lib/stores/deviceProfile';
   import { deviceSaves } from '$lib/stores/deviceSaves';
   import { listeningNow } from '$lib/stores/listening';
   import { readingNow } from '$lib/stores/reading';
@@ -12,6 +14,7 @@
   let preferences = false;
   let books = 0;
   let sounds = 0;
+  let card = false;
   let sure = false;
   let done = false;
 
@@ -20,21 +23,25 @@
     preferences = hasPreferences();
     books = readingNow().length;
     sounds = listeningNow().length;
+    card = !!keptCard();
     ready = true;
     return stop;
   });
 
   $: count = (kinds: string[]) => $deviceSaves.filter((s) => kinds.includes(s.kind)).length;
+  $: named = !!($deviceProfile.name || $deviceProfile.picture);
   $: rows = [
+    { name: 'Your name and picture', href: '/profile', value: named ? 'Yes' : 'None' },
     { name: 'Saved stories, shows and books', href: '/saved', value: amount(count(['content'])) },
     { name: 'Books you are reading', href: '/books', value: amount(books) },
     { name: 'Episodes and audiobooks you started', href: '/podcasts', value: amount(sounds) },
     { name: 'Stocks and coins you follow', href: '/markets/watchlist', value: amount(count(['stock', 'crypto'])) },
     { name: 'Saved homes', href: '/homenet/wishlist', value: amount(count(['home'])) },
+    { name: 'The card you made', href: '/Banking/card', value: card ? 'Yes' : 'None' },
     { name: 'Practice account', href: '/invest/account', value: $deviceAccount ? 'Yes' : 'None' },
     { name: 'Volume, speed and reading settings', href: null, value: preferences ? 'Yes' : 'None' }
   ];
-  $: anything = $deviceSaves.length > 0 || !!$deviceAccount || preferences || books > 0 || sounds > 0;
+  $: anything = $deviceSaves.length > 0 || !!$deviceAccount || named || preferences || card || books > 0 || sounds > 0;
 
   const amount = (n: number) => (n ? String(n) : 'None');
 
@@ -43,6 +50,7 @@
     preferences = false;
     books = 0;
     sounds = 0;
+    card = false;
     sure = false;
     done = true;
   }
@@ -66,7 +74,7 @@
       {#if done && !anything}
         <p class="ad-alert ad-alert--success">Everything is deleted.</p>
       {:else if sure}
-        <p>Your saves, your watchlist, your place in books and episodes and your practice account will be gone for good.</p>
+        <p>Your name and picture, your saves, your watchlist, your place in books and episodes, the card you made and your practice account will be gone for good.</p>
         <button type="button" class="ad-btn ad-btn--auto" on:click={forget}>Delete everything</button>
         <button type="button" class="ad-btn ad-btn--outline ad-btn--auto" on:click={() => (sure = false)}>Keep it</button>
       {:else if anything}

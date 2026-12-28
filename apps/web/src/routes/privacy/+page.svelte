@@ -3,7 +3,7 @@
   import SeoHead from '$components/common/SeoHead.svelte';
 
   // Keep this page true: change it together with the code when we store or share something new.
-  const updated = '24 December 2026';
+  const updated = '28 December 2026';
   const email = (env.PUBLIC_PRIVACY_EMAIL || '').trim();
 
   export let data;
@@ -45,7 +45,8 @@
     <h2>What stays in your browser</h2>
     <p>
       Without an account, your browser keeps what you save here: stories, shows, books, homes, the stocks and coins you follow and
-      your practice account. It also keeps which books you are reading and which episodes and audiobooks you started, with how far
+      your practice account. If you fill in a name, choose a picture or make a card, those stay in your browser too: a photo is made
+      small on your own device and isn't sent to us. It also keeps which books you are reading and which episodes and audiobooks you started, with how far
       you are, and your volume, playback speed and reading settings, with or without an account. We don't get that list. When you open your
       watchlist or your saved homes, your browser asks us for today's price of those stocks and coins, or for the details of those
       homes, without saying who you are. You can see and delete it in <a href="/settings">Settings</a>.

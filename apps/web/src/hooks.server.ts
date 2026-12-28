@@ -17,8 +17,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   const geo = await checkGeoAccess(event, { siteName: 'Arabic Diraco', ...(host && { hostCountry: host.geo?.country?.code ?? null }) });
   if (geo.blockedResponse) return geo.blockedResponse;
 
-  if (event.url.pathname === '/banking') {
-    return new Response(null, { status: 308, headers: { location: `/Banking${event.url.search}` } });
+  if (/^\/banking(\/|$)/.test(event.url.pathname)) {
+    return new Response(null, { status: 308, headers: { location: `/Banking${event.url.pathname.slice(8)}${event.url.search}` } });
   }
 
   const reqOrigin = event.request.headers.get('origin');

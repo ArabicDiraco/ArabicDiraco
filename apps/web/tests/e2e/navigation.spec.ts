@@ -17,7 +17,7 @@ test.describe('Arabic Diraco Platform Routing & Navigation', () => {
 
   test('navigates to Radio page', async ({ page }) => {
     await page.goto('/radio');
-    await expect(page).toHaveTitle(/Radio/);
+    await expect(page).toHaveTitle(/radio/i);
   });
 
   test('navigates to Books page', async ({ page }) => {

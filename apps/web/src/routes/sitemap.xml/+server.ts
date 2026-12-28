@@ -42,6 +42,7 @@ const PAGES: [path: string, weight: number, every: Entry['every']][] = [
   ['/creators', 0.6, 'weekly'],
   ['/support', 0.7, 'monthly'],
   ['/Banking', 0.6, 'monthly'],
+  ['/Banking/card', 0.6, 'monthly'],
   ['/app', 0.6, 'monthly'],
   ['/about', 0.5, 'monthly'],
   ['/contact', 0.5, 'monthly'],

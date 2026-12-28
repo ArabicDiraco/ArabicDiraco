@@ -2,9 +2,10 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { ensureProfile, ProfileError, profilesAvailable, updateProfile } from '$lib/server/siteProfile';
 import { accountUrl } from '$lib/server/centralAuth';
+import { canLogIn } from '$lib/server/loginWays';
 
 export const load: PageServerLoad = async ({ locals }) => {
-  if (!locals.user) throw redirect(303, '/login?redirectTo=/profile/edit');
+  if (!locals.user) throw redirect(303, canLogIn() ? '/login?redirectTo=/profile/edit' : '/profile');
 
   const profile = profilesAvailable() ? await ensureProfile(locals.user).catch(() => null) : null;
   return { user: locals.user, profile, accountUrl: accountUrl() };

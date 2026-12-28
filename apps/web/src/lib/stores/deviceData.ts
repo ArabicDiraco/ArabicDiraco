@@ -1,4 +1,5 @@
 import { deviceAccount } from '$lib/invest/deviceStore';
+import { keepProfile } from './deviceProfile';
 import { deviceSaves } from './deviceSaves';
 
 /** Everything the website keeps in this browser itself starts with this. */
@@ -15,13 +16,14 @@ export function hasPreferences(): boolean {
   }
 }
 
-/** Deletes all of it: saves, watchlist, homes, where someone is in a book or an episode, the practice account and the preferences. */
+/** Deletes all of it: name and picture, saves, watchlist, homes, where someone is in a book or an episode, the card they made, the practice account and the preferences. */
 export function forgetDeviceData(): void {
   try {
     for (const key of keys()) localStorage.removeItem(key);
   } catch {
     // This browser keeps nothing for websites.
   }
+  keepProfile({ name: '', picture: '' });
   deviceSaves.set([]);
   deviceAccount.set(null);
 }

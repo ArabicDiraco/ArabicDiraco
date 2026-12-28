@@ -84,6 +84,29 @@ main character is a small winged messenger in a ghutra and agal, after the figur
 - Where they go: links to a section, empty pages (`EmptyState`), errors (`ErrorState`), chat. One per item, on white or `--ad-band`, no box or circle around it. Not inside news stories, prices, orders or banking forms.
 - HomeNet pages keep their own pack (`$components/homenet/Sticker.svelte`).
 
+## The card people make
+
+`/Banking/card` is the one page of the website with a 3D picture. The card, its designs and its backgrounds are in
+`packages/card-studio`; Diraco Pay uses the same maker (`/dashboard/card/design`), and the iPhone app opens the website's.
+
+- Silk, glass, dunes, colour gradients and the rainbow edge belong to the card and the picture around it. Not for buttons, panels or
+  other pages. The colours someone chooses are theirs, so they are not tokens.
+- The card swings once when it appears, so that people see it can turn. After that it moves only under a finger, with Play, or when
+  something about it changes. For people who ask for less motion it only follows their finger.
+- On the card stands our wordmark in white, or the full logo on a light card. Never the logo of a card network or a bank, and never a
+  card number: it is a design, and its back says so.
+- In Diraco Pay the design belongs to a card of the bank. The name is the one the bank prints. The last four digits and the date stand
+  on the card pages there, and never in the maker, so they are never on a picture or a video that people share.
+- A sticker is on it when someone puts one there.
+- The page around it stays as above: white, grey-filled controls, one near-black button. On a phone the picture runs from edge to edge
+  and stays in sight while someone changes the card.
+
+## The person's picture
+
+Round, always (`$components/profile/ProfilePicture.svelte`). In the bar at the top it stands next to "Saved", for everybody, and a
+click opens `/profile`. It is a photo, one of our drawings, or the plain drawing everybody starts with; without an account it stays
+on the device. A red dot means unread messages. No menu hangs from it: everything that was in one is on the profile.
+
 ## Words
 
 - Say what is on the page, in plain words: "Music and recordings to play while you browse."

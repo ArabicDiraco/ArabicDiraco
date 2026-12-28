@@ -160,6 +160,11 @@ export function questions({ canLogIn, hasStocks, hasNewsroom }: SiteFacts): Ques
       a: 'Not yet. Diraco Pay is a test version. It is not a licensed bank and no real money moves. You can see what it will be on [Online Banking](/Banking).'
     },
     {
+      topic: 'pay',
+      q: 'I made a card. When do I get it?',
+      a: 'What you make on [Make your card](/Banking/card) is a design: you can save it as a picture or a video, or share it. It can’t pay, and it can’t be ordered while Diraco Pay is not open. The design stays in your own browser, so keep that browser if you want to use it later.'
+    },
+    {
       topic: 'app',
       q: 'Is there an app?',
       a: 'An iPhone app is on its way; [here you can see it](/app). Until then you can put this website on your home screen, and it opens like an app. On an iPhone: open it in Safari, tap the share button and choose “Add to Home Screen”. On an Android phone: open it in Chrome, tap the three dots and choose “Add to Home screen”. On an iPhone it keeps its own list of what you save, apart from Safari.'

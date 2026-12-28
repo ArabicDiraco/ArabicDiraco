@@ -7,6 +7,7 @@
   import MobileNav from '$components/navigation/MobileNav.svelte';
   import AudioPlayer from '$components/media/AudioPlayer.svelte';
   import { setApiUrl } from '$lib/api';
+  import { followProfile } from '$lib/stores/deviceProfile';
   import { followSaves } from '$lib/stores/deviceSaves';
   import { playerStore } from '$lib/stores/player';
   import '../app.css';
@@ -20,8 +21,8 @@
   const secureRoutes = ['/auth', '/app-login'];
   // the chat has its own message bar at the bottom, so no floating dock there
   $: inChat = $page.url.pathname === '/messages' || $page.url.pathname.startsWith('/messages/');
-  // a book has its own bar with chapters and letters, and nothing over the text
-  $: inBook = $page.route.id === '/books/[slug]/read/[chapter]';
+  // Reading a book and making a card need the whole screen: the bar at the top scrolls away, and nothing floats over the page.
+  $: wholeScreen = ['/books/[slug]/read/[chapter]', '/Banking/card'].includes($page.route.id ?? '');
   $: secure = data.canLogIn && secureRoutes.some((r) => $page.url.pathname === r || $page.url.pathname.startsWith(`${r}/`));
 
   // The first page of each section has the soft sky of the iPhone app. Stories and HomeNet, which has its own colours, don't.
@@ -45,7 +46,7 @@
   setApiUrl(data.apiUrl);
 
   onMount(() => {
-    const unfollow = followSaves();
+    const unfollow = [followSaves(), followProfile()];
 
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     let hub: { disconnect: () => void } | null = null;
@@ -74,7 +75,7 @@
       gone = true;
       clearInterval(chatTimer);
       clearTimeout(refreshTimer);
-      unfollow();
+      unfollow.forEach((stop) => stop());
       hub?.disconnect();
     };
   });
@@ -89,7 +90,7 @@
 
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
-<div class="app-shell" class:has-sky={hasSky} class:is-scrolled={scrolled} class:has-player={!!$playerStore.currentTrack} class:in-book={inBook}>
+<div class="app-shell" class:has-sky={hasSky} class:is-scrolled={scrolled} class:has-player={!!$playerStore.currentTrack} class:whole-screen={wholeScreen}>
   <Header user={data.user} canLogIn={data.canLogIn} unreadCount={data.unreadCount} chatUnread={data.chatUnread} {secure} navigation={data.navigation} />
 
   <main id="main-content" class="app-content">
@@ -107,7 +108,7 @@
   {/if}
 
   <!-- Floating bottom navigation (not on the sign-in screens) -->
-  {#if !secure && !inChat && !inBook}
+  {#if !secure && !inChat && !wholeScreen}
     <MobileNav user={data.user} canLogIn={data.canLogIn} />
   {/if}
 
@@ -128,8 +129,8 @@
     padding-bottom: calc(var(--player-height) + env(safe-area-inset-bottom, 0px));
   }
 
-  /* The bar of the book stays at the top instead. */
-  .app-shell.in-book :global(.ad-topbar) {
+  /* The bar of the book, or the card someone makes, stays at the top instead. */
+  .app-shell.whole-screen :global(.ad-topbar) {
     position: static;
   }
 

@@ -6,7 +6,7 @@
   const tiles = [
     { href: '/saved', title: 'Saved', text: 'Stories, episodes and books you bookmarked', icon: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z' },
     { href: '/playlists', title: 'Playlists', text: 'Your lists of audio and podcasts', icon: 'M4 6h12M4 11h12M4 16h7M18 13v6M15 16h6' },
-    { href: '/profile', title: 'Dashboard', text: 'Your activity and profile at a glance', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4h6v4h-6zM4 20h6v-3H4z' },
+    { href: '/profile', title: 'Your profile', text: 'Your card, activity and saved items', icon: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4h6v4h-6zM4 20h6v-3H4z' },
     { href: '/profile/edit', title: 'Edit profile', text: 'Name, username, bio and interests', icon: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' },
     { href: '/notifications', title: 'Notifications', text: 'Replies, follows and updates', icon: 'M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0' },
     { href: '/settings', title: 'Settings', text: 'Preferences, devices and security', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z' }

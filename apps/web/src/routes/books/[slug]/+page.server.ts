@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import { audioHref } from '$lib/listen';
+import { recordingOf } from '$lib/server/listen/recordings';
 import { getContentSocial } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -10,7 +12,11 @@ export const load: PageServerLoad = async ({ locals, params }) => {
     }
 
     const [chapters, progress, social] = await Promise.all([
-      locals.arabicdiraco.getBookChapters(book.id).catch(() => []),
+      locals.arabicdiraco
+        .getBookChapters(book.id)
+        // This page shows the names only.
+        .then((list) => list.map((c) => ({ ...c, content: undefined, contentHtml: undefined, contentMarkdown: undefined })))
+        .catch(() => []),
       locals.user ? locals.arabicdiraco.getReadingProgress(book.id).catch(() => null) : null,
       getContentSocial('Book', book.id, locals.user?.id).catch(() => ({
         likeCount: 0,
@@ -20,11 +26,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
       }))
     ]);
 
+    const recording = recordingOf(book.slug);
     return {
       book,
       chapters,
       progress,
-      social
+      social,
+      // The same book read aloud.
+      listen: recording ? audioHref(recording) : null
     };
   } catch (err: unknown) {
     if ((err as any)?.status === 404) throw err;

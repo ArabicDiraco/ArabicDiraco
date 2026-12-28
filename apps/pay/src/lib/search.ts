@@ -30,6 +30,7 @@ export const PAGES = [
   { title: 'My payments', href: '/payments', text: 'Your recent receipts on this device.', keywords: 'receipts history payments paid' },
   { title: 'Personal', href: '/personal', text: 'Diraco Pay for people: accounts, cards, payments, exchange and transfers abroad.', keywords: 'personal particulieren account card exchange send abroad savings app' },
   { title: 'Business', href: '/business', text: 'Get paid with payment links and QR codes, pay suppliers, and give your team cards.', keywords: 'business company zakelijk merchant payment link qr payouts team cards' },
+  { title: 'Design your card', href: '/dashboard/card/design', text: 'Choose a pattern, colours, a finish and a sticker, and turn your card round in 3D.', keywords: 'card design 3d colours sticker look kaart ontwerpen' },
   { title: 'AUTHENTIC', href: '/authentic', text: 'iOS authenticator, Face ID login and payment approvals, EU Wallet and government browser.', keywords: 'authentic authenticator totp 2fa passkey face id approval identity eu wallet browser authic' },
   { title: 'AUTHENTIC: How it works', href: '/authentic/how-it-works', text: 'Passwordless email + passkey sign-in, offline TOTP codes and QR approvals.', keywords: 'authentic how it works totp otpauth passkey architecture' },
   { title: 'AUTHENTIC: Login & Approvals', href: '/authentic/approvals', text: 'Web QR and mobile app approvals signed by the Secure Enclave.', keywords: 'authentic approvals login dynamic linking psd2 qr match code' },

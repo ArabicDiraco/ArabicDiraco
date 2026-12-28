@@ -1,5 +1,6 @@
 import * as signalR from '@microsoft/signalr';
 import { browser } from '$app/environment';
+import { getApiUrl } from '$lib/api';
 
 export interface RadioNowPlayingEvent {
   stationId: string;
@@ -17,20 +18,13 @@ export interface NotificationEvent {
   createdAtUtc: string;
 }
 
-function getBaseApiUrl(): string {
-  if (typeof window !== 'undefined') {
-    return (window as any).__ARABICDIRACO_API_URL__ || 'http://localhost:5000';
-  }
-  return 'http://localhost:5000';
-}
-
 export function createRadioHub(callbacks: {
   onNowPlaying?: (event: RadioNowPlayingEvent) => void;
   onListenerCount?: (stationId: string, count: number) => void;
 }) {
-  if (!browser) return null;
+  if (!browser || !getApiUrl()) return null;
 
-  const url = `${getBaseApiUrl()}/hubs/radio`;
+  const url = `${getApiUrl()}/hubs/radio`;
   const connection = new signalR.HubConnectionBuilder()
     .withUrl(url)
     .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
@@ -49,18 +43,27 @@ export function createRadioHub(callbacks: {
     });
   }
 
-  connection.start().catch(() => {
-    // Non-fatal if offline
-  });
+  // The page asks for a station before the connection is there, and after a break it has to be asked again.
+  let wanted: string | null = null;
+  const join = async () => {
+    if (wanted && connection.state === signalR.HubConnectionState.Connected) await connection.invoke('JoinStationGroup', wanted).catch(() => {});
+  };
+  connection.onreconnected(join);
+  connection
+    .start()
+    .then(join)
+    .catch(() => {
+      // Non-fatal if offline
+    });
 
   return {
     connection,
-    joinStation: async (stationId: string) => {
-      if (connection.state === signalR.HubConnectionState.Connected) {
-        await connection.invoke('JoinStationGroup', stationId).catch(() => {});
-      }
+    joinStation: (stationId: string) => {
+      wanted = stationId;
+      return join();
     },
     leaveStation: async (stationId: string) => {
+      if (wanted === stationId) wanted = null;
       if (connection.state === signalR.HubConnectionState.Connected) {
         await connection.invoke('LeaveStationGroup', stationId).catch(() => {});
       }
@@ -72,9 +75,9 @@ export function createRadioHub(callbacks: {
 }
 
 export function createContentHub(onChange: (event: ContentChangedEvent) => void) {
-  if (!browser) return null;
+  if (!browser || !getApiUrl()) return null;
 
-  const url = `${getBaseApiUrl()}/hubs/content`;
+  const url = `${getApiUrl()}/hubs/content`;
   const connection = new signalR.HubConnectionBuilder()
     .withUrl(url)
     .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
@@ -106,9 +109,9 @@ export interface ContentChangedEvent {
 }
 
 export function createNotificationHub(accessToken?: string, onNotification?: (event: NotificationEvent) => void) {
-  if (!browser || !accessToken) return null;
+  if (!browser || !accessToken || !getApiUrl()) return null;
 
-  const url = `${getBaseApiUrl()}/hubs/notifications`;
+  const url = `${getApiUrl()}/hubs/notifications`;
   const connection = new signalR.HubConnectionBuilder()
     .withUrl(url, {
       accessTokenFactory: () => accessToken

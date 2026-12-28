@@ -2,6 +2,7 @@
   import { page } from '$app/stores';
   import { invalidate } from '$app/navigation';
   import type { AssetKind } from '$lib/markets/types';
+  import { deviceSaves, isKept, toggleSave } from '$lib/stores/deviceSaves';
 
   export let kind: AssetKind;
   export let symbol: string;
@@ -13,12 +14,17 @@
   let busy = false;
   let error = '';
 
+  // Members have their watchlist in their account, everybody else in their own browser.
   $: signedIn = !!$page.data.user;
-  $: loginHref = `/login?redirectTo=${encodeURIComponent($page.url.pathname)}`;
-  $: label = watched ? `Remove ${name} from your watchlist` : `Add ${name} to your watchlist`;
+  $: on = signedIn ? watched : isKept($deviceSaves, kind, symbol);
+  $: label = on ? `Remove ${name} from your watchlist` : `Add ${name} to your watchlist`;
 
   async function toggle() {
     if (busy) return;
+    if (!signedIn) {
+      toggleSave({ kind, id: symbol, title: name });
+      return;
+    }
     busy = true;
     error = '';
     const next = !watched;
@@ -40,21 +46,12 @@
   }
 </script>
 
-{#if signedIn}
-  <button type="button" class="watch" class:compact class:on={watched} on:click|preventDefault|stopPropagation={toggle} aria-pressed={watched} aria-label={label} title={error || label} disabled={busy}>
-    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
-    </svg>
-    {#if !compact}<span>{watched ? 'In watchlist' : 'Add to watchlist'}</span>{/if}
-  </button>
-{:else if !compact}
-  <a class="watch" href={loginHref} data-sveltekit-reload aria-label="Log in to follow {name}" title="Log in to follow {name}">
-    <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
-    </svg>
-    <span>Log in to follow</span>
-  </a>
-{/if}
+<button type="button" class="watch" class:compact class:on on:click|preventDefault|stopPropagation={toggle} aria-pressed={on} aria-label={compact ? label : undefined} title={error || label} disabled={busy}>
+  <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
+  </svg>
+  {#if !compact}<span>{on ? 'In watchlist' : 'Add to watchlist'}<span class="sr-only">: {name}</span></span>{/if}
+</button>
 
 <style>
   .watch {

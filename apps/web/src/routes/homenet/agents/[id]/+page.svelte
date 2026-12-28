@@ -1,4 +1,6 @@
 <script lang="ts">
+  import SeoHead from '$components/common/SeoHead.svelte';
+
   function formatPrice(p: { price: number; pricePeriod?: string }): string {
     const num = `AED ${Math.round(p.price).toLocaleString('en-US')}`;
     if (p.pricePeriod === 'month') return `${num} / mo`;
@@ -10,12 +12,10 @@
   $: agent = data.agent;
 </script>
 
-<svelte:head>
-  <title>{agent.name} | HomeNet Advisor (homenet.ae)</title>
-</svelte:head>
+<SeoHead title="{agent.name}, {agent.role} | HomeNet" description={agent.bio || `${agent.name} of ${agent.agency} in ${agent.city}.`} />
 
 <div class="ag-page">
-  <a class="ag-back" href="/homenet/agents">← All verified advisors</a>
+  <a class="ag-back" href="/homenet/agents">← All advisors</a>
 
   <section class="ad-card ag-hero">
     <img src={agent.avatarUrl || '/homenet/art/advisor-tariq.svg'} alt={agent.name} />
@@ -54,8 +54,7 @@
 
 <style>
   .ag-page {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding: 2rem var(--gutter) 3rem;
   }
 
   .ag-back {

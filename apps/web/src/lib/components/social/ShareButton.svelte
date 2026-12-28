@@ -1,12 +1,17 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import type { ContentType } from '@arabicdiraco/sdk';
+  import type { Lang } from '$lib/news/articleView';
 
   export let title: string;
   export let url: string = '';
   export let contentId: string = '';
   export let contentType: ContentType = 'Article';
   export let count: number = 0;
+  export let lang: Lang = 'en';
+
+  const WORDS: Record<Lang, { share: string; copied: string }> = { en: { share: 'Share', copied: 'Link copied' }, ar: { share: 'مشاركة', copied: 'تم نسخ الرابط' } };
+  $: words = WORDS[lang];
 
   let copied = false;
 
@@ -18,7 +23,7 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ contentId, contentType, channel })
       });
-      if (res.ok) {
+      if (res.status === 200) {
         const data = (await res.json()) as { shareCount: number };
         count = data.shareCount;
       }
@@ -35,8 +40,9 @@
         await navigator.share({ title, url: shareUrl });
         await record('native');
         return;
-      } catch {
-        // Fallback to clipboard
+      } catch (err) {
+        // Closing the share menu is not a reason to copy the link.
+        if ((err as Error).name === 'AbortError') return;
       }
     }
 
@@ -57,16 +63,15 @@
   type="button"
   class="share-btn"
   on:click={handleShare}
-  aria-label="Share content"
 >
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
     <circle cx="18" cy="5" r="3" />
     <circle cx="6" cy="12" r="3" />
     <circle cx="18" cy="19" r="3" />
     <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
     <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
   </svg>
-  <span>{copied ? 'Link Copied!' : 'Share'}</span>
+  <span aria-live="polite">{copied ? words.copied : words.share}</span>
   {#if count > 0}<span class="count">{count}</span>{/if}
 </button>
 

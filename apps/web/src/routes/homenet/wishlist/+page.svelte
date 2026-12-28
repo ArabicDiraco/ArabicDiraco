@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import SeoHead from '$components/common/SeoHead.svelte';
+  import { savedNow, toggleSave } from '$lib/stores/deviceSaves';
+
   function formatPrice(p: { price: number; pricePeriod?: string }): string {
     const num = `AED ${Math.round(p.price).toLocaleString('en-US')}`;
     if (p.pricePeriod === 'month') return `${num} / mo`;
@@ -8,9 +12,31 @@
 
   export let data;
   let items = data.items;
+  // Without an account the saved homes are in this browser; the page asks what they look like today.
+  let state: 'loading' | 'ready' | 'failed' = data.user ? 'ready' : 'loading';
+
+  onMount(async () => {
+    if (data.user) return;
+    const ids = savedNow().filter((s) => s.kind === 'home').map((s) => s.id);
+    if (ids.length) {
+      try {
+        const res = await fetch(`/api/homenet/favorites?ids=${encodeURIComponent(ids.join(','))}`);
+        if (!res.ok) throw new Error(String(res.status));
+        items = (await res.json()).homes;
+      } catch {
+        state = 'failed';
+        return;
+      }
+    }
+    state = 'ready';
+  });
 
   async function remove(propertyId: string) {
     items = items.filter((p) => p.id !== propertyId);
+    if (!data.user) {
+      if (savedNow().some((s) => s.kind === 'home' && s.id === propertyId)) toggleSave({ kind: 'home', id: propertyId, title: '' });
+      return;
+    }
     await fetch('/api/homenet/favorites', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -19,19 +45,20 @@
   }
 </script>
 
-<svelte:head>
-  <title>Saved Properties | HomeNet (homenet.ae)</title>
-</svelte:head>
+<SeoHead title="Saved homes | HomeNet" description="The homes you saved on HomeNet." noIndex />
 
 <div class="wl-page">
   <a class="wl-back" href="/homenet">← Back to HomeNet</a>
-  <p class="ad-kicker">Wishlist · homenet.ae</p>
-  <h1>Saved properties</h1>
+  <h1>Saved homes</h1>
 
-  {#if items.length === 0}
+  {#if state === 'loading'}
+    <p class="wl-note" role="status">Loading your saved homes…</p>
+  {:else if state === 'failed'}
+    <p class="ad-alert ad-alert--error" role="alert">Your saved homes could not be loaded right now. Please try again in a few minutes.</p>
+  {:else if items.length === 0}
     <div class="wl-empty">
-      <p>Your wishlist is empty. Save properties while browsing to compare them here.</p>
-      <a class="ad-btn" href="/homenet">Explore listings</a>
+      <p>You haven't saved a home yet. Tap the heart on a home to keep it here.</p>
+      <a class="ad-btn ad-btn--auto" href="/homenet">Go to HomeNet</a>
     </div>
   {:else}
     <div class="wl-grid">
@@ -49,13 +76,13 @@
         </div>
       {/each}
     </div>
+    {#if !data.user}<p class="wl-note">Your saved homes are kept in this browser only.</p>{/if}
   {/if}
 </div>
 
 <style>
   .wl-page {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding: 2rem var(--gutter) 3rem;
   }
 
   .wl-back {
@@ -78,6 +105,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 1rem;
+  }
+
+  .wl-note {
+    margin: 1.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ad-muted);
   }
 
   .wl-empty p {

@@ -47,6 +47,7 @@
   }
 </script>
 
+{#if $page.data.user || $page.data.canLogIn}
 <button
   type="button"
   class="like-btn"
@@ -61,6 +62,7 @@
   </svg>
   <span class="count">{count}</span>
 </button>
+{/if}
 
 <style>
   .like-btn {

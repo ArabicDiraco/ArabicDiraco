@@ -63,6 +63,8 @@ async function handle(req: WorkerRequest): Promise<unknown> {
       return {
         txResult: await signer(req.handle).send(req.intent, req.accountIndex, req.feePreference),
       };
+    case "signer.defi":
+      return { defi: await signer(req.handle).defi(req.chain, req.request, req.accountIndex) };
     case "signer.reencrypt":
       return { sealed: await signer(req.handle).reencrypt(req.key) };
     case "signer.dispose": {

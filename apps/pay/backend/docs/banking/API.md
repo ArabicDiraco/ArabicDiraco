@@ -25,14 +25,15 @@ Access is by membership: you see only customers you're an active member of; othe
 | GET | `/customers/{ref}/transfers/{id}` | member | with state history |
 | POST | `/customers/{ref}/transfers/{id}/approve` · `/reject` | approver/admin/owner, not the initiator | |
 | POST | `/customers/{ref}/transfers/{id}/cancel` | initiator or admin | while waiting for approval |
-| GET/POST | `/customers/{ref}/cards` | order: owner/admin | virtual (active at once) or physical (activate on delivery) |
+| GET/POST | `/customers/{ref}/cards` | order: owner/admin | virtual (active at once) or physical (activate on delivery); `design` (optional) is the look made with the card maker |
+| PUT | `/customers/{ref}/cards/{id}/design` | holder or owner/admin | another look for a virtual card; empty: the standard card; `CARD_PRINTED` for a physical one |
 | POST | `/customers/{ref}/cards/{id}/freeze` · `unfreeze` · `activate` · `cancel` | holder or owner/admin | |
 | PATCH | `/customers/{ref}/cards/{id}` | holder or owner/admin | daily/monthly limits, online, contactless |
 | POST | `/customers/{ref}/cards/{id}/simulate-payment` | holder or owner/admin | sandbox: authorisation and hold; idempotent |
 | GET | `/customers/{ref}/notifications` · POST `/notifications/read` | member | |
 
 Error codes worth handling: `CUSTOMER_NOT_ACTIVE`, `INSUFFICIENT_FUNDS`, `ACCOUNT_FROZEN`, `ACCOUNT_CLOSED`,
-`IDEMPOTENCY_KEY_REUSED`, `TRANSFER_STATE`, `CARD_STATE`, `LAST_OWNER`, `VALIDATION_ERROR`.
+`IDEMPOTENCY_KEY_REUSED`, `TRANSFER_STATE`, `CARD_STATE`, `CARD_PRINTED`, `LAST_OWNER`, `VALIDATION_ERROR`.
 
 ## Operations — `/api/v1/banking/ops`
 

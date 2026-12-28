@@ -1,0 +1,682 @@
+{
+  "site": {
+    "id": "18dc15a8-f9a7-421e-a1f2-ce13eac8b19e",
+    "key": "diraco",
+    "name": "DIRACO",
+    "tagline": "International investment company and holding group",
+    "logoUrl": null,
+    "contactEmail": null,
+    "contactPhone": null,
+    "address": null,
+    "footerText": "DIRACO is an international investment company and holding group. It invests its own capital in businesses, owns subsidiaries and develops long-term investment opportunities.",
+    "legalNotice": "DIRACO invests its own capital. It does not manage third-party funds, operate investment funds, provide investment advice or offer regulated financial services. Nothing on this website is an offer or solicitation to buy or sell any investment.",
+    "navigation": [
+      {
+        "label": "About",
+        "href": "/about"
+      },
+      {
+        "label": "Our Investments",
+        "href": "/investments"
+      },
+      {
+        "label": "Our Group",
+        "href": "/group"
+      },
+      {
+        "label": "Corporate Strategy",
+        "href": "/strategy"
+      },
+      {
+        "label": "News",
+        "href": "/news"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact"
+      }
+    ],
+    "footerLinks": [
+      {
+        "label": "Corporate information",
+        "href": "/corporate"
+      },
+      {
+        "label": "Governance",
+        "href": "/corporate/governance"
+      },
+      {
+        "label": "Legal information",
+        "href": "/corporate/legal"
+      },
+      {
+        "label": "Corporate responsibility",
+        "href": "/corporate/responsibility"
+      },
+      {
+        "label": "Contact",
+        "href": "/contact"
+      }
+    ],
+    "socialLinks": [],
+    "defaultSeoTitle": "DIRACO | International Investment Company & Holding Group",
+    "defaultSeoDescription": "DIRACO is an international investment company focused on business ownership, strategic investments and long-term corporate growth.",
+    "defaultOgImageUrl": null,
+    "updatedAtUtc": "2026-12-23T18:52:36.4327685Z",
+    "translations": {}
+  },
+  "pages": [
+    {
+      "id": "e82f63ff-cd3f-4496-824a-20374e74ff6f",
+      "slug": "about",
+      "title": "About DIRACO",
+      "kicker": "Who we are",
+      "summary": "An international investment company and holding group that invests its own capital and builds businesses for the long term.",
+      "heroImageUrl": null,
+      "backHref": null,
+      "backLabel": null,
+      "sections": [
+        {
+          "type": "text",
+          "heading": "Our identity",
+          "body": "DIRACO is an international investment company and holding group. We invest in businesses, acquire stakes in and ownership of companies, and build a group of subsidiaries and business interests that we develop over the long term.\n\nDIRACO invests its own capital, on its own account. It does not manage funds for third parties and does not offer financial services to the public."
+        },
+        {
+          "type": "split",
+          "heading": "Investment philosophy",
+          "body": "We invest for the long term. Every opportunity is judged on its fundamentals, the quality of its management, its risks and its fit with the group.\n\nWe prefer clear, well-governed businesses, and we support the companies we own with capital, governance and access to the group's network.",
+          "linkLabel": "Our corporate strategy",
+          "linkHref": "/strategy"
+        },
+        {
+          "type": "cards",
+          "heading": "Mission and vision",
+          "items": [
+            {
+              "title": "Our mission",
+              "text": "To invest in, own and develop businesses responsibly, allocating our capital with discipline and governing every company to a high standard.",
+              "icon": "compass"
+            },
+            {
+              "title": "Our vision",
+              "text": "A diversified international group that creates lasting value through business ownership and long-term investment.",
+              "icon": "globe"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "heading": "Corporate structure",
+          "body": "DIRACO is the parent company of the group. It holds the group's subsidiaries and business interests, sets the group's strategy and capital allocation, and provides the governance framework under which every company in the group operates.",
+          "linkLabel": "Our Group",
+          "linkHref": "/group"
+        },
+        {
+          "type": "collection",
+          "heading": "Leadership and governance",
+          "intro": "DIRACO is led by a management team overseen by its board. Governance arrangements are described on the governance page.",
+          "collection": "leadership",
+          "layout": "people",
+          "emptyText": "Leadership profiles will be published here.",
+          "linkLabel": "Governance",
+          "linkHref": "/corporate/governance"
+        },
+        {
+          "type": "cards",
+          "heading": "Corporate values",
+          "items": [
+            {
+              "title": "Long-term thinking",
+              "text": "We invest and decide for the years ahead, not the next quarter.",
+              "icon": "clock"
+            },
+            {
+              "title": "Integrity",
+              "text": "We act honestly and transparently with partners, authorities and each other.",
+              "icon": "check"
+            },
+            {
+              "title": "Discipline",
+              "text": "We weigh every investment carefully and protect the value of our capital.",
+              "icon": "scale"
+            },
+            {
+              "title": "Partnership",
+              "text": "We build relationships that last and create value for both sides.",
+              "icon": "handshake"
+            },
+            {
+              "title": "Accountability",
+              "text": "We take responsibility for our decisions and their consequences.",
+              "icon": "document"
+            }
+          ]
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "An international investment company and holding group that invests its own capital and builds businesses for the long term.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 1,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327677Z",
+      "translations": {}
+    },
+    {
+      "id": "cd8ae2b0-41ff-4340-9396-91b1d6342c8f",
+      "slug": "investments",
+      "title": "Our Investments",
+      "kicker": "Investments",
+      "summary": "DIRACO invests its own capital in businesses and opportunities with long-term potential, as owner, shareholder and partner.",
+      "heroImageUrl": null,
+      "backHref": null,
+      "backLabel": null,
+      "sections": [
+        {
+          "type": "text",
+          "heading": "How DIRACO invests",
+          "body": "DIRACO invests with its own capital, on its own account. We take stakes in businesses, acquire companies and build new business interests, and we stay involved as an active, long-term owner.\n\nEvery opportunity is assessed on its fundamentals, the quality of its management, its risks and its fit with the group."
+        },
+        {
+          "type": "collection",
+          "heading": "Investment areas",
+          "intro": "The activities through which DIRACO invests in and owns businesses.",
+          "collection": "divisions",
+          "layout": "cards"
+        },
+        {
+          "type": "collection",
+          "heading": "Portfolio companies",
+          "collection": "portfolio",
+          "layout": "cards",
+          "emptyText": "Portfolio companies will be presented here once they are announced."
+        },
+        {
+          "type": "collection",
+          "heading": "Subsidiaries and business interests",
+          "collection": "subsidiaries",
+          "layout": "rows",
+          "emptyText": "The group's subsidiaries and business interests will be listed here."
+        },
+        {
+          "type": "text",
+          "heading": "What we look for",
+          "body": "We look for:\n- Businesses with sound fundamentals and capable management\n- Opportunities where long-term ownership creates value\n- Companies that complement the group's existing interests\n- Partners who share our standards of governance and integrity"
+        },
+        {
+          "type": "cta",
+          "heading": "Investment opportunities",
+          "body": "Companies, founders and co-investors looking for a long-term owner or partner are welcome to contact DIRACO.",
+          "buttonLabel": "Make an investment enquiry",
+          "buttonHref": "/contact"
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "DIRACO invests its own capital in businesses and opportunities with long-term potential, as owner, shareholder and partner.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 2,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327676Z",
+      "translations": {}
+    },
+    {
+      "id": "ae1fdf37-1cc4-49a4-a26b-37a50c1e3184",
+      "slug": "group",
+      "title": "Our Group",
+      "kicker": "The DIRACO group",
+      "summary": "DIRACO is the parent company of a group of subsidiaries and affiliated businesses.",
+      "heroImageUrl": null,
+      "backHref": null,
+      "backLabel": null,
+      "sections": [
+        {
+          "type": "text",
+          "heading": "The parent company",
+          "body": "DIRACO is the parent company of the group. It owns the group's subsidiaries and business interests, sets group strategy, allocates capital and provides oversight and governance to every company it owns.\n\nEach company in the group keeps its own management and remains responsible for its own operations."
+        },
+        {
+          "type": "collection",
+          "heading": "Our activities",
+          "intro": "What DIRACO does as an investment company and holding group.",
+          "collection": "divisions",
+          "layout": "rows"
+        },
+        {
+          "type": "collection",
+          "heading": "Subsidiaries",
+          "collection": "subsidiaries",
+          "layout": "rows",
+          "emptyText": "The group's subsidiaries will be listed here."
+        },
+        {
+          "type": "collection",
+          "heading": "Affiliated businesses and partners",
+          "collection": "partners",
+          "layout": "cards",
+          "emptyText": "Affiliated businesses and strategic partners will be listed here."
+        },
+        {
+          "type": "text",
+          "heading": "Group governance",
+          "body": "Every company in the group operates under the governance framework set by DIRACO. Each company complies with the laws and requirements that apply to its own activities.",
+          "linkLabel": "Governance",
+          "linkHref": "/corporate/governance"
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "DIRACO is the parent company of a group of subsidiaries and affiliated businesses.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 3,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327675Z",
+      "translations": {}
+    },
+    {
+      "id": "5b886312-60de-4114-a4ea-d2cf947dc745",
+      "slug": "strategy",
+      "title": "Corporate Strategy",
+      "kicker": "Strategy",
+      "summary": "How DIRACO allocates capital, develops its businesses and builds sustainable, long-term growth.",
+      "heroImageUrl": null,
+      "backHref": null,
+      "backLabel": null,
+      "sections": [
+        {
+          "type": "cards",
+          "heading": "Strategic priorities",
+          "items": [
+            {
+              "title": "Capital allocation",
+              "text": "Investing our own capital with discipline, where it creates lasting value.",
+              "icon": "chart"
+            },
+            {
+              "title": "Business development",
+              "text": "Helping the companies we own to grow and improve.",
+              "icon": "trend"
+            },
+            {
+              "title": "Acquisitions",
+              "text": "Acquiring stakes in and ownership of companies that fit the group.",
+              "icon": "key"
+            },
+            {
+              "title": "Sustainable growth",
+              "text": "Building value steadily, over many years.",
+              "icon": "leaf"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "heading": "Capital allocation",
+          "body": "DIRACO allocates its own capital with discipline. Capital goes where it can create lasting value: to strengthen existing companies, to build new business interests and to acquire businesses that fit the group.\n\nEach allocation is weighed against its risks, its expected contribution to the group and the alternatives available."
+        },
+        {
+          "type": "text",
+          "heading": "Business development",
+          "body": "As an active owner, DIRACO helps its companies grow: by setting clear goals, strengthening management and governance, and opening access to the group's network and capital."
+        },
+        {
+          "type": "text",
+          "heading": "Acquisitions",
+          "body": "DIRACO acquires stakes in and ownership of companies that fit its long-term strategy. Every acquisition is assessed carefully, and acquired companies are brought into the group's governance framework."
+        },
+        {
+          "type": "text",
+          "heading": "Sustainable growth",
+          "body": "We prefer steady, lasting growth to short-term gains. Sound governance, responsible conduct and patient ownership are the basis of the value we aim to build over many years."
+        },
+        {
+          "type": "cta",
+          "heading": "Discuss an opportunity",
+          "body": "To discuss an investment, an acquisition or a partnership with DIRACO, contact our corporate office.",
+          "buttonLabel": "Contact DIRACO",
+          "buttonHref": "/contact"
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "How DIRACO allocates capital, develops its businesses and builds sustainable, long-term growth.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 4,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327673Z",
+      "translations": {}
+    },
+    {
+      "id": "6c950352-d93f-42fc-a908-43e8c8f28028",
+      "slug": "corporate",
+      "title": "Corporate information",
+      "kicker": "Corporate",
+      "summary": "Governance, group structure, legal information, corporate responsibility and announcements.",
+      "heroImageUrl": null,
+      "backHref": null,
+      "backLabel": null,
+      "sections": [
+        {
+          "type": "cards",
+          "items": [
+            {
+              "title": "Governance",
+              "text": "How DIRACO is directed and controlled.",
+              "href": "/corporate/governance",
+              "icon": "scale"
+            },
+            {
+              "title": "Our Group",
+              "text": "The parent company, its subsidiaries and affiliated businesses.",
+              "href": "/group",
+              "icon": "building"
+            },
+            {
+              "title": "Legal information",
+              "text": "Legal notice and company information.",
+              "href": "/corporate/legal",
+              "icon": "document"
+            },
+            {
+              "title": "Corporate responsibility",
+              "text": "Our commitments as a responsible owner.",
+              "href": "/corporate/responsibility",
+              "icon": "leaf"
+            },
+            {
+              "title": "News and announcements",
+              "text": "Corporate updates from DIRACO.",
+              "href": "/news",
+              "icon": "news"
+            }
+          ]
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "Governance, group structure, legal information, corporate responsibility and announcements.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 5,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327672Z",
+      "translations": {}
+    },
+    {
+      "id": "42d24552-339e-4ae2-9487-83b2a903dd1b",
+      "slug": "corporate/governance",
+      "title": "Governance",
+      "kicker": "Corporate",
+      "summary": "How DIRACO is directed, controlled and held accountable.",
+      "heroImageUrl": null,
+      "backHref": "/corporate",
+      "backLabel": "Back to Corporate information",
+      "sections": [
+        {
+          "type": "text",
+          "heading": "Governance principles",
+          "body": "DIRACO is governed by clear principles: a clear division of responsibilities, independent oversight, careful risk management and transparent reporting.\n\nThe parent company sets the governance framework for the group. Each company applies it in a way that suits its activities and the requirements that apply to it."
+        },
+        {
+          "type": "collection",
+          "heading": "Leadership",
+          "collection": "leadership",
+          "layout": "people",
+          "emptyText": "Leadership profiles will be published here."
+        },
+        {
+          "type": "text",
+          "heading": "Risk management and control",
+          "body": "Investment and business risks are identified, assessed and monitored across the group. Every company maintains the controls required by the laws and authorities that apply to it."
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "How DIRACO is directed, controlled and held accountable.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 6,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327668Z",
+      "translations": {}
+    },
+    {
+      "id": "b0e059a1-af4f-4e63-a456-fca371ea523d",
+      "slug": "corporate/legal",
+      "title": "Legal information",
+      "kicker": "Corporate",
+      "summary": "Legal notice and company information for DIRACO.",
+      "heroImageUrl": null,
+      "backHref": "/corporate",
+      "backLabel": "Back to Corporate information",
+      "sections": [
+        {
+          "type": "contactDetails",
+          "heading": "Company details",
+          "emptyText": "Company details will be published here."
+        },
+        {
+          "type": "notice",
+          "heading": "Nature of our activities",
+          "body": "DIRACO is an investment company and holding group that invests its own capital. It does not manage third-party funds, operate investment funds, provide investment advice or offer regulated financial services."
+        },
+        {
+          "type": "text",
+          "heading": "Use of this website",
+          "body": "The information on this website is provided for general information about DIRACO and its group. It is not an offer or solicitation to buy or sell any investment, and it is not investment advice."
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "Legal notice and company information for DIRACO.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 7,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327667Z",
+      "translations": {}
+    },
+    {
+      "id": "3e52c2d5-64a2-49d8-aa2c-417d8adad2bd",
+      "slug": "corporate/responsibility",
+      "title": "Corporate responsibility",
+      "kicker": "Corporate",
+      "summary": "Our commitments as a responsible, long-term owner.",
+      "heroImageUrl": null,
+      "backHref": "/corporate",
+      "backLabel": "Back to Corporate information",
+      "sections": [
+        {
+          "type": "text",
+          "heading": "Our approach",
+          "body": "As a long-term owner, DIRACO considers the effect of its decisions on employees, customers, partners and society. We expect the companies in the group to act responsibly and to comply with the laws and standards that apply to them."
+        },
+        {
+          "type": "cards",
+          "heading": "Commitments",
+          "items": [
+            {
+              "title": "Responsible ownership",
+              "text": "Governing the companies we own with care and integrity.",
+              "icon": "building"
+            },
+            {
+              "title": "Fair business conduct",
+              "text": "Honest dealings with customers, partners and authorities.",
+              "icon": "handshake"
+            },
+            {
+              "title": "Long-term value",
+              "text": "Decisions that hold up over years, not months.",
+              "icon": "clock"
+            }
+          ]
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "Our commitments as a responsible, long-term owner.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 8,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327665Z",
+      "translations": {}
+    },
+    {
+      "id": "7b96a2a1-68c7-429a-841b-523b6c2d038e",
+      "slug": "contact",
+      "title": "Contact",
+      "kicker": "Get in touch",
+      "summary": "Contact DIRACO for corporate, investment and partnership enquiries.",
+      "heroImageUrl": null,
+      "backHref": null,
+      "backLabel": null,
+      "sections": [
+        {
+          "type": "contacts",
+          "heading": "Enquiries",
+          "items": [
+            {
+              "title": "Corporate enquiries",
+              "text": "Questions about DIRACO, its group or its governance.",
+              "icon": "building"
+            },
+            {
+              "title": "Investment enquiries",
+              "text": "Investment proposals, acquisitions and business opportunities.",
+              "icon": "chart"
+            },
+            {
+              "title": "Partnership enquiries",
+              "text": "Strategic partnerships and business development.",
+              "icon": "handshake"
+            }
+          ]
+        },
+        {
+          "type": "contactDetails",
+          "heading": "General contact information",
+          "emptyText": "Contact details will be published here."
+        }
+      ],
+      "seoTitle": null,
+      "seoDescription": "Contact DIRACO for corporate, investment and partnership enquiries.",
+      "ogImageUrl": null,
+      "isPublished": true,
+      "sortOrder": 10,
+      "updatedAtUtc": "2026-12-23T18:52:36.4327637Z",
+      "translations": {}
+    }
+  ],
+  "entries": [
+    {
+      "id": "57b300c7-c0a3-4d34-8994-3fd74cd19aba",
+      "collection": "divisions",
+      "slug": "holdings",
+      "title": "Corporate Holdings",
+      "kicker": "Business ownership",
+      "summary": "Ownership of subsidiaries and business interests, held and governed by DIRACO as parent company.",
+      "body": "DIRACO is the parent company of its group. It holds the group's subsidiaries and business interests and provides the governance and oversight under which every company operates.\n\nActivities\n- Ownership of subsidiaries and business interests\n- Corporate structure of the group\n- Governance, oversight and reporting",
+      "imageUrl": null,
+      "link": null,
+      "fields": [],
+      "seoTitle": null,
+      "seoDescription": "Ownership of subsidiaries and business interests, held and governed by DIRACO as parent company.",
+      "isPublished": true,
+      "isFeatured": true,
+      "sortOrder": 0,
+      "publishedAtUtc": "2026-12-23T18:52:36.3754893Z",
+      "updatedAtUtc": "2026-12-23T18:52:36.4327631Z",
+      "translations": {}
+    },
+    {
+      "id": "ae1e69d5-38ee-4200-9415-a26c077f2666",
+      "collection": "divisions",
+      "slug": "strategic-investments",
+      "title": "Strategic Investments",
+      "kicker": "Investments",
+      "summary": "Investments in selected businesses and opportunities that strengthen the group.",
+      "body": "DIRACO makes strategic investments where a business strengthens the group as a whole: by adding capabilities, opening markets or complementing existing activities.\n\nActivities\n- Investments in selected businesses\n- Minority and majority stakes\n- Long-term strategic opportunities",
+      "imageUrl": null,
+      "link": null,
+      "fields": [],
+      "seoTitle": null,
+      "seoDescription": "Investments in selected businesses and opportunities that strengthen the group.",
+      "isPublished": true,
+      "isFeatured": true,
+      "sortOrder": 1,
+      "publishedAtUtc": "2026-12-23T18:52:36.3948287Z",
+      "updatedAtUtc": "2026-12-23T18:52:36.4327629Z",
+      "translations": {}
+    },
+    {
+      "id": "44bfa77b-14aa-425d-9ad7-c9149a307b75",
+      "collection": "divisions",
+      "slug": "private-investments",
+      "title": "Private Investments",
+      "kicker": "Own capital",
+      "summary": "Investments made with DIRACO's own capital, on its own account.",
+      "body": "DIRACO invests its own capital, on its own account. It does not raise or manage capital from third parties.\n\nActivities\n- Direct investments in private companies\n- Co-investments alongside partners\n- New business interests",
+      "imageUrl": null,
+      "link": null,
+      "fields": [],
+      "seoTitle": null,
+      "seoDescription": "Investments made with DIRACO's own capital, on its own account.",
+      "isPublished": true,
+      "isFeatured": true,
+      "sortOrder": 2,
+      "publishedAtUtc": "2026-12-23T18:52:36.3953209Z",
+      "updatedAtUtc": "2026-12-23T18:52:36.4327627Z",
+      "translations": {}
+    },
+    {
+      "id": "28a57ff5-da5d-4197-8e4a-eadb1745aaaf",
+      "collection": "divisions",
+      "slug": "acquisitions",
+      "title": "Business Acquisitions",
+      "kicker": "Ownership",
+      "summary": "Acquiring stakes in and ownership of companies that fit the group's strategy.",
+      "body": "DIRACO acquires stakes in and ownership of companies that fit its long-term strategy. Every acquisition is assessed carefully and brought into the group's governance framework.\n\nActivities\n- Acquisition of stakes in companies\n- Full ownership of businesses\n- Integration into the group",
+      "imageUrl": null,
+      "link": null,
+      "fields": [],
+      "seoTitle": null,
+      "seoDescription": "Acquiring stakes in and ownership of companies that fit the group's strategy.",
+      "isPublished": true,
+      "isFeatured": true,
+      "sortOrder": 3,
+      "publishedAtUtc": "2026-12-23T18:52:36.3957388Z",
+      "updatedAtUtc": "2026-12-23T18:52:36.4327626Z",
+      "translations": {}
+    },
+    {
+      "id": "3b078bc6-48d1-45e9-a108-d3e25447b9ab",
+      "collection": "divisions",
+      "slug": "corporate-development",
+      "title": "Corporate Development",
+      "kicker": "Growth",
+      "summary": "Developing and expanding the companies in the DIRACO portfolio.",
+      "body": "As an active owner, DIRACO helps the companies it owns to grow: through clear goals, strong management and governance, and access to the group's network and capital.\n\nActivities\n- Growth and expansion of portfolio companies\n- Management and governance support\n- New markets and business lines",
+      "imageUrl": null,
+      "link": null,
+      "fields": [],
+      "seoTitle": null,
+      "seoDescription": "Developing and expanding the companies in the DIRACO portfolio.",
+      "isPublished": true,
+      "isFeatured": true,
+      "sortOrder": 4,
+      "publishedAtUtc": "2026-12-23T18:52:36.3960884Z",
+      "updatedAtUtc": "2026-12-23T18:52:36.4327624Z",
+      "translations": {}
+    },
+    {
+      "id": "c3482940-115e-4bab-bf75-17fe8f53dcfa",
+      "collection": "divisions",
+      "slug": "asset-management",
+      "title": "Asset & Investment Management",
+      "kicker": "Own portfolio",
+      "summary": "Managing DIRACO's own corporate investment portfolio.",
+      "body": "DIRACO manages its own corporate investment portfolio. It manages only its own assets and investments, not assets of third parties.\n\nActivities\n- Monitoring of the group's investments\n- Portfolio balance and capital allocation\n- Risk oversight and reporting",
+      "imageUrl": null,
+      "link": null,
+      "fields": [],
+      "seoTitle": null,
+      "seoDescription": "Managing DIRACO's own corporate investment portfolio.",
+      "isPublished": true,
+      "isFeatured": true,
+      "sortOrder": 5,
+      "publishedAtUtc": "2026-12-23T18:52:36.3964622Z",
+      "updatedAtUtc": "2026-12-23T18:52:36.4327459Z",
+      "translations": {}
+    }
+  ]
+}

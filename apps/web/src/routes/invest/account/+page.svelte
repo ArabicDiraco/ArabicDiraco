@@ -5,6 +5,8 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
   import PracticeGate from '$components/invest/PracticeGate.svelte';
+  import { cancelOrder, moveMoney, openAccount, viewAccount } from '$lib/invest/deviceAccount';
+  import { changeDevice, deviceAccount, forgetDevice, watchDevice } from '$lib/invest/deviceStore';
   import { formatPercent, formatPrice, trend } from '$lib/markets/format';
   import { money, orderKind, orderStatus, shareCount, shares, when } from '$lib/invest/format';
   import type { BrokerageActivityLine, BrokerageOrder, BrokeragePortfolio } from '@arabicdiraco/sdk';
@@ -14,10 +16,21 @@
 
   const PRESETS = [1000, 5000, 10000];
 
-  $: portfolio = data.portfolio as BrokeragePortfolio | null;
-  $: openOrders = data.openOrders as BrokerageOrder[];
-  $: recentOrders = data.recentOrders as BrokerageOrder[];
-  $: activity = groupActivity(data.activity as BrokerageActivityLine[]);
+  // Without an API the account is kept in this browser. Then nothing is sent, and the page is filled in here.
+  $: onDevice = data.access.state === 'device';
+  let ready = false;
+  let now = 0;
+  let deviceForm: typeof form = null;
+  let notKept = false;
+  let startAgain = false;
+
+  $: view = !onDevice ? data : ready ? viewAccount($deviceAccount ?? openAccount(now), now) : null;
+  $: form = onDevice ? deviceForm : form;
+
+  $: portfolio = (view?.portfolio ?? null) as BrokeragePortfolio | null;
+  $: openOrders = (view?.openOrders ?? []) as BrokerageOrder[];
+  $: recentOrders = (view?.recentOrders ?? []) as BrokerageOrder[];
+  $: activity = groupActivity((view?.activity ?? []) as BrokerageActivityLine[]);
   $: base = portfolio?.cash.find((c) => c.currency === portfolio?.account.baseCurrency) ?? portfolio?.cash[0];
   $: cashForm = form && (form.action === 'deposit' || form.action === 'withdraw') ? form : null;
   $: cancelForm = form?.action === 'cancel' ? form : null;
@@ -47,35 +60,85 @@
         ? `Took out ${(f.amount ?? 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' })} of practice money.`
         : '';
 
+  function moveOnDevice(action: 'deposit' | 'withdraw') {
+    const dollars = Number(amount.replace(/[,\s$]/g, ''));
+    const cents = Math.round(dollars * 100);
+    if (!amount.trim() || !(cents > 0)) {
+      deviceForm = { action, message: 'Enter an amount above zero.', fields: { amount: 'Enter an amount above zero.' } };
+      return;
+    }
+    let problem = '';
+    notKept = !changeDevice((a) => {
+      const moved = moveMoney(a, action === 'deposit' ? cents : -cents);
+      if ('account' in moved) return moved.account;
+      problem = moved.problem;
+      return a;
+    });
+    deviceForm = problem ? { action, message: problem } : { action, done: true, amount: cents / 100 };
+    if (!problem) amount = '';
+    now = Date.now();
+  }
+
+  function cancelOnDevice(order: BrokerageOrder) {
+    notKept = !changeDevice((a) => cancelOrder(a, order.id));
+    deviceForm = { action: 'cancel', done: true, symbol: order.symbol };
+    now = Date.now();
+  }
+
+  function forget() {
+    forgetDevice();
+    startAgain = false;
+    deviceForm = null;
+    now = Date.now();
+    window.scrollTo({ top: 0 });
+  }
+
   // simulated prices move on their own, and working orders may fill: refresh while the page is in view
   let timer: ReturnType<typeof setInterval> | undefined;
+  let stopWatching: (() => void) | undefined;
   onMount(() => {
+    if (onDevice) {
+      now = Date.now();
+      stopWatching = watchDevice();
+      ready = true;
+    }
     timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && !busy && !cancelling) invalidate('invest:account');
+      if (document.visibilityState !== 'visible' || busy || cancelling) return;
+      if (onDevice) now = Date.now();
+      else invalidate('invest:account');
     }, 20_000);
   });
-  onDestroy(() => clearInterval(timer));
+  onDestroy(() => {
+    clearInterval(timer);
+    stopWatching?.();
+  });
 </script>
 
 <SeoHead title="Your practice account — Arabic Diraco" description="Your practice portfolio: practice money, simulated orders and holdings." />
 
 <div class="au-page">
-  <a class="back" href="/invest">← Practice market</a>
+  <a class="ad-back" href="/invest">Practice market</a>
 
   <header class="head">
     <div>
-      <p class="sym">{portfolio ? `Practice account ${portfolio.account.number}` : 'Practice account'}</p>
+      <p class="sym">{portfolio?.account.number ? `Practice account ${portfolio.account.number}` : 'Practice account'}</p>
       <h1>Your practice portfolio</h1>
     </div>
     <span class="tag">Simulated</span>
   </header>
 
-  {#if data.access.state !== 'ready' || !portfolio}
+  {#if onDevice && !portfolio}
+    <p class="notice" role="status">Opening your practice account…</p>
+    <noscript><p class="notice">This page needs JavaScript: your practice account is kept in your browser.</p></noscript>
+  {:else if !portfolio}
     <div class="gate-wrap">
       <PracticeGate access={data.access} returnTo="/invest/account" />
     </div>
   {:else}
-    <p class="notice">{portfolio.notice}</p>
+    <p class="notice">{portfolio.notice}{#if onDevice}{' '}Your account is kept in this browser only.{/if}</p>
+    {#if notKept}
+      <p class="ad-alert ad-alert--error" role="alert">Your browser doesn't let this website keep anything, so this account is gone when you leave the website.</p>
+    {/if}
 
     {#if closed}
       <p class="status" role="status">This practice account is closed. You can still see its history.</p>
@@ -98,7 +161,7 @@
       </dl>
     </section>
 
-    {#if data.listsMissing}
+    {#if 'listsMissing' in data && data.listsMissing}
       <p class="ad-alert ad-alert--error" role="alert">Orders and activity could not be loaded right now. Your balances above are up to date.</p>
     {/if}
 
@@ -176,7 +239,12 @@
                 <form
                   method="POST"
                   action="?/cancel"
-                  use:enhance={() => {
+                  use:enhance={({ cancel }) => {
+                    if (onDevice) {
+                      cancel();
+                      cancelOnDevice(o);
+                      return;
+                    }
                     cancelling = o.id;
                     return async ({ update }) => {
                       await update({ reset: false });
@@ -207,8 +275,14 @@
           method="POST"
           action="?/deposit"
           novalidate
-          use:enhance={({ action }) => {
-            busy = action.search.includes('withdraw') ? 'withdraw' : 'deposit';
+          use:enhance={({ action, cancel }) => {
+            const way = action.search.includes('withdraw') ? 'withdraw' : 'deposit';
+            if (onDevice) {
+              cancel();
+              moveOnDevice(way);
+              return;
+            }
+            busy = way;
             return async ({ result, update }) => {
               await update({ reset: false });
               if (result.type === 'success') amount = '';
@@ -293,6 +367,24 @@
         </ul>
       {/if}
     </section>
+
+    {#if onDevice && $deviceAccount}
+      <section class="au-section" aria-labelledby="again-h">
+        <h2 class="au-section-title" id="again-h">Start again</h2>
+        {#if startAgain}
+          <p class="muted">This removes your practice money, holdings, orders and activity from this browser. You then start with $10,000 again.</p>
+          <div class="cash-actions again">
+            <button type="button" class="ad-btn ad-btn--auto" on:click={forget}>Yes, start again</button>
+            <button type="button" class="ad-btn ad-btn--outline ad-btn--auto" on:click={() => (startAgain = false)}>Keep my account</button>
+          </div>
+        {:else}
+          <p class="muted">Want a clean slate? You can empty this account and begin with $10,000 of practice money.</p>
+          <div class="cash-actions again">
+            <button type="button" class="ad-btn ad-btn--outline ad-btn--auto" on:click={() => (startAgain = true)}>Start again</button>
+          </div>
+        {/if}
+      </section>
+    {/if}
   {/if}
 
   <p class="mk-note disclaimer">
@@ -304,19 +396,6 @@
 <style>
   .ad-field p {
     margin: 0;
-  }
-
-  .back {
-    display: inline-block;
-    margin-bottom: 1rem;
-    color: var(--ad-muted);
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .back:hover {
-    color: var(--ad-navy);
   }
 
   .head {
@@ -524,6 +603,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
+  }
+
+  .again {
+    margin-top: 1rem;
   }
 
   .ad-alert {

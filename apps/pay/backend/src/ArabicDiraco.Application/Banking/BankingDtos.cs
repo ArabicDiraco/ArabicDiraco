@@ -92,6 +92,14 @@ public sealed class BankCardInput
     public Guid? AccountId { get; set; }
     public string? Form { get; set; }
     public Guid? HolderUserId { get; set; }
+    /// <summary>The look made with the card maker. Empty: the standard card.</summary>
+    public string? Design { get; set; }
+}
+
+public sealed class BankCardDesignInput
+{
+    /// <summary>The look made with the card maker. Empty: the standard card again.</summary>
+    public string? Design { get; set; }
 }
 
 public sealed class BankCardLimitsInput
@@ -204,7 +212,7 @@ public sealed record BankTransferDto(
 
 public sealed record BankCardDto(Guid Id, Guid AccountId, string AccountNumber, string HolderName, string Form, string Brand,
     string Last4, string Expiry, string Status, string? DailyLimit, string? MonthlyLimit, bool OnlinePayments, bool Contactless,
-    string Currency, DateTime CreatedAtUtc);
+    string Currency, DateTime CreatedAtUtc, string? Design = null);
 
 public sealed record BankCardAuthorizationDto(Guid HoldId, string Status, string? DeclineReason, string Amount, string Currency);
 

@@ -1,282 +1,255 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import LikeButton from '$components/social/LikeButton.svelte';
   import SaveButton from '$components/social/SaveButton.svelte';
   import ShareButton from '$components/social/ShareButton.svelte';
   import CommentSection from '$components/social/CommentSection.svelte';
+  import AudioCard from '$components/audio/AudioCard.svelte';
+  import CoverArt from '$components/audio/CoverArt.svelte';
+  import PlayRow from '$components/audio/PlayRow.svelte';
+  import { recordingTone } from '$lib/covers';
+  import { audioArtist, audioHref, audioTracks, count, coverTitle, howLong } from '$lib/listen';
+  import { listeningNow, type Listening } from '$lib/stores/listening';
   import { playbackController, playerStore } from '$lib/stores/player';
 
   export let data;
 
   $: track = data.track;
-  $: isPlaying = $playerStore.isPlaying && $playerStore.currentTrack?.id === track.id;
+  $: artist = audioArtist(track);
+  $: tracks = audioTracks(track);
+  $: music = track.genre === 'Classical music';
+  $: read = track.performer && track.performer !== artist ? `${music ? 'Played' : 'Read'} by ${track.performer}` : '';
 
-  function formatDuration(seconds: number): string {
-    if (!seconds) return '0:00';
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
+  // Where someone was last time is only known in their own browser.
+  let going: Listening[] = [];
+  onMount(() => (going = listeningNow('audio')));
+  $: place = going.find((l) => tracks.some((t) => t.id === l.track.id));
+
+  $: current = tracks.find((t) => t.id === $playerStore.currentTrack?.id);
+  $: on = !!current && $playerStore.isPlaying;
+
+  function play() {
+    if (current) return playbackController.togglePlay();
+    playbackController.playTrack(tracks.find((t) => t.id === place?.track.id) ?? tracks[0], tracks);
   }
 
-  function handlePlay() {
-    if (isPlaying) {
-      playbackController.togglePlay();
-    } else {
-      playbackController.playTrack({
-        id: track.id,
-        title: track.title,
-        creator: track.artist || track.creator?.displayName || 'Arabic Diraco Artist',
-        artworkUrl: track.coverImageUrl,
-        streamUrl: track.streamUrl || `/api/v1/audio/${track.id}/stream`,
-        type: 'audio',
-        durationSeconds: track.durationSeconds || 0
-      });
-    }
-  }
+  $: schema = {
+    '@context': 'https://schema.org',
+    '@type': music ? 'MusicAlbum' : track.parts ? 'Audiobook' : 'AudioObject',
+    name: track.title,
+    description: track.description,
+    url: `${$page.data.siteOrigin}${audioHref(track)}`,
+    ...(music ? { byArtist: { '@type': 'Person', name: track.performer || artist } } : { author: { '@type': 'Person', name: artist } }),
+    ...(!music && track.performer && { readBy: { '@type': 'Person', name: track.performer } }),
+    ...(track.website && { isAccessibleForFree: true })
+  };
 </script>
 
 <SeoHead
-  title="{track.title} — {track.artist || 'Arabic Diraco Audio'}"
-  description="{track.title} by {track.artist || 'Arabic Diraco Artist'}. Stream in studio-quality sound on Arabic Diraco."
+  title="{track.title} by {artist}: listen for free — Arabic Diraco"
+  description={track.description || `Listen to ${track.title} by ${artist} on Arabic Diraco.`}
   image={track.coverImageUrl}
-  type="music.song"
+  type={music ? 'music.album' : 'website'}
+  {schema}
 />
 
-<div class="ad-band ad-band--detail">
-  <div class="ad-band-inner">
-    <a href="/audio" class="ad-back">Back to Audio</a>
-    <header class="track-hero">
-      <div class="track-art-box">
-        <img
-          src={track.coverImageUrl || '/favicon.svg'}
-          alt={track.title}
-          class="track-art"
-        />
+<div class="au-page">
+  <a href="/audio" class="ad-back">Audio</a>
+
+  <header class="rec">
+    <div class="rec-art"><CoverArt title={coverTitle(track.title)} image={track.coverImageUrl} tone={recordingTone(track.title)} size={480} /></div>
+    <div class="rec-info">
+      {#if track.genre}<p class="ad-kicker">{track.genre}</p>{/if}
+      <h1 class="rec-title" dir="auto">{track.title}</h1>
+      <p class="rec-by">{artist}</p>
+    </div>
+    <div class="rec-more">
+      {#if track.description}<p class="rec-desc" dir="auto">{track.description}</p>{/if}
+      <p class="rec-facts">
+        {[read, track.parts ? count(track.parts.length, music ? 'piece' : 'part') : '', howLong(track.durationSeconds), track.playCount ? count(track.playCount, 'play') : ''].filter(Boolean).join(' · ')}
+      </p>
+      <div class="rec-actions">
+        <button type="button" class="ad-btn ad-btn--auto" on:click={play}>{on ? 'Pause' : current || place ? 'Continue listening' : 'Start listening'}</button>
+        {#each data.books as book}
+          <a class="ad-btn ad-btn--outline ad-btn--auto" href="/books/{book.slug}">{data.books.length > 1 ? `Read ${book.title}` : 'Read the book'}</a>
+        {/each}
       </div>
-
-      <div class="track-meta-content">
-        {#if track.genre}
-          <span class="track-genre">{track.genre}</span>
-        {/if}
-
-        <h1 class="track-title">{track.title}</h1>
-
-        <p class="track-artist">
-          by <strong>{track.artist || track.creator?.displayName || 'Arabic Diraco Artist'}</strong>
-        </p>
-
-        <div class="track-stats">
-          <span>{formatDuration(track.durationSeconds)} duration</span>
-          {#if track.playCount}
-            <span>• {track.playCount.toLocaleString()} plays</span>
-          {/if}
-        </div>
-
-        <div class="action-row">
-          <button
-            type="button"
-            class="play-track-btn"
-            on:click={handlePlay}
-            aria-label={isPlaying ? 'Pause track' : 'Play track'}
-          >
-            {#if isPlaying}
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="4" width="4" height="16" />
-                <rect x="14" y="4" width="4" height="16" />
-              </svg>
-              <span>Pause</span>
-            {:else}
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
-              <span>Play Track</span>
-            {/if}
-          </button>
-
-          <div class="social-bar">
-            <LikeButton
-              contentId={track.id}
-              contentType="AudioTrack"
-              count={data.social.likeCount}
-              isLiked={data.social.isLiked}
-            />
-            <SaveButton
-              contentId={track.id}
-              contentType="AudioTrack"
-              isSaved={data.social.isSaved}
-              title={track.title}
-              slug={track.id}
-              author={track.artist || ''}
-            />
-            <ShareButton
-              title={track.title}
-              contentId={track.id}
-              contentType="AudioTrack"
-              count={data.social.shareCount}
-            />
-          </div>
-        </div>
+      {#if place && !current && track.parts}
+        <p class="rec-place">You stopped in <bdi>{place.track.title}</bdi>, with {howLong(place.of - place.at)} to go.</p>
+      {/if}
+      <div class="rec-actions">
+        <LikeButton contentId={track.id} contentType="AudioTrack" count={data.social.likeCount} isLiked={data.social.isLiked} />
+        <SaveButton contentId={track.id} contentType="AudioTrack" isSaved={data.social.isSaved} title={track.title} slug={track.slug || track.id} author={artist} />
+        <ShareButton title={track.title} contentId={track.id} contentType="AudioTrack" count={data.social.shareCount} />
       </div>
-    </header>
-  </div>
-</div>
+    </div>
+  </header>
 
-<div class="container track-page">
-  <!-- Track Description / Liner Notes -->
-  {#if track.description}
-    <section class="description-section">
-      <h2 class="section-heading">Liner Notes</h2>
-      <p class="description-text">{track.description}</p>
+  {#if track.parts}
+    <section class="au-section" aria-labelledby="parts-h">
+      <h2 class="au-section-title" id="parts-h">{music ? 'The pieces' : 'Chapters'}</h2>
+      <ul class="au-list parts">
+        {#each tracks as t, i (t.id)}
+          <PlayRow number={i + 1} title={t.title} details={[howLong(t.durationSeconds)]} track={t} queue={tracks} />
+        {/each}
+      </ul>
     </section>
   {/if}
 
-  <!-- Comments -->
-  <CommentSection
-    contentId={track.id}
-    contentType="AudioTrack"
-    comments={data.comments}
-  />
+  {#if track.website}
+    <p class="about">
+      {#if music}
+        The players gave this recording to everyone.
+      {:else}
+        The copyright of this book has ended, and the volunteers of <a href="https://librivox.org" target="_blank" rel="noopener">LibriVox</a> gave this
+        recording to everyone.
+      {/if}
+      The sound comes from the <a href={track.website} target="_blank" rel="noopener">Internet Archive</a>, where you can also download it.
+    </p>
+  {:else}
+    <CommentSection contentId={track.id} contentType="AudioTrack" comments={data.comments} />
+  {/if}
+
+  {#if data.more.length}
+    <section class="au-section" aria-labelledby="more-h">
+      <div class="au-section-head">
+        <h2 class="au-section-title" id="more-h">More to hear</h2>
+        <a class="au-see-all" href="/audio">See all</a>
+      </div>
+      <div class="more">
+        {#each data.more as t (t.id)}<AudioCard track={t} />{/each}
+      </div>
+    </section>
+  {/if}
 </div>
 
 <style>
-  .track-page {
-    max-width: 860px;
-    padding-top: 1.5rem;
-    padding-bottom: 5rem;
+  .rec {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 1rem 2.5rem;
+    margin-top: 1rem;
   }
 
-  .track-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-    margin-bottom: 3rem;
-    padding: 2rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-xl);
+  .rec-art {
+    grid-row: 1 / 3;
   }
 
-  @media (min-width: 640px) {
-    .track-hero {
-      flex-direction: row;
-      align-items: center;
-      gap: 2.5rem;
-    }
+  .rec-info {
+    align-self: end;
+    min-width: 0;
   }
 
-  .track-art-box {
-    width: 200px;
-    height: 200px;
-    flex-shrink: 0;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    background: var(--bg-secondary);
-    box-shadow: var(--shadow-lg);
+  .rec-info .ad-kicker {
+    margin: 0;
   }
 
-  .track-art {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .rec-title {
+    margin: 0.375rem 0 0;
+    font-family: var(--ad-heading-font);
+    font-size: clamp(1.5rem, 4vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: left;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--ad-navy);
   }
 
-  /* Phones: large square cover in the middle, like a music app */
-  @media (max-width: 639px) {
-    .track-art-box {
-      width: min(78vw, 300px);
-      height: auto;
-      aspect-ratio: 1;
-      margin: 0.5rem auto 0;
-      border-radius: 12px;
-      box-shadow: 0 12px 32px rgba(16, 18, 24, 0.22), 0 2px 6px rgba(16, 18, 24, 0.12);
-    }
+  .rec-by {
+    margin: 0.5rem 0 0;
+    color: var(--ad-muted);
   }
 
-  .track-meta-content {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    flex: 1;
+  .rec-desc {
+    max-width: 44rem;
+    margin: 0 0 0.75rem;
+    line-height: 1.6;
+    text-align: left;
+    color: var(--ad-text);
   }
 
-  .track-genre {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--accent);
-    letter-spacing: 0.05em;
+  .rec-facts,
+  .rec-place {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--ad-muted);
   }
 
-  .track-title {
-    font-size: 2rem;
-    font-weight: 900;
-    color: var(--text-primary);
-    line-height: 1.2;
-    letter-spacing: -0.02em;
-  }
-
-  .track-artist {
-    font-size: 1.0625rem;
-    color: var(--text-secondary);
-  }
-
-  .track-stats {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-
-  .action-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
+  .rec-place {
     margin-top: 0.75rem;
   }
 
-  .play-track-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.75rem 1.75rem;
-    background: var(--accent);
-    color: #FFFFFF;
-    font-weight: 700;
-    font-size: 0.9375rem;
-    border-radius: var(--radius-md);
-    transition: transform 0.15s ease, background 0.15s ease;
-  }
-
-  .play-track-btn:hover {
-    transform: scale(1.02);
-    background: var(--accent-hover);
-  }
-
-  .social-bar {
+  .rec-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    margin-top: 1.25rem;
   }
 
-  .description-section {
-    margin: 3rem 0;
-    padding-top: 2rem;
-    border-top: 1px solid var(--border-color);
+  .parts {
+    row-gap: 0;
+    margin-top: 0.75rem;
   }
 
-  .section-heading {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    margin-bottom: 1rem;
+  .about {
+    max-width: 42rem;
+    margin: 2.5rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
   }
 
-  .description-text {
-    font-size: 1.0625rem;
-    line-height: 1.7;
-    color: var(--text-secondary);
-    white-space: pre-line;
+  .about a {
+    font-weight: 600;
+    color: var(--ad-palm);
+  }
+
+  .more {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+
+  @media (max-width: 900px) {
+    .more {
+      display: flex;
+      gap: 1rem;
+      margin: 0 calc(-1 * var(--gutter));
+      padding: 0 var(--gutter) 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .more > :global(*) {
+      flex: 0 0 9.5rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .rec {
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+
+    .rec-art {
+      grid-row: auto;
+    }
+
+    .rec-info {
+      align-self: center;
+    }
+
+    .rec-more {
+      grid-column: 1 / -1;
+    }
+
+    .rec-actions .ad-btn {
+      flex: 1 1 auto;
+    }
   }
 </style>

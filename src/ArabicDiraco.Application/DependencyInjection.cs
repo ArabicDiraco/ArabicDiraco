@@ -84,6 +84,8 @@ public static class DependencyInjection
         // Enterprise E1–E2: legal entities, regulatory register, general ledger.
         services.AddSingleton<ICmsModule, Navigation.NavigationPlatformModule>();
         services.AddScoped<Navigation.NavigationService>();
+        services.AddSingleton<ICmsModule, MobileApp.MobileAppPlatformModule>();
+        services.AddScoped<MobileApp.MobileAppService>();
         services.AddSingleton<ICmsModule, Legal.LegalPlatformModule>();
         services.AddScoped<Legal.LegalEntityService>();
         services.AddScoped<Legal.RegulatoryService>();

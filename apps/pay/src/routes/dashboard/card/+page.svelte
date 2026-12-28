@@ -2,24 +2,27 @@
   import { enhance } from '$app/forms';
   import type { PageData } from './$types';
   import { amountText, isCrypto } from '$lib/bank';
+  import { printedName } from '$lib/card';
   import CardFace from '$lib/components/bank/CardFace.svelte';
   import SandboxNote from '$lib/components/bank/SandboxNote.svelte';
   import BankGate from '$lib/components/bank/BankGate.svelte';
 
-  /** The payer's Diraco Pay cards: order one, freeze or unfreeze it, and (sandbox) try a payment. */
+  /** The payer's Diraco Pay cards: order one, design it, freeze or unfreeze it, and (sandbox) try a payment. */
   export let data: PageData;
-  export let form: { message?: string; done?: string; declined?: string } | null;
+  export let form: { message?: string; done?: string; declined?: string; card?: string } | null;
 
   $: overview = data.overview;
   $: active = overview?.customer.status === 'active';
   $: money = (overview?.accounts ?? []).filter((a) => a.status === 'active' && !isCrypto(a.currency));
   $: cards = data.cards;
-  let selected = '';
+  let selected = data.shown ?? '';
+  $: if (form?.card) selected = form.card;
   $: if (!cards.some((c) => c.id === selected)) selected = (cards.find((c) => c.status === 'active') ?? cards[0])?.id ?? '';
   $: card = cards.find((c) => c.id === selected);
   $: account = card ? overview?.accounts.find((a) => a.id === card?.accountId) : undefined;
-  let ordering = false;
+  let ordering = !!data.design;
   $: if (form?.done) ordering = false;
+  $: holder = printedName((overview?.customer.type === 'business' ? data.user?.displayName : overview?.customer.legalName) ?? '');
   let busy = false;
   const go = () => { busy = true; return async ({ update }: { update: () => Promise<void> }) => { busy = false; await update(); }; };
 </script>
@@ -49,6 +52,7 @@
           <h2>{cards.length ? 'Order another card' : 'Get your Diraco Pay card'}</h2>
           {#if money.length}
             <form method="POST" action="?/order" use:enhance={go}>
+              <input type="hidden" name="design" value={data.design ?? ''} />
               <div class="field">
                 <label for="acc">Pay from</label>
                 <select id="acc" name="accountId" class="input">
@@ -58,7 +62,7 @@
               <fieldset class="field forms">
                 <legend>Card</legend>
                 <label class="opt"><input type="radio" name="form" value="virtual" checked /><span><b>Virtual</b><em>Ready at once, for online and phone payments.</em></span></label>
-                <label class="opt"><input type="radio" name="form" value="physical" /><span><b>Physical</b><em>Sent to you; activate it when it arrives.</em></span></label>
+                <label class="opt"><input type="radio" name="form" value="physical" /><span><b>Physical</b><em>Sent to you; activate it when it arrives. It keeps the design you order it with.</em></span></label>
               </fieldset>
               <div class="row">
                 <button class="btn" disabled={busy}>{busy ? 'Ordering…' : 'Order card'}</button>
@@ -69,7 +73,14 @@
             <p class="bk-empty">A card pays from a money account (AED, EUR, USD or GBP). <a href="/dashboard/accounts">Open one</a></p>
           {/if}
         </div>
-        <div class="preview"><CardFace card={null} holder={overview.customer.legalName} /><SandboxNote /></div>
+        <div class="preview" class:first={data.design}>
+          <CardFace card={null} {holder} design={data.design} />
+          <div class="row">
+            <a class="btn btn--secondary" href="/dashboard/card/design{data.design ? `?design=${data.design}` : ''}">{data.design ? 'Change the design' : 'Design your own card'}</a>
+            {#if data.design}<a class="btn btn--secondary" href="/dashboard/card">Take the white card</a>{/if}
+          </div>
+        </div>
+        <div class="note"><SandboxNote /></div>
       </section>
     {:else if card}
       {#if cards.length > 1}
@@ -87,6 +98,7 @@
                 <button class="btn" disabled={busy}>{action === 'freeze' ? 'Freeze card' : action === 'unfreeze' ? 'Unfreeze card' : 'Activate card'}</button>
               </form>
             {/each}
+            {#if card.form === 'virtual'}<a class="btn btn--secondary" href="/dashboard/card/design?card={card.id}">{card.design ? 'Change the design' : 'Design your card'}</a>{/if}
             <form method="POST" action="?/change" use:enhance={go} on:submit={(e) => { if (!confirm('Cancel this card for good? You can order a new one.')) e.preventDefault(); }}>
               <input type="hidden" name="id" value={card.id} /><input type="hidden" name="action" value="cancel" />
               <button class="btn btn--secondary" disabled={busy}>Cancel card</button>
@@ -131,6 +143,7 @@
   .left { display: grid; gap: 1.25rem; max-width: 26rem; width: 100%; }
   .picker { justify-self: start; max-width: 100%; }
   .preview { display: grid; gap: 1.25rem; max-width: 26rem; }
+  .note { grid-column: 1 / -1; }
   .forms { border: 0; padding: 0; margin: 0 0 1.25rem; display: grid; gap: 0.625rem; }
   .forms legend { padding: 0; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; }
   .opt { display: flex; gap: 0.75rem; align-items: start; padding: 0.875rem 1rem; border-radius: 12px; background: var(--ad-fill); cursor: pointer; }
@@ -138,6 +151,8 @@
   .opt span { display: grid; }
   .opt em { font-style: normal; font-size: 0.8125rem; color: var(--ad-muted); }
   .opt:has(input:checked) { background: #ffffff; outline: 2px solid var(--ad-ink); outline-offset: -2px; }
+  /* In one column, the card someone just designed comes before the form. */
+  @media (max-width: 960px) { .preview.first { order: -1; } }
   .side { display: grid; gap: 0.875rem; align-content: start; }
   .side h2, .side p { margin: 0; }
   .side > p { color: var(--ad-muted); font-size: 0.9375rem; }

@@ -1,5 +1,5 @@
 import { ensureSiteSchema, getTurso, isTursoConfigured } from '../turso';
-import { cached } from '$lib/server/markets/cache';
+import { cached, cachedForAll } from '$lib/server/markets/cache';
 import type { Meeting } from '$lib/meetings/types';
 import { DEFAULT_RADIUS_KM, inDubaiArea } from '$lib/meetings/region';
 import { fetchCalendarEvents, fetchCityEvents, fetchEventPage, lumaApiKey, LumaError, type MeetingInput } from './luma';
@@ -7,6 +7,7 @@ import { fetchCalendarEvents, fetchCityEvents, fetchEventPage, lumaApiKey, LumaE
 /**
  * Meetings in the site database, filled from Luma: automatically from Luma's Dubai
  * listing (and the Luma calendar when LUMA_API_KEY is set), and by editors pasting links.
+ * Without a database the same list comes straight from Luma; then there is nothing to manage.
  * Only in-person events in or near Dubai are kept and shown.
  */
 
@@ -27,8 +28,35 @@ export function inArea(m: Pick<Meeting, 'latitude' | 'longitude' | 'online'>): b
   return inDubaiArea(m, meetingsRadiusKm());
 }
 
-export function meetingsAvailable(): boolean {
+/** Editors can add and hide meetings only when there is a database to keep that in. */
+export function meetingsManageable(): boolean {
   return isTursoConfigured();
+}
+
+/** Luma's Dubai listing, and the Luma calendar's events with an API key. */
+async function readLuma(): Promise<{ events: MeetingInput[]; complete: boolean }> {
+  const key = lumaApiKey();
+  const [city, calendar] = await Promise.all([
+    fetchCityEvents(lumaCity()),
+    key ? fetchCalendarEvents(key).catch(() => null) : Promise.resolve([] as MeetingInput[])
+  ]);
+  return { events: [...city.events, ...(calendar ?? [])], complete: city.complete && calendar !== null };
+}
+
+/** The meetings when there is no database: read from Luma every half hour. */
+function meetingsFromLuma(): Promise<Meeting[]> {
+  return cachedForAll('luma:meetings', SYNC_EVERY, async () => {
+    const updatedAt = new Date().toISOString();
+    const bySlug = new Map((await readLuma()).events.filter(inArea).map((m) => [m.slug.toLowerCase(), { ...m, hidden: false, updatedAt }]));
+    return [...bySlug.values()].sort((a, b) => a.startAt.localeCompare(b.startAt));
+  });
+}
+
+/** The listing has no descriptions; those are on the page of the event itself. */
+async function withDetails(m: Meeting): Promise<Meeting> {
+  if (m.description) return m;
+  const page = await cachedForAll(`luma:event:${m.slug}`, 6 * 3_600_000, () => fetchEventPage(m.slug)).catch(() => null);
+  return page ? { ...m, description: page.description, organizer: m.organizer ?? page.organizer, lumaEventId: m.lumaEventId ?? page.lumaEventId } : m;
 }
 
 async function db() {
@@ -68,7 +96,7 @@ const COLS =
 
 /** Meetings to show: in the Dubai area and not hidden. `all` is for the editors' page. */
 export async function listMeetings(opts: { all?: boolean } = {}): Promise<Meeting[]> {
-  if (!isTursoConfigured()) return [];
+  if (!isTursoConfigured()) return opts.all ? [] : meetingsFromLuma();
   const client = await db();
   const res = await client.execute(
     `SELECT ${COLS} FROM site_meetings ${opts.all ? '' : 'WHERE hidden = 0'} ORDER BY start_at ASC LIMIT 1000`
@@ -78,7 +106,10 @@ export async function listMeetings(opts: { all?: boolean } = {}): Promise<Meetin
 }
 
 export async function getMeeting(slug: string): Promise<Meeting | null> {
-  if (!isTursoConfigured()) return null;
+  if (!isTursoConfigured()) {
+    const found = (await meetingsFromLuma()).find((m) => m.slug.toLowerCase() === slug.toLowerCase());
+    return found ? withDetails(found) : null;
+  }
   const client = await db();
   const res = await client.execute({ sql: `SELECT ${COLS} FROM site_meetings WHERE slug = ? LIMIT 1`, args: [slug] });
   return res.rows[0] ? toMeeting(res.rows[0] as unknown as Record<string, unknown>) : null;
@@ -153,12 +184,7 @@ export interface SyncReport {
 export async function syncLuma(): Promise<SyncReport> {
   if (!isTursoConfigured()) return { found: 0, added: 0, removed: 0, skipped: 0 };
   const client = await db();
-  const key = lumaApiKey();
-  const [city, calendar] = await Promise.all([
-    fetchCityEvents(lumaCity()),
-    key ? fetchCalendarEvents(key).catch(() => null) : Promise.resolve([] as MeetingInput[])
-  ]);
-  const events = [...city.events, ...(calendar ?? [])];
+  const { events, complete } = await readLuma();
   const local = events.filter(inArea);
   const existing = new Set(
     (await client.execute('SELECT slug FROM site_meetings')).rows.map((r) => String((r as unknown as { slug: string }).slug).toLowerCase())
@@ -179,7 +205,7 @@ export async function syncLuma(): Promise<SyncReport> {
   }
 
   let removed = 0;
-  if (city.complete && calendar !== null) {
+  if (complete) {
     const listed = new Set(events.map((e) => e.slug.toLowerCase()));
     const upcoming = await client.execute({
       sql: "SELECT slug FROM site_meetings WHERE source = 'api' AND start_at > ?",

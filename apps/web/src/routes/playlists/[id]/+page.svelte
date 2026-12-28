@@ -33,7 +33,7 @@
 
 <div class="ad-band ad-band--detail">
   <div class="ad-band-inner">
-    <a href="/playlists" class="ad-back">Back to Playlists</a>
+    <a href="/playlists" class="ad-back">Playlists</a>
     <header class="playlist-header">
       <div class="playlist-art">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -89,8 +89,9 @@
     </div>
   {:else}
     <EmptyState
-      title="Playlist is Empty"
-      description="This playlist doesn't contain any tracks or episodes yet. Browse audio or podcasts to add media."
+      sticker="oud"
+      title="This playlist is empty"
+      description="Add tracks and episodes from Audio or Podcasts."
     />
   {/if}
 </div>

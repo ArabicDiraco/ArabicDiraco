@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeEntities, mixedPage, parseFeed, plainText, safeUrl, toArticle, type FeedSource } from '../../src/lib/server/news/rss';
+import { bylineOf, decodeEntities, mixedPage, parseFeed, plainText, providerArticles, safeUrl, toArticle, type FeedSource } from '../../src/lib/server/news/rss';
 import { articleHref, articleRouteParts, kicker, linkAttrs } from '../../src/lib/news/articleView';
 import { deleteStoredArticle, getStoredArticle, indexArticles } from '../../src/lib/server/news/articleStore';
 
@@ -81,5 +81,29 @@ describe('mixing', () => {
   it('still shows outside stories when our API is down', async () => {
     const p = await mixedPage(async () => { throw new Error('down'); }, [ext(1, 1)], 1, 12);
     expect(p.items).toHaveLength(1);
+  });
+});
+
+describe('news from the stock data provider', () => {
+  const story = (publisher: string, over = {}) => ({ title: 'A &amp; B', url: `https://x.example/${publisher}`, summary: '<b>Up</b> today', published: new Date().toISOString(), image: 'https://x.example/a.jpg', author: 'Sam Reed', publisher, tickers: ['A'], ...over });
+
+  it('credits the publisher and cleans the text', () => {
+    const [a] = providerArticles([story('The Motley Fool')], false);
+    expect(a).toMatchObject({ title: 'A & B', summary: 'Up today', sourceName: 'The Motley Fool', byline: 'Sam Reed', heroImageUrl: 'https://x.example/a.jpg', category: { slug: 'business' } });
+  });
+
+  it('reads a name from the ways feeds write one', () => {
+    expect(['<![CDATA[By Lena Haddad]]>', 'desk@paper.com (Lena Haddad)', 'The Paper by Lena Haddad', 'desk@paper.com', 'Not Specified', ''].map(bylineOf)).toEqual(['Lena Haddad', 'Lena Haddad', 'Lena Haddad', undefined, undefined, undefined]);
+  });
+
+  it('uses press releases only when asked and nothing else exists', () => {
+    const release = story('GlobeNewswire Inc.');
+    expect(providerArticles([release], false)).toEqual([]);
+    expect(providerArticles([release], true)).toHaveLength(1);
+    expect(providerArticles([release, story('Benzinga')], true).map((a) => a.sourceName)).toEqual(['Benzinga']);
+  });
+
+  it('drops stories without a safe link, date or publisher', () => {
+    expect(providerArticles([story('A', { url: 'javascript:alert(1)' }), story('B', { published: '' }), story('')], true)).toEqual([]);
   });
 });

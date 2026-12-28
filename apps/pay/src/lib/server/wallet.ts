@@ -33,7 +33,7 @@ export function walletSettings(): WalletSettings {
   if (devnet) modes.push('local');
   if (env.WALLET_MAINNET_ENABLED === 'true') modes.push('mainnet');
   const mainnetRpc: Partial<Record<ChainId, string>> = {};
-  for (const c of ['ethereum', 'polygon', 'arbitrum', 'solana', 'tron'] as const) {
+  for (const c of ['ethereum', 'polygon', 'arbitrum', 'base', 'bnb', 'solana', 'tron'] as const) {
     const v = env[`WALLET_MAINNET_RPC_${c.toUpperCase()}`];
     if (v) mainnetRpc[c] = v;
   }

@@ -1,6 +1,9 @@
 import { error, isHttpError, isRedirect, redirect } from '@sveltejs/kit';
+import type { SiteEpisode, SitePodcast } from '$lib/listen';
 import { episodePath, looksLikeId } from '$lib/podcasts/episodeLinks';
 import type { PageServerLoad } from './$types';
+
+const PAGE = 25;
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
   try {
@@ -11,20 +14,20 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
         const episode = await locals.arabicdiraco.getEpisodeBySlugOrId(params.slug, { trackPlay: false }).catch(() => null);
         if (episode?.podcastId) throw redirect(301, episodePath(episode));
       }
-      throw error(404, { message: 'Podcast show not found', code: 'NOT_FOUND' } as any);
+      error(404, 'We don’t have this podcast.');
     }
 
-    const page = parseInt(url.searchParams.get('page') || '1', 10);
-    const episodesRes = await locals.arabicdiraco.getEpisodes(podcast.id, page, 25).catch(() => ({ items: [], totalCount: 0 }));
+    const page = Math.max(1, parseInt(url.searchParams.get('page') ?? '1', 10) || 1);
+    const episodes = await locals.arabicdiraco.getEpisodes(podcast.id, page, PAGE).catch(() => ({ items: [], totalCount: 0 }));
 
     return {
-      podcast,
-      episodes: episodesRes.items,
-      totalCount: episodesRes.totalCount,
-      currentPage: page
+      podcast: podcast as SitePodcast,
+      episodes: episodes.items as SiteEpisode[],
+      page,
+      pages: Math.ceil(episodes.totalCount / PAGE)
     };
   } catch (err: unknown) {
-    if (isRedirect(err) || (isHttpError(err) && err.status === 404)) throw err;
-    throw error(404, { message: 'The requested podcast could not be found.', code: 'NOT_FOUND' } as any);
+    if (isRedirect(err) || isHttpError(err)) throw err;
+    error(404, 'We don’t have this podcast.');
   }
 };

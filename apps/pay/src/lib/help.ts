@@ -26,6 +26,10 @@ export const HELP: HelpItem[] = [
     a: 'Contact the DIRACO team with your receipt number. We will correct it with you.'
   },
   {
+    q: 'Can I choose how my card looks?',
+    a: 'Yes. Under Card, tap Design your own card. You can change the design of a virtual card whenever you like. A physical card is printed when you order it, so it keeps its design.'
+  },
+  {
     q: 'Is my payment safe?',
     a: 'Diraco Pay itself never asks for or stores card details. When online payments are switched on, the card step happens at a licensed payment provider.'
   }

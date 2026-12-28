@@ -1,4 +1,7 @@
 <script lang="ts">
+  import MessageForm from '$components/common/MessageForm.svelte';
+  import SeoHead from '$components/common/SeoHead.svelte';
+
   function formatPrice(p: { price: number; pricePeriod?: string }): string {
     const num = `AED ${Math.round(p.price).toLocaleString('en-US')}`;
     if (p.pricePeriod === 'month') return `${num} / mo`;
@@ -9,7 +12,7 @@
   export let data;
   export let form;
 
-  let propertyPrice = data.initialPrice || 3500000;
+  let propertyPrice = data.initialPrice;
   let downPaymentPct = 20;
   let interestRate = 4.25;
   let years = 25;
@@ -45,41 +48,39 @@
   $: matchingHomes = data.forSale.filter((p) => p.price <= propertyPrice * 1.05).slice(0, 3);
 </script>
 
-<svelte:head>
-  <title>Dubai Mortgage Calculator (AED) | HomeNet (homenet.ae)</title>
-  <meta
-    name="description"
-    content="Calculate your Dubai monthly mortgage payment in AED, down payment, and DLD fees with HomeNet Dubai mortgage specialists."
-  />
-</svelte:head>
+<SeoHead
+  title="Dubai mortgage calculator in AED | HomeNet"
+  description="Work out the monthly payment, the down payment and the fees of the Land Department for a home in Dubai."
+/>
 
 <section class="mg-hero">
   <div class="mg-hero-inner">
-    <p class="ad-kicker">HomeNet Dubai · AED Mortgage Calculator</p>
-    <h1>Calculate your Dubai mortgage</h1>
+    <p class="ad-kicker">HomeNet · mortgage calculator</p>
+    <h1>What a home in Dubai costs you a month</h1>
     <p class="mg-sub">
-      Estimate your monthly AED repayments, UAE down payment, and Dubai Land Department (DLD) transfer fees, and request pre-approval from our Dubai desk.
+      Fill in the price and your own money. You see the monthly payment and the fees of the Land Department. It is an estimate, not an
+      offer from a bank.
     </p>
   </div>
 </section>
 
 <div class="mg-body">
   <div class="mg-grid">
-    <!-- Left: Interactive AED Calculator Controls -->
     <section class="ad-card mg-calc-card">
       <div class="mg-card-head">
-        <h2>Dubai loan details</h2>
-        <span class="mg-aed-pill">AED only · Dubai</span>
+        <h2>Your loan</h2>
+        <span class="mg-aed-pill">In dirhams (AED)</span>
       </div>
 
       <div class="mg-residency">
-        <span class="mg-label">Buyer profile (UAE Central Bank LTV)</span>
+        <span class="mg-label">Who is buying? This sets a usual down payment.</span>
         <div class="mg-res-pills">
           {#each ['UAE National', 'UAE Resident', 'Non-Resident'] as r}
             <button
               type="button"
               class="ad-chip"
               class:active={residency === r}
+              aria-pressed={residency === r}
               on:click={() => applyResidency(r)}
             >
               {r}
@@ -163,84 +164,52 @@
       </div>
     </section>
 
-    <!-- Right: Live AED Payment Summary + Pre-Approval Form -->
-    <aside class="mg-side">
-      <div class="ad-card mg-result-card">
-        <p class="ad-kicker">Estimated monthly payment</p>
-        <div class="mg-monthly">{fmt(monthlyPayment)}<span>/ mo</span></div>
+    <section class="ad-card mg-result-card" aria-label="What it costs">
+      <p class="ad-kicker">Estimated monthly payment</p>
+      <div class="mg-monthly">{fmt(monthlyPayment)}<span>/ mo</span></div>
 
-        <div class="mg-bar" aria-hidden="true">
-          <div class="mg-bar-principal" style="width: {principalSharePct}%"></div>
-        </div>
-        <div class="mg-bar-legend">
-          <span><i class="dot dot-p"></i> Principal ({principalSharePct}%)</span>
-          <span><i class="dot dot-i"></i> Interest ({100 - principalSharePct}%)</span>
-        </div>
-
-        <dl class="mg-breakdown">
-          <div>
-            <dt>Loan amount</dt>
-            <dd>{fmt(loanAmount)}</dd>
-          </div>
-          <div>
-            <dt>Down payment ({downPaymentPct}%)</dt>
-            <dd>{fmt(downPayment)}</dd>
-          </div>
-          <div>
-            <dt>Total interest ({years} yrs)</dt>
-            <dd>{fmt(totalInterest)}</dd>
-          </div>
-          <div>
-            <dt>Est. DLD &amp; trustee fees (4% + AED 4.2k)</dt>
-            <dd>{fmt(dldFees)}</dd>
-          </div>
-          <div>
-            <dt>Recommended monthly income</dt>
-            <dd>{fmt(minMonthlyIncome)}+</dd>
-          </div>
-        </dl>
+      <div class="mg-bar" aria-hidden="true">
+        <div class="mg-bar-principal" style="width: {principalSharePct}%"></div>
+      </div>
+      <div class="mg-bar-legend">
+        <span><i class="dot dot-p"></i> Principal ({principalSharePct}%)</span>
+        <span><i class="dot dot-i"></i> Interest ({100 - principalSharePct}%)</span>
       </div>
 
-      <div class="ad-card mg-apply-card">
-        <p class="ad-kicker">Dubai Mortgage Desk</p>
-        <h3>Get mortgage pre-approval</h3>
-        <p class="mg-apply-sub">Request a tailored UAE bank rate quote and pre-approval call from our Dubai desk.</p>
+      <dl class="mg-breakdown">
+        <div>
+          <dt>Loan amount</dt>
+          <dd>{fmt(loanAmount)}</dd>
+        </div>
+        <div>
+          <dt>Down payment ({downPaymentPct}%)</dt>
+          <dd>{fmt(downPayment)}</dd>
+        </div>
+        <div>
+          <dt>Total interest ({years} yrs)</dt>
+          <dd>{fmt(totalInterest)}</dd>
+        </div>
+        <div>
+          <dt>Land Department (4%) and transfer office (AED 4,200)</dt>
+          <dd>{fmt(dldFees)}</dd>
+        </div>
+        <div>
+          <dt>Income a month at which this is 40%</dt>
+          <dd>{fmt(minMonthlyIncome)}+</dd>
+        </div>
+      </dl>
+    </section>
 
-        {#if form?.sent}
-          <div class="ad-alert ad-alert--success">
-            Your Dubai mortgage pre-approval request has been submitted. A HomeNet specialist will contact you shortly.
-          </div>
-        {:else}
-          {#if form?.error}
-            <div class="ad-alert ad-alert--error">{form.error}</div>
-          {/if}
-          <form method="POST" action="?/apply" class="mg-form">
-            <input type="hidden" name="propertyPrice" value={Math.round(propertyPrice)} />
-            <input type="hidden" name="downPaymentPct" value={downPaymentPct} />
-            <input type="hidden" name="years" value={years} />
-            <input type="hidden" name="residency" value={residency} />
-
-            <label>
-              <span>Full name</span>
-              <input class="ad-input" name="name" required value={form?.values?.name ?? ''} placeholder="Your full name" />
-            </label>
-            <label>
-              <span>Email address</span>
-              <input class="ad-input" type="email" name="email" required value={form?.values?.email ?? ''} placeholder="you@example.com" />
-            </label>
-            <label>
-              <span>UAE / Mobile phone</span>
-              <input class="ad-input" name="phone" value={form?.values?.phone ?? ''} placeholder="+971 50 000 0000" />
-            </label>
-            <label>
-              <span>Notes (optional)</span>
-              <textarea class="ad-input" name="notes" rows="2" placeholder="Preferred Dubai district, fixed vs. variable rate…">{form?.values?.notes ?? ''}</textarea>
-            </label>
-            <button type="submit" class="mg-cta-btn">Request pre-approval</button>
-          </form>
-        {/if}
-      </div>
-    </aside>
+    <section class="ad-card mg-apply-card">
+      <h3>A question about this calculation?</h3>
+      <p class="mg-apply-sub">Send it to us, the numbers above go with it. HomeNet is not a bank and does not lend money.</p>
+      <MessageForm action="?/ask" topic="homenet-mortgage" {form} messageLabel="Your question" submitLabel="Send my question">
+        <input type="hidden" name="propertyPrice" value={Math.round(propertyPrice)} />
+        <input type="hidden" name="downPaymentPct" value={downPaymentPct} />
+        <input type="hidden" name="years" value={years} />
+        <input type="hidden" name="residency" value={residency} />
+      </MessageForm>
+    </section>
   </div>
 
   <!-- Dubai Homes Matching Calculated AED Budget -->
@@ -274,7 +243,7 @@
   .mg-hero {
     background: linear-gradient(180deg, #eef7fc 0%, #ffffff 100%);
     border-bottom: 1px solid var(--ad-line);
-    padding: 2.25rem 0 2rem;
+    padding: 2.25rem var(--gutter) 2rem;
   }
 
   .mg-hero-inner h1 {
@@ -290,18 +259,22 @@
   }
 
   .mg-body {
-    padding-top: 2rem;
-    padding-bottom: 3.5rem;
+    padding: 2rem var(--gutter) 3.5rem;
   }
 
   .mg-grid {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
+    grid-template-areas:
+      'loan result'
+      'ask result';
+    grid-template-rows: auto 1fr;
     gap: 1.75rem;
     align-items: start;
   }
 
   .mg-calc-card {
+    grid-area: loan;
     padding: 1.65rem;
     display: flex;
     flex-direction: column;
@@ -393,15 +366,19 @@
     gap: 1.25rem;
   }
 
-  .mg-side {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
   .mg-result-card,
   .mg-apply-card {
     padding: 1.5rem;
+  }
+
+  .mg-result-card {
+    grid-area: result;
+    position: sticky;
+    top: 5rem;
+  }
+
+  .mg-apply-card {
+    grid-area: ask;
   }
 
   .mg-monthly {
@@ -480,6 +457,7 @@
 
   .mg-breakdown dd {
     margin: 0;
+    white-space: nowrap;
     font-weight: 600;
     color: var(--ad-ink);
     font-variant-numeric: tabular-nums;
@@ -494,38 +472,6 @@
     margin: 0.35rem 0 1rem;
     font-size: 0.85rem;
     color: var(--ad-muted);
-  }
-
-  .mg-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-  }
-
-  .mg-form label {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: var(--ad-muted);
-  }
-
-  .mg-cta-btn {
-    margin-top: 0.25rem;
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border: none;
-    border-radius: 10px;
-    background: #f7a100;
-    color: #121417;
-    font-size: 0.94rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .mg-cta-btn:hover {
-    background: #e29200;
   }
 
   .mg-matches {
@@ -604,6 +550,15 @@
     .mg-grid,
     .mg-matches-grid {
       grid-template-columns: 1fr;
+    }
+
+    .mg-grid {
+      grid-template-areas: 'loan' 'result' 'ask';
+      grid-template-rows: none;
+    }
+
+    .mg-result-card {
+      position: static;
     }
   }
 

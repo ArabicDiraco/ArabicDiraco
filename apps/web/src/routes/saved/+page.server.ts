@@ -1,15 +1,13 @@
-import { redirect, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import type { ContentType } from '@arabicdiraco/sdk';
+import type { ContentType, SavedItem } from '@arabicdiraco/sdk';
 import { listSavedItems, removeSavedByIdOrContent } from '$lib/server/socialStore';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  if (!locals.user) {
-    throw redirect(303, '/login?redirectTo=/saved');
-  }
-
   const type = (url.searchParams.get('type') as ContentType) || undefined;
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1', 10) || 1);
+  // Without an account they are in the visitor's browser, and the page fills itself in.
+  if (!locals.user) return { onDevice: true, savedItems: [] as SavedItem[], totalCount: 0, currentPage: 1, selectedType: type };
 
   const [localSaved, apiSaved] = await Promise.all([
     listSavedItems(locals.user.id, type, page, 24).catch(() => ({ items: [], totalCount: 0 })),
@@ -25,6 +23,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   ];
 
   return {
+    onDevice: false,
     savedItems: merged,
     totalCount: Math.max(localSaved.totalCount, merged.length),
     currentPage: page,

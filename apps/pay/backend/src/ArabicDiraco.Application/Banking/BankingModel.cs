@@ -124,6 +124,21 @@ public static class BankCardStatuses
     public const string Requested = "requested", Active = "active", Frozen = "frozen", Cancelled = "cancelled";
 }
 
+/// <summary>
+/// The look of a card as the card maker writes it, for example "1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.": version, pattern,
+/// four colours, variation, finish, background, sticker and an empty name. The app draws it; here only its shape is checked,
+/// so nothing else can be kept in this field.
+/// </summary>
+public static partial class BankCardDesigns
+{
+    public const int MaxLength = 100;
+
+    [GeneratedRegex(@"\A1\.[0-9]{1,2}\.[0-9a-f]{24}\.[0-9]{1,3}\.[0-9]{1,2}\.[0-9]{1,2}\.[a-z0-9-]{0,40}\.\z")]
+    private static partial Regex Shape();
+
+    public static bool IsValid(string design) => design.Length <= MaxLength && Shape().IsMatch(design);
+}
+
 public static class BankCaseTypes
 {
     public const string Kyc = "kyc", Kyb = "kyb", Screening = "screening", Monitoring = "monitoring", SarReview = "sar_review";

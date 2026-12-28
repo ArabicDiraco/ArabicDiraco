@@ -82,6 +82,10 @@ public static class CmsMigrator
             "Sign-in through auth.diraco.com reaches the API: one link per person between the central identity and the API's user row, and where each refresh token's session started",
             db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "CentralIdentityLinks" })
                 .Append("ALTER TABLE \"RefreshTokens\" ADD COLUMN IF NOT EXISTS \"Origin\" character varying(40) NULL;").ToList()),
+
+        new("20261222_14_mobile_app",
+            "What the iPhone app shows, edited by administrators",
+            db => SiteContentBootstrap.BuildStatements(db.Database.GenerateCreateScript(), new[] { "MobileAppConfigs" })),
     };
 
     private static readonly string[] BrokerageTables =

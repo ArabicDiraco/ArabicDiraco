@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { canManageMeetings, isUpcoming, lumaSlug } from '$lib/meetings/types';
 import { LumaError, lumaApiKey } from '$lib/server/meetings/luma';
-import { deleteMeeting, getMeeting, importFromLuma, inArea, listMeetings, lumaCity, meetingsAvailable, meetingsRadiusKm, setHidden, syncLuma } from '$lib/server/meetings/store';
+import { deleteMeeting, getMeeting, importFromLuma, inArea, listMeetings, lumaCity, meetingsManageable, meetingsRadiusKm, setHidden, syncLuma } from '$lib/server/meetings/store';
 
 function guard(locals: App.Locals) {
   if (!locals.user) throw redirect(303, '/login?redirectTo=/meetings/manage');
@@ -25,7 +25,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const all = (await listMeetings({ all: true }).catch(() => [])).map((m) => ({ ...m, outside: !inArea(m) }));
   const now = Date.now();
   return {
-    available: meetingsAvailable(),
+    available: meetingsManageable(),
     apiSync: Boolean(lumaApiKey()),
     city: lumaCity(),
     radiusKm: meetingsRadiusKm(),

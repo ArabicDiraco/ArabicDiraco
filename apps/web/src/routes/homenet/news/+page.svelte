@@ -1,16 +1,19 @@
 <script lang="ts">
+  import CoverStory from '$components/news/CoverStory.svelte';
+  import SeoHead from '$components/common/SeoHead.svelte';
+
   export let data;
 </script>
 
-<svelte:head>
-  <title>Real Estate News &amp; Market Insights | HomeNet (homenet.ae)</title>
-</svelte:head>
+<SeoHead title="News about homes and property | HomeNet" description="What the news says about homes, rents, mortgages and property developers." />
 
 <div class="news-page">
   <a class="news-back" href="/homenet">← Back to HomeNet</a>
-  <p class="ad-kicker">HomeNet Research · homenet.ae</p>
-  <h1>Real estate news &amp; insights</h1>
-  <p class="news-sub">Market guides, Gulf prime residential reports, and commercial leasing briefs published by HomeNet advisors.</p>
+  <h1>News about homes</h1>
+  <p class="news-sub">
+    Stories of the past week about homes, rents, mortgages and developers. For what homes in Dubai really sold for, see the
+    <a href="/homenet/market">market figures</a>.
+  </p>
 
   <div class="news-grid">
     {#each data.articles as item (item.id)}
@@ -26,13 +29,16 @@
         </div>
       </article>
     {/each}
+    {#each data.stories as story (story.id)}<CoverStory article={story} size="sm" headingLevel={2} />{/each}
   </div>
+  {#if data.articles.length + data.stories.length === 0}
+    <p class="news-sub">No stories about homes this week. <a href="/news">Read the other news</a>.</p>
+  {/if}
 </div>
 
 <style>
   .news-page {
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding: 2rem var(--gutter) 3rem;
   }
 
   .news-back {
@@ -53,10 +59,15 @@
     max-width: 62ch;
   }
 
+  .news-sub a {
+    color: var(--ad-palm);
+    font-weight: 600;
+  }
+
   .news-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2rem 1.5rem;
   }
 
   .news-card {
@@ -98,9 +109,4 @@
     white-space: pre-line;
   }
 
-  @media (max-width: 820px) {
-    .news-grid {
-      grid-template-columns: 1fr;
-    }
-  }
 </style>

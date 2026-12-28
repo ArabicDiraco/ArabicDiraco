@@ -5,32 +5,35 @@
    */
   import type { Article } from '@arabicdiraco/sdk';
   import CoverArt from '$components/audio/CoverArt.svelte';
-  import { articleHref, articleImage, authorName, kicker, linkAttrs, shortDate } from '$lib/news/articleView';
+  import { articleHref, articleImage, authorName, kicker, linkAttrs, shortDate, type Lang } from '$lib/news/articleView';
+  import { newsWords } from '$lib/news/words';
 
   export let article: Article;
   export let size: 'lg' | 'sm' = 'lg';
   export let headingLevel: 2 | 3 = 3;
+  /** The language of the page around it. */
+  export let lang: Lang = 'en';
 
   $: blurb = article.subheadline || article.summary;
 </script>
 
 <article class="story {size}">
   <a class="story-art" href={articleHref(article)} {...linkAttrs(article)} tabindex="-1" aria-hidden="true">
-    <CoverArt title={article.title} image={articleImage(article)} ratio={size === 'lg' ? '16 / 10' : '4 / 3'} showTitle={size === 'lg'} />
+    <CoverArt title={article.title} image={articleImage(article)} ratio={size === 'lg' ? '16 / 10' : '4 / 3'} showTitle={false} size={size === 'lg' ? 1200 : 640} />
     {#if article.isBreakingNews}<span class="story-flag">Breaking</span>{/if}
   </a>
   <div class="story-card">
     <p class="story-kicker">
       <span>{kicker(article)}</span>
       <span class="dot"></span>
-      <time datetime={article.publishedAtUtc}>{shortDate(article.publishedAtUtc)}</time>
+      <time datetime={article.publishedAtUtc}>{shortDate(article.publishedAtUtc, lang)}</time>
     </p>
-    <svelte:element this={'h' + headingLevel} class="story-title">
+    <svelte:element this={'h' + headingLevel} class="story-title" dir="auto">
       <a href={articleHref(article)} {...linkAttrs(article)}>{article.title}</a>
     </svelte:element>
-    {#if blurb}<p class="story-blurb">{blurb}</p>{/if}
+    {#if blurb}<p class="story-blurb" dir="auto">{blurb}</p>{/if}
     {#if size === 'lg'}
-      <p class="story-by">By {authorName(article)}{#if article.readingTimeMinutes} · {article.readingTimeMinutes} min read{/if}</p>
+      <p class="story-by">{newsWords[lang].by(authorName(article))}{#if article.readingTimeMinutes} · {article.readingTimeMinutes} min read{/if}</p>
     {/if}
   </div>
 </article>
@@ -141,6 +144,11 @@
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  /* Arabic has no slanted letters. */
+  .story-blurb:dir(rtl) {
+    font-style: normal;
   }
 
   .story-by {

@@ -1,4 +1,5 @@
 import type { BrokerageInstrument } from '@arabicdiraco/sdk';
+import { practiceRow } from '$lib/markets/practiceRow';
 import { assetHref, type AssetRow, type CryptoCoin, type StockQuote, type WatchItem } from '$lib/markets/types';
 import { getCoins } from './crypto';
 import { getStockQuotes, stocksAvailable } from './stocks';
@@ -61,21 +62,7 @@ export async function watchlistRows(items: WatchItem[], practiceList: BrokerageI
       const q = qMap.get(i.symbol);
       if (q) return { ...stockRow(q, all), name: q.name === q.symbol ? i.name : q.name };
       const p = pMap.get(i.symbol.toUpperCase());
-      if (p) {
-        return {
-          kind: 'stock',
-          id: p.symbol,
-          ticker: p.symbol,
-          name: p.name || i.name,
-          image: null,
-          price: p.quote?.price ?? null,
-          changePercent: p.quote?.changePercent ?? null,
-          volume: null,
-          sector: p.sector ?? null,
-          href: `/invest/${encodeURIComponent(p.symbol)}`,
-          watched: true
-        };
-      }
+      if (p) return { ...practiceRow(p, all), name: p.name || i.name, watched: true };
       return blank(i, liveStocks);
     }
     const c = cMap.get(i.symbol);

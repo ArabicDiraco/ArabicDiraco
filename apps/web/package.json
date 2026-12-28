@@ -14,14 +14,17 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@arabicdiraco/card-studio": "workspace:*",
     "@arabicdiraco/geo-guard": "workspace:*",
+    "@arabicdiraco/sdk": "workspace:*",
     "@authic/dotcode": "file:./vendor/authic-dotcode",
     "@authic/login-server": "file:./vendor/authic-login-server",
     "@libsql/client": "^0.14.0",
     "@microsoft/signalr": "^8.0.7",
+    "@netlify/blobs": "^8.2.0",
     "@prysel/sso": "workspace:*",
+    "@sveltejs/adapter-netlify": "^6.0.4",
     "@sveltejs/adapter-node": "^5.2.11",
-    "@arabicdiraco/sdk": "workspace:*",
     "clsx": "^2.1.1",
     "lucide-svelte": "^1.0.1"
   },

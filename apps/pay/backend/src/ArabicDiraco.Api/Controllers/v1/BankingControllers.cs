@@ -151,6 +151,11 @@ public sealed class BankingController : ControllerBase
     public async Task<ActionResult<BankCardDto>> CardAction(string customer, Guid id, string change, CancellationToken ct) =>
         await _banking.CardActionAsync(customer, id, change, ct);
 
+    /// <summary>Gives a virtual card another look, made with the card maker. A physical card keeps the one it was printed with.</summary>
+    [HttpPut("customers/{customer}/cards/{id:guid}/design")]
+    public async Task<ActionResult<BankCardDto>> CardDesign(string customer, Guid id, [FromBody] BankCardDesignInput input, CancellationToken ct) =>
+        await _banking.CardDesignAsync(customer, id, input, ct);
+
     [HttpPatch("customers/{customer}/cards/{id:guid}")]
     public async Task<ActionResult<BankCardDto>> CardLimits(string customer, Guid id, [FromBody] BankCardLimitsInput input, CancellationToken ct) =>
         await _banking.CardLimitsAsync(customer, id, input, ct);

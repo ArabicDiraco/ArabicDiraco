@@ -12,9 +12,9 @@ function readEnv(name: string): string {
   return (process.env[name] || '').trim();
 }
 
-/** Public address of this website, e.g. https://diraco.com. */
+/** Public address of this website, e.g. https://diraco.com. Netlify gives its own address in `URL`. */
 export function siteUrl(): string {
-  return (readEnv('PUBLIC_SITE_URL') || 'http://localhost:3000').replace(/\/+$/, '');
+  return (readEnv('PUBLIC_SITE_URL') || readEnv('URL') || 'http://localhost:3000').replace(/\/+$/, '');
 }
 
 /** The central auth site, e.g. https://auth.diraco.com. */

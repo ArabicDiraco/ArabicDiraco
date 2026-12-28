@@ -154,7 +154,7 @@
   }
 
   .mg-msg.ok {
-    color: #138a4b;
+    color: var(--mk-up);
   }
 
   .mg-list {

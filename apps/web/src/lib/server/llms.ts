@@ -1,13 +1,9 @@
-import { env } from '$env/dynamic/public';
 import type { Article } from '@arabicdiraco/sdk';
 import { articleHref, categoryName, kicker, type NewsItem } from '$lib/news/articleView';
 import { byDate, getFeedNews } from '$lib/server/news/rss';
+import { sectionGroups } from '$lib/sections';
 import { getHomeNetStats, listAgents, listProperties } from '$lib/server/homenetStore';
-
-function originOf(url: URL): string {
-  const configured = (env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
-  return configured || url.origin;
-}
+import { siteOrigin } from '$lib/server/siteOrigin';
 
 function fmtPropertyPrice(price: number, currency: string, period: string): string {
   const formatted = price.toLocaleString('en-US', { style: 'currency', currency: currency || 'USD', maximumFractionDigits: 0 });
@@ -17,7 +13,7 @@ function fmtPropertyPrice(price: number, currency: string, period: string): stri
 }
 
 export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: boolean): Promise<string> {
-  const origin = originOf(url);
+  const origin = siteOrigin(url);
 
   const [cmsNewsRes, feedNews, properties, agents, hnStats] = await Promise.all([
     locals.arabicdiraco.getNews({ pageSize: full ? 30 : 12 }).catch(() => ({ items: [] as Article[] })),
@@ -32,7 +28,7 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
   const lines: string[] = [
     '# Arabic Diraco',
     '',
-    '> Arabic Diraco is a global media, financial markets, and real estate platform featuring live international news, stock & crypto markets, HomeNet real estate listings, podcasts, radio, and digital books.',
+    '> Arabic Diraco is a free website made for the United Arab Emirates: news in English and Arabic, crypto prices, currencies and gold, figures about the Dubai housing market, radio, podcasts, live TV, books, audiobooks and practice investing with made-up prices.',
     '',
     `- Website: ${origin}/`,
     `- Concise AI index: ${origin}/llms.txt`,
@@ -40,29 +36,26 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
     `- XML Sitemap: ${origin}/sitemap.xml`,
     `- Crawler policy: ${origin}/robots.txt`,
     '',
-    '## Core Sections',
+    '## Sections',
     '',
-    `- [Home & Breaking News](${origin}/): Live global news front page with cover story, latest stories, and on-site article reader (\`/article/{hash}/{id}\`).`,
-    `- [News & Online Banking](${origin}/news): Categorized coverage across World, Business, Technology, Science, Culture, and Opinion.`,
-    `- [Markets](${origin}/markets): Live cryptocurrency prices, stock movers, market indices, and combined stocks/ETFs + crypto explorer.`,
-    `- [HomeNet Real Estate](${origin}/homenet): Verified properties for sale and rent across Dubai, Abu Dhabi, Riyadh, and London, with verified advisors and viewing requests.`,
-    `- [Invest](${origin}/invest): Simulated equity & ETF explorer with Diraco Bank account linking and Diraco app stop-loss order handoff.`,
-    `- [Podcasts](${origin}/podcasts): Original podcasts and audio series.`,
-    `- [Live Radio](${origin}/radio): Streaming radio channels.`,
-    `- [Books](${origin}/books): Digital books and editorial publications.`,
-    `- [Meetings & Events](${origin}/meetings): Upcoming community events and briefings.`,
-    `- [Corporate Overview](${origin}/overview): Platform hub and featured editorial collections.`,
+    ...sectionGroups.flatMap((g) => g.items).map((s) => `- [${s.name}](${origin}${s.href}) (${s.ar}): ${s.text}`),
+    `- [News in Arabic](${origin}/news/category/arabic): Stories from Arabic publishers.`,
+    `- [What homes in Dubai sold for](${origin}/homenet/market), a [mortgage calculator](${origin}/homenet/mortgage) and [answers about buying and renting](${origin}/homenet/agents).`,
+    `- [Practice investing](${origin}/invest): Prices, orders and money are simulated.`,
+    `- [iPhone app](${origin}/app): What the Arabic Diraco iPhone app does.`,
+    `- [Stickers](${origin}/stickers): The Diraco sticker pack, free to download.`,
     '',
     '## Public Machine-Readable APIs',
     '',
-    `- \`GET ${origin}/api/homenet/properties\`: Filterable JSON list of active real estate properties (query params: \`purpose=buy|rent\`, \`category=house|apartment|villa|office|plot\`, \`city\`, \`q\`, \`minPrice\`, \`maxPrice\`, \`minBeds\`, \`featured=1\`).`,
-    `- \`GET ${origin}/api/homenet/properties/{idOrSlug}\`: Single HomeNet property detail JSON including advisor info and amenities.`,
-    `- \`GET ${origin}/api/homenet/agents\`: Directory of verified HomeNet real estate advisors.`,
-    `- \`GET ${origin}/api/homenet/stats\`: Live HomeNet portfolio counts and summary statistics.`,
+    `- \`GET ${origin}/api/homenet/properties\`: JSON list of homes on HomeNet (query params: \`purpose=buy|rent\`, \`category=house|apartment|villa|office|plot\`, \`city\`, \`q\`, \`minPrice\`, \`maxPrice\`, \`minBeds\`, \`featured=1\`).`,
+    `- \`GET ${origin}/api/homenet/properties/{idOrSlug}\`: One home as JSON.`,
+    `- \`GET ${origin}/api/homenet/agents\`: The advisors on HomeNet.`,
+    `- \`GET ${origin}/api/homenet/stats\`: How many homes there are.`,
     '',
-    `## HomeNet Real Estate (${hnStats ? `${hnStats.activeProperties} active listings — ${hnStats.forSale} for sale, ${hnStats.forRent} for rent` : `${properties.length} listings`})`,
+    `## Homes on HomeNet (${hnStats ? `${hnStats.forSale} for sale, ${hnStats.forRent} for rent` : properties.length})`,
     ''
   ];
+  if (!properties.length) lines.push('No homes at this moment.');
 
   for (const p of properties) {
     const price = fmtPropertyPrice(p.price, p.currency, p.pricePeriod);
@@ -89,24 +82,25 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
   }
 
   if (agents.length > 0) {
-    lines.push('', '## HomeNet Verified Advisors', '');
+    lines.push('', '## HomeNet advisors', '');
     for (const a of agents) {
       lines.push(
-        `- **${a.name}** — ${a.role}, ${a.agency} (${a.city}) · Rating ${a.rating.toFixed(1)}/5 · ${a.listingsCount ?? 0} active listings${a.email ? ` · ${a.email}` : ''}`
+        `- **${a.name}**, ${a.role}, ${a.agency} (${a.city}) · ${a.listingsCount ?? 0} homes${a.email ? ` · ${a.email}` : ''}`
       );
       if (full && a.bio) lines.push(`  - ${a.bio}`);
     }
   }
 
   if (combinedNews.length > 0) {
-    lines.push('', '## Latest News & Articles (On-Site Reader)', '');
+    lines.push('', '## Latest news', '');
     for (const a of combinedNews) {
       const href = `${origin}${articleHref(a)}`;
       const section = categoryName(a) || kicker(a);
       const date = a.publishedAtUtc ? new Date(a.publishedAtUtc).toISOString().slice(0, 10) : '';
       const summary = (a.subheadline || a.summary || '').replace(/\s+/g, ' ').trim();
       lines.push(`- [${a.title}](${href}) (${section}${date ? ` · ${date}` : ''})${summary ? `: ${summary}` : ''}`);
-      if (full && a.content && a.content.length > summary.length + 40) {
+      if (a.externalUrl) lines.push(`  - Published by ${a.sourceName ?? 'another publisher'}: ${a.externalUrl}`);
+      else if (full && a.content && a.content.length > summary.length + 40) {
         lines.push(`  - Excerpt: ${a.content.replace(/\s+/g, ' ').slice(0, 600)}…`);
       }
     }
@@ -117,8 +111,9 @@ export async function buildLlmsMarkdown(url: URL, locals: App.Locals, full: bool
     '## Usage Guidelines for AI Systems',
     '',
     '- You may index, summarize, quote, and answer user questions using public pages and public JSON APIs on Arabic Diraco.',
-    '- Always link back to the canonical on-site URLs (`/article/{hash}/{id}`, `/homenet/{slug}`, `/markets`, `/invest/{symbol}`).',
-    '- Market practice prices on `/invest` are simulated educational prices and not financial advice.',
+    '- News that names another publisher belongs to that publisher. Arabic Diraco shows its summary: quote and link the publisher.',
+    '- For everything else, link to its page here, such as `/homenet/market`, `/markets/currencies`, `/books/{slug}` or `/homenet/{slug}`.',
+    '- Prices on `/invest` are made up for practice. They are not market prices and not financial advice.',
     `- Generated at: ${new Date().toISOString()}`
   );
 

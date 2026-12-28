@@ -1,9 +1,12 @@
 import { error } from '@sveltejs/kit';
 import { ArabicDiracoApiError, type ArabicDiracoClient } from '@arabicdiraco/sdk';
+import { simDetail, simInstruments } from '$lib/invest/simMarket';
+import { apiConfigured } from '$lib/server/api';
 
 /**
  * The practice market comes from the DIRACO API (simulated prices, simulated broker). It is kept apart from
  * /markets, which shows real market data, so a simulated price is never shown as a real one.
+ * A website without an API has its own practice market, and the practice accounts stay in the visitors' browsers.
  */
 export const PRACTICE_SYMBOL = /^[A-Z0-9][A-Z0-9.\-]{0,11}$/;
 
@@ -17,6 +20,7 @@ export function practiceError(err: unknown): never {
 }
 
 export async function practiceInstruments(api: ArabicDiracoClient) {
+  if (!apiConfigured()) return simInstruments();
   try {
     return await api.brokerage.instruments();
   } catch (err) {
@@ -24,11 +28,21 @@ export async function practiceInstruments(api: ArabicDiracoClient) {
   }
 }
 
-/** What a signed-in visitor can do with practice accounts right now (see `$lib/invest/access`). */
+export async function practiceInstrument(api: ArabicDiracoClient, symbol: string) {
+  if (!apiConfigured()) return simDetail(symbol) ?? error(404, 'This instrument is not in the practice market.');
+  try {
+    return await api.brokerage.instrument(symbol, 265);
+  } catch (err) {
+    practiceError(err);
+  }
+}
+
+/** What a visitor can do with practice accounts right now (see `$lib/invest/access`). */
 export async function practiceAccess(locals: App.Locals): Promise<{
   access: import('$lib/invest/access').PracticeAccess;
   portfolio: import('@arabicdiraco/sdk').BrokeragePortfolio | null;
 }> {
+  if (!apiConfigured()) return { access: { state: 'device' }, portfolio: null };
   if (!locals.user) return { access: { state: 'signed-out' }, portfolio: null };
   if (!locals.accessToken)
     return {

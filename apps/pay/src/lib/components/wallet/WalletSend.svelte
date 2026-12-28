@@ -4,6 +4,7 @@
   import type { WalletController } from '$lib/wallet/client';
   import { assetKey, chainLabel } from '$lib/wallet/networks';
   import { AmountError, RecipientError, checkRecipient, fromUnits, parsePaymentRequest, toUnits } from '$lib/wallet/payment';
+  import { walletError } from '$lib/wallet/messages';
   import QrScanner from './QrScanner.svelte';
 
   /** Send: pick coin and network, recipient (type, paste or scan), amount; see the fee; confirm; follow it. */
@@ -59,7 +60,7 @@
       }
       step = 'confirm';
     } catch (e) {
-      error = message(e);
+      error = walletError(e, asset.chain);
     } finally {
       busy = false;
     }
@@ -75,7 +76,7 @@
       dispatch('sent');
       void follow();
     } catch (e) {
-      error = message(e);
+      error = walletError(e, asset.chain);
     } finally {
       busy = false;
     }
@@ -91,16 +92,6 @@
       }
       if (status !== 'pending' && (confirmations ?? 0) >= 3) break;
     }
-  }
-
-  function message(e: unknown): string {
-    if (e instanceof AmountError || e instanceof RecipientError) return e.message;
-    const name = e instanceof Error ? e.name : '';
-    if (name === 'InsufficientFundsError') return 'Not enough funds for this amount plus the network fee.';
-    if (name === 'NetworkUnavailableError') return `${chainLabel(asset.chain)} could not be reached. Nothing was sent.`;
-    if (name === 'FeeLimitError') return 'The network fee is above this wallet’s safety limit. Nothing was sent.';
-    if (name === 'WalletLockedError') return 'The wallet locked. Unlock it and try again.';
-    return 'The network refused this transaction. Nothing was sent.';
   }
 
   function reset() {

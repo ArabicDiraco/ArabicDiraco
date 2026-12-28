@@ -1,28 +1,35 @@
 /**
- * Live suggestions for the header search: coins and stocks with their price, stories
- * (ours and from the news feeds), meetings and site sections. Every source is optional
- * and time-boxed, so a slow provider never holds up the list.
+ * Live suggestions for the header search: coins and stocks with their price, homes, stories
+ * (ours and from the news feeds), things to hear, watch and read, meetings and site sections.
+ * Every source is optional and time-boxed, so a slow provider never holds up the list.
  */
 import type { ArabicDiracoClient, Article } from '@arabicdiraco/sdk';
 import { INDEX_FUNDS, STOCK_CATALOG } from '$lib/markets/catalog';
 import { assetHref, type CryptoCoin } from '$lib/markets/types';
-import { meetingPlace, meetingWhen, isUpcoming } from '$lib/meetings/types';
-import { articleHref, articleImage, isExternal, kicker } from '$lib/news/articleView';
+import { bookAuthor } from '$lib/books';
+import { audioArtist, audioHref, episodeCover, episodeHref, episodeShow, showAuthor, showCover, showHref, stationHref } from '$lib/listen';
+import { meetingPlace, meetingWhen, isUpcoming, type Meeting } from '$lib/meetings/types';
+import { articleHref, articleImage, kicker } from '$lib/news/articleView';
 import { getCoins, getTopCoins, searchCoins } from '$lib/server/markets/crypto';
 import { getStockQuotes, searchStocks, stocksAvailable } from '$lib/server/markets/stocks';
 import { listMeetings } from '$lib/server/meetings/store';
-import { listProperties } from '$lib/server/homenetStore';
+import { listProperties, type HomeNetProperty } from '$lib/server/homenetStore';
 import { byDate, getFeedNews } from '$lib/server/news/rss';
 import {
+  EMPTY_SUGGESTIONS,
+  closeness,
   matchScore,
+  matches,
   norm,
   type AssetSuggestion,
+  type MediaSuggestion,
   type MeetingSuggestion,
   type PageSuggestion,
   type PropertySuggestion,
   type StorySuggestion,
   type Suggestions
 } from '$lib/search/types';
+import { channelHref, channels, type Channel } from '$lib/tv';
 
 const MAX_ASSETS = 5;
 
@@ -72,7 +79,8 @@ async function cryptoMatches(q: string): Promise<Scored[]> {
   // look further than the top 50 only for real words, and only when the top list has no strong hit
   if (norm(q).length < 2 || local.some((c) => c.score >= 80)) return local;
   const hits = await searchCoins(q, coinLookups).catch(() => []);
-  const extra = hits.filter((h) => !local.some((c) => c.id === h.id)).slice(0, 3);
+  // Thousands of coins are named after something people look for; only the ones that are traded for real money count.
+  const extra = hits.filter((h) => h.rank && h.rank <= 1000 && !local.some((c) => c.id === h.id)).slice(0, 3);
   if (!extra.length) return local;
   const priced = await getCoins(extra.map((h) => h.id)).catch(() => [] as CryptoCoin[]);
   const more = extra.map((h) => {
@@ -129,7 +137,6 @@ function story(a: Article): StorySuggestion {
   return {
     title: a.title,
     href: articleHref(a),
-    external: false,
     source: kicker(a),
     date: a.publishedAtUtc,
     image: articleImage(a) ?? null
@@ -147,23 +154,22 @@ async function storySuggestions(q: string, client: ArabicDiracoClient | undefine
     .map(story);
 }
 
+const ANY_HOME = /^(homenet|homes?|house|houses|real estate|property|properties|vastgoed|huis|huizen|بيت|بيوت|عقار|عقارات)$/;
+
+/** Homes with all the words somewhere in what is known about them. */
+export async function findHomes(q: string): Promise<HomeNetProperty[]> {
+  const all = await listProperties({ status: 'active' });
+  if (ANY_HOME.test(norm(q))) return all;
+  return all.filter((p) =>
+    matches(
+      q,
+      `${p.title} ${p.city} ${p.neighborhood} ${p.address} ${p.category} ${p.purpose === 'rent' ? 'rent for rent huur' : 'buy sale for sale koop'} ${p.description} ${p.amenities.join(' ')} ${p.agent?.name ?? ''}`
+    )
+  );
+}
+
 async function propertySuggestions(q: string): Promise<PropertySuggestion[]> {
-  const nq = norm(q);
-  if (!nq) return [];
-  const all = await within(listProperties({ status: 'active' }), 1000, []);
-  const genericRealEstate = /^(homenet|home|homes|real\s*estate|property|properties|vastgoed|huis|huizen)$/.test(nq);
-  const tokens = nq.split(' ').filter(Boolean);
-
-  const matched = genericRealEstate
-    ? all
-    : all.filter((p) => {
-        const hay = norm(
-          `${p.title} ${p.city} ${p.neighborhood} ${p.address} ${p.category} ${p.purpose === 'rent' ? 'rent for rent huur' : 'buy sale for sale koop'} ${p.description} ${p.amenities.join(' ')} ${p.agent?.name ?? ''}`
-        );
-        return tokens.every((t) => hay.includes(t));
-      });
-
-  return matched.slice(0, 4).map((p) => ({
+  return (await within(findHomes(q), 1000, [])).slice(0, 4).map((p) => ({
     id: p.id,
     title: p.title,
     href: `/homenet/${p.slug}`,
@@ -180,52 +186,100 @@ async function propertySuggestions(q: string): Promise<PropertySuggestion[]> {
   }));
 }
 
+/** Meetings with the words in their name or place; those still to come first. */
+export async function findMeetings(q: string): Promise<Meeting[]> {
+  return (await listMeetings())
+    .filter((m) => matches(q, `${m.name} ${m.city ?? ''} ${m.venue ?? ''} ${m.organizer ?? ''}`))
+    .sort((a, b) => Number(isUpcoming(b)) - Number(isUpcoming(a)));
+}
+
 async function meetingSuggestions(q: string): Promise<MeetingSuggestion[]> {
-  const nq = norm(q);
-  const all = await within(listMeetings(), 1000, []);
+  return (await within(findMeetings(q), 1000, [])).slice(0, 2).map((m) => {
+    const w = meetingWhen(m);
+    return { name: m.name, href: `/meetings/${m.slug}`, date: `${w.date.replace(/, \d{4}$/, '')} · ${w.time.split(' – ')[0]}`, place: meetingPlace(m) };
+  });
+}
+
+export const findChannels = (q: string): Channel[] => channels.filter((c) => matches(q, `${c.name} ${c.also ?? ''} ${c.about} ${c.language} tv television تلفزيون`));
+
+/** Books, shows, stations and channels that are called what someone types, or were made by them. */
+async function mediaSuggestions(q: string, client: ArabicDiracoClient | undefined): Promise<MediaSuggestion[]> {
+  const found = client && (await within(client.search(q), 1500, null));
+  const all: MediaSuggestion[] = [
+    ...(found?.radio ?? []).map((s) => ({ kind: 'Radio' as const, title: s.name, by: s.genre ?? '', href: stationHref(s), image: s.logoUrl })),
+    ...(found?.podcasts ?? []).map((p) => ({ kind: 'Podcast' as const, title: p.title, by: showAuthor(p), href: showHref(p), image: showCover(p) })),
+    ...(found?.books ?? []).map((b) => ({ kind: 'Book' as const, title: b.title, by: bookAuthor(b), href: `/books/${b.slug || b.id}`, image: b.coverImageUrl })),
+    ...(found?.audio ?? []).map((a) => ({ kind: 'Recording' as const, title: a.title, by: audioArtist(a), href: audioHref(a), image: a.coverImageUrl })),
+    ...findChannels(q).map((c) => ({ kind: 'TV' as const, title: c.name, by: c.language, href: channelHref(c) })),
+    ...(found?.episodes ?? []).map((e) => ({ kind: 'Episode' as const, title: e.title, by: e.podcastTitle ?? '', href: episodeHref(e, episodeShow(e)), image: episodeCover(e, episodeShow(e)) }))
+  ];
+  let episodes = 0;
   return all
-    .filter((m) => norm(`${m.name} ${m.city ?? ''} ${m.venue ?? ''} ${m.organizer ?? ''}`).includes(nq))
-    .sort((a, b) => Number(isUpcoming(b)) - Number(isUpcoming(a)))
-    .slice(0, 2)
     .map((m) => {
-      const w = meetingWhen(m);
-      return { name: m.name, href: `/meetings/${m.slug}`, date: `${w.date.replace(/, \d{4}$/, '')} · ${w.time.split(' – ')[0]}`, place: meetingPlace(m) };
-    });
+      const close = closeness(q, m.title, m.kind === 'Episode' ? '' : m.by);
+      // A station or channel is also found by its country, its language or its name in Arabic; one episode matters less than a whole show.
+      return { m, close: m.kind === 'Episode' ? close - 2 : close || (m.kind === 'Radio' || m.kind === 'TV' ? 1 : 0) };
+    })
+    .filter(({ close }) => close > 0)
+    .sort((a, b) => b.close - a.close)
+    .filter(({ m }) => m.kind !== 'Episode' || ++episodes <= 2)
+    .slice(0, 5)
+    .map(({ m }) => m);
 }
 
 const PAGES: (PageSuggestion & { words: string })[] = [
-  { label: 'HomeNet', hint: 'Real estate to buy and rent', href: '/homenet', words: 'homenet real estate properties homes villas apartments offices rent buy vastgoed huizen' },
-  { label: 'Online Banking', hint: 'Diraco Pay, invoices & bank accounts', href: '/Banking', words: 'banking online banking diraco pay invoice payments account bank betalen' },
-  { label: 'Markets', hint: 'Stocks and crypto prices', href: '/markets', words: 'markets stocks shares crypto prices beurs bourse' },
-  { label: 'Invest', hint: 'Practice stocks & Diraco app orders', href: '/invest', words: 'invest investing practice trading orders stop loss' },
-  { label: 'Crypto', hint: 'Top coins by market cap', href: '/markets/crypto', words: 'crypto coins bitcoin ethereum' },
-  { label: 'Stocks', hint: 'Companies and index funds', href: '/markets/stocks', words: 'stocks shares companies aandelen actions' },
+  { label: 'HomeNet', hint: 'Homes to buy or rent in Dubai', href: '/homenet', words: 'homenet real estate property properties homes villas apartments offices rent buy vastgoed huizen بيوت عقارات شقق ايجار' },
+  { label: 'Online Banking', hint: 'Diraco Pay, not open yet', href: '/Banking', words: 'banking online banking diraco pay invoice payments account bank betalen بنك دفع' },
+  { label: 'Make your card', hint: 'Your own card in 3D', href: '/Banking/card', words: 'card cards make design own 3d bank credit debit kaart kaartje pas ontwerp maken carte بطاقة تصميم' },
+  { label: 'Markets', hint: 'Stock and crypto prices', href: '/markets', words: 'markets stocks shares crypto prices beurs bourse اسواق اسهم' },
+  { label: 'Invest', hint: 'Practise with money that doesn’t exist', href: '/invest', words: 'invest investing practice trading orders stop loss beleggen استثمار تداول' },
+  { label: 'Crypto', hint: 'The biggest coins', href: '/markets/crypto', words: 'crypto coins bitcoin ethereum عملات رقمية' },
+  { label: 'Stocks', hint: 'Companies and index funds', href: '/markets/stocks', words: 'stocks shares companies aandelen actions اسهم شركات' },
+  { label: 'Currencies and gold', hint: 'What the dirham is worth, gold per gram', href: '/markets/currencies', words: 'currencies currency exchange rate dirham dollar euro rupee pound riyal gold silver koers goud valuta devises or عملات درهم ذهب فضة دولار' },
   { label: 'Watchlist', hint: 'The stocks and coins you follow', href: '/markets/watchlist', words: 'watchlist favorites following' },
-  { label: 'News', hint: 'Latest stories', href: '/news', words: 'news nieuws nouvelles stories articles' },
-  { label: 'Meetings', hint: 'Talks and events on Luma', href: '/meetings', words: 'meetings events meetups luma agenda' },
-  { label: 'Radio', hint: 'Live stations', href: '/radio', words: 'radio live stations' },
-  { label: 'Podcasts', hint: 'Shows and episodes', href: '/podcasts', words: 'podcasts episodes shows' },
-  { label: 'TV', hint: 'Video and live TV', href: '/tv', words: 'tv video television' },
-  { label: 'Books', hint: 'Digital books', href: '/books', words: 'books boeken livres reading' },
-  { label: 'Messages', hint: 'Your chats', href: '/messages', words: 'messages chat inbox' }
+  { label: 'News', hint: 'Latest stories', href: '/news', words: 'news nieuws nouvelles stories articles اخبار' },
+  { label: 'Meetings', hint: 'Talks and events in and around Dubai', href: '/meetings', words: 'meetings events meetups luma agenda لقاءات فعاليات' },
+  { label: 'Radio', hint: 'Live stations', href: '/radio', words: 'radio live stations fm راديو اذاعة' },
+  { label: 'Podcasts', hint: 'Shows and episodes', href: '/podcasts', words: 'podcasts episodes shows بودكاست' },
+  { label: 'Audiobooks and music', hint: 'Books read aloud, and recordings', href: '/audio', words: 'audio audiobooks music recordings luisterboeken muziek صوتيات موسيقى' },
+  { label: 'TV', hint: 'News channels that broadcast live', href: '/tv', words: 'tv video television live تلفزيون قنوات' },
+  { label: 'Books', hint: 'Classics to read here for free', href: '/books', words: 'books boeken livres reading كتب' },
+  { label: 'Discover', hint: 'Something for today from every section', href: '/discover', words: 'discover today ontdek اكتشف' },
+  { label: 'All sections', hint: 'Everything on one page', href: '/overview', words: 'sections overview all menu overzicht' },
+  { label: 'Help', hint: 'Answers, and a way to write to us', href: '/support', words: 'help support contact question problem hulp aide klantenservice مساعدة' },
+  { label: 'Your profile', hint: 'Your name, picture and what you saved', href: '/profile', words: 'profile account me my name picture photo avatar profiel naam foto profil حساب ملف' },
+  { label: 'Settings', hint: 'What this browser keeps', href: '/settings', words: 'settings instellingen delete preferences اعدادات' },
+  { label: 'Saved', hint: 'Stories and shows you kept', href: '/saved', words: 'saved bewaard favorites library' },
+  { label: 'Mortgage calculator', hint: 'What a home in Dubai costs a month', href: '/homenet/mortgage', words: 'mortgage calculator loan hypotheek credit' },
+  { label: 'What homes sold for', hint: 'Prices and rents by area in Dubai', href: '/homenet/market', words: 'dubai property prices rents areas yield huizenprijzen' },
+  { label: 'iPhone app', hint: 'What the app does', href: '/app', words: 'app iphone ios download تطبيق' },
+  { label: 'Stickers', hint: 'Drawings to send to friends', href: '/stickers', words: 'stickers ملصقات' },
+  { label: 'About', hint: 'The company behind this website', href: '/about', words: 'about company diraco over' },
+  { label: 'Privacy', hint: 'What we keep about you', href: '/privacy', words: 'privacy data cookies خصوصية' },
+  { label: 'Messages', hint: 'Your chats', href: '/messages', words: 'messages chat inbox رسائل' }
 ];
 
-function pageSuggestions(q: string): PageSuggestion[] {
-  const nq = norm(q);
-  if (nq.length < 2) return [];
-  return PAGES.filter((p) => norm(p.words).split(' ').some((w) => w.startsWith(nq)))
-    .slice(0, 3)
+/** Parts of the website that are about the words. */
+export function findPages(q: string, max = 3): PageSuggestion[] {
+  const words = norm(q).split(' ').filter((w) => w.length > 1);
+  if (!words.length) return [];
+  return PAGES.filter((p) => {
+    const about = norm(p.words).split(' ');
+    return words.every((w) => about.some((x) => x.startsWith(w)));
+  })
+    .slice(0, max)
     .map(({ words: _w, ...p }) => p);
 }
 
 export async function getSuggestions(query: string, client?: ArabicDiracoClient): Promise<Suggestions> {
   const q = query.trim().slice(0, 60);
-  if (!norm(q)) return { q, assets: [], properties: [], stories: [], meetings: [], pages: [] };
-  const [assets, properties, stories, meetings] = await Promise.all([
+  if (!norm(q)) return { ...EMPTY_SUGGESTIONS, q };
+  const [assets, properties, stories, media, meetings] = await Promise.all([
     assetSuggestions(q),
     propertySuggestions(q),
     storySuggestions(q, client),
+    mediaSuggestions(q, client),
     meetingSuggestions(q)
   ]);
-  return { q, assets, properties, stories, meetings, pages: pageSuggestions(q) };
+  return { q, assets, properties, stories, media, meetings, pages: findPages(q) };
 }

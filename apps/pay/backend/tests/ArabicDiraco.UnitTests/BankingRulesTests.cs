@@ -120,6 +120,17 @@ public class BankingRulesTests
         BankCaseOutcomes.For("sar_review").Should().BeEquivalentTo("cleared", "reported");
     }
 
+    [Theory]
+    [InlineData("1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.", true)]
+    [InlineData("1.6.a39d92cbc6bce6e2da77726a.0.2.1..", true)]
+    [InlineData("1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.Omar%20Haddad", false)] // the name on a card comes from the bank
+    [InlineData("1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.\n", false)]
+    [InlineData("2.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.", false)]
+    [InlineData("1.0.5f9cea7db0ef.12.1.0.oud.", false)]
+    [InlineData("1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.../../logo.", false)]
+    [InlineData("<script>", false)]
+    public void Only_the_text_of_a_card_design_is_kept(string design, bool valid) => BankCardDesigns.IsValid(design).Should().Be(valid);
+
     [Fact]
     public async Task Sandbox_providers_never_return_card_numbers_and_only_recommend()
     {

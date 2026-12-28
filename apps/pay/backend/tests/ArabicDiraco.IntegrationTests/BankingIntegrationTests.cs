@@ -22,6 +22,7 @@ public class BankingIntegrationTests : PlatformApiTestBase
     private sealed record Customer(string Reference, string AccountId, string AccountNumber);
 
     private static Task<Reply> Patch(HttpClient c, string url, object body) => Send(c, HttpMethod.Patch, url, body);
+    private static Task<Reply> Put(HttpClient c, string url, object body) => Send(c, HttpMethod.Put, url, body);
 
     private static string Key() => "test-" + Guid.NewGuid().ToString("N");
 
@@ -399,6 +400,34 @@ public class BankingIntegrationTests : PlatformApiTestBase
         balance["held"]!.GetValue<string>().Should().Be("0.00");
         (await Get(owner, $"/api/v1/banking/customers/{c.Reference}/activity")).Json["items"]!.AsArray().First()!["cardId"]!.GetValue<string>().Should().Be(id);
         Clean(await Reconcile());
+    }
+
+    [Fact]
+    public async Task A_card_gets_the_look_its_holder_made_and_a_printed_one_keeps_it()
+    {
+        const string gulf = "1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.", titanium = "1.6.a39d92cbc6bce6e2da77726a.0.2.1..";
+        var owner = await As("alex@diraco.com");
+        var c = await Onboard(owner, "Card Design LLC");
+        var cards = $"/api/v1/banking/customers/{c.Reference}/cards";
+
+        var plain = await Post(owner, cards, new { accountId = c.AccountId, form = "virtual" });
+        plain.Json["design"].Should().BeNull("the standard card has no design");
+        var url = $"{cards}/{plain.Json["id"]}/design";
+        (await Put(owner, url, new { design = gulf })).Json["design"]!.GetValue<string>().Should().Be(gulf);
+        (await Get(owner, cards)).Json.AsArray().Single()!["design"]!.GetValue<string>().Should().Be(gulf);
+
+        var wrong = await Put(owner, url, new { design = "1.0.5f9cea7db0ef3d80e297c0f3.12.1.0.oud.Somebody%20Else" });
+        wrong.Status.Should().Be(HttpStatusCode.BadRequest);
+        wrong.Body!.ToJsonString().Should().Contain("design");
+        (await Post(owner, cards, new { accountId = c.AccountId, form = "virtual", design = "<b>" })).Status.Should().Be(HttpStatusCode.BadRequest);
+        (await Put(owner, url, new { design = "" })).Json["design"].Should().BeNull("empty is the standard card again");
+
+        var printed = await Post(owner, cards, new { accountId = c.AccountId, form = "physical", design = titanium });
+        printed.Status.Should().Be(HttpStatusCode.Created, printed.Body?.ToJsonString());
+        printed.Json["design"]!.GetValue<string>().Should().Be(titanium);
+        (await Put(owner, $"{cards}/{printed.Json["id"]}/design", new { design = gulf })).ErrorCode.Should().Be("CARD_PRINTED");
+
+        (await Put(await As("listener@diraco.com"), url, new { design = gulf })).Status.Should().Be(HttpStatusCode.NotFound, "somebody else's card");
     }
 
     // ------------------------------------------------------------------ Reversals and access

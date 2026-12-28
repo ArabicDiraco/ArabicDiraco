@@ -63,6 +63,8 @@ interface SerializedItem {
   timestamp: number;
   status: string;
   from: string;
+  kind?: string;
+  bought?: { symbol: string; token?: string; decimals: number; amount: string };
 }
 
 interface Envelope {
@@ -85,7 +87,25 @@ function serialize(item: StoredActivityItem): SerializedItem {
   // exactOptionalPropertyTypes: only set `token` when it actually exists
   // (a native BTC send has no token and must not carry `token: undefined`).
   if (item.asset.token !== undefined) s.token = item.asset.token;
+  // Diraco Pay: DeFi entries say what they were.
+  if (item.kind !== undefined) s.kind = item.kind;
+  if (item.bought !== undefined) {
+    const { asset, amount } = item.bought;
+    s.bought = { symbol: asset.symbol, decimals: asset.decimals, amount: amount.toString(), ...(asset.token !== undefined ? { token: asset.token } : {}) };
+  }
   return s;
+}
+
+const KINDS = new Set(["swap", "supply", "withdraw"]);
+
+/** Diraco Pay: the optional DeFi fields; anything malformed is left out, the entry itself stays. */
+function defiFields(r: Record<string, unknown>, chain: ChainId): Pick<ActivityItem, "kind" | "bought"> {
+  if (typeof r.kind !== "string" || !KINDS.has(r.kind)) return {};
+  const kind = r.kind as NonNullable<ActivityItem["kind"]>;
+  const b = r.bought as SerializedItem["bought"] | undefined;
+  if (!b || typeof b.symbol !== "string" || typeof b.decimals !== "number" || !/^\d+$/.test(String(b.amount))) return { kind };
+  const asset: Asset = { symbol: b.symbol, chain, decimals: b.decimals, ...(typeof b.token === "string" ? { token: b.token } : {}) };
+  return { kind, bought: { asset, amount: BigInt(b.amount) } };
 }
 
 /** Reconstruct one item, or `null` if any field is missing/ill-typed. */
@@ -146,6 +166,7 @@ function deserialize(raw: unknown): StoredActivityItem | null {
     timestamp,
     status: status as ActivityItem["status"],
     from,
+    ...defiFields(r, chain as ChainId),
   };
 }
 

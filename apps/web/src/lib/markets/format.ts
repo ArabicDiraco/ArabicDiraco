@@ -15,8 +15,9 @@ export function formatChange(value: number | null | undefined): string {
 
 export function formatPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${sign}${Math.abs(value).toFixed(2)}%`;
+  const size = Math.abs(value).toFixed(2);
+  const sign = Number(size) === 0 ? '' : value > 0 ? '+' : '−';
+  return `${sign}${size}%`;
 }
 
 /** 1.2K, 3.4M, 5.6B, 7.8T */

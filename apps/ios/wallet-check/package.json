@@ -1,0 +1,7 @@
+{
+  "name": "wallet-check",
+  "private": true,
+  "description": "Checks the wallet of the iPhone app without a Mac, with Trust Wallet's Wallet Core for Node and a local chain",
+  "type": "module",
+  "dependencies": { "@trustwallet/wallet-core": "4.6.15" }
+}

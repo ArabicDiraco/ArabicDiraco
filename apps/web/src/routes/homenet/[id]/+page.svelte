@@ -1,5 +1,6 @@
 <script lang="ts">
   import SeoHead from '$components/common/SeoHead.svelte';
+  import { deviceSaves, isKept, toggleSave } from '$lib/stores/deviceSaves';
   import type { HomeNetProperty } from '$lib/server/homenetStore';
 
   export let data;
@@ -23,7 +24,7 @@
   })();
 
   let saved = data.isFavorite;
-  $: if (property.id) saved = data.isFavorite;
+  $: if (property.id) saved = data.user ? data.isFavorite : isKept($deviceSaves, 'home', property.id);
 
   let lightboxIndex: number | null = null;
   let copied = false;
@@ -38,7 +39,7 @@
 
   async function toggleFavorite() {
     if (!data.user) {
-      window.location.href = `/login?redirectTo=${encodeURIComponent(`/homenet/${property.slug}`)}`;
+      toggleSave({ kind: 'home', id: property.id, title: property.title });
       return;
     }
     saved = !saved;
@@ -67,7 +68,7 @@
 </script>
 
 <SeoHead
-  title="{property.title} | {property.city} | HomeNet (homenet.ae)"
+  title="{property.title} | {property.city} | HomeNet"
   description={property.description || `${property.title} in ${property.city}, ${fmtPrice(property)} on HomeNet.`}
 />
 
@@ -287,11 +288,11 @@
         <div class="fd-divider"></div>
 
         <h3>Schedule a viewing</h3>
-        <p class="fd-side-sub">Contact the listing advisor directly for a private tour or brochure.</p>
+        <p class="fd-side-sub">Choose a day that suits you, or ask your question.</p>
 
         {#if form?.sent}
           <div class="ad-alert ad-alert--success">
-            Your viewing request has been sent to the HomeNet Dubai desk. We will contact you shortly.
+            Thank you. Your request is saved, and its number is <strong>{form.leadId}</strong>. We answer to the email address you filled in.
           </div>
         {:else}
           {#if form?.error}
@@ -377,8 +378,7 @@
 
 <style>
   .fd-page {
-    padding-top: 1.25rem;
-    padding-bottom: 3.5rem;
+    padding: 1.25rem var(--gutter) 3.5rem;
   }
 
   .fd-topbar {

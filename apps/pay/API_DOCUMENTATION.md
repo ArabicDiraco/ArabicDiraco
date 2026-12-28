@@ -24,7 +24,7 @@ Every request that moves money takes an idempotency key (body `idempotencyKey` o
 | `GET/POST beneficiaries`, `DELETE beneficiaries/{id}` | Saved bank accounts (IBAN) | initiator and up |
 | `POST quotes` | Exchange price, valid for a short time | initiator and up |
 | `GET/POST transfers`, `POST transfers/{id}/approve`, `…/reject`, `…/cancel` | Internal, bank (IBAN), crypto and exchange transfers; second approval above the business's threshold | initiator; approver for approve and reject |
-| `GET/POST cards`, `POST cards/{id}/freeze`, `…/unfreeze`, `…/activate`, `…/cancel`, `POST cards/{id}/simulate-payment` | Cards (tokens only) and a sandbox card purchase | any; ordering a card: owner or admin |
+| `GET/POST cards`, `PUT cards/{id}/design`, `POST cards/{id}/freeze`, `…/unfreeze`, `…/activate`, `…/cancel`, `POST cards/{id}/simulate-payment` | Cards (tokens only), the look a cardholder made (`design`, see `packages/card-studio`; a physical card keeps the one it was printed with) and a sandbox card purchase | any; ordering a card: owner or admin |
 | `GET/POST/PATCH/DELETE members` | Team and roles | owner or admin |
 | `GET/POST payment-links`, `POST payment-links/{id}/cancel` | Payment links (one payment) and QR codes (reusable) | initiator and up |
 | `GET sales`, `GET sales/payments` | Sales totals (refunds left out), sales per day, every payment with fee, provider and refund status | any |

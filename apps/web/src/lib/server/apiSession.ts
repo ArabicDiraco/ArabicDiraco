@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
-import { ArabicDiracoApiError, ArabicDiracoClient, type CentralExchangeResponse } from '@arabicdiraco/sdk';
+import { ArabicDiracoApiError, type CentralExchangeResponse } from '@arabicdiraco/sdk';
+import { apiClient } from './api';
 
 /**
  * The API session that belongs to a website session. After a sign-in at auth.diraco.com the website hands the one-time
@@ -45,17 +46,6 @@ function env(name: string): string {
 export function apiSignInApp(): string {
   const app = env('API_SIGN_IN_APP').toLowerCase();
   return /^[a-z0-9-]{1,40}$/.test(app) ? app : '';
-}
-
-export function apiBaseUrl(): string {
-  return env('INTERNAL_ARABICDIRACO_API_URL') || env('PUBLIC_ARABICDIRACO_API_URL') || 'http://localhost:5000';
-}
-
-function apiClient(fetchImpl?: typeof fetch): ArabicDiracoClient {
-  return new ArabicDiracoClient({
-    baseUrl: apiBaseUrl(),
-    customFetch: fetchImpl
-  });
 }
 
 // ---------- sealing ----------

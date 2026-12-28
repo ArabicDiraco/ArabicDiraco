@@ -10,7 +10,7 @@
 <a class="thumb" href={articleHref(article)} {...linkAttrs(article)}>
   <CoverArt title={article.title} image={articleImage(article)} showTitle={false} />
   <span class="thumb-kicker">{kicker(article)}</span>
-  <span class="thumb-title">{article.title}</span>
+  <span class="thumb-title" dir="auto">{article.title}</span>
 </a>
 
 <style>

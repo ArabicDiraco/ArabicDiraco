@@ -2,8 +2,9 @@
   import AppScreen from '$lib/components/AppScreen.svelte';
   import { SCREENS, type ScreenName } from '$lib/appScreens';
 
-  /** Picture-and-text section: a real app screen on a grey panel beside a heading, text and points. */
-  export let screen: ScreenName;
+  /** Picture-and-text section: a real app screen on a grey panel, or a picture that fills it, beside a heading, text and points. */
+  export let screen: ScreenName | null = null;
+  export let picture: { src: string; width: number; height: number } | null = null;
   export let kicker = '';
   export let title: string;
   export let text: string;
@@ -14,10 +15,14 @@
 </script>
 
 <section class="feature" class:reverse>
-  <div class="art" aria-hidden="true">
-    <div class="phone">
-      <AppScreen src="/app/{screen}.webp" alt="" width={SCREENS[screen].width} height={SCREENS[screen].height} />
-    </div>
+  <div class="art" class:full={picture} aria-hidden="true">
+    {#if picture}
+      <img src={picture.src} alt="" width={picture.width} height={picture.height} loading="lazy" decoding="async" />
+    {:else if screen}
+      <div class="phone">
+        <AppScreen src="/app/{screen}.webp" alt="" width={SCREENS[screen].width} height={SCREENS[screen].height} />
+      </div>
+    {/if}
   </div>
   <div class="text">
     {#if kicker}<p class="kicker">{kicker}</p>{/if}
@@ -55,6 +60,17 @@
     background: var(--ad-fill);
     border: 1px solid var(--ad-card-line);
     overflow: hidden;
+  }
+
+  .full.full {
+    padding: 0;
+    border: 0;
+  }
+
+  .full img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .phone {

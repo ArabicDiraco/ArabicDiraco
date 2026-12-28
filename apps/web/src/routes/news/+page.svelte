@@ -6,8 +6,8 @@
 </script>
 
 <SeoHead
-  title="News & Editorial Reporting — Arabic Diraco"
-  description="Independent global journalism, investigative reporting, deep analysis, and breaking world events."
+  title="News — Arabic Diraco"
+  description="The latest news in English and Arabic from newspapers and channels around the world, with a link to the whole story."
 />
 
 <NewsFront

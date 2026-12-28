@@ -7,6 +7,7 @@
   import { page } from '$app/stores';
   import CoverArt from '$components/audio/CoverArt.svelte';
   import NewsThumb from '$components/news/NewsThumb.svelte';
+  import StoryRow from '$components/news/StoryRow.svelte';
   import type { Article, ArticleComment } from '@arabicdiraco/sdk';
   import {
     articleHref,
@@ -16,15 +17,19 @@
     authorUsername,
     categoryName,
     categorySlug,
+    langOf,
     longDate,
-    shortDate
+    type NewsItem
   } from '$lib/news/articleView';
+  import { newsWords } from '$lib/news/words';
 
   export let article: Article;
   export let comments: ArticleComment[] = [];
   export let relatedArticles: Article[] = [];
   export let social: { likeCount: number; isLiked: boolean; isSaved: boolean; shareCount: number };
 
+  $: lang = langOf(article.title);
+  $: words = newsWords[lang];
   $: canonicalHref = articleHref(article);
   $: image = articleImage(article);
   $: upNext = relatedArticles.slice(0, 4);
@@ -33,6 +38,8 @@
   $: author = authorName(article);
   $: avatar = authorAvatar(article);
   $: username = authorUsername(article);
+  /** The publisher, when the story is not ours: we show the beginning and it is read there. */
+  $: outside = (article as NewsItem).externalUrl ? { url: (article as NewsItem).externalUrl, name: (article as NewsItem).sourceName || author } : null;
 
   $: leadText = (article.subheadline || article.summary || '').trim();
   $: contentParagraphs = (article.content || '')
@@ -41,12 +48,13 @@
     .filter((p) => p.length > 0)
     .filter((p, idx) => {
       if (idx !== 0 || !leadText) return true;
-      const a = p.toLowerCase().replace(/[^a-z0-9]+/g, '');
-      const b = leadText.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const a = p.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+      const b = leadText.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
       return a !== b && !b.startsWith(a);
     });
 
-  $: schema = {
+  // Only our own stories are described to search engines as ours.
+  $: schema = outside ? null : {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
     headline: article.title,
@@ -58,7 +66,7 @@
       ? {
           '@type': 'Person',
           name: article.author.displayName,
-          url: `https://diraco.com/creators/${article.author.username}`
+          url: `${$page.data.siteOrigin}/creators/${article.author.username}`
         }
       : {
           '@type': 'Organization',
@@ -69,12 +77,12 @@
       name: 'Arabic Diraco',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://diraco.com/favicon.svg'
+        url: `${$page.data.siteOrigin}/favicon.svg`
       }
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://diraco.com${canonicalHref}`
+      '@id': `${$page.data.siteOrigin}${canonicalHref}`
     }
   };
 
@@ -88,6 +96,7 @@
 <SeoHead
   title="{article.title} — Arabic Diraco News"
   description={article.summary || article.title}
+  canonicalUrl={outside?.url}
   {image}
   type="article"
   publishedTime={article.publishedAtUtc}
@@ -98,13 +107,13 @@
   {schema}
 />
 
-<div class="au-page nw-read">
+<div class="au-page nw-read" lang={lang === 'ar' ? 'ar' : undefined} dir={lang === 'ar' ? 'rtl' : undefined}>
   <article class="nw-article" itemscope itemtype="https://schema.org/NewsArticle">
     <div class="nw-topbar">
-      <a href={catSlug ? `/news/category/${catSlug}` : '/'} class="au-round sm ghost" aria-label="Back to {categoryName(article) || 'News'}">
+      <a href={catSlug ? `/news/category/${catSlug}` : '/'} class="au-round sm ghost" aria-label={words.back(categoryName(article))}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6" /></svg>
       </a>
-      <time class="nw-when" datetime={article.publishedAtUtc} itemprop="datePublished">{longDate(article.publishedAtUtc)}</time>
+      <time class="nw-when" datetime={article.publishedAtUtc} itemprop="datePublished">{longDate(article.publishedAtUtc, lang)}</time>
     </div>
 
     <h1 class="nw-headline" itemprop="headline">{article.title}</h1>
@@ -118,21 +127,22 @@
           <span>{author}</span>
         </a>
       {:else}
-        <span class="nw-author" itemprop="author">
+        <span class="nw-author">
           <span class="nw-avatar">
-            {#if avatar}<img src={avatar} alt="" />{:else}{author.charAt(0)}{/if}
+            {#if avatar}<img src={avatar} alt="" />{:else}{(outside?.name ?? author).charAt(0)}{/if}
           </span>
-          <span>{author}</span>
+          <span>{outside?.name ?? author}</span>
         </span>
+        {#if outside && author !== outside.name}<span class="nw-muted">{lang === 'ar' ? author : `by ${author}`}</span>{/if}
       {/if}
       {#if categoryName(article)}
         <a class="nw-tag" href="/news/category/{catSlug}">{categoryName(article)}</a>
       {/if}
-      {#if article.readingTimeMinutes}<span class="nw-muted">{article.readingTimeMinutes} min read</span>{/if}
+      {#if article.readingTimeMinutes}<span class="nw-muted">{words.minutes(article.readingTimeMinutes)}</span>{/if}
     </div>
 
     <figure class="nw-figure">
-      <CoverArt title={article.title} {image} ratio="16 / 9" />
+      <CoverArt title={article.title} {image} ratio="16 / 9" showTitle={false} size={1200} />
       {#if article.coverImageCaption}
         <figcaption>{article.coverImageCaption}</figcaption>
       {/if}
@@ -154,6 +164,13 @@
       {/if}
     </div>
 
+    {#if outside}
+      <div class="nw-source">
+        <a class="ad-btn ad-btn--auto" href={outside.url} target="_blank" rel="noopener">{words.read(outside.name)}</a>
+        <p>{words.beginning(outside.name)}</p>
+      </div>
+    {/if}
+
     {#if article.tags && article.tags.length > 0}
       <ul class="nw-tags" aria-label="Topics">
         {#each article.tags as tag}
@@ -165,7 +182,7 @@
     <div class="nw-react">
       {#if $page.data.user}
         <button type="button" class="nw-say" on:click={focusComment}>Share your thoughts…</button>
-      {:else}
+      {:else if $page.data.canLogIn}
         <a class="nw-say" href="/login?redirectTo={encodeURIComponent($page.url.pathname + '#comments')}" data-sveltekit-reload>Log in to share your thoughts…</a>
       {/if}
       <div class="nw-react-buttons">
@@ -177,6 +194,7 @@
           title={article.title}
           slug={canonicalHref}
           author={author}
+          {lang}
         />
         <ShareButton
           title={article.title}
@@ -184,6 +202,7 @@
           contentId={article.id}
           contentType="Article"
           count={social.shareCount}
+          {lang}
         />
       </div>
     </div>
@@ -196,28 +215,20 @@
   {#if upNext.length > 0}
     <aside class="nw-aside" aria-labelledby="nw-next">
       <div class="au-section-head">
-        <h2 class="au-section-title" id="nw-next">Up next</h2>
-        <a class="au-see-all" href={catSlug ? `/news/category/${catSlug}` : '/news'}>See all</a>
+        <h2 class="au-section-title" id="nw-next">{words.upNext}</h2>
+        <a class="au-see-all" href={catSlug ? `/news/category/${catSlug}` : '/news'}>{words.all}</a>
       </div>
       <ul class="au-list one">
-        {#each upNext as a (a.id)}
-          <li class="au-row">
-            <div class="au-row-art"><CoverArt title={a.title} image={articleImage(a)} showTitle={false} /></div>
-            <div class="au-row-main">
-              <h3 class="au-row-title wrap"><a href={articleHref(a)}>{a.title}</a></h3>
-              <p class="au-meta"><span>{categoryName(a) || 'News'}</span><span class="sep"></span><span>{shortDate(a.publishedAtUtc)}</span></p>
-            </div>
-          </li>
-        {/each}
+        {#each upNext as a (a.id)}<StoryRow article={a} {lang} />{/each}
       </ul>
     </aside>
   {/if}
 </div>
 
 {#if more.length > 0}
-  <section class="au-page nw-more" aria-labelledby="nw-rec">
+  <section class="au-page nw-more" lang={lang === 'ar' ? 'ar' : undefined} dir={lang === 'ar' ? 'rtl' : undefined} aria-labelledby="nw-rec">
     <div class="au-section-head">
-      <h2 class="au-section-title" id="nw-rec">Recommended</h2>
+      <h2 class="au-section-title" id="nw-rec">{words.recommended}</h2>
     </div>
     <ul class="au-strip">
       {#each more as a (a.id)}
@@ -245,6 +256,10 @@
     align-items: center;
     gap: 0.875rem;
     margin-bottom: 1.5rem;
+  }
+
+  .nw-topbar svg:dir(rtl) {
+    transform: scaleX(-1);
   }
 
   .nw-when {
@@ -372,8 +387,8 @@
 
   .nw-body :global(blockquote) {
     margin: 2rem 0;
-    padding-left: 1.25rem;
-    border-left: 3px solid var(--ad-gold);
+    padding-inline-start: 1.25rem;
+    border-inline-start: 3px solid var(--ad-gold);
     font-size: 1.1875rem;
     font-style: italic;
     color: var(--ad-navy);
@@ -391,6 +406,22 @@
 
   .prose-text {
     white-space: pre-line;
+  }
+
+  .nw-source {
+    margin-top: 1.75rem;
+  }
+
+  .nw-source p {
+    margin: 0.625rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ad-muted);
+  }
+
+  @media (max-width: 560px) {
+    .nw-source .ad-btn {
+      width: 100%;
+    }
   }
 
   .nw-tags {

@@ -1,10 +1,9 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { dev } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import type { UserProfile } from '@arabicdiraco/sdk';
-import { getTurso, isTursoConfigured } from './turso';
+import { lastingDb } from './localDb';
 
 /**
  * Diraco Bank account lookup & Diraco App investment order handoff.
@@ -46,24 +45,19 @@ export interface DiracoAppOrder {
   createdAtUtc: string;
 }
 
-let localClient: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
 function readEnv(name: string): string {
   return (env[name] || process.env[name] || '').trim();
 }
 
+/** Where Diraco Pay is. Empty on a website that wasn't told: Diraco Pay is not online yet. */
 export function diracoPayUrl(): string {
-  return (readEnv('PUBLIC_DIRACO_PAY_URL') || readEnv('DIRACO_PAY_URL') || 'http://localhost:3003').replace(/\/+$/, '');
+  return (readEnv('PUBLIC_DIRACO_PAY_URL') || readEnv('DIRACO_PAY_URL') || (dev ? 'http://localhost:3003' : '')).replace(/\/+$/, '');
 }
 
 function bankDb(): Client {
-  if (isTursoConfigured()) return getTurso();
-  if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  localClient = createClient({ url: `file:${dbPath}` });
-  return localClient;
+  return lastingDb('social.db', 'Your Diraco accounts are not available right now. Please try again later.');
 }
 
 async function ensureBankSchema(): Promise<void> {

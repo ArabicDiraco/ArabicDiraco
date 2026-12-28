@@ -1,10 +1,5 @@
 import type { RequestHandler } from './$types';
-import { env } from '$env/dynamic/public';
-
-function siteOrigin(url: URL): string {
-  const configured = (env.PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '');
-  return configured || url.origin;
-}
+import { siteOrigin } from '$lib/server/siteOrigin';
 
 const AI_CRAWLERS = [
   'GPTBot',
@@ -61,9 +56,10 @@ export const GET: RequestHandler = async ({ url }) => {
     'User-agent: *',
     RULES,
     '',
-    ...AI_CRAWLERS.flatMap((bot) => [`User-agent: ${bot}`, RULES, '']),
-    `Sitemap: ${origin}/sitemap.xml`,
-    `Llms-Txt: ${origin}/llms.txt`
+    ...AI_CRAWLERS.map((bot) => `User-agent: ${bot}`),
+    RULES,
+    '',
+    `Sitemap: ${origin}/sitemap.xml`
   ];
 
   return new Response(blocks.join('\n') + '\n', {

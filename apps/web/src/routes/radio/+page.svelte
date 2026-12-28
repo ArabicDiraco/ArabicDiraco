@@ -3,80 +3,73 @@
   import SeoHead from '$components/common/SeoHead.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
+  import PlayRow from '$components/audio/PlayRow.svelte';
   import Waveform from '$components/audio/Waveform.svelte';
+  import { stationHref, stationTrack, type SiteStation } from '$lib/listen';
+  import { matches } from '$lib/search/types';
   import { playbackController, playerStore } from '$lib/stores/player';
-  import type { RadioStation } from '@arabicdiraco/sdk';
 
   export let data;
 
-  $: stations = (data.stations ?? []) as RadioStation[];
+  const HOME = 'United Arab Emirates';
+
+  $: stations = data.stations as SiteStation[];
   $: q = ($page.url.searchParams.get('q') ?? '').trim();
   $: genre = $page.url.searchParams.get('genre') ?? '';
+  $: near = $page.url.searchParams.get('from') === 'uae';
+
   $: genres = [...new Set(stations.map((s) => s.genre).filter(Boolean))] as string[];
+  $: fromHere = stations.filter((s) => s.country === HOME);
+  $: filtered = !!q || !!genre || near;
   $: shown = stations.filter(
-    (s) =>
-      (!genre || s.genre === genre) &&
-      (!q || `${s.name} ${s.genre ?? ''} ${s.currentProgram ?? ''} ${s.description ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+    (s) => (!genre || s.genre === genre) && (!near || s.country === HOME) && (!q || matches(q, `${s.name} ${s.genre ?? ''} ${s.country ?? ''} ${s.language ?? ''} ${s.description ?? ''}`))
   );
-  $: playingId = $playerStore.currentTrack?.type === 'radio' ? $playerStore.currentTrack.id : null;
-  $: featured = !q && !genre ? stations.find((s) => s.id === playingId) ?? [...stations].sort((a, b) => (b.listenerCount ?? 0) - (a.listenerCount ?? 0))[0] : undefined;
 
-  function isOn(s: RadioStation): boolean {
-    return $playerStore.isPlaying && $playerStore.currentTrack?.id === s.id;
+  /** Without a choice: first the stations from here, then the others by what they play. */
+  $: groups = filtered
+    ? [{ name: '', list: shown }]
+    : [{ name: 'From the Emirates', list: fromHere }, ...genres.map((name) => ({ name, list: stations.filter((s) => s.genre === name && s.country !== HOME) })), { name: 'More stations', list: stations.filter((s) => !s.genre && s.country !== HOME) }].filter((g) => g.list.length);
+
+  $: playingId = $playerStore.currentTrack?.type === 'radio' ? $playerStore.currentTrack.id : '';
+  $: featured = filtered ? undefined : (stations.find((s) => s.id === playingId) ?? stations[0]);
+  $: on = $playerStore.isPlaying && !!featured && playingId === featured.id;
+
+  function tuneIn(s: SiteStation) {
+    if (playingId === s.id) playbackController.togglePlay();
+    else playbackController.playTrack(stationTrack(s), [stationTrack(s)]);
   }
 
-  function tuneIn(station: RadioStation) {
-    if ($playerStore.currentTrack?.id === station.id) {
-      playbackController.togglePlay();
-      return;
-    }
-    playbackController.playTrack({
-      id: station.id,
-      title: station.name,
-      creator: station.currentProgram || station.nowPlayingTrack || 'Arabic Diraco Radio',
-      artworkUrl: station.logoUrl,
-      streamUrl: station.streamUrl,
-      type: 'radio',
-      durationSeconds: 0
-    });
-  }
-
-  function listeners(n: number): string {
-    return n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${n}`;
-  }
-
-  const tones = [4, 1, 2, 3, 0];
+  /** What the heading above it doesn't say already. */
+  const details = (s: SiteStation, heading: string) => [
+    s.listenerCount ? `${s.listenerCount.toLocaleString('en-US')} listening` : '',
+    s.currentProgram || (heading !== s.genre && s.genre),
+    s.country !== HOME && s.country,
+    s.language
+  ];
 </script>
 
 <SeoHead
-  title="Live Radio Broadcasts — Arabic Diraco"
-  description="Tune in to live 24/7 radio stations broadcasting global news, cultural analysis, ambient sound, and independent music."
+  title="Live radio from the Arab world — Arabic Diraco"
+  description="Listen live to radio from Dubai, Sharjah, Beirut, Amman, Cairo and Paris: news, Arabic music, the Quran and Bollywood. Free, without an account."
 />
 
 <div class="au-page">
   <header class="au-hero">
     <div>
-      <img class="live-badge" src="/badges/live-radio.svg" alt="" width="180" height="40" />
-      <p class="au-hero-small">Tune in to</p>
-      <h1 class="au-hero-big">LIVE RADIO</h1>
+      <h1 class="au-hero-big">Live radio</h1>
+      <p class="lead">Stations from the Emirates and the rest of the Arab world. It goes on playing while you look at other pages.</p>
     </div>
-
   </header>
 
   {#if featured}
-    {@const on = isOn(featured)}
-    <section class="onair" aria-label="On air now">
-      <div class="onair-art"><CoverArt title={featured.name} image={featured.logoUrl} round /></div>
+    <section class="onair" aria-label={on ? 'You are listening to' : 'On air now'}>
+      <div class="onair-art"><CoverArt title={featured.name} image={featured.logoUrl} round size={480} /></div>
       <div class="onair-main">
-        <p class="onair-kicker">
-          <span class="live"><span class="dot"></span>LIVE</span>
-          <span>{listeners(featured.listenerCount ?? 0)} listening</span>
-        </p>
-        <h2 class="onair-name"><a href="/radio/{featured.slug}">{featured.name}</a></h2>
-        {#if featured.currentProgram}<p class="onair-program">{featured.currentProgram}</p>{/if}
-        {#if featured.nowPlayingTrack}<p class="onair-now">Now playing: {featured.nowPlayingTrack}</p>{/if}
+        <p class="onair-kicker"><span class="live"><span class="dot"></span>LIVE</span><span>{on ? 'You are listening to' : 'On air now'}</span></p>
+        <h2 class="onair-name"><a href={stationHref(featured)}>{featured.name}</a></h2>
+        <p class="onair-text">{featured.nowPlayingTrack || featured.currentProgram || featured.description || ''}</p>
         <div class="onair-play">
-          <button type="button" class="au-round" on:click={() => tuneIn(featured)} aria-label={on ? 'Pause' : `Tune in to ${featured.name}`}>
+          <button type="button" class="au-round" on:click={() => tuneIn(featured)} aria-label={on ? 'Pause' : `Play ${featured.name}`}>
             {#if on}
               <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1" /><rect x="13.7" y="5" width="3.8" height="14" rx="1" /></svg>
             {:else}
@@ -89,80 +82,61 @@
     </section>
   {/if}
 
-  {#if genres.length > 1}
-    <section class="au-section" aria-labelledby="genre-h">
-      <div class="au-section-head">
-        <h2 class="au-section-title" id="genre-h">Genres</h2>
-        {#if genre || q}<a class="au-see-all" href="/radio">All stations</a>{/if}
-      </div>
-      <div class="genres">
-        {#each genres as g, i}
-          <a class="genre" class:active={genre === g} href="/radio?genre={encodeURIComponent(g)}">
-            <CoverArt title={g} tone={tones[i % tones.length]}>
-              <svg slot="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="2" /><path d="M16.2 7.8a6 6 0 0 1 0 8.5M7.8 16.2a6 6 0 0 1 0-8.5M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5" /></svg>
-            </CoverArt>
-            <span class="genre-name">{g}</span>
-            <span class="genre-count">{stations.filter((s) => s.genre === g).length} on air</span>
-          </a>
-        {/each}
-      </div>
-    </section>
+  {#if stations.length}
+    <nav class="ad-chips" aria-label="Kinds of stations">
+      <a href="/radio" class="ad-chip" class:active={!filtered} aria-current={!filtered ? 'true' : undefined} data-sveltekit-noscroll>All stations</a>
+      {#if fromHere.length}<a href="/radio?from=uae" class="ad-chip" class:active={near} aria-current={near ? 'true' : undefined} data-sveltekit-noscroll>From the Emirates</a>{/if}
+      {#each genres as g}
+        <a href="/radio?genre={encodeURIComponent(g)}" class="ad-chip" class:active={genre === g} aria-current={genre === g ? 'true' : undefined} data-sveltekit-noscroll>{g}</a>
+      {/each}
+    </nav>
   {/if}
 
-  <section class="au-section" aria-labelledby="st-h">
-    <div class="au-section-head">
-      <h2 class="au-section-title" id="st-h">
-        {#if q}Results for “{q}”{:else if genre}{genre} stations{:else}All stations{/if}
-      </h2>
-    </div>
+  {#if q}<p class="found">{shown.length} {shown.length === 1 ? 'station' : 'stations'} for “{q}”. <a href="/radio">Show all stations</a></p>{/if}
 
-    {#if shown.length}
-      <ul class="au-list">
-        {#each shown as s}
-          {@const on = isOn(s)}
-          <li class="au-row" class:on>
-            <div class="au-row-art"><CoverArt title={s.name} image={s.logoUrl} /></div>
-            <div class="au-row-main">
-              <h3 class="au-row-title"><a href="/radio/{s.slug}">{s.name}</a></h3>
-              <p class="au-meta">
-                <span class="live sm"><span class="dot"></span>LIVE</span>
-                {#if s.currentProgram}<span class="prog">{s.currentProgram}</span><span class="sep"></span>{/if}
-                <span>{listeners(s.listenerCount ?? 0)} listening</span>
-              </p>
-            </div>
-            <button type="button" class="au-round sm" class:ghost={!on} on:click={() => tuneIn(s)} aria-label={on ? `Pause ${s.name}` : `Tune in to ${s.name}`}>
-              {#if on}
-                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1" /><rect x="13.7" y="5" width="3.8" height="14" rx="1" /></svg>
-              {:else}
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-              {/if}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <EmptyState
-        title="No Broadcasts Available"
-        description={q || genre ? 'No station matches this search.' : 'There are currently no active radio stations broadcasting on Arabic Diraco.'}
-      />
-    {/if}
-  </section>
+  {#if shown.length}
+    {#each groups as group}
+      <section class="group" aria-label={group.name || 'Stations'}>
+        {#if group.name}<h2 class="au-section-title">{group.name}</h2>{/if}
+        <ul class="au-list">
+          {#each group.list as s (s.id)}
+            <PlayRow title={s.name} href={stationHref(s)} image={s.logoUrl} details={details(s, group.name || genre)} track={stationTrack(s)} />
+          {/each}
+        </ul>
+      </section>
+    {/each}
+
+    <p class="about">
+      Every station is made by its own people, and the sound comes straight from them. Which ones are on air we ask
+      <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>, an open list of stations that volunteers
+      keep. <a href="/support#write">Tell us</a> which station you miss.
+    </p>
+  {:else}
+    <EmptyState
+      sticker="radio"
+      title={filtered ? 'No station like that' : 'No stations right now'}
+      description={filtered ? 'Look through all the stations, or try another word.' : 'Come back in a moment.'}
+      actionLabel={filtered ? 'All stations' : 'Listen to a podcast'}
+      actionHref={filtered ? '/radio' : '/podcasts'}
+    />
+  {/if}
 </div>
 
 <style>
-  .live-badge {
-    display: block;
-    height: 2rem;
-    width: auto;
-    margin-bottom: 1rem;
+  .lead {
+    max-width: 34rem;
+    margin: 0.75rem 0 0;
+    line-height: 1.55;
+    color: var(--ad-muted);
   }
 
   .onair {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 13rem minmax(0, 1fr);
     gap: 2.5rem;
     align-items: center;
-    padding: 2rem 2.25rem;
+    margin-bottom: 2rem;
+    padding: 1.75rem 2.25rem;
     border-radius: 1rem;
     background: var(--ad-band);
   }
@@ -182,28 +156,18 @@
     gap: 0.375rem;
     padding: 0.25rem 0.5rem;
     border-radius: 0.375rem;
-    background: #d92d20;
+    background: var(--ad-error);
     color: #ffffff;
     font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
   }
 
-  .live .dot {
+  .dot {
     width: 0.4375rem;
     height: 0.4375rem;
     border-radius: 50%;
     background: #ffffff;
-  }
-
-  .live.sm {
-    padding: 0.125rem 0.375rem;
-    font-size: 0.6875rem;
-  }
-
-  .live.sm .dot {
-    width: 0.3125rem;
-    height: 0.3125rem;
   }
 
   .onair-name {
@@ -219,17 +183,16 @@
     text-decoration: none;
   }
 
-  .onair-program {
-    margin: 0.375rem 0 0;
-    font-size: 1.0625rem;
-    font-weight: 600;
-    color: var(--ad-text);
+  .onair-name a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
   }
 
-  .onair-now {
-    margin: 0.25rem 0 0;
-    font-size: 0.9375rem;
-    color: var(--ad-muted);
+  .onair-text {
+    margin: 0.375rem 0 0;
+    font-size: 1.0625rem;
+    color: var(--ad-text);
   }
 
   .onair-play {
@@ -244,70 +207,31 @@
     min-width: 0;
   }
 
-  .genres {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 1.25rem;
+  .group {
+    margin-top: 2.25rem;
   }
 
-  .genre {
-    display: flex;
-    flex-direction: column;
-    color: inherit;
-    text-decoration: none;
+  .group .au-section-title {
+    margin-bottom: 1rem;
   }
 
-  .genre :global(.cover) {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .genre:hover :global(.cover),
-  .genre.active :global(.cover) {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 24px rgba(16, 18, 24, 0.14);
-  }
-
-  .genre.active :global(.cover) {
-    outline: 3px solid var(--ad-palm);
-    outline-offset: 2px;
-  }
-
-  .genre-name {
-    margin-top: 0.75rem;
-    font-family: var(--ad-heading-font);
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--ad-navy);
-  }
-
-  .genre-count {
-    font-size: 0.8125rem;
+  .found {
+    margin: 1.5rem 0 0;
     color: var(--ad-muted);
   }
 
-  .prog {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+  .found a,
+  .about a {
+    font-weight: 600;
+    color: var(--ad-palm);
   }
 
-  .au-row.on {
-    background: var(--ad-band);
-  }
-
-  @media (max-width: 900px) {
-    .genres {
-      display: flex;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin: 0 -1.25rem;
-      padding: 0.25rem 1.25rem 0.75rem;
-    }
-
-    .genre {
-      flex: 0 0 8.5rem;
-    }
+  .about {
+    max-width: 42rem;
+    margin: 3rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
   }
 
   @media (max-width: 640px) {
@@ -320,7 +244,7 @@
     }
 
     .onair-art {
-      width: 9rem;
+      width: 8rem;
     }
   }
 </style>

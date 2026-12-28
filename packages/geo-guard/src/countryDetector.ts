@@ -208,14 +208,20 @@ function extractClientIp(headers: Headers, fallbackIp?: string | null): string {
 
 export interface DetectResult {
   country: string;
-  source: 'preview' | 'header' | 'ip-lookup' | 'local-default';
+  source: 'preview' | 'host' | 'header' | 'ip-lookup' | 'local-default';
   ip: string;
 }
 
 export async function detectVisitorCountry(
   headers: Headers,
   url: URL,
-  options?: { fallbackIp?: string | null; defaultCountry?: string; allowPreview?: boolean }
+  options?: {
+    fallbackIp?: string | null;
+    defaultCountry?: string;
+    allowPreview?: boolean;
+    /** What the hosting company says; null when it can't tell. Then nobody else is asked, and headers are not believed. */
+    hostCountry?: string | null;
+  }
 ): Promise<DetectResult> {
   const defaultCountry = normalizeCountryCode(options?.defaultCountry) || 'AE';
   const allowPreview =
@@ -228,6 +234,11 @@ export async function detectVisitorCountry(
     if (override) {
       return { country: override, source: 'preview', ip: 'preview' };
     }
+  }
+
+  if (options?.hostCountry !== undefined) {
+    const country = normalizeCountryCode(options.hostCountry);
+    return { country: country ?? defaultCountry, source: country ? 'host' : 'local-default', ip: extractClientIp(headers, options.fallbackIp) };
   }
 
   // 2. Standard CDN / Reverse Proxy Geo headers (Cloudflare, Vercel, CloudFront, Fly, Nginx)

@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { catalogEntry } from '$lib/markets/catalog';
 import { STOCK_RANGES, STOCK_SYMBOL, type StockRange } from '$lib/markets/types';
 import { getStockChart, getStockProfile, getStockQuote, stocksAvailable } from '$lib/server/markets/stocks';
+import { getStockNews } from '$lib/server/news/rss';
 import { isWatched } from '$lib/server/markets/watchlist';
 
 export const load: PageServerLoad = async ({ params, url, locals, depends }) => {
@@ -10,7 +11,11 @@ export const load: PageServerLoad = async ({ params, url, locals, depends }) => 
   const symbol = params.symbol.toUpperCase();
   if (symbol !== params.symbol) throw redirect(301, `/markets/stocks/${encodeURIComponent(symbol)}${url.search}`);
   if (!STOCK_SYMBOL.test(symbol)) throw error(404, 'This stock does not exist.');
-  if (!stocksAvailable()) throw error(503, 'Stock data is not available right now.');
+  if (!stocksAvailable()) {
+    // No source of real prices: the page of practice investing is there for the companies and funds we have.
+    if (catalogEntry(symbol)) throw redirect(302, `/invest/${encodeURIComponent(symbol)}`);
+    throw error(404, 'We don’t have this stock yet.');
+  }
 
   const asked = (url.searchParams.get('range') ?? '3M').toUpperCase();
   const range: StockRange = (STOCK_RANGES as readonly string[]).includes(asked) ? (asked as StockRange) : '3M';
@@ -37,6 +42,8 @@ export const load: PageServerLoad = async ({ params, url, locals, depends }) => 
     profile: p,
     range,
     chart: chart.status === 'fulfilled' ? chart.value : [],
-    watched: watched.status === 'fulfilled' ? watched.value : false
+    watched: watched.status === 'fulfilled' ? watched.value : false,
+    // Asked last and sent on when it's there: the provider limits requests, and the price and company go first.
+    news: getStockNews(symbol)
   };
 };

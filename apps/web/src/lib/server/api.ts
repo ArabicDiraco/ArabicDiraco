@@ -1,22 +1,25 @@
-import { error, type RequestEvent } from '@sveltejs/kit';
-import { ArabicDiracoClient, ArabicDiracoApiError } from '@arabicdiraco/sdk';
+import { ArabicDiracoClient, type ArabicDiracoClientOptions } from '@arabicdiraco/sdk';
+import { dev } from '$app/environment';
 
-export function getApiClient(event: RequestEvent): ArabicDiracoClient {
-  return event.locals.arabicdiraco;
-}
+/**
+ * The DIRACO API (`src/ArabicDiraco.Api`) has our own stories, podcasts and radio, the practice accounts, the menu and
+ * the settings of the app. The website also runs without one. Then nothing asks for it, so no page waits for a server
+ * that isn't there, and what only the API has is empty or comes from what the website has itself.
+ */
+const read = (name: string) => (process.env[name] || '').trim().replace(/\/+$/, '');
 
-export function handleApiError(err: unknown): never {
-  if (err instanceof ArabicDiracoApiError) {
-    throw error(err.statusCode, {
-      message: err.payload.message || 'API request failed',
-      code: err.payload.code || 'API_ERROR',
-      requestId: err.payload.requestId
-    } as any);
-  }
+/** The address browsers use; empty without an API. While developing it is the API on this computer. */
+export const browserApiUrl = () => read('PUBLIC_ARABICDIRACO_API_URL') || (dev ? 'http://localhost:5000' : '');
 
-  const message = err instanceof Error ? err.message : 'Internal Server Error';
-  throw error(500, {
-    message,
-    code: 'INTERNAL_SERVER_ERROR'
-  } as any);
-}
+/** The address this server uses; empty without an API. */
+export const apiUrl = () => read('INTERNAL_ARABICDIRACO_API_URL') || browserApiUrl();
+
+export const apiConfigured = () => !!apiUrl();
+
+/** What a client on this server needs. Without an API every call fails at once. */
+export const apiOptions = (fetchImpl?: typeof fetch): ArabicDiracoClientOptions => ({
+  baseUrl: apiUrl(),
+  customFetch: apiConfigured() ? fetchImpl : () => Promise.reject(new Error('This website has no API.'))
+});
+
+export const apiClient = (fetchImpl?: typeof fetch) => new ArabicDiracoClient(apiOptions(fetchImpl));

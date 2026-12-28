@@ -13,7 +13,7 @@
 
 <SeoHead
   title="My Playlists — Arabic Diraco"
-  description="Manage your custom audio and podcast playlists on Arabic Diraco."
+  description="Your playlists on Arabic Diraco."
   noIndex={true}
 />
 
@@ -22,7 +22,7 @@
     <div class="header-row">
       <div>
         <h1 class="ad-title">My Playlists</h1>
-        <p class="ad-subtitle">Custom queues and collections across podcasts and music.</p>
+        <p class="ad-subtitle">Your own mixes of episodes and music.</p>
       </div>
 
       <button
@@ -137,8 +137,9 @@
     </div>
   {:else}
     <EmptyState
-      title="No Playlists Created"
-      description="You haven't created any playlists yet. Start organizing your favorite tracks and episodes."
+      sticker="oud"
+      title="No playlists yet"
+      description="Make one to keep tracks and episodes together."
     />
   {/if}
 </div>

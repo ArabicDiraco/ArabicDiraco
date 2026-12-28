@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — cards with an own design (28 Dec 2026, sandbox)
+
+### Added
+- A card keeps the look its holder made with the card maker (`design` when ordering, `PUT …/cards/{id}/design` for a
+  virtual card). Only the text of a design is accepted: pattern, colours, finish, background and sticker, never a name.
+- Migration `20261228_01_banking_card_design`; tests: 1 unit, 1 integration.
+
 ## Unreleased — Diraco Pay integrations (12 Dec 2026, sandbox)
 
 ### Added

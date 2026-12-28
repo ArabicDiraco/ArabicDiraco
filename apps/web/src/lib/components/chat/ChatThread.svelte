@@ -2,6 +2,9 @@
   import { onMount, tick } from 'svelte';
   import { invalidate } from '$app/navigation';
   import ChatAvatar from './ChatAvatar.svelte';
+  import Sticker from '$components/common/Sticker.svelte';
+  import StickerTray from './StickerTray.svelte';
+  import { stickerIn, stickerMessage, stickers, type StickerName } from '$lib/stickers';
   import { layoutMessages } from '$lib/chat/format';
   import { MESSAGE_MAX, type ChatMessage, type ChatPerson } from '$lib/chat/types';
 
@@ -24,6 +27,7 @@
   let error = '';
   let loadingOlder = false;
   let now = new Date();
+  let trayOpen = false;
 
   let scroller: HTMLElement;
   let input: HTMLTextAreaElement;
@@ -137,6 +141,19 @@
     input?.focus();
   }
 
+  function toggleTray() {
+    // the tray takes room from the messages: stay on the newest one
+    const stick = nearBottom();
+    trayOpen = !trayOpen;
+    toBottom(stick);
+  }
+
+  function sendSticker(name: StickerName) {
+    trayOpen = false;
+    send(stickerMessage(name));
+    input?.focus();
+  }
+
   function onKey(e: KeyboardEvent) {
     // Enter sends, Shift+Enter adds a line (not while an IME is composing)
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -224,6 +241,7 @@
     {#each rows as row, i (row.message.id)}
       {@const m = row.message}
       {@const local = all[i]}
+      {@const sticker = stickerIn(m.body)}
       {#if row.divider}
         <li class="divider">{row.divider}</li>
       {/if}
@@ -233,9 +251,15 @@
             {#if row.pos === 'last' || row.pos === 'single'}<ChatAvatar person={other} size={28} />{/if}
           </span>
         {/if}
+        {#if sticker}
+          <div class="bubble sticker-msg" class:failed={local?.state === 'failed'} title={time(m.createdAt)}>
+            <Sticker name={sticker} size="8rem" alt="Sticker: {stickers[sticker].label}" />
+          </div>
+        {:else}
         <div class="bubble" class:emoji={emojiOnly(m.body)} class:failed={local?.state === 'failed'} title={time(m.createdAt)}>
           {#each parts(m.body) as part}{#if part.href}<a href={part.href} target="_blank" rel="noopener noreferrer nofollow">{part.text}</a>{:else}{part.text}{/if}{/each}
         </div>
+        {/if}
       </li>
       {#if i === lastMineIndex}
         <li class="status" class:fail={local?.state === 'failed'}>
@@ -258,7 +282,23 @@
   <p class="th-error" role="alert">{error}</p>
 {/if}
 
+{#if trayOpen}
+  <StickerTray on:pick={(e) => sendSticker(e.detail)} on:close={() => (trayOpen = false)} />
+{/if}
+
 <form class="composer" on:submit|preventDefault={submit}>
+  <button
+    class="send tray-btn"
+    type="button"
+    aria-label="Stickers"
+    aria-expanded={trayOpen}
+    aria-controls="sticker-tray"
+    on:click={toggleTray}
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 13V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h6zM20 13h-4a3 3 0 0 0-3 3v4M9 9.5v.01M15 9.5v.01" />
+    </svg>
+  </button>
   <label class="field">
     <span class="sr-only">Message {other.displayName}</span>
     <textarea
@@ -278,7 +318,7 @@
       </svg>
     </button>
   {:else}
-    <button class="send like" type="button" aria-label="Send a thumbs up" on:click={() => send('👍')}>👍</button>
+    <button class="send like" type="button" aria-label="Send a thumbs up" on:click={() => sendSticker('like')}><Sticker name="like" size="2.25rem" /></button>
   {/if}
 </form>
 
@@ -504,6 +544,11 @@
     line-height: 1.15;
   }
 
+  .bubble.sticker-msg {
+    background: none;
+    padding: 0;
+  }
+
   .bubble.failed {
     opacity: 0.55;
   }
@@ -595,11 +640,6 @@
   .send svg {
     width: 1.4rem;
     height: 1.4rem;
-  }
-
-  .send.like {
-    font-size: 1.45rem;
-    line-height: 1;
   }
 
   .sr-only {

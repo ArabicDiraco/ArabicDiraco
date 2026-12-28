@@ -1,11 +1,11 @@
 /** Topics a member can show on their public profile. */
 export const interestOptions = [
-  { id: 'news', label: 'News', blurb: 'Reporting and analysis', href: '/news' },
-  { id: 'podcasts', label: 'Podcasts', blurb: 'Stories worth hearing', href: '/podcasts' },
-  { id: 'radio', label: 'Live radio', blurb: 'On air around the clock', href: '/radio' },
-  { id: 'tv', label: 'TV & video', blurb: 'Live and on demand', href: '/tv' },
-  { id: 'books', label: 'Books', blurb: 'The digital reading room', href: '/books' },
-  { id: 'audio', label: 'Audio', blurb: 'High-fidelity listening', href: '/audio' }
+  { id: 'news', label: 'News', blurb: 'Stories from here and elsewhere', href: '/news' },
+  { id: 'podcasts', label: 'Podcasts', blurb: 'Shows in English and Arabic', href: '/podcasts' },
+  { id: 'radio', label: 'Live radio', blurb: 'Stations to play all day', href: '/radio' },
+  { id: 'tv', label: 'TV & video', blurb: 'News channels, live', href: '/tv' },
+  { id: 'books', label: 'Books', blurb: 'Classics to read for free', href: '/books' },
+  { id: 'audio', label: 'Audio', blurb: 'Audiobooks and music', href: '/audio' }
 ] as const;
 
 export type InterestId = (typeof interestOptions)[number]['id'];

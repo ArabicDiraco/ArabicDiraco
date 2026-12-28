@@ -1,6 +1,5 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { createClient, type Client } from '@libsql/client';
+import type { Client } from '@libsql/client';
+import { lastingDb } from '../localDb';
 import { ensureSiteSchema, getTurso, isTursoConfigured } from '../turso';
 import { COIN_ID, STOCK_SYMBOL, type AssetKind, type WatchItem } from '$lib/markets/types';
 import { MarketError } from './cache';
@@ -9,7 +8,6 @@ import { MarketError } from './cache';
 
 const MAX_ITEMS = 100;
 
-let localClient: Client | null = null;
 let localSchemaReady: Promise<void> | null = null;
 
 export function watchlistAvailable(): boolean {
@@ -23,11 +21,7 @@ export function validAsset(kind: unknown, symbol: unknown): { kind: AssetKind; s
 }
 
 function getLocalClient(): Client {
-  if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  localClient = createClient({ url: `file:${dbPath}` });
-  return localClient;
+  return lastingDb('social.db', 'Your watchlist is not available right now. Please try again later.');
 }
 
 async function ensureLocalWatchlistSchema(): Promise<void> {

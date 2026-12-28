@@ -3,13 +3,14 @@
   import { playerStore } from '$lib/stores/player';
 
   export let user: any = null;
+  export let canLogIn = true;
 
   $: items = [
     { label: 'Home', href: '/', icon: 'home' },
     { label: 'News', href: '/news', icon: 'news' },
     { label: 'Radio', href: '/radio', icon: 'radio' },
     { label: 'Podcasts', href: '/podcasts', icon: 'podcast' },
-    { label: user ? 'Account' : 'Log in', href: user ? '/profile' : '/login', icon: 'person' }
+    user ? { label: 'Account', href: '/profile', icon: 'person' } : canLogIn ? { label: 'Log in', href: '/login', icon: 'person' } : { label: 'Saved', href: '/saved', icon: 'saved' }
   ];
 
   function isActive(href: string) {
@@ -49,8 +50,12 @@
               <rect x="9" y="2" width="6" height="12" rx="3" />
               <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8" />
             </svg>
+          {:else if item.icon === 'saved'}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
           {:else}
-            <img class="person" src="/icons/user.png" alt="" width="20" height="20" />
+            <img class="person" src="/icons/user.svg" alt="" width="20" height="20" />
           {/if}
         </span>
         <span class="label">{item.label}</span>
@@ -78,59 +83,77 @@
     bottom: calc(var(--player-height) + 12px + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Glass: the page shows through, blurred and a little more colourful, with a light edge on top. */
   .mini-dock-inner {
     pointer-events: auto;
     display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 8px 22px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 1px solid var(--ad-line);
-    border-radius: 0.75rem;
-    box-shadow: 0 8px 30px rgba(16, 18, 24, 0.14);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  :global(html.dark) .mini-dock-inner {
-    background: rgba(16, 38, 61, 0.94);
-    border-color: var(--line);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    align-items: stretch;
+    gap: 2px;
+    padding: 4px;
+    background: linear-gradient(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52));
+    border-radius: 999px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+      inset 0 1px 1px rgba(255, 255, 255, 0.95),
+      0 0 0 0.5px rgba(16, 18, 24, 0.1),
+      0 10px 32px rgba(16, 18, 24, 0.16);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
 
   .dock-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    min-width: 44px;
-    color: #8a96a3;
+    justify-content: center;
+    gap: 3px;
+    min-width: 66px;
+    min-height: 50px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    color: #43474f;
     font-size: 10px;
     font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.2s, transform 0.2s;
   }
 
   .dock-item:hover {
-    color: var(--ad-palm);
+    color: var(--ad-ink);
+  }
+
+  .dock-item:active {
+    transform: scale(0.94);
   }
 
   .dock-item.active {
-    color: var(--ad-navy);
+    background: rgba(18, 20, 23, 0.09);
+    color: var(--ad-ink);
     font-weight: 700;
-    transform: scale(1.05);
   }
 
-  :global(html.dark) .dock-item:hover {
-    color: #c5d0db;
+  .dock-item:focus-visible {
+    outline: 2px solid var(--ad-ink);
+    outline-offset: -2px;
   }
 
-  :global(html.dark) .dock-item.active {
-    color: #f4f7fa;
+  @media (prefers-reduced-transparency: reduce) {
+    .mini-dock-inner {
+      background: #ffffff;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock-item {
+      transition: none;
+    }
   }
 
   .icon svg {
-    width: 16px;
-    height: 16px;
-    stroke-width: 2;
+    display: block;
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.9;
   }
 
   /* the account picture */
@@ -142,10 +165,10 @@
   }
 
   /* small phones: five items must fit without touching the screen edges */
-  @media (max-width: 400px) {
-    .mini-dock-inner {
-      gap: 0.5rem;
-      padding: 8px 14px;
+  @media (max-width: 380px) {
+    .dock-item {
+      min-width: 58px;
+      padding-inline: 4px;
     }
   }
 
@@ -159,12 +182,8 @@
       bottom: calc(var(--player-height) + 16px);
     }
 
-    .mini-dock-inner {
-      gap: 1.75rem;
-      padding: 10px 28px;
-    }
-
     .dock-item {
+      min-width: 80px;
       font-size: 11px;
     }
 

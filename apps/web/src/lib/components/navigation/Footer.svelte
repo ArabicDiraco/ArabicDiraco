@@ -5,6 +5,7 @@
   export let narrow = false;
   /** Link groups shared by every DIRACO website (admin: Menu & footer); null until the API has answered. */
   export let navigation: PublicNavigation | null = null;
+  export let canLogIn = true;
   const year = new Date().getFullYear();
 
   // Used until the shared navigation has loaded; they match the groups the API starts with.
@@ -42,11 +43,18 @@
   ];
 
   const extraMoreLinks: PublicNavigationLink[] = [
-    { label: 'Overview', href: '/overview', external: false },
+    { label: 'Help', href: '/support', external: false },
+    { label: 'All sections', href: '/overview', external: false },
     { label: 'Invest', href: '/invest', external: false },
     { label: 'HomeNet', href: '/homenet', external: false },
     { label: 'Markets', href: '/markets', external: false },
-    { label: 'Meetings', href: '/meetings', external: false }
+    { label: 'Currencies and gold', href: '/markets/currencies', external: false },
+    { label: 'Online Banking', href: '/Banking', external: false },
+    { label: 'Meetings', href: '/meetings', external: false },
+    { label: 'iPhone app', href: '/app', external: false },
+    { label: 'Stickers', href: '/stickers', external: false },
+    { label: 'Settings', href: '/settings', external: false },
+    { label: 'Privacy', href: '/privacy', external: false }
   ];
 
   // The first group is the row on top; the others + More links follow "Become a member" and "Log in".
@@ -82,8 +90,10 @@
       <hr />
 
       <nav class="ad-footer-links" aria-label="More">
-        <a href="/register" data-sveltekit-reload>Become a member</a>
-        <a href="/login" data-sveltekit-reload>Log in</a>
+        {#if canLogIn}
+          <a href="/register" data-sveltekit-reload>Become a member</a>
+          <a href="/login" data-sveltekit-reload>Log in</a>
+        {/if}
         {#each restLinks as link}
           <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>{link.label}</a>
         {/each}

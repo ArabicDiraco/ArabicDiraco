@@ -9,12 +9,16 @@
  * message in either direction — that is the whole point (ADR-004).
  */
 import type { ChainId, FeePreference, TxIntent } from "../types.js";
-import type { ChainRegistry } from "./types.js";
+import type { ChainRegistry, DefiRequest } from "./types.js";
 import {
+  ApprovalNeededError,
   FeeLimitError,
   InsufficientFundsError,
   InvalidSeedPhraseError,
   NetworkUnavailableError,
+  NoSwapRouteError,
+  PriceMovedError,
+  TransactionFailedError,
   UnsupportedAssetError,
   UnsupportedChainError,
   VaultDecryptError,
@@ -38,6 +42,7 @@ export type WorkerRequest =
   | { id: number; kind: "signer.deriveAddress"; handle: number; chain: ChainId; index: number }
   | { id: number; kind: "signer.quoteSend"; handle: number; intent: TxIntent; accountIndex: number; feePreference?: FeePreference }
   | { id: number; kind: "signer.send"; handle: number; intent: TxIntent; accountIndex: number; feePreference?: FeePreference }
+  | { id: number; kind: "signer.defi"; handle: number; chain: ChainId; request: DefiRequest; accountIndex: number }
   | { id: number; kind: "signer.reencrypt"; handle: number; key: CryptoKey }
   | { id: number; kind: "signer.dispose"; handle: number }
   | { id: number; kind: "createBalanceReader"; chains: ChainRegistry }
@@ -136,6 +141,18 @@ export function rehydrateError({ name, message }: SerializedError): Error {
       break;
     case "FeeLimitError":
       err = new FeeLimitError();
+      break;
+    case "NoSwapRouteError":
+      err = new NoSwapRouteError();
+      break;
+    case "PriceMovedError":
+      err = new PriceMovedError();
+      break;
+    case "ApprovalNeededError":
+      err = new ApprovalNeededError();
+      break;
+    case "TransactionFailedError":
+      err = new TransactionFailedError();
       break;
     default:
       err = name.endsWith("Error") && message ? new WalletError(message) : new Error(message);

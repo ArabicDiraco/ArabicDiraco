@@ -5,68 +5,43 @@
   import AssetTable from '$components/markets/AssetTable.svelte';
   import AssetMark from '$components/markets/AssetMark.svelte';
   import Sparkline from '$components/markets/Sparkline.svelte';
-  import WatchButton from '$components/markets/WatchButton.svelte';
+  import { simInstruments } from '$lib/invest/simMarket';
+  import { deviceWatchlist } from '$lib/markets/deviceWatchlist';
+  import { amountText, convert, goldGram, ratesTime } from '$lib/markets/currencies';
   import { formatPercent, formatPrice, tradingDay, trend } from '$lib/markets/format';
+  import { practiceRow } from '$lib/markets/practiceRow';
+  import type { AssetRow } from '$lib/markets/types';
   import type { BrokerageInstrument } from '@arabicdiraco/sdk';
 
   export let data;
 
-  interface UnifiedAsset {
-    key: string;
-    kind: 'crypto' | 'stock';
-    watchId: string;
-    symbol: string;
-    name: string;
-    href: string;
-    image?: string;
-    price: number | null;
-    changePercent: number | null;
-    sector: string;
-    typeLabel: 'Crypto' | 'Stock' | 'ETF';
-    watched: boolean;
-    halted?: boolean;
-  }
-
   let query = '';
   let filter = 'all';
 
+  $: fx = data.rates
+    ? [
+        ...[
+          ['USD', '1 US dollar'],
+          ['EUR', '1 euro'],
+          ['GBP', '1 British pound']
+        ].map(([code, name]) => ({ name, price: amountText(convert(1, code, 'AED', data.rates!)) })),
+        ...([24, 22] as const).map((karat) => ({ name: `1 gram of gold, ${karat} karat`, price: amountText(goldGram(karat, 'AED', data.rates!)) }))
+      ]
+    : [];
+
+  /** The practice account is there without anything to open first. */
+  $: practising = data.signedIn || data.onDevice;
+  $: watchlist = data.user ? data.watchlist : $deviceWatchlist.rows;
   $: watchedSet = new Set(data.watchedKeys ?? []);
-  $: instruments = (data.instruments ?? []) as BrokerageInstrument[];
-  $: allCoins = data.allCoins ?? [];
+  let now = 0;
+  // Without an API the browser works out the same practice prices itself.
+  $: instruments = (data.onDevice && now ? simInstruments(now) : (data.instruments ?? [])) as BrokerageInstrument[];
+  $: stockAssets = instruments.map((i) => practiceRow(i, watchedSet));
+  $: cryptoAssets = (data.allCoins ?? []).map<AssetRow>((c) => ({ ...c, sector: 'Crypto', label: 'Coin' }));
 
-  $: stockAssets = instruments.map<UnifiedAsset>((i) => ({
-    key: `stock:${i.id}`,
-    kind: 'stock',
-    watchId: i.symbol,
-    symbol: i.symbol,
-    name: i.name,
-    href: `/invest/${i.symbol}`,
-    price: i.quote?.price ?? null,
-    changePercent: i.quote?.changePercent ?? null,
-    sector: i.sector ?? 'Equities',
-    typeLabel: i.kind === 'etf' ? 'ETF' : 'Stock',
-    watched: watchedSet.has(`stock:${i.symbol}`),
-    halted: i.status === 'halted'
-  }));
-
-  $: cryptoAssets = allCoins.map<UnifiedAsset>((c) => ({
-    key: `crypto:${c.id}`,
-    kind: 'crypto',
-    watchId: c.id,
-    symbol: c.ticker,
-    name: c.name,
-    href: c.href,
-    image: c.image ?? undefined,
-    price: c.price,
-    changePercent: c.changePercent,
-    sector: 'Crypto',
-    typeLabel: 'Crypto',
-    watched: c.watched
-  }));
-
-  // Combined unified market list: interleave top crypto and normal stocks/ETFs so both appear together in "All"
+  // By turns, so that "All" begins with both.
   $: unifiedAssets = (() => {
-    const out: UnifiedAsset[] = [];
+    const out: AssetRow[] = [];
     const max = Math.max(cryptoAssets.length, stockAssets.length);
     for (let idx = 0; idx < max; idx++) {
       if (idx < stockAssets.length) out.push(stockAssets[idx]);
@@ -76,6 +51,12 @@
   })();
 
   $: sectors = [...new Set(instruments.map((i) => i.sector).filter((s): s is string => !!s))].sort();
+  $: filters = [
+    { key: 'all', name: `All (${unifiedAssets.length})` },
+    { key: 'crypto', name: `Coins (${cryptoAssets.length})` },
+    { key: 'stocks', name: `Stocks and funds (${stockAssets.length})` },
+    ...sectors.map((s) => ({ key: s, name: s }))
+  ];
   $: needle = query.trim().toLowerCase();
 
   $: filteredAssets = unifiedAssets.filter((a) => {
@@ -85,15 +66,12 @@
       (filter === 'stocks' && a.kind === 'stock') ||
       (a.kind === 'stock' && a.sector === filter);
     const matchesQuery =
-      !needle ||
-      a.symbol.toLowerCase().includes(needle) ||
-      a.name.toLowerCase().includes(needle) ||
-      a.sector.toLowerCase().includes(needle) ||
-      a.typeLabel.toLowerCase().includes(needle);
+      !needle || `${a.ticker} ${a.name} ${a.sector} ${a.label}`.toLowerCase().includes(needle);
     return matchesFilter && matchesQuery;
   });
 
-  $: tickerItems = [...cryptoAssets.slice(0, 8), ...stockAssets.slice(0, 12)];
+  // Only real prices run along here; practice prices are always marked as such.
+  $: tickerItems = [...cryptoAssets.slice(0, 12), ...data.gainers, ...data.losers];
   $: pricedUnified = unifiedAssets.filter((a) => a.changePercent != null && !a.halted);
   $: risingToday = [...pricedUnified].sort((a, b) => (b.changePercent ?? 0) - (a.changePercent ?? 0)).slice(0, 4);
   $: fallingToday = [...pricedUnified].sort((a, b) => (a.changePercent ?? 0) - (b.changePercent ?? 0)).slice(0, 4);
@@ -105,7 +83,9 @@
   let timer: ReturnType<typeof setInterval> | undefined;
   onMount(() => {
     timer = setInterval(() => {
-      if (document.visibilityState === 'visible') invalidate('markets:invest');
+      if (document.visibilityState !== 'visible') return;
+      if (data.onDevice) now = Date.now();
+      else invalidate('markets:invest');
     }, 20_000);
   });
   onDestroy(() => clearInterval(timer));
@@ -119,7 +99,7 @@
       <p class="au-hero-small">Stocks and crypto</p>
       <h1 class="au-hero-big">Markets</h1>
     </div>
-    <a class="ad-btn ad-btn--auto acct" href="/invest/account">{data.signedIn ? 'Your practice account' : 'Open a practice account'}</a>
+    <a class="ad-btn ad-btn--auto acct" href="/invest/account">{practising ? 'Your practice account' : 'Open a practice account'}</a>
   </header>
 
   <!-- index funds -->
@@ -142,20 +122,20 @@
     </section>
   {/if}
 
-  <!-- watchlist (signed-in users only) -->
-  {#if data.user}
+  <!-- watchlist: a member's own, or what a visitor follows in this browser -->
+  {#if data.user || $deviceWatchlist.rows.length}
     <section class="au-section" aria-labelledby="wl-h">
       <div class="au-section-head">
         <h2 class="au-section-title" id="wl-h">Your watchlist</h2>
-        {#if data.watchlist.length}<a class="au-see-all" href="/markets/watchlist">See all</a>{/if}
+        {#if watchlist.length}<a class="au-see-all" href="/markets/watchlist">See all</a>{/if}
       </div>
-      {#if data.watchlist.length === 0}
+      {#if watchlist.length === 0}
         <div class="mk-empty">
           <strong>Your watchlist is empty</strong>
           Tap the star next to a stock or coin to follow it here.
         </div>
       {:else}
-        <AssetTable rows={data.watchlist.slice(0, 6)} caption="Your watchlist" />
+        <AssetTable rows={watchlist.slice(0, 6)} caption="Your watchlist" />
       {/if}
     </section>
   {/if}
@@ -207,20 +187,39 @@
     {/if}
   </section>
 
+  <!-- What the dirham is worth, and gold -->
+  {#if data.rates}
+    <section class="au-section" aria-labelledby="fx-h">
+      <div class="au-section-head">
+        <h2 class="au-section-title" id="fx-h">Currencies and gold</h2>
+        <a class="au-see-all" href="/markets/currencies">See all</a>
+      </div>
+      <a class="fx" href="/markets/currencies">
+        {#each fx as item (item.name)}
+          <span class="fx-item">
+            <span class="fx-name">{item.name}</span>
+            <strong>{item.price}</strong>
+            <span class="fx-cur">AED</span>
+          </span>
+        {/each}
+      </a>
+      <p class="mk-note">Rates of {ratesTime(data.rates.at)}. World market price of gold, {ratesTime(data.rates.goldAt)}.</p>
+    </section>
+  {/if}
+
   <!-- Unified Invest & Market (Crypto + Normal Market Stocks & ETFs in one) -->
   <section class="au-section" id="invest-market" aria-labelledby="inv-h">
     <div class="au-section-head">
       <div>
-        <h2 class="au-section-title" id="inv-h">Invest — Crypto &amp; Markets</h2>
-        {#if updated}<p class="mk-note upd">Practice stocks updated {time(updated)} · Live crypto from CoinGecko</p>{/if}
+        <h2 class="au-section-title" id="inv-h">Coins, stocks and funds</h2>
+        {#if updated}<p class="mk-note upd">Practice prices of {time(updated)}</p>{/if}
       </div>
-      <a class="au-see-all" href="/invest">Full practice page →</a>
+      <a class="au-see-all" href="/invest">Practise investing</a>
     </div>
 
     <p class="sim" role="note">
-      <strong>All markets in one place.</strong> Browse live crypto alongside practice stocks and ETFs. Practice stock
-      prices and orders are simulated with no real money involved; open any stock or ETF to try an order ticket, or any
-      coin to inspect live market data.
+      Coins have their real price, from CoinGecko. Stocks and funds marked <span class="mk-tag">Practice</span> have a
+      made-up price: you buy and sell them with practice money, to learn how it works.
     </p>
 
     {#if tickerItems.length}
@@ -228,10 +227,10 @@
         <div class="ticker-track">
           {#each [0, 1] as copy}
             <ul aria-hidden={copy === 1 ? 'true' : undefined}>
-              {#each tickerItems as item (item.key)}
+              {#each tickerItems as item (item.kind + item.id)}
                 <li>
                   <a href={item.href} tabindex={copy === 1 ? -1 : undefined}>
-                    <strong>{item.symbol}</strong>
+                    <strong>{item.ticker}</strong>
                     <span>{formatPrice(item.price)}</span>
                     <span class="mk-{trend(item.changePercent)}">{formatPercent(item.changePercent)}</span>
                   </a>
@@ -249,12 +248,12 @@
           <section aria-label={group.title}>
             <h3 class="inv-movers-title">{group.title}</h3>
             <ul>
-              {#each group.list as item (item.key)}
+              {#each group.list as item (item.kind + item.id)}
                 <li>
                   <a href={item.href}>
-                    <AssetMark kind={item.kind} symbol={item.symbol} image={item.image} size={32} />
+                    <AssetMark kind={item.kind} symbol={item.ticker} image={item.image} size={32} />
                     <span class="mv-name">
-                      <strong>{item.symbol} <small class="type-pill">{item.typeLabel}</small></strong>
+                      <strong>{item.ticker} <small class="mk-tag">{item.practice ? 'Practice' : item.label}</small></strong>
                       <span>{item.name}</span>
                     </span>
                     <span class="mv-num">
@@ -275,64 +274,23 @@
         class="search"
         type="search"
         bind:value={query}
-        placeholder="Search stocks, ETFs or crypto…"
-        aria-label="Search stocks, ETFs or crypto"
+        placeholder="Search a coin, stock or fund"
+        aria-label="Search a coin, stock or fund"
       />
-      <div class="chips" role="radiogroup" aria-label="Market category">
-        <button type="button" role="radio" aria-checked={filter === 'all'} on:click={() => (filter = 'all')}>All ({unifiedAssets.length})</button>
-        <button type="button" role="radio" aria-checked={filter === 'crypto'} on:click={() => (filter = 'crypto')}>Crypto ({cryptoAssets.length})</button>
-        <button type="button" role="radio" aria-checked={filter === 'stocks'} on:click={() => (filter = 'stocks')}>Stocks &amp; ETFs ({stockAssets.length})</button>
-        {#each sectors as s}
-          <button type="button" role="radio" aria-checked={filter === s} on:click={() => (filter = s)}>{s}</button>
+      <div class="ad-chips" role="group" aria-label="What to show">
+        {#each filters as f (f.key)}
+          <button type="button" class="ad-chip" class:active={filter === f.key} aria-pressed={filter === f.key} on:click={() => (filter = f.key)}>{f.name}</button>
         {/each}
       </div>
     </div>
 
     {#if !filteredAssets.length}
       <div class="mk-empty">
-        <strong>{unifiedAssets.length ? 'Nothing matches' : 'No market instruments available'}</strong>
-        {unifiedAssets.length ? 'Try another symbol, coin, name or sector.' : 'Instruments appear here once market data is available.'}
+        <strong>{unifiedAssets.length ? 'Nothing matches' : 'The prices are not available right now'}</strong>
+        {unifiedAssets.length ? 'Try another name, or choose All.' : 'Please try again in a few minutes.'}
       </div>
     {:else}
-      <div class="wrap">
-        <table class="mk-table">
-          <caption class="sr-only">Combined crypto, stocks and ETFs market table</caption>
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Price</th>
-              <th scope="col">Today / 24h</th>
-              <th scope="col" class="mk-hide-sm">Sector</th>
-              <th scope="col" class="mk-hide-sm">Market</th>
-              {#if data.user}<th scope="col" class="watch-col"><span class="sr-only">Watchlist</span></th>{/if}
-            </tr>
-          </thead>
-          <tbody>
-            {#each filteredAssets as item (item.key)}
-              <tr>
-                <td>
-                  <a class="mk-asset" href={item.href}>
-                    <AssetMark kind={item.kind} symbol={item.symbol} image={item.image} size={36} />
-                    <span class="mk-asset-text">
-                      <strong>{item.symbol}{#if item.halted} <span class="halt">Halted</span>{/if}</strong>
-                      <span>{item.name}</span>
-                    </span>
-                  </a>
-                </td>
-                <td class="mk-num-strong">{formatPrice(item.price)}</td>
-                <td class="mk-{trend(item.changePercent)}">{formatPercent(item.changePercent)}</td>
-                <td class="mk-hide-sm muted">{item.sector}</td>
-                <td class="mk-hide-sm muted">{item.typeLabel}</td>
-                {#if data.user}
-                  <td class="watch-col">
-                    <WatchButton kind={item.kind} symbol={item.watchId} name={item.name} watched={item.watched} compact />
-                  </td>
-                {/if}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
+      <AssetTable rows={filteredAssets} caption="Coins with their real price, and practice stocks and funds" columns={['sector', 'kind']} />
     {/if}
   </section>
 
@@ -342,11 +300,15 @@
     <ol>
       <li><strong>Practice money</strong><span>A practice account holds simulated US dollars. It is not a bank or brokerage account, and nothing in it can be paid out.</span></li>
       <li><strong>Real order types</strong><span>Market, limit, stop and stop-limit orders, with fees and limits, behave as they would at a broker, so you can learn how they work.</span></li>
-      <li><strong>Every move recorded</strong><span>Cash and shares come from a double-entry ledger, the same way a real brokerage keeps client money.</span></li>
+      {#if data.onDevice}
+        <li><strong>No account needed</strong><span>You start with $10,000 of practice money. What you buy and sell stays in this browser; nobody else can see it.</span></li>
+      {:else}
+        <li><strong>Every move recorded</strong><span>Cash and shares come from a double-entry ledger, the same way a real brokerage keeps client money.</span></li>
+      {/if}
     </ol>
     <p class="soon">
-      {data.signedIn ? 'Your practice account shows your practice money, holdings and orders.' : 'Sign in with AUTHENTIC to open a practice account.'}
-      <a href="/invest/account">{data.signedIn ? 'Go to your practice account' : 'Get started'}</a>
+      {practising ? 'Your practice account shows your practice money, holdings and orders.' : 'Sign in with your DIRACO account to open a practice account.'}
+      <a href="/invest/account">{practising ? 'Go to your practice account' : 'Get started'}</a>
     </p>
   </section>
 
@@ -357,11 +319,6 @@
   .acct {
     flex: none;
     align-self: center;
-  }
-
-  .watch-col {
-    width: 3rem;
-    text-align: right;
   }
 
   .indices {
@@ -486,7 +443,50 @@
     color: var(--ad-muted);
   }
 
-  /* Unified Invest & Markets section */
+  .fx {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    background: var(--ad-band);
+    color: var(--ad-text);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fx:hover {
+    background: var(--ad-fill-hover);
+  }
+
+  .fx-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: space-between;
+    gap: 0.25rem 0.375rem;
+  }
+
+  .fx-name {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--ad-muted);
+  }
+
+  .fx-item strong {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--ad-navy);
+  }
+
+  .fx-cur {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ad-muted);
+  }
+
+  /* Coins and practice stocks together */
   .upd {
     margin: 0.25rem 0 0;
   }
@@ -610,16 +610,6 @@
     font-size: 0.95rem;
   }
 
-  .type-pill {
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    background: var(--ad-fill);
-    color: var(--ad-muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
   .mv-name span {
     font-size: 0.8125rem;
     color: var(--ad-muted);
@@ -661,59 +651,6 @@
   .search:focus-visible {
     outline: 2px solid var(--ad-sky);
     outline-offset: 1px;
-  }
-
-  .chips {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 0.125rem;
-  }
-
-  .chips::-webkit-scrollbar {
-    display: none;
-  }
-
-  .chips button {
-    flex: none;
-    height: 2.25rem;
-    padding: 0 0.95rem;
-    border: 0;
-    border-radius: 999px;
-    background: var(--ad-fill);
-    color: var(--ad-ink);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .chips button:hover {
-    background: var(--ad-fill-hover);
-  }
-
-  .chips button[aria-checked='true'] {
-    background: var(--ad-navy);
-    color: #ffffff;
-  }
-
-  .wrap {
-    overflow-x: auto;
-  }
-
-  .muted {
-    color: var(--ad-muted);
-  }
-
-  .halt {
-    margin-left: 0.25rem;
-    padding: 0.05rem 0.45rem;
-    border-radius: 999px;
-    background: var(--ad-band);
-    color: var(--ad-muted);
-    font-size: 0.75rem;
-    font-weight: 600;
   }
 
   .how ol {
@@ -809,6 +746,33 @@
     .inv-movers,
     .how ol {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fx {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-inline: calc(-1 * var(--gutter));
+      padding: 0.25rem var(--gutter);
+      border-radius: 0;
+    }
+
+    .fx-item {
+      flex-wrap: nowrap;
+      padding: 0.75rem 0;
+    }
+
+    .fx-item + .fx-item {
+      border-top: 1px solid var(--ad-line);
+    }
+
+    .fx-name {
+      flex: 1;
+      font-size: 0.9375rem;
+      color: var(--ad-text);
+    }
+
+    .fx-item strong {
+      font-size: 1.0625rem;
     }
   }
 </style>

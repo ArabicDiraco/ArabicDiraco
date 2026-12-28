@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { cached } from './markets/cache';
 import type {
   HomeNetAgent,
   HomeNetLead,
@@ -8,8 +9,8 @@ import type {
 } from './homenetStore';
 
 /**
- * Fetches live HomeNet real-estate data directly from the standalone HomeNet site
- * (homenet.ae in production, http://localhost:3005 in local development).
+ * Homes, advisors and news from the separate HomeNet site (`apps/homenet`), at the address in HOMENET_API_URL or
+ * PUBLIC_HOMENET_URL. Without one a public website asks nobody: it would show whatever is at a guessed address.
  */
 
 function readEnv(name: string): string {
@@ -21,7 +22,7 @@ export function homenetApiOrigin(): string {
   if (configured) {
     return configured.replace(/\/api\/homenet\/?$/i, '').replace(/\/+$/, '');
   }
-  return process.env.NODE_ENV === 'production' ? 'https://homenet.ae' : 'http://localhost:3005';
+  return process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3005';
 }
 
 export function homenetPublicOrigin(): string {
@@ -80,8 +81,11 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T | null>
   }
 }
 
+/** An answer counts for a minute, and so does no answer: a page must not wait for HomeNet on every visit. */
+const read = <T>(path: string) => cached<T | null>(`homenet:${path}`, 60_000, () => fetchJson<T>(path));
+
 export async function fetchRemoteAgents(): Promise<HomeNetAgent[] | null> {
-  const data = await fetchJson<{ items?: HomeNetAgent[] }>('/api/homenet/agents');
+  const data = await read<{ items?: HomeNetAgent[] }>('/api/homenet/agents');
   if (!data || !Array.isArray(data.items)) return null;
   return data.items.map(normalizeAgent);
 }
@@ -97,7 +101,7 @@ export async function fetchRemoteProperties(filter: PropertyFilter = {}): Promis
   if (filter.minBeds != null && Number.isFinite(filter.minBeds)) params.set('minBeds', String(filter.minBeds));
   if (filter.featuredOnly) params.set('featured', '1');
   const qs = params.toString();
-  const data = await fetchJson<{ items?: HomeNetProperty[] }>(`/api/homenet/properties${qs ? `?${qs}` : ''}`);
+  const data = await read<{ items?: HomeNetProperty[] }>(`/api/homenet/properties${qs ? `?${qs}` : ''}`);
   if (!data || !Array.isArray(data.items)) return null;
   return data.items.map(normalizeProperty);
 }
@@ -120,7 +124,7 @@ export async function fetchRemotePropertyById(idOrSlug: string): Promise<HomeNet
 }
 
 export async function fetchRemoteNews(): Promise<HomeNetNewsItem[] | null> {
-  const data = await fetchJson<{ items?: HomeNetNewsItem[] }>('/api/homenet/news');
+  const data = await read<{ items?: HomeNetNewsItem[] }>('/api/homenet/news');
   if (!data || !Array.isArray(data.items)) return null;
   return data.items.map(normalizeNews);
 }

@@ -1,8 +1,13 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { readJson } from '$lib/server/chatHttp';
+import { practiceInstruments } from '$lib/server/invest/practice';
 import { MarketError } from '$lib/server/markets/cache';
+import { watchlistRows } from '$lib/server/markets/rows';
+import { stocksAvailable } from '$lib/server/markets/stocks';
 import { addToWatchlist, getWatchlist, removeFromWatchlist, validAsset } from '$lib/server/markets/watchlist';
+
+const MAX_ITEMS = 100;
 
 function signedIn(locals: App.Locals) {
   if (!locals.user) throw error(401, 'Log in to use your watchlist.');
@@ -18,7 +23,23 @@ async function respond(fn: () => Promise<unknown>) {
   }
 }
 
-export const GET: RequestHandler = async ({ locals }) => {
+/**
+ * A member's watchlist; or, with `?items=crypto:bitcoin,stock:AAPL`, today's prices of the stocks and coins that a
+ * visitor without an account follows in their own browser.
+ */
+export const GET: RequestHandler = async ({ locals, url }) => {
+  const asked = url.searchParams.get('items');
+  if (asked !== null) {
+    const items = asked
+      .split(',')
+      .slice(0, MAX_ITEMS)
+      .map((item) => validAsset(item.slice(0, item.indexOf(':')), item.slice(item.indexOf(':') + 1)))
+      .filter((a) => a !== null)
+      .map((a) => ({ ...a, name: a.symbol, addedAt: '' }));
+    const practice = stocksAvailable() ? [] : await practiceInstruments(locals.arabicdiraco).catch(() => []);
+    const rows = (await watchlistRows(items, practice)).filter((r) => r.price !== null);
+    return json({ rows }, { headers: { 'cache-control': 'public, max-age=60' } });
+  }
   const user = signedIn(locals);
   return respond(async () => ({ items: await getWatchlist(user.id) }));
 };

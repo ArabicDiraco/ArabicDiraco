@@ -259,6 +259,11 @@ public class BankCard : BaseEntity
     public long? MonthlyLimitMinor { get; set; }
     public bool OnlinePayments { get; set; } = true;
     public bool Contactless { get; set; } = true;
+    /// <summary>
+    /// What the front looks like, as the card maker writes it (packages/card-studio): pattern, four colours, variation,
+    /// finish, background and sticker. Null is the standard white card. The name isn't in it: that is <see cref="HolderName"/>.
+    /// </summary>
+    public string? Design { get; set; }
     public Guid Version { get; set; } = Guid.NewGuid();
 }
 

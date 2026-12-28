@@ -771,12 +771,13 @@ public sealed partial class BankingService
         if (holder is null) errors.AddOnce("holderUserId", "The cardholder must be an authorised user.");
         if (await _db.BankCards.CountAsync(c => c.CustomerId == m.Customer.Id && c.Status != BankCardStatuses.Cancelled, ct) >= 20)
             errors.AddOnce("form", "A customer can have up to 20 cards.");
+        var design = ReadDesign(input.Design, errors);
         if (errors.Count > 0) throw CmsException.Invalid("Check the card.", errors);
         var card = new BankCard
         {
             CustomerId = m.Customer.Id, AccountId = account!.Id, HolderUserId = holder!.Id,
             HolderName = CmsText.Truncate(m.Customer.Type == BankCustomerTypes.Personal ? m.Customer.LegalName : holder.DisplayName, 26).ToUpperInvariant(),
-            Form = form
+            Form = form, Design = design
         };
         var issued = await _cards.IssueAsync(new CardIssueRequest(card.Id, card.HolderName, form, account.Currency), ct);
         card.Provider = issued.Provider;
@@ -823,6 +824,41 @@ public sealed partial class BankingService
         await _db.SaveChangesAsync(ct);
         var account = await _db.BankAccounts.AsNoTracking().FirstAsync(a => a.Id == card.AccountId, ct);
         return ToDto(card, account);
+    }
+
+    /// <summary>
+    /// Another look for a card. The holder may change it, and owners and admins. A physical card is printed when it is
+    /// ordered, so it keeps the look it got then.
+    /// </summary>
+    public async Task<BankCardDto> CardDesignAsync(string reference, Guid id, BankCardDesignInput input, CancellationToken ct)
+    {
+        var m = await MemberAsync(reference, ct);
+        var card = await _db.BankCards.FirstOrDefaultAsync(c => c.Id == id && c.CustomerId == m.Customer.Id && c.Status != BankCardStatuses.Cancelled, ct)
+            ?? throw CmsException.NotFound("The card");
+        if (card.HolderUserId != m.Member.UserId && !BankMemberRoles.CanManageCards(m.Member.Role)) throw CmsException.NotFound("The card");
+        if (card.Form == "physical")
+            throw CmsException.Conflict("CARD_PRINTED", "A physical card is printed when you order it. Order a new one for another look.");
+        var errors = new CmsValidationErrors();
+        var design = ReadDesign(input.Design, errors);
+        if (errors.Count > 0) throw CmsException.Invalid("Check the design.", errors);
+        if (design != card.Design)
+        {
+            CmsAudit.Add(_db, _access.Context, "banking.card.design", "bank-card", card.Id.ToString(), new { m.Customer.Reference, card.Last4 },
+                before: new { design = card.Design }, after: new { design });
+            card.Design = design;
+            card.Version = Guid.NewGuid();
+            await _db.SaveChangesAsync(ct);
+        }
+        var account = await _db.BankAccounts.AsNoTracking().FirstAsync(a => a.Id == card.AccountId, ct);
+        return ToDto(card, account);
+    }
+
+    private static string? ReadDesign(string? text, CmsValidationErrors errors)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var design = text.Trim();
+        if (!BankCardDesigns.IsValid(design)) errors.AddOnce("design", "This design can't be read. Please make it again.");
+        return design;
     }
 
     public async Task<BankCardDto> CardLimitsAsync(string reference, Guid id, BankCardLimitsInput input, CancellationToken ct)
@@ -1016,7 +1052,7 @@ public sealed partial class BankingService
 
     internal static BankCardDto ToDto(BankCard c, BankAccount a) => new(c.Id, c.AccountId, a.Number, c.HolderName, c.Form, c.Brand, c.Last4,
         $"{c.ExpiryMonth:00}/{c.ExpiryYear % 100:00}", c.Status, c.DailyLimitMinor is { } d ? BankMoney.Format(d, a.Currency) : null,
-        c.MonthlyLimitMinor is { } m ? BankMoney.Format(m, a.Currency) : null, c.OnlinePayments, c.Contactless, a.Currency, c.CreatedAtUtc);
+        c.MonthlyLimitMinor is { } m ? BankMoney.Format(m, a.Currency) : null, c.OnlinePayments, c.Contactless, a.Currency, c.CreatedAtUtc, c.Design);
 
     private async Task<BankTransferDto> ToDtoAsync(BankTransfer t, Membership m, bool withHistory, CancellationToken ct) =>
         await TransferDtoAsync(_db, t, withHistory,

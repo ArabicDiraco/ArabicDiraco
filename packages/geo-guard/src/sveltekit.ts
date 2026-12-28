@@ -5,6 +5,8 @@ export interface GeoGuardOptions {
   siteName: string;
   extraRegisterPaths?: string[];
   extraBypassPaths?: string[];
+  /** The visitor's country as the hosting company knows it (null: it can't tell). Leave out when the host has no such thing. */
+  hostCountry?: string | null;
 }
 
 const STATIC_EXT = /\.(?:css|js|mjs|map|svg|png|jpe?g|webp|gif|ico|woff2?|ttf|mp4|webm|webmanifest|txt|xml)$/i;
@@ -197,7 +199,8 @@ export async function checkGeoAccess(
 
   const detected = await detectVisitorCountry(event.request.headers, event.url, {
     fallbackIp,
-    defaultCountry: config.primaryCountry
+    defaultCountry: config.primaryCountry,
+    hostCountry: options.hostCountry
   });
 
   const decision = evaluateGeoPolicy(detected.country, pathname, event.request.method, config);

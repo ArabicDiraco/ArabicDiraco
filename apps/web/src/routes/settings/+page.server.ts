@@ -1,13 +1,12 @@
-import { redirect, fail } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import type { DeviceSession } from '@arabicdiraco/sdk';
 import type { Actions, PageServerLoad } from './$types';
 import { getSitePreferences, revokeOtherSessions, updateSitePreferences } from '$lib/server/appSession';
 import { accountUrl } from '$lib/server/centralAuth';
 
 export const load: PageServerLoad = async ({ locals }) => {
-  if (!locals.user) {
-    throw redirect(303, '/login?redirectTo=/settings');
-  }
+  // Without an account there is only what the browser keeps.
+  if (!locals.user) return { user: null, preferences: null, devices: [] as DeviceSession[], accountUrl: null };
 
   const preferences = await getSitePreferences(locals.user.id).catch(() => ({
     autoplayMedia: true,

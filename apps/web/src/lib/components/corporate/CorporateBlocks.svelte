@@ -29,6 +29,9 @@
   }
 
   $: visible = sections.filter(isVisible);
+
+  /** Where people write to us as long as the company has no address or phone number on its site. */
+  const WRITE = '/support?about=work#write';
 </script>
 
 {#each visible as block}
@@ -83,17 +86,19 @@
           {#each block.items ?? [] as item}
             {@const email = block.type === 'contacts' ? item.email || site?.contactEmail : null}
             {@const phone = block.type === 'contacts' ? item.phone || site?.contactPhone : null}
+            {@const href = item.href || (block.type === 'contacts' && !email && !phone ? WRITE : null)}
             <li>
               <svelte:element
-                this={item.href ? 'a' : 'article'}
+                this={href ? 'a' : 'article'}
                 class="ad-card co-tile"
-                href={item.href || undefined}
-                rel={isExternal(item.href) ? 'noopener' : undefined}
-                target={isExternal(item.href) ? '_blank' : undefined}
+                href={href || undefined}
+                rel={isExternal(href) ? 'noopener' : undefined}
+                target={isExternal(href) ? '_blank' : undefined}
               >
                 <span class="co-tile-icon"><CorporateIcon name={item.icon || (block.type === 'contacts' ? 'mail' : 'globe')} /></span>
                 {#if item.title}<h3>{item.title}</h3>{/if}
                 {#if item.text}<p>{item.text}</p>{/if}
+                {#if href === WRITE}<span class="co-write">Write to us</span>{/if}
                 {#if email || phone}
                   <span class="co-contact-lines">
                     {#if email}<a href="mailto:{email}">{email}</a>{/if}
@@ -120,8 +125,9 @@
             {#if site.contactEmail}<dt>Email</dt><dd><a href="mailto:{site.contactEmail}">{site.contactEmail}</a></dd>{/if}
             {#if site.contactPhone}<dt>Phone</dt><dd><a href="tel:{site.contactPhone.replace(/[^+\d]/g, '')}">{site.contactPhone}</a></dd>{/if}
           </dl>
-        {:else if block.emptyText}
-          <p class="co-empty">{block.emptyText}</p>
+        {:else}
+          <p class="co-intro co-form">Write to us with the form on our help page. You get a number for your message straight away, and our answer by email.</p>
+          <a class="ad-btn ad-btn--auto" href={WRITE}>Write to us</a>
         {/if}
       {/if}
     </section>
@@ -129,6 +135,18 @@
 {/each}
 
 <style>
+  .co-write {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ad-palm);
+  }
+
+  .co-form {
+    margin-top: 0;
+  }
+
   .co-intro {
     max-width: 44rem;
     margin: -0.5rem 0 1.25rem;

@@ -1,117 +1,81 @@
 <script lang="ts">
+  import { page } from '$app/stores';
+  import Sticker from './Sticker.svelte';
+
   export let statusCode: number = 500;
   export let title: string = 'Something went wrong';
-  export let message: string = 'We were unable to load the requested content. Please try again.';
+  export let message: string = 'We could not load this page. Please try again.';
   export let requestId: string | undefined = undefined;
   export let onRetry: (() => void) | undefined = undefined;
+
+  $: tell = `/support?about=site&from=${encodeURIComponent($page.url.pathname)}#write`;
 </script>
 
-<div class="error-card" role="alert">
-  <div class="status-badge">HTTP {statusCode}</div>
-  <h2 class="title">{title}</h2>
+<div class="error-state" role="alert">
+  <Sticker name={statusCode === 404 ? 'lost' : 'unplugged'} size="11rem" />
+  <p class="ad-kicker">Error {statusCode}</p>
+  <h1 class="ad-title">{title}</h1>
   <p class="message">{message}</p>
 
   {#if requestId}
-    <div class="request-id">
-      <span>Reference ID:</span> <code>{requestId}</code>
-    </div>
+    <p class="request-id">Reference: <code>{requestId}</code></p>
   {/if}
 
   <div class="actions">
     {#if onRetry}
-      <button class="retry-btn" on:click={onRetry}>Try Again</button>
+      <button type="button" class="ad-btn ad-btn--auto" on:click={onRetry}>Try again</button>
+      <a href="/" class="ad-btn ad-btn--auto ad-btn--outline">Go to the home page</a>
+    {:else}
+      <a href="/" class="ad-btn ad-btn--auto">Go to the home page</a>
+      <a href="/overview" class="ad-btn ad-btn--auto ad-btn--outline">See all sections</a>
     {/if}
-    <a href="/" class="home-btn">Return to Home</a>
   </div>
+  <p class="tell">Did a link on our website bring you here? <a href={tell}>Tell us</a></p>
 </div>
 
 <style>
-  .error-card {
+  .error-state {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    max-width: 34rem;
+    margin: 0 auto;
     text-align: center;
-    padding: 3rem 1.5rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    max-width: 540px;
-    margin: 2rem auto;
   }
 
-  .status-badge {
-    display: inline-block;
-    padding: 0.25rem 0.75rem;
-    border-radius: var(--radius-md);
-    background: var(--danger-subtle);
-    color: var(--danger);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    margin-bottom: 1rem;
-  }
-
-  .title {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 0.5rem;
+  .ad-kicker {
+    margin-top: 1rem;
   }
 
   .message {
-    font-size: 0.9375rem;
-    color: var(--text-secondary);
+    margin-top: 0.5rem;
+    font-size: 1rem;
     line-height: 1.5;
-    margin-bottom: 1.25rem;
+    color: var(--ad-muted);
   }
 
   .request-id {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    background: var(--bg-secondary);
-    padding: 0.35rem 0.75rem;
-    border-radius: var(--radius-sm);
-    margin-bottom: 1.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--ad-muted);
   }
 
-  .request-id code {
-    font-family: var(--font-mono);
-    color: var(--text-primary);
+  .tell {
+    margin-top: 1.75rem;
+    font-size: 0.9375rem;
+    color: var(--ad-muted);
+  }
+
+  .tell a {
+    color: var(--ad-palm);
+    font-weight: 600;
   }
 
   .actions {
     display: flex;
-    gap: 0.75rem;
     flex-wrap: wrap;
     justify-content: center;
-  }
-
-  .retry-btn {
-    padding: 0.5rem 1.25rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--accent);
-    color: #FFFFFF;
-    border-radius: var(--radius-md);
-    transition: background 0.15s ease;
-  }
-
-  .retry-btn:hover {
-    background: var(--accent-hover);
-  }
-
-  .home-btn {
-    padding: 0.5rem 1.25rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    border-radius: var(--radius-md);
-    transition: background 0.15s ease;
-  }
-
-  .home-btn:hover {
-    background: var(--border-color);
+    gap: 0.75rem;
+    margin-top: 1.5rem;
   }
 </style>

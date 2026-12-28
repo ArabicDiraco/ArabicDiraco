@@ -7,6 +7,8 @@
   import PriceChart from '$components/markets/PriceChart.svelte';
   import CandleChart from '$components/invest/CandleChart.svelte';
   import OrderTicket from '$components/invest/OrderTicket.svelte';
+  import PracticeTicket from '$components/invest/PracticeTicket.svelte';
+  import { simDetail } from '$lib/invest/simMarket';
   import { formatChange, formatCompact, formatPercent, formatPrice, trend } from '$lib/markets/format';
   import type { BrokerageInstrumentDetail } from '@arabicdiraco/sdk';
 
@@ -22,7 +24,10 @@
   let range: (typeof RANGES)[number] = RANGES[1];
   let style: 'candles' | 'line' = 'candles';
 
-  $: detail = data.detail as BrokerageInstrumentDetail;
+  $: onDevice = data.access.state === 'device';
+  let now = 0;
+  // Without an API the browser works out the same prices itself.
+  $: detail = ((onDevice && now && simDetail(data.symbol, now)) || data.detail) as BrokerageInstrumentDetail;
   $: i = detail.instrument;
   $: q = i.quote;
   $: bars = detail.bars.slice(-range.days);
@@ -37,7 +42,9 @@
   let timer: ReturnType<typeof setInterval> | undefined;
   onMount(() => {
     timer = setInterval(() => {
-      if (document.visibilityState === 'visible') invalidate('invest:instrument');
+      if (document.visibilityState !== 'visible') return;
+      if (onDevice) now = Date.now();
+      else invalidate('invest:instrument');
     }, 20_000);
   });
   onDestroy(() => clearInterval(timer));
@@ -46,7 +53,7 @@
 <SeoHead title="{i.name} ({i.symbol}) — Practice investing — Arabic Diraco" description="Simulated practice price and chart of {i.name} ({i.symbol}). No real money is involved." />
 
 <div class="au-page">
-  <a class="back" href="/invest">← Practice market</a>
+  <a class="ad-back" href="/invest">Practice market</a>
 
   <header class="head">
     <AssetMark kind="stock" symbol={i.symbol} size={56} />
@@ -102,15 +109,18 @@
     </div>
 
     <aside class="side">
-      <OrderTicket
-        instrument={i}
-        signedIn={data.signedIn}
-        diracoBank={data.diracoBank}
-        diracoPayUrl={data.diracoPayUrl}
-        appOrders={data.appOrders}
-        orderKey={data.orderKey}
-        {form}
-      />
+      {#if onDevice}<PracticeTicket instrument={i} />{/if}
+      {#if data.signedIn || (!onDevice && data.canLogIn)}
+        <OrderTicket
+          instrument={i}
+          signedIn={data.signedIn}
+          diracoBank={data.diracoBank}
+          diracoPayUrl={data.diracoPayUrl}
+          appOrders={data.appOrders}
+          orderKey={data.orderKey}
+          {form}
+        />
+      {/if}
     </aside>
   </div>
 
@@ -147,19 +157,6 @@
 </div>
 
 <style>
-  .back {
-    display: inline-block;
-    margin-bottom: 1rem;
-    color: var(--ad-muted);
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  .back:hover {
-    color: var(--ad-navy);
-  }
-
   .head {
     display: flex;
     align-items: center;
@@ -244,6 +241,8 @@
   }
 
   .side {
+    display: grid;
+    gap: 1.25rem;
     position: sticky;
     top: 5.5rem;
     margin-top: 1.5rem;
@@ -384,7 +383,12 @@
 
   @media (max-width: 520px) {
     .head {
+      flex-wrap: wrap;
       gap: 0.75rem;
+    }
+
+    .head-act {
+      flex-basis: 100%;
     }
   }
 </style>

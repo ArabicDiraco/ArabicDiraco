@@ -1,7 +1,5 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { createClient, type Client } from '@libsql/client';
-import { isTursoConfigured, getTurso } from './turso';
+import type { Client } from '@libsql/client';
+import { lastingDb } from './localDb';
 
 /**
  * Real persistent storage for content likes, saves (bookmarks), and shares.
@@ -12,16 +10,10 @@ import { isTursoConfigured, getTurso } from './turso';
 
 const VALID_TYPES = new Set(['Article', 'Podcast', 'PodcastEpisode', 'Audio', 'AudioTrack', 'Book', 'RadioStation']);
 
-let localClient: Client | null = null;
 let schemaReady: Promise<void> | null = null;
 
-function socialDb(): Client {
-  if (isTursoConfigured()) return getTurso();
-  if (localClient) return localClient;
-  const dbPath = resolve(process.cwd(), '.data', 'social.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  localClient = createClient({ url: `file:${dbPath}` });
-  return localClient;
+export function socialDb(): Client {
+  return lastingDb('social.db', 'Likes and saved items are not available right now. Please try again later.');
 }
 
 async function ensureSocialSchema(): Promise<void> {
@@ -174,6 +166,33 @@ export interface SaveMetadata {
   author?: string;
 }
 
+/** Saves or removes, whatever the state was. */
+export async function setSaved(contentType: string, contentId: string, userId: string, saved: boolean, meta?: SaveMetadata): Promise<void> {
+  await ensureSocialSchema();
+  const db = socialDb();
+  if (!saved) {
+    await db.execute({
+      sql: 'DELETE FROM site_saves WHERE content_type = ? AND content_id = ? AND user_id = ?',
+      args: [contentType, contentId, userId]
+    });
+    return;
+  }
+  await db.execute({
+    sql: `INSERT OR REPLACE INTO site_saves (id, content_type, content_id, user_id, title, slug, author, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      crypto.randomUUID(),
+      contentType,
+      contentId,
+      userId,
+      (meta?.title ?? '').slice(0, 240),
+      (meta?.slug ?? '').slice(0, 240),
+      (meta?.author ?? '').slice(0, 120),
+      new Date().toISOString()
+    ]
+  });
+}
+
 export async function toggleSave(
   contentType: string,
   contentId: string,
@@ -196,20 +215,7 @@ export async function toggleSave(
     return { isSaved: false };
   }
 
-  await db.execute({
-    sql: `INSERT OR REPLACE INTO site_saves (id, content_type, content_id, user_id, title, slug, author, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [
-      crypto.randomUUID(),
-      contentType,
-      contentId,
-      userId,
-      (meta?.title ?? '').slice(0, 240),
-      (meta?.slug ?? '').slice(0, 240),
-      (meta?.author ?? '').slice(0, 120),
-      new Date().toISOString()
-    ]
-  });
+  await setSaved(contentType, contentId, userId, true, meta);
   return { isSaved: true };
 }
 

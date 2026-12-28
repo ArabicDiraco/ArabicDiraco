@@ -1,12 +1,10 @@
-import { redirect } from '@sveltejs/kit';
 import type { SavedItem, UserHistoryItem, UserSubscription } from '@arabicdiraco/sdk';
 import type { PageServerLoad } from './$types';
 import { ensureProfile, profilesAvailable } from '$lib/server/siteProfile';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
-  if (!locals.user) {
-    throw redirect(303, '/login?redirectTo=/profile');
-  }
+  // Without an account the profile is in the visitor's own browser, and the page fills itself in.
+  if (!locals.user) return { member: null };
 
   const api = locals.arabicdiraco;
   const [saved, history, subscription, profile] = await Promise.all([
@@ -17,12 +15,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   ]);
 
   return {
-    user: locals.user,
-    profile,
-    saved: saved.items,
-    savedCount: saved.totalCount,
-    history: history.items,
-    subscription,
-    justSaved: url.searchParams.get('saved') === '1'
+    member: {
+      user: locals.user,
+      profile,
+      saved: saved.items,
+      savedCount: saved.totalCount,
+      history: history.items,
+      subscription,
+      justSaved: url.searchParams.get('saved') === '1'
+    }
   };
 };

@@ -1,60 +1,44 @@
 <script lang="ts">
+  import { page } from '$app/stores';
   import SeoHead from '$components/common/SeoHead.svelte';
   import FollowButton from '$components/social/FollowButton.svelte';
+  import SaveButton from '$components/social/SaveButton.svelte';
+  import ShareButton from '$components/social/ShareButton.svelte';
   import EmptyState from '$components/common/EmptyState.svelte';
   import CoverArt from '$components/audio/CoverArt.svelte';
-  import PlayerPanel from '$components/audio/PlayerPanel.svelte';
-  import { playbackController, playerStore, type PlayableTrack } from '$lib/stores/player';
-  import type { PodcastEpisode } from '@arabicdiraco/sdk';
+  import PlayRow from '$components/audio/PlayRow.svelte';
+  import { count, episodeCover, episodeHref, episodeTrack, howLong, shortDay, showAuthor, showCover, showHref } from '$lib/listen';
+  import { playbackController, playerStore } from '$lib/stores/player';
 
   export let data;
 
   $: podcast = data.podcast;
-  $: host = podcast.authorName || podcast.creator?.displayName || 'Arabic Diraco Creator';
+  $: author = showAuthor(podcast);
+  $: episodes = data.episodes;
+  $: queue = episodes.map((e) => episodeTrack(e, podcast));
+  $: newest = data.page === 1 ? queue[0] : undefined;
+  $: current = !!newest && $playerStore.currentTrack?.id === newest.id;
+  $: on = current && $playerStore.isPlaying;
   $: schema = {
     '@context': 'https://schema.org',
     '@type': 'PodcastSeries',
-    'name': podcast.title,
-    'description': podcast.description,
-    'url': `https://diraco.com/podcasts/${podcast.slug}`,
-    'image': podcast.coverImageUrl,
-    'author': { '@type': 'Person', 'name': host }
+    name: podcast.title,
+    description: podcast.description,
+    url: `${$page.data.siteOrigin}${showHref(podcast)}`,
+    image: podcast.coverImageUrl,
+    author: { '@type': podcast.outside ? 'Organization' : 'Person', name: author },
+    ...(podcast.website && { sameAs: podcast.website })
   };
 
-  function toTrack(e: PodcastEpisode): PlayableTrack {
-    return {
-      id: e.id,
-      title: e.title,
-      creator: podcast.title,
-      artworkUrl: e.coverImageUrl || podcast.coverImageUrl,
-      streamUrl: e.audioStreamUrl || `/api/v1/episodes/${e.id}/audio`,
-      type: 'podcast',
-      durationSeconds: e.durationSeconds || 0,
-      episodeNumber: e.episodeNumber,
-      podcastSlug: podcast.slug
-    };
-  }
-
-  $: episodes = (data.episodes ?? []) as PodcastEpisode[];
-  $: queue = episodes.map(toTrack);
-  $: latest = episodes[0];
-
-  function minutes(seconds: number): string {
-    return `${Math.max(1, Math.round((seconds || 0) / 60))} min`;
-  }
-
-  function formatDate(d: string): string {
-    return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-  }
-
-  function playEpisode(ep: PodcastEpisode) {
-    if ($playerStore.currentTrack?.id === ep.id) return playbackController.togglePlay();
-    playbackController.playTrack(toTrack(ep), queue);
+  function playNewest() {
+    if (!newest) return;
+    if (current) playbackController.togglePlay();
+    else playbackController.playTrack(newest, queue);
   }
 </script>
 
 <SeoHead
-  title="{podcast.title} — Arabic Diraco Podcasts"
+  title="{podcast.title} — Arabic Diraco"
   description={podcast.description || `Listen to ${podcast.title} on Arabic Diraco.`}
   image={podcast.coverImageUrl}
   type="website"
@@ -62,71 +46,65 @@
 />
 
 <div class="au-page">
-  <a href="/podcasts" class="ad-back">Back to Podcasts</a>
+  <a href="/podcasts" class="ad-back">Podcasts</a>
 
   <header class="show">
-    <div class="show-art"><CoverArt title={podcast.title} image={podcast.coverImageUrl} /></div>
+    <div class="show-art"><CoverArt title={podcast.title} image={showCover(podcast)} size={480} /></div>
     <div class="show-info">
-      {#if podcast.category}<p class="show-kicker">{podcast.category}</p>{/if}
-      <h1 class="show-title">{podcast.title}</h1>
-      <p class="show-host">Hosted by <strong>{host}</strong></p>
-      {#if podcast.description}<p class="show-desc">{podcast.description}</p>{/if}
+      {#if podcast.category}<p class="ad-kicker">{podcast.category}</p>{/if}
+      <h1 class="show-title" dir="auto">{podcast.title}</h1>
+      <p class="show-by" dir="auto">{author}{podcast.totalEpisodes ? ` · ${count(podcast.totalEpisodes, 'episode')}` : ''}</p>
+    </div>
+    <div class="show-more">
+      {#if podcast.description && podcast.description !== author}<p class="show-desc" dir="auto">{podcast.description}</p>{/if}
       <div class="show-actions">
-        {#if podcast.creatorId}<FollowButton creatorId={podcast.creatorId} />{/if}
-        {#if podcast.rssFeedUrl}
-          <a href={podcast.rssFeedUrl} target="_blank" rel="noopener noreferrer" class="rss">RSS feed</a>
+        {#if newest}
+          <button type="button" class="ad-btn ad-btn--auto" on:click={playNewest}>{on ? 'Pause' : 'Play the newest episode'}</button>
         {/if}
-        <span class="show-stats">{data.totalCount || episodes.length} episodes</span>
+        {#if podcast.creatorId}<FollowButton creatorId={podcast.creatorId} />{/if}
+        <SaveButton contentId={podcast.id} contentType="Podcast" title={podcast.title} slug={podcast.slug} {author} />
+        <ShareButton title={podcast.title} url="{$page.data.siteOrigin}{showHref(podcast)}" />
       </div>
     </div>
   </header>
 
-  {#if latest}
-    <section class="au-section" aria-label="Latest episode">
-      <div class="au-section-head"><h2 class="au-section-title">Latest episode</h2></div>
-      <PlayerPanel
-        track={toTrack(latest)}
-        {queue}
-        image={latest.coverImageUrl || podcast.coverImageUrl}
-        kicker={podcast.title}
-        byline="By {host}"
-      />
-    </section>
-  {/if}
-
   <section class="au-section" aria-labelledby="eps-h">
     <div class="au-section-head">
-      <h2 class="au-section-title" id="eps-h">All episodes</h2>
+      <h2 class="au-section-title" id="eps-h">Episodes</h2>
+      {#if podcast.website}<a class="au-see-all" href={podcast.website} target="_blank" rel="noopener">Website of the show</a>{/if}
     </div>
 
     {#if episodes.length}
       <ul class="au-list one">
-        {#each episodes as ep}
-          {@const on = $playerStore.isPlaying && $playerStore.currentTrack?.id === ep.id}
-          <li class="au-row" class:on>
-            <div class="au-row-art"><CoverArt title={ep.title} image={ep.coverImageUrl || podcast.coverImageUrl} /></div>
-            <div class="au-row-main">
-              <h3 class="au-row-title"><a href="/podcasts/{podcast.slug}/episodes/{ep.slug || ep.id}">{ep.title}</a></h3>
-              <p class="au-meta">
-                {#if ep.episodeNumber}<span>Ep. {ep.episodeNumber}</span><span class="sep"></span>{/if}
-                <span>{formatDate(ep.publishedAtUtc)}</span><span class="sep"></span><span>{minutes(ep.durationSeconds)}</span>
-              </p>
-            </div>
-            <button type="button" class="au-round sm" class:ghost={!on} on:click={() => playEpisode(ep)} aria-label={on ? `Pause ${ep.title}` : `Play ${ep.title}`}>
-              {#if on}
-                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.8" height="14" rx="1" /><rect x="13.7" y="5" width="3.8" height="14" rx="1" /></svg>
-              {:else}
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-              {/if}
-            </button>
-          </li>
+        {#each episodes as e, i (e.id)}
+          <PlayRow
+            wrap
+            title={e.title}
+            href={episodeHref(e, podcast)}
+            image={episodeCover(e, podcast)}
+            details={[e.episodeNumber ? `Episode ${e.episodeNumber}` : '', shortDay(e.publishedAtUtc), howLong(e.durationSeconds)]}
+            track={queue[i]}
+            {queue}
+          />
         {/each}
       </ul>
+
+      {#if data.pages > 1}
+        <nav class="pages" aria-label="More episodes">
+          {#if data.page > 1}<a class="ad-btn ad-btn--outline ad-btn--auto" href="{showHref(podcast)}{data.page > 2 ? `?page=${data.page - 1}` : ''}">Newer</a>{/if}
+          <span>Page {data.page} of {data.pages}</span>
+          {#if data.page < data.pages}<a class="ad-btn ad-btn--outline ad-btn--auto" href="{showHref(podcast)}?page={data.page + 1}">Older</a>{/if}
+        </nav>
+      {/if}
+
+      {#if podcast.outside}
+        <p class="about">
+          {podcast.title} is made by {author}, not by Arabic Diraco. The sound comes straight from them.
+          {#if !podcast.totalEpisodes}These are the newest episodes{#if podcast.website}; older ones are on <a href={podcast.website} target="_blank" rel="noopener">the website of the show</a>{/if}.{/if}
+        </p>
+      {/if}
     {:else}
-      <EmptyState
-        title="No Episodes Released"
-        description="This show has not published any episodes yet. Subscribe to be notified of new releases."
-      />
+      <EmptyState sticker="podcast" title="No episodes yet" description="Save this show to find it back when the first one is out." actionLabel="All shows" actionHref="/podcasts" />
     {/if}
   </section>
 </div>
@@ -135,43 +113,48 @@
   .show {
     display: grid;
     grid-template-columns: 14rem minmax(0, 1fr);
-    gap: 2.5rem;
-    align-items: center;
+    grid-template-rows: auto 1fr;
+    gap: 1rem 2.5rem;
     margin-top: 1rem;
   }
 
-  .show-kicker {
+  .show-art {
+    grid-row: 1 / 3;
+  }
+
+  .show-info {
+    align-self: end;
+    min-width: 0;
+  }
+
+  .show-info .ad-kicker {
     margin: 0;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--ad-muted);
   }
 
   .show-title {
     margin: 0.375rem 0 0;
-    font-family: 'Archivo', var(--ad-heading-font);
-    font-stretch: 112%;
-    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    font-family: var(--ad-heading-font);
+    font-size: clamp(1.5rem, 4vw, 2.75rem);
     font-weight: 800;
-    line-height: 1;
+    line-height: 1.12;
+    text-align: left;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     color: var(--ad-navy);
   }
 
-  .show-host {
-    margin: 0.75rem 0 0;
+  .show-by {
+    margin: 0.5rem 0 0;
+    text-align: left;
     color: var(--ad-muted);
   }
 
-  .show-host strong {
-    color: var(--ad-navy);
-  }
-
   .show-desc {
-    margin: 1rem 0 0;
-    max-width: 40rem;
+    max-width: 44rem;
+    margin: 0 0 1.25rem;
     line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
     color: var(--ad-text);
   }
 
@@ -179,37 +162,46 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     gap: 1rem;
-    margin-top: 1.25rem;
-  }
-
-  .rss {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--ad-palm);
-  }
-
-  .show-stats {
-    font-size: 0.9375rem;
+    margin-top: 2rem;
     color: var(--ad-muted);
   }
 
-  .au-list.one {
-    grid-template-columns: minmax(0, 1fr);
+  .about {
+    max-width: 42rem;
+    margin: 2.5rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--ad-muted);
   }
 
-  .au-row.on {
-    background: var(--ad-band);
+  .about a {
+    font-weight: 600;
+    color: var(--ad-palm);
   }
 
   @media (max-width: 640px) {
     .show {
       grid-template-columns: 7.5rem minmax(0, 1fr);
       gap: 1.25rem;
-      align-items: start;
     }
 
-    .show-desc {
+    .show-art {
+      grid-row: auto;
+    }
+
+    .show-info {
+      align-self: center;
+    }
+
+    .show-more {
       grid-column: 1 / -1;
     }
   }

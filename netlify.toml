@@ -1,0 +1,7 @@
+# The website (apps/web) on Netlify. The variables it needs are in apps/web/.env.example; set them in Netlify, never here.
+[build]
+  command = "pnpm -C packages/arabicdiraco-sdk-typescript run build && pnpm -C packages/prysel-sso run build && pnpm -C packages/geo-guard run build && pnpm -C apps/web run build"
+  publish = "apps/web/build"
+
+[build.environment]
+  NODE_VERSION = "22"

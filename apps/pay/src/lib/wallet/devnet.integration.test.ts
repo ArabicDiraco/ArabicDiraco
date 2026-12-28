@@ -18,7 +18,7 @@ const file = process.env.WALLET_DEVNET_FILE;
 const run = file && fs.existsSync(file) ? describe : describe.skip;
 
 run('wallet on local test chains', () => {
-  const devnet: DevnetFile = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : (null as never);
+  const devnet: Required<DevnetFile> = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : (null as never);
   const net = file ? localNetwork(devnet) : (null as never);
   let engine: WalletEngine;
   const addr = {} as Record<ChainId, string>;

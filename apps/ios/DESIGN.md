@@ -63,6 +63,12 @@ In Arabic the Jakarta styles become IBM Plex Sans Arabic Bold, with more line he
 - A story keeps its own direction: `.reads(title.isArabic)`. Use `leading` and `trailing`, never left and right.
 - Charts, prices with a plus or minus, and the player's time run from left to right in both languages.
 
+## Navigation
+
+- The tab bar always looks the same: it never shrinks or hides while scrolling.
+- The picture of the person stands at the top right of every tab, also when nobody is logged in.
+- The logo stands on the page itself, never inside a round glass button (`LogoItem`).
+
 ## Motion and touch
 
 - Short and with a reason: 0.15 to 0.3 seconds. Rows fade when pressed, buttons shrink a little.

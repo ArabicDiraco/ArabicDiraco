@@ -1,6 +1,6 @@
 import Foundation
 
-// These match `appFeed.ts` and `appMarkets.ts` in `apps/web/src/lib/server`.
+// These match `appFeed.ts`, `appPlaces.ts` and `appMarkets.ts` in `apps/web/src/lib/server`.
 
 struct Story: Codable, Identifiable, Hashable {
     let id: String
@@ -161,3 +161,97 @@ struct Markets: Codable {
     let stocks: [Asset]
     let coins: [Asset]
 }
+
+// MARK: TV, books and meetings
+
+struct Channel: Codable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let nameArabic: String?
+    let about: String
+    /// "Arabic" or "English".
+    let language: String
+    let playerUrl: String
+    let youtubeUrl: String
+    let path: String
+
+    var title: String { isArabicApp ? nameArabic ?? name : name }
+}
+
+struct ChannelList: Codable { let channels: [Channel] }
+
+struct Video: Codable, Identifiable, Hashable {
+    let id: String
+    let title: String
+    let publishedAt: Date
+    let image: String?
+    let playerUrl: String
+    let youtubeUrl: String
+}
+
+struct ChannelPage: Codable {
+    let channel: Channel
+    let videos: [Video]
+}
+
+struct Book: Codable, Identifiable, Hashable {
+    let id: String
+    let slug: String
+    let title: String
+    let author: String
+    let translator: String?
+    let summary: String?
+    let genre: String?
+    let image: String?
+    let year: Int?
+    let chapters: Int
+    let minutes: Int?
+    let path: String
+}
+
+struct BookList: Codable { let books: [Book] }
+
+struct Chapter: Codable, Identifiable, Hashable {
+    /// Its place in the book, from 1.
+    let position: Int
+    /// The number the book gives it. An introduction has none.
+    let number: Int?
+    let title: String
+    let part: String?
+    let minutes: Int?
+    var id: Int { position }
+}
+
+struct BookPage: Codable {
+    let book: Book
+    let chapters: [Chapter]
+}
+
+struct ChapterPage: Codable {
+    let chapter: Chapter
+    let blocks: [StoryBlock]
+}
+
+struct Meeting: Codable, Identifiable, Hashable {
+    let id: String
+    let name: String
+    let summary: String?
+    let startAt: Date
+    let endAt: Date?
+    let timeZone: String?
+    let image: String?
+    let place: String
+    let online: Bool
+    let organizer: String?
+    let price: String?
+    let latitude: Double?
+    let longitude: Double?
+    let url: String?
+    let path: String
+
+    /// The time where it happens, wherever the reader is.
+    var zone: TimeZone { timeZone.flatMap { TimeZone(identifier: $0) } ?? TimeZone(identifier: "Asia/Dubai") ?? .current }
+}
+
+struct MeetingList: Codable { let meetings: [Meeting] }
+struct MeetingPage: Codable { let meeting: Meeting }

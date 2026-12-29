@@ -29,7 +29,7 @@ struct MiniPlayer: ViewModifier {
                         .clipShape(RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(track.title).textStyle(.label, arabic: track.title.isArabic).foregroundStyle(Color.ink)
-                        Text(player.failed ? "This can't be played right now".translated : track.subtitle)
+                        Text(player.line(track))
                             .textStyle(.meta)
                             .foregroundStyle(player.failed ? Color.down : Color.muted)
                     }
@@ -71,7 +71,7 @@ struct PlayerView: View {
                     .animation(.spring(duration: 0.4), value: player.isPlaying)
                 VStack(spacing: Space.xs) {
                     Text(track.title).textStyle(.section, arabic: track.title.isArabic).foregroundStyle(Color.ink).lineLimit(3)
-                    Text(player.failed ? "This can't be played right now".translated : track.subtitle)
+                    Text(player.line(track))
                         .textStyle(.text)
                         .foregroundStyle(player.failed ? Color.down : Color.muted)
                 }

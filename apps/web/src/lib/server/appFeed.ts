@@ -31,7 +31,7 @@ export interface AppStory {
 }
 
 /** One date format for the app, whatever the source sent. */
-function iso(raw: string | undefined): string {
+export function iso(raw: string | undefined): string {
   const t = Date.parse(raw || '');
   return new Date(Number.isFinite(t) ? t : 0).toISOString();
 }

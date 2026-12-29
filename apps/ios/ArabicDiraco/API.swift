@@ -44,6 +44,37 @@ enum API {
         try await get([kind == "stock" ? "stocks" : "crypto", symbol], range.map { [URLQueryItem(name: "range", value: $0)] } ?? [])
     }
 
+    // MARK: TV, books and meetings
+
+    static func channels() async throws -> [Channel] {
+        let list: ChannelList = try await get(["tv"], keep: true)
+        return list.channels
+    }
+
+    static func channel(_ id: String) async throws -> ChannelPage { try await get(["tv", id]) }
+
+    static func books() async throws -> [Book] {
+        let list: BookList = try await get(["books"], keep: true)
+        return list.books
+    }
+
+    static func book(_ slug: String) async throws -> BookPage { try await get(["books", slug], keep: true) }
+
+    /// Kept on the phone, so a chapter that was opened before can be read without a connection.
+    static func chapter(_ position: Int, of slug: String) async throws -> ChapterPage {
+        try await get(["books", slug, String(position)], keep: true)
+    }
+
+    static func meetings() async throws -> [Meeting] {
+        let list: MeetingList = try await get(["meetings"], keep: true)
+        return list.meetings
+    }
+
+    static func meeting(_ id: String) async throws -> Meeting {
+        let page: MeetingPage = try await get(["meetings", id], keep: true)
+        return page.meeting
+    }
+
     // MARK: Settings
 
     static func config() async throws -> AppConfig { try await get(["config"], keep: true) }
@@ -131,7 +162,9 @@ enum API {
 
         do {
             let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20))
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw Failure() }
+            let status = (response as? HTTPURLResponse)?.statusCode
+            if status == 404 { throw NotFound() }
+            guard status == 200 else { throw Failure() }
             let value = try decoder.decode(T.self, from: data)
             if let file { try? data.write(to: file, options: .atomic) }
             return value

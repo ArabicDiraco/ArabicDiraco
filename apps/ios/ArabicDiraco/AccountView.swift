@@ -20,21 +20,19 @@ struct Avatar: View {
 /// The picture at the top of a tab. Opens the account.
 struct AccountButton: View {
     @Environment(Account.self) private var account
-    @Environment(AppSettings.self) private var settings
     @State private var isOpen = false
 
     var body: some View {
-        if settings.config.features.login {
-            Button { isOpen = true } label: { Avatar(person: account.person) }
-                .buttonStyle(.plain)
-                .accessibilityLabel(account.person.map { Text("Your account, \($0.name)") } ?? Text("Log in"))
-                .sheet(isPresented: $isOpen) { AccountView() }
-        }
+        Button { isOpen = true } label: { Avatar(person: account.person) }
+            .buttonStyle(.plain)
+            .accessibilityLabel(account.person.map { Text("Your account, \($0.name)") } ?? Text("Your account"))
+            .sheet(isPresented: $isOpen) { AccountView() }
     }
 }
 
 struct AccountView: View {
     @Environment(Account.self) private var account
+    @Environment(AppSettings.self) private var settings
     @Environment(SavedStories.self) private var saved
     @Environment(Watchlist.self) private var watchlist
     @Environment(\.webAuthenticationSession) private var webLogin
@@ -52,8 +50,10 @@ struct AccountView: View {
                     Avatar(person: account.person, size: 104).padding(.bottom, Space.l)
                     if let person = account.person {
                         loggedIn(person)
-                    } else {
+                    } else if settings.config.features.login {
                         loggedOut
+                    } else {
+                        noLogin
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -96,6 +96,20 @@ struct AccountView: View {
         }
         .multilineTextAlignment(.center)
         .sensoryFeedback(.error, trigger: failed) { _, new in new }
+    }
+
+    /// The website has no way to log in yet, or an administrator turned it off.
+    private var noLogin: some View {
+        VStack(spacing: Space.s) {
+            Text("Marhaba!").textStyle(.title).foregroundStyle(Color.ink)
+            Text("Logging in isn't available yet. What you save stays on this iPhone.").textStyle(.text).foregroundStyle(Color.muted)
+            row("Saved stories", saved.stories.count.formatted()).padding(.top, Space.xl)
+            Button("Privacy") { webPage = WebPage(url: API.page("/privacy")) }
+                .textStyle(.meta)
+                .foregroundStyle(Color.muted)
+                .frame(minHeight: 44)
+        }
+        .multilineTextAlignment(.center)
     }
 
     private func loggedIn(_ person: Person) -> some View {

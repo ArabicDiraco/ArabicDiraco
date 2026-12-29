@@ -18,7 +18,7 @@ struct MoreView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
-                    if settings.config.features.login { accountRow }
+                    accountRow
                     if let pay { PathLink(href: pay.href) { PayBanner(service: pay) } }
                     ForEach(ServiceGroup.allCases) { group in
                         let members = services.filter { $0.id != pay?.id && $0.place == group }
@@ -62,6 +62,7 @@ struct MoreView: View {
             }
             .sky()
             .navigationTitle(title)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { AccountButton() } }
             .places()
         }
         .miniPlayer()
@@ -70,13 +71,15 @@ struct MoreView: View {
         .sheet(isPresented: $showsAccount) { AccountView() }
     }
 
+    private var canLogIn: Bool { settings.config.features.login }
+
     private var accountRow: some View {
         Button { showsAccount = true } label: {
             HStack(spacing: Space.l) {
                 Avatar(person: account.person, size: 56)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(account.person?.name ?? "Log in".translated).textStyle(.row).foregroundStyle(Color.ink)
-                    Text(account.person.map { "@\($0.username)" } ?? "Keep your saved stories and watchlist".translated)
+                    Text(account.person?.name ?? (canLogIn ? "Log in" : "Your account").translated).textStyle(.row).foregroundStyle(Color.ink)
+                    Text(account.person.map { "@\($0.username)" } ?? (canLogIn ? "Keep your saved stories and watchlist" : "Logging in isn't available yet").translated)
                         .textStyle(.meta)
                         .foregroundStyle(Color.muted)
                 }

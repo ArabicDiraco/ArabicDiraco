@@ -72,10 +72,10 @@ struct RootView: View {
             if let shot = Shot.name {
                 TabView(selection: .constant(Shot.tab(shot))) { tabs(config) }
             } else {
-                TabView(selection: selection(config)) { tabs(config) }.shrinksTabBarOnScroll()
+                TabView(selection: selection(config)) { tabs(config) }
             }
             #else
-            TabView(selection: selection(config)) { tabs(config) }.shrinksTabBarOnScroll()
+            TabView(selection: selection(config)) { tabs(config) }
             #endif
         }
     }
@@ -137,20 +137,5 @@ private struct FullNote: View {
         .padding(Space.xxl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .paper()
-    }
-}
-
-private extension View {
-    /// iOS 26 draws the tab bar as floating glass by itself; this also makes it shrink while reading.
-    @ViewBuilder func shrinksTabBarOnScroll() -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            tabBarMinimizeBehavior(.onScrollDown)
-        } else {
-            self
-        }
-        #else
-        self
-        #endif
     }
 }

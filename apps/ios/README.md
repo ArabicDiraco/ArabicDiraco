@@ -16,6 +16,17 @@ The app reads `https://arabicdiraco.netlify.app`. `diraco.com` was a parked doma
 point the app there until Diraco owns it. The website must be deployed with the `/api/app` routes first, or every tab says "Couldn't load this".
 To try another server, change `SiteURL` in `Info.plist` (for the simulator and a local site: `http://localhost:3000`).
 
+## Try it on your iPhone without a Mac
+
+The **iPhone app** workflow on GitHub keeps an ipa of the App Store version (news, radio, podcasts, markets, stickers; no test wallet or test bank).
+
+1. On GitHub: **Actions → iPhone app**, open the newest green run and download **ArabicDiraco-unsigned-ipa** under Artifacts. Unzip it. It is kept for 14 days.
+2. Put `ArabicDiraco-unsigned.ipa` on the iPhone with Sideloadly or AltStore on a Windows PC or Mac. They sign it with your Apple ID; an iPhone refuses the file as it is.
+3. On the iPhone, trust yourself under **Settings → General → VPN & Device Management**, and turn on **Settings → Privacy & Security → Developer Mode**.
+
+With a free Apple ID the app works for 7 days, then install it again. For TestFlight you need a paid Apple Developer account and the
+secrets named at the top of `.github/workflows/ios-build.yml`.
+
 ## How it gets its data
 
 The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/app`). The website talks to the

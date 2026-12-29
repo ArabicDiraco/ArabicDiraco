@@ -16,6 +16,16 @@ The app reads `https://arabicdiraco.netlify.app`. `diraco.com` was a parked doma
 point the app there until Diraco owns it. The website must be deployed with the `/api/app` routes first, or every tab says "Couldn't load this".
 To try another server, change `SiteURL` in `Info.plist` (for the simulator and a local site: `http://localhost:3000`).
 
+## Try it on an iPhone without a Mac
+
+1. On GitHub, open **Actions → iPhone app**, pick the newest green run and download **ArabicDiraco-test-ipa**. Unzip it: inside is `ArabicDiraco-test.ipa`.
+2. Install it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io), which sign it with your own Apple account.
+   The file isn't signed, so an iPhone refuses it any other way.
+3. On the iPhone, trust your account under **Settings → General → VPN & Device Management** and turn on **Privacy & Security → Developer Mode**.
+
+With a free Apple account the app works for 7 days, then install it again. This is the App Store version, so without the test
+wallet, the test bank and chat. The radio is in the **Listen** tab.
+
 ## How it gets its data
 
 The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/app`). The website talks to the

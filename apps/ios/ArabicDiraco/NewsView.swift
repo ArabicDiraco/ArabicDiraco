@@ -40,13 +40,7 @@ struct NewsView: View {
             .paper()
             .refreshable { await load() }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Image("Logo")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: 34)
-                        .accessibilityLabel("Arabic Diraco")
-                }
+                LogoItem()
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     NavigationLink {
                         SearchView()

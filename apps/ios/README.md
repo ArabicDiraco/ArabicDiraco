@@ -16,6 +16,16 @@ The app reads `https://arabicdiraco.netlify.app`. `diraco.com` was a parked doma
 point the app there until Diraco owns it. The website must be deployed with the `/api/app` routes first, or every tab says "Couldn't load this".
 To try another server, change `SiteURL` in `Info.plist` (for the simulator and a local site: `http://localhost:3000`).
 
+## Try it on an iPhone without a Mac
+
+1. On GitHub, open **Actions → iPhone app**, pick the newest green run and download **ArabicDiraco-test-ipa**. Unzip it: inside is `ArabicDiraco-test.ipa`.
+2. Install it with [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io), which sign it with your own Apple account.
+   The file isn't signed, so an iPhone refuses it any other way.
+3. On the iPhone, trust your account under **Settings → General → VPN & Device Management** and turn on **Privacy & Security → Developer Mode**.
+
+With a free Apple account the app works for 7 days, then install it again. This is the App Store version, so without the test
+wallet, the test bank and chat. The radio is in the **Listen** tab.
+
 ## How it gets its data
 
 The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/app`). The website talks to the
@@ -25,7 +35,12 @@ The app only calls the website's `/api/app/*` routes (`apps/web/src/routes/api/a
 - Podcast episodes without their own stream address need `PUBLIC_ARABICDIRACO_API_URL` (https) set on the website, or they can't be played.
 - Outside stories have no reading time, because the app only gets their headline and summary.
 - The last news, radio and market lists are kept on the phone and shown when it is offline.
-- TV, books, messages, HomeNet and meetings open on the website, where people log in separately.
+- TV, books and meetings are screens of the app (`TVView.swift`, `BooksView.swift`, `MeetingsView.swift`). They need the
+  website with `/api/app/tv`, `/api/app/books` and `/api/app/meetings`; until that is deployed they offer the web page.
+  TV plays in YouTube's own player. Signing up for a meeting is on Luma.
+- Audio, messages, creators and HomeNet open on the website, where people log in separately.
+- The radio connects again by itself after a lost connection, another network or a phone call (`Player.swift`). A station
+  that never answers is reported after a few tries.
 - Stock charts come from Massive and coin charts from CoinGecko. Their free plans allow only a few requests a minute, so
   with many readers some charts are missing for a moment.
 
@@ -103,7 +118,8 @@ when all eight are there.
 
 The app opens the website's `/app-login` in the system's login window. After the person agrees, the website sends a code to
 the app, which trades it at `/api/app/session` for a token that lasts 30 days, kept in the keychain. The code works only with a
-secret that never leaves the app. The website needs `SESSION_SECRET` and the AUTHENTIC keys; without `SESSION_SECRET` the app hides the login.
+secret that never leaves the app. The website needs `SESSION_SECRET` and the AUTHENTIC keys; without `SESSION_SECRET`
+or any way to log in, the account screen says that logging in isn't available yet.
 
 A token can't be ended from the website before its 30 days are over, other than by changing `SESSION_SECRET`, which logs everyone out.
 It opens saved stories, the watchlist, the person's name and, to look at, their Diraco Pay accounts. Never messages, and it can't move money.

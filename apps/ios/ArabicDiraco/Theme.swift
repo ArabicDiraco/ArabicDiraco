@@ -30,7 +30,12 @@ extension Color {
     /// The colour set in the admin, such as #0b5fa5. It is made for white text on it, so in the dark it gets lighter.
     static func accent(_ text: String) -> Color {
         guard let hex = UInt32(text.dropFirst(), radix: 16), hex != 0x121417 else { return .ink }
-        func lighter(_ shift: UInt32) -> UInt32 { ((((hex >> shift) & 0xFF) * 45 + 255 * 55) / 100) << shift }
+        // In small steps: as one expression it takes the compiler too long and the build stops.
+        func lighter(_ shift: UInt32) -> UInt32 {
+            let channel: UInt32 = (hex >> shift) & 0xFF
+            let mixed: UInt32 = (channel * 45 + 255 * 55) / 100
+            return mixed << shift
+        }
         return Color(light: hex, dark: lighter(16) | lighter(8) | lighter(0))
     }
 }

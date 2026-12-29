@@ -57,8 +57,28 @@ struct EmptyNote: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// `retry` loads it again.
     static func offline(_ retry: @escaping () -> Void) -> EmptyNote {
         EmptyNote(sticker: "unplugged", title: "Couldn't load this", text: "Check your connection and try again.", action: retry)
+    }
+}
+
+/// A page of the website that has its own screen here, when it couldn't be loaded.
+struct OfflineNote: View {
+    let path: String
+    let retry: () -> Void
+    @State private var webPage: WebPage?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            EmptyNote.offline(retry).padding(.bottom, -Space.xxl)
+            Button("Open on the website") { webPage = WebPage(url: API.page(path)) }
+                .textStyle(.label)
+                .foregroundStyle(Color.palm)
+                .frame(minHeight: 44)
+        }
+        .frame(maxWidth: .infinity)
+        .webPage($webPage)
     }
 }
 
@@ -186,6 +206,34 @@ struct RowsSkeleton: View {
             .padding(.horizontal, gutter)
             .padding(.vertical, Space.l)
         }
+    }
+}
+
+// MARK: Logo
+
+/// The logo at the top of the news. iOS 26 puts what stands there in a round glass button, which squeezed the logo into a
+/// dot; it isn't a button, so it stands on the page itself.
+struct LogoItem: ToolbarContent {
+    var body: some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) { logo }.sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { logo }
+        }
+        #else
+        ToolbarItem(placement: .topBarLeading) { logo }
+        #endif
+    }
+
+    /// The picture is 609 by 160.
+    private var logo: some View {
+        Image("Logo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 137, height: 36)
+            .fixedSize()
+            .accessibilityLabel("Arabic Diraco")
     }
 }
 

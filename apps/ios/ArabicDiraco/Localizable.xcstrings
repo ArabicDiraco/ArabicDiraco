@@ -583,6 +583,17 @@
         }
       }
     },
+    "Back to live": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العودة إلى البث المباشر"
+          }
+        }
+      }
+    },
     "Biggest change": {
       "extractionState": "manual",
       "localizations": {
@@ -590,6 +601,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأكثر تغيّراً"
+          }
+        }
+      }
+    },
+    "Books": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتب"
+          }
+        }
+      }
+    },
+    "Books will show up here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستظهر الكتب هنا."
           }
         }
       }
@@ -656,6 +689,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "عدّل بطاقتك في تطبيق ديرو"
+          }
+        }
+      }
+    },
+    "Chapter %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفصل %lld"
+          }
+        }
+      }
+    },
+    "Chapters": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفصول"
           }
         }
       }
@@ -836,6 +891,17 @@
         }
       }
     },
+    "Connecting again…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ إعادة الاتصال…"
+          }
+        }
+      }
+    },
     "Consumer": {
       "extractionState": "manual",
       "localizations": {
@@ -876,6 +942,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "متابعة"
+          }
+        }
+      }
+    },
+    "Continue reading": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تابع القراءة"
           }
         }
       }
@@ -1232,6 +1309,17 @@
         }
       }
     },
+    "Economics": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقتصاد"
+          }
+        }
+      }
+    },
     "Email": {
       "extractionState": "manual",
       "localizations": {
@@ -1331,6 +1419,17 @@
         }
       }
     },
+    "Fiction": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روايات"
+          }
+        }
+      }
+    },
     "Finance": {
       "extractionState": "manual",
       "localizations": {
@@ -1397,6 +1496,17 @@
         }
       }
     },
+    "Free": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجاني"
+          }
+        }
+      }
+    },
     "Frozen": {
       "extractionState": "manual",
       "localizations": {
@@ -1459,6 +1569,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "إخفاء العملات الفارغة"
+          }
+        }
+      }
+    },
+    "History": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ"
+          }
+        }
+      }
+    },
+    "Hosted by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينظمه %@"
           }
         }
       }
@@ -1558,6 +1690,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "خلال ٧ أيام، كما في الرسم"
+          }
+        }
+      }
+    },
+    "In Arabic": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بالعربية"
+          }
+        }
+      }
+    },
+    "In English": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بالإنجليزية"
           }
         }
       }
@@ -1771,6 +1925,17 @@
         }
       }
     },
+    "Live TV": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بث تلفزيوني مباشر"
+          }
+        }
+      }
+    },
     "Live radio": {
       "extractionState": "manual",
       "localizations": {
@@ -1855,6 +2020,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "تسجيل الخروج"
+          }
+        }
+      }
+    },
+    "Logging in isn't available yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول غير متاح بعد"
+          }
+        }
+      }
+    },
+    "Logging in isn't available yet. What you save stays on this iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول غير متاح بعد. ما تحفظه يبقى على هذا الآيفون."
           }
         }
       }
@@ -1980,6 +2167,17 @@
         }
       }
     },
+    "Markets, companies and money.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أسواق وشركات ومال."
+          }
+        }
+      }
+    },
     "Max supply": {
       "extractionState": "manual",
       "localizations": {
@@ -1987,6 +2185,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "الحد الأقصى للمعروض"
+          }
+        }
+      }
+    },
+    "Meetings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لقاءات"
           }
         }
       }
@@ -2068,6 +2277,17 @@
         }
       }
     },
+    "New meetings in and around Dubai will show up here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستظهر هنا اللقاءات الجديدة في دبي وحولها."
+          }
+        }
+      }
+    },
     "New stories in this section will show up here.": {
       "extractionState": "manual",
       "localizations": {
@@ -2075,6 +2295,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "ستظهر الأخبار الجديدة في هذا القسم هنا."
+          }
+        }
+      }
+    },
+    "New videos": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مقاطع جديدة"
           }
         }
       }
@@ -2101,6 +2332,83 @@
         }
       }
     },
+    "News and talk from Germany.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار وحوارات من ألمانيا."
+          }
+        }
+      }
+    },
+    "News channels that broadcast all day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قنوات إخبارية تبث طوال اليوم."
+          }
+        }
+      }
+    },
+    "News from Abu Dhabi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار من أبوظبي."
+          }
+        }
+      }
+    },
+    "News from Europe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار من أوروبا."
+          }
+        }
+      }
+    },
+    "News from the Arab world and beyond.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار العالم العربي وما بعده."
+          }
+        }
+      }
+    },
+    "News, business and markets.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار وأعمال وأسواق."
+          }
+        }
+      }
+    },
+    "Next chapter": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفصل التالي"
+          }
+        }
+      }
+    },
     "No answer from %@. Those amounts can be old.": {
       "extractionState": "manual",
       "localizations": {
@@ -2108,6 +2416,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "لا إجابة من %@. قد تكون هذه المبالغ قديمة."
+          }
+        }
+      }
+    },
+    "No books yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد كتب بعد"
           }
         }
       }
@@ -2130,6 +2449,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "بلا حد"
+          }
+        }
+      }
+    },
+    "No meetings yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد لقاءات بعد"
           }
         }
       }
@@ -2376,6 +2706,39 @@
         }
       }
     },
+    "Open in Maps": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح في الخرائط"
+          }
+        }
+      }
+    },
+    "Open on YouTube": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح في يوتيوب"
+          }
+        }
+      }
+    },
+    "Open on the website": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح في الموقع"
+          }
+        }
+      }
+    },
     "Open the App Store": {
       "extractionState": "manual",
       "localizations": {
@@ -2541,6 +2904,17 @@
         }
       }
     },
+    "Philosophy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فلسفة"
+          }
+        }
+      }
+    },
     "Physical and virtual cards. Freeze one with a tap.": {
       "extractionState": "manual",
       "localizations": {
@@ -2607,6 +2981,17 @@
         }
       }
     },
+    "Poetry": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شعر"
+          }
+        }
+      }
+    },
     "Position": {
       "extractionState": "manual",
       "localizations": {
@@ -2614,6 +2999,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "الموضع"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السابق"
           }
         }
       }
@@ -3245,6 +3641,28 @@
         }
       }
     },
+    "Sign up": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل حضورك"
+          }
+        }
+      }
+    },
+    "Signing up is on Luma, where the organizer lists the event.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التسجيل على Luma حيث ينشر المنظّم الفعالية."
+          }
+        }
+      }
+    },
     "Some coins are not counted, because their price or amount is missing.": {
       "extractionState": "manual",
       "localizations": {
@@ -3263,6 +3681,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "البداية"
+          }
+        }
+      }
+    },
+    "Start reading": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابدأ القراءة"
           }
         }
       }
@@ -3828,6 +4257,17 @@
         }
       }
     },
+    "Title or writer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العنوان أو الكاتب"
+          }
+        }
+      }
+    },
     "To": {
       "extractionState": "manual",
       "localizations": {
@@ -3883,6 +4323,17 @@
         }
       }
     },
+    "Translated by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمة %@"
+          }
+        }
+      }
+    },
     "Try again": {
       "extractionState": "manual",
       "localizations": {
@@ -3901,6 +4352,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "جرّب اسماً آخر."
+          }
+        }
+      }
+    },
+    "Try another title or writer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرّب عنوانًا أو كاتبًا آخر."
           }
         }
       }
@@ -4092,6 +4554,17 @@
         }
       }
     },
+    "Watch live": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شاهد البث المباشر"
+          }
+        }
+      }
+    },
     "Watchlist": {
       "extractionState": "manual",
       "localizations": {
@@ -4165,6 +4638,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "العالم"
+          }
+        }
+      }
+    },
+    "World news from Doha.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار العالم من الدوحة."
+          }
+        }
+      }
+    },
+    "World news from Germany.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار العالم من ألمانيا."
+          }
+        }
+      }
+    },
+    "World news from Istanbul.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار العالم من إسطنبول."
+          }
+        }
+      }
+    },
+    "World news from Paris.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخبار العالم من باريس."
           }
         }
       }
@@ -4319,6 +4836,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "تسحب"
+          }
+        }
+      }
+    },
+    "Your account": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسابك"
           }
         }
       }

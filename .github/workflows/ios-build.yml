@@ -1,4 +1,5 @@
 # Builds the iPhone app on a GitHub Mac: the App Store version (Release) and the full version (Debug, simulator).
+# The App Store version is also kept as an unsigned ipa, to try on an iPhone. That needs no secrets.
 # macOS minutes are the expensive kind, so it only runs when the app itself changes, or by hand.
 #
 # A signed app for App Store Connect is made only by hand ("Run workflow") and with these secrets
@@ -45,6 +46,23 @@ jobs:
           xcodebuild build -project ArabicDiraco.xcodeproj -scheme ArabicDiraco -configuration ${{ matrix.configuration }} \
             -destination '${{ matrix.destination }}' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO > build/xcodebuild.log 2>&1 \
             || { grep -E "error:" build/xcodebuild.log | sort -u; tail -30 build/xcodebuild.log; exit 1; }
+      # Nothing is signed here. Sideloadly or AltStore signs this file with your own Apple ID when it puts it on your iPhone.
+      - name: Make the test ipa
+        if: matrix.configuration == 'Release'
+        run: |
+          mkdir -p build/ipa/Payload
+          ditto build/dd/Build/Products/Release-iphoneos/ArabicDiraco.app build/ipa/Payload/ArabicDiraco.app
+          test -f build/ipa/Payload/ArabicDiraco.app/ArabicDiraco
+          (cd build/ipa && zip -qry ../ArabicDiraco-unsigned.ipa Payload)
+          echo "ArabicDiraco-unsigned.ipa is under Artifacts. How to install it: apps/ios/README.md, 'Try it on your iPhone without a Mac'." >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the test ipa
+        if: matrix.configuration == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArabicDiraco-unsigned-ipa
+          path: apps/ios/build/ArabicDiraco-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
       - name: Keep the build log
         if: always()
         uses: actions/upload-artifact@v4

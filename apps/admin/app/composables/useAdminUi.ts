@@ -4,7 +4,7 @@ export const useAdminUi = () => {
   const drawerOpen = useState('ui_drawer_open', () => false);
   const paletteOpen = useState('ui_palette_open', () => false);
   const closedGroups = useState<string[]>('ui_closed_groups', () => []);
-  const counts = useState('ui_counts', () => ({ reports: 0, deadLetter: 0, outboxPending: 0, approvals: 0, loaded: false }));
+  const counts = useState('ui_counts', () => ({ reports: 0, deadLetter: 0, outboxPending: 0, approvals: 0, incidents: 0, loaded: false }));
 
   const STORAGE_KEY = 'arabicdiraco_admin_ui';
 
@@ -42,16 +42,18 @@ export const useAdminUi = () => {
     const { isAdmin } = useAuth();
     const skip = Promise.reject(new Error('not an administrator'));
     skip.catch(() => {});
-    const [stats, jobs, approvals] = await Promise.allSettled([
+    const [stats, jobs, approvals, incidents] = await Promise.allSettled([
       isAdmin.value ? client.getPlatformStats() : skip,
       isAdmin.value ? client.getJobStats() : skip,
       client.cms.approvalCount(),
+      isAdmin.value ? $fetch<{ open: number }>('/api/telebey/security?count') : skip,
     ]);
     counts.value = {
       reports: stats.status === 'fulfilled' ? Number(stats.value.pendingReportsCount) || 0 : 0,
       deadLetter: jobs.status === 'fulfilled' ? Number(jobs.value.mediaJobs?.deadLetter) || 0 : 0,
       outboxPending: jobs.status === 'fulfilled' ? Number(jobs.value.outbox?.pending) || 0 : 0,
       approvals: approvals.status === 'fulfilled' ? Number(approvals.value.inbox) || 0 : 0,
+      incidents: incidents.status === 'fulfilled' ? Number(incidents.value.open) || 0 : 0,
       loaded: true,
     };
   };

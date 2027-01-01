@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { updateMessageStatus, type SupportMessage } from '$lib/server/telebeySiteStore';
+import { sorry } from '$lib/server/sorry';
 
 const ALLOWED = new Set<SupportMessage['status']>(['open', 'in_progress', 'resolved']);
 
@@ -14,6 +15,6 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
     if (!item) return json({ error: 'Message not found.' }, { status: 404 });
     return json({ item });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not update message.' }, { status: 400 });
+    return sorry(err, 'Could not update message.');
   }
 };

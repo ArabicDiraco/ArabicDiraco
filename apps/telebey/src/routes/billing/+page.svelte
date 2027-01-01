@@ -1,35 +1,38 @@
 <script lang="ts">
+  import { comma, date, l, t } from '$lib/i18n';
   import AccountShell from '$lib/components/AccountShell.svelte';
+  import { ORDER_STATUS } from '$lib/orderStatus';
   import type { PageData } from './$types';
 
   export let data: PageData;
+  const invoiced = (o: PageData['orders'][number]) => o.status === 'paid' || o.status === 'fulfilled' || o.refundedCents > 0;
 </script>
 
-<svelte:head><title>Billing &amp; Payments | Telebey</title></svelte:head>
+<svelte:head><title>{$t('Bills | Telebey')}</title><meta name="robots" content="noindex" /></svelte:head>
 
 {#if data.user}
   <AccountShell user={data.user}>
-    <div class="dash-card">
-      <div class="card-head">
-        <h2>Billing &amp; Payments</h2>
-        <a href="/plans" class="btn-primary">Change Plan</a>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>{$t('Bills')}</h2>
+        <a href={$l('/manage-data')} class="btn btn--small">{$t('Renew or change plan')}</a>
       </div>
 
       {#if data.orders.length === 0}
-        <p class="muted">
-          Your Telebey invoices, monthly auto-renew settings, and payment history appear here once you place an order.
-        </p>
+        <p class="muted">{$t('Your first bill appears here after you order a plan or device.')}</p>
       {:else}
-        <div class="list">
+        <div class="rows">
           {#each data.orders as inv (inv.id)}
-            <article class="inv-row">
+            <article class="row">
               <div>
-                <strong>Invoice {inv.id}</strong>
-                <p class="date">{new Date(inv.createdAt).toLocaleString()} · {inv.items.map((i) => i.productName).join(', ')}</p>
+                <strong>{inv.id}</strong>
+                <p class="fine">{$date(inv.createdAt)}{$comma}{inv.items.map((i) => $t(i.productName)).join($comma)}</p>
+                {#if inv.refundedCents > 0}<p class="fine">{$t('Paid back')} <bdi>${(inv.refundedCents / 100).toFixed(2)}</bdi></p>{/if}
+                {#if invoiced(inv)}<a class="link" href={$l(`/billing/${inv.id}`)}>{$t('Invoice')}</a>{/if}
               </div>
-              <div class="inv-right">
+              <div class="row">
                 <strong>${(inv.totalCents / 100).toFixed(2)} {inv.currency}</strong>
-                <span class="badge">{inv.status}</span>
+                <span class="status" class:status--ok={inv.status === 'paid' || inv.status === 'fulfilled'}>{inv.status === 'fulfilled' ? $t('Paid') : $t(ORDER_STATUS[inv.status])}</span>
               </div>
             </article>
           {/each}
@@ -38,30 +41,10 @@
     </div>
   </AccountShell>
 {:else}
-  <section class="sub-sec">
-    <div class="tb-container sub-box">
-      <h1>Billing &amp; Payments</h1>
-      <div class="ad-card card">
-        <p>Sign in with AUTHENTIC to view your Telebey invoices and payment history.</p>
-        <a href="/login?next=/billing" class="btn-primary">Sign in with AUTHENTIC</a>
-      </div>
-    </div>
-  </section>
+  <div class="tb-container message">
+    <img src="/stickers/paid.svg" alt="" />
+    <h1>{$t('Bills')}</h1>
+    <p>{$t('Sign in to see your bills.')}</p>
+    <a href={$l('/login?next=/billing')} class="btn">{$t('Sign in')}</a>
+  </div>
 {/if}
-
-<style>
-  .dash-card { background: #ffffff; border: 1px solid #e2e5e9; border-radius: 16px; padding: 1.75rem; box-shadow: 0 2px 6px rgba(16, 18, 24, 0.03); }
-  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
-  .card-head h2 { margin: 0; font-size: 1.35rem; }
-  .muted { margin: 0; color: #64748b; line-height: 1.6; }
-  .list { display: grid; gap: 0.75rem; }
-  .inv-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.15rem; border-radius: 12px; background: #f8fafc; border: 1px solid #edf0f4; }
-  .date { margin: 0.25rem 0 0; font-size: 0.82rem; color: #64748b; }
-  .inv-right { display: flex; align-items: center; gap: 0.75rem; }
-  .badge { padding: 0.2rem 0.65rem; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; }
-  .sub-sec { padding: 3.5rem 0 5rem; }
-  .sub-box { max-width: 720px; }
-  .card { margin-top: 1.5rem; padding: 2rem; }
-  .card p { margin: 0 0 1.25rem; color: var(--ad-muted); }
-  .btn-primary { display: inline-flex; align-items: center; padding: 0.6rem 1.2rem; border-radius: 10px; background: #00aeff; color: #fff; font-weight: 700; font-size: 0.88rem; text-decoration: none; }
-</style>

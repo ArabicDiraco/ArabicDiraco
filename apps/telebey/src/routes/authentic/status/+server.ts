@@ -10,14 +10,15 @@ import {
   isAuthenticConfigured,
   verifyLoginApproval
 } from '$lib/server/authenticAuth';
-import { startAuthenticSession } from '$lib/server/authenticSession';
+import { startSession } from '$lib/server/sessions';
 
 const HEADERS = {
   'cache-control': 'no-store',
   'x-content-type-options': 'nosniff'
 };
 
-export const GET: RequestHandler = async ({ cookies }) => {
+export const GET: RequestHandler = async (event) => {
+  const { cookies } = event;
   if (!isAuthenticConfigured()) {
     return json({ status: 'expired', error: 'authentic_not_configured' }, { status: 503, headers: HEADERS });
   }
@@ -51,7 +52,7 @@ export const GET: RequestHandler = async ({ cookies }) => {
       return json({ status: 'expired' }, { status: 404, headers: HEADERS });
     }
 
-    startAuthenticSession(cookies, verified);
+    await startSession(event, verified, event.locals.market.country);
     console.info(`[telebey authentic/status] login approved channel=${verified.channel}`);
 
     return json(
@@ -71,6 +72,6 @@ export const GET: RequestHandler = async ({ cookies }) => {
     }
     const code = err instanceof AuthenticError ? err.code || `http_${err.status}` : 'upstream_error';
     console.error('[telebey authentic/status] upstream error:', code);
-    return json({ error: 'authentic_unavailable' }, { status: 502, headers: HEADERS });
+    return json({ error: 'authentic_unavailable' }, { status: 503, headers: HEADERS });
   }
 };

@@ -55,7 +55,8 @@ export const DEFAULT_GEO_CONFIG: GeoPolicyConfig = {
   updatedAt: '2026-12-22T00:00:00.000Z'
 };
 
-function findConfigPath(): string {
+/** Where the country rules are saved. */
+export function geoConfigPath(): string {
   const envPath = process.env.DIRACO_GEO_CONFIG_PATH?.trim();
   if (envPath) return resolve(envPath);
 
@@ -119,7 +120,7 @@ export function loadGeoConfig(): GeoPolicyConfig {
     return cachedConfig.value;
   }
 
-  const filePath = findConfigPath();
+  const filePath = geoConfigPath();
   try {
     if (!existsSync(filePath)) {
       mkdirSync(dirname(filePath), { recursive: true });
@@ -144,7 +145,7 @@ export function loadGeoConfig(): GeoPolicyConfig {
 export function saveGeoConfig(input: Partial<GeoPolicyConfig>): GeoPolicyConfig {
   const current = loadGeoConfig();
   const next = normalizeGeoConfig({ ...current, ...input, updatedAt: new Date().toISOString() });
-  const filePath = findConfigPath();
+  const filePath = geoConfigPath();
   mkdirSync(dirname(filePath), { recursive: true });
   writeFileSync(filePath, JSON.stringify(next, null, 2), 'utf8');
   cachedConfig = { value: next, mtimeMs: Date.now(), checkedAt: Date.now() };
@@ -240,7 +241,7 @@ export function evaluateGeoPolicy(
         action: 'block-register',
         country: cc,
         countryName,
-        reason: `Registration and service activation are currently available only in ${config.primaryCity}, ${countryDisplayName(config.primaryCountry)}.`,
+        reason: `Registration and service activation are currently available only in ${config.allowedRegisterCountries.map((c) => countryDisplayName(c)).join(', ')}.`,
         statusCode: 403
       };
     }

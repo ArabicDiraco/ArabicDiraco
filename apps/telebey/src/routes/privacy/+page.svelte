@@ -1,49 +1,80 @@
-<svelte:head><title>Privacy Policy | Telebey</title></svelte:head>
-<section class="lg-hero">
-  <div class="tb-container lg-in">
-    <span class="kicker">Legal</span>
-    <h1>Privacy Policy</h1>
-    <p>Effective date: March 14, 2026 · Last updated: March 14, 2026</p>
+<script lang="ts">
+  import Seller from '$lib/components/Seller.svelte';
+  import { date, l, t, tx } from '$lib/i18n';
+  import type { PageData } from './$types';
+
+  export let data: PageData;
+
+  const kept = [
+    { title: tx('Your account'), text: tx('Your email address from AUTHENTIC, and the name, phone number and language you fill in under Settings. That’s how we know whose line is whose, and how we write to you.') },
+    { title: tx('Your orders'), text: tx('What you bought, what you paid, and the name, address and phone number for delivery.') },
+    { title: tx('Your lines'), text: tx('The SIM number, the plan, how much data you used per day and in which country, and the last network. Our SIM supplier tells us this. We don’t see which sites you visit or what you send.') },
+    { title: tx('What you write'), text: tx('Your messages to support, and what you post in Community. Community is public: anyone can read your posts and your username.') },
+    { title: tx('The waiting list'), text: tx('Your email address and country, until we have written to you.') }
+  ];
+  const shared = [
+    tx('AUTHENTIC, to sign you in.'),
+    tx('Stripe, when you pay by card. We never see your full card number.'),
+    tx('Our SIM supplier. It gets the SIM number and the order number, not your name.'),
+    tx('The delivery company. It gets your name, address and phone number.'),
+    tx('The companies that run our server and send our email.')
+  ];
+  $: seller = data.company.name || 'Telebey';
+</script>
+
+<svelte:head>
+  <title>{$t('Privacy Policy | Telebey')}</title>
+  <meta name="description" content={$t('What Telebey knows about you, why, who else gets it and how to have it deleted.')} />
+</svelte:head>
+<section class="page-head">
+  <div class="tb-container">
+    <h1>{$t('Privacy')}</h1>
+    <p>{$t('What we know about you, why, and how to have it deleted. {seller} is responsible for it.', { seller })}</p>
   </div>
 </section>
-<article class="tb-container lg-in lg-body">
+<div class="tb-container section">
+<article class="prose">
   <section>
-    <h2>1. Introduction</h2>
-    <p>Telebey LLC ("Telebey", "we", "our", or "us") is committed to protecting your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our website, mobile applications, and telecommunications services.</p>
+    <h2>{$t('What we keep, and why')}</h2>
+    <dl>{#each kept as k (k.title)}<div><dt>{$t(k.title)}</dt><dd>{$t(k.text)}</dd></div>{/each}</dl>
   </section>
   <section>
-    <h2>2. Information We Collect</h2>
-    <p><strong>Account Information:</strong> Name, email address, phone number, billing address, and verified identity details when you sign in with AUTHENTIC.</p>
-    <p><strong>SIM &amp; Network Data:</strong> IMSI, ICCID, device identifiers, data usage statistics, call records, and location data necessary to provide telecom services.</p>
-    <p><strong>Payment Information:</strong> Card details processed via PCI-DSS compliant third-party payment processors. We do not store raw card numbers.</p>
+    <h2>{$t('When you visit')}</h2>
+    <p>{$t('We look up the country of your internet address, because we don’t sell everywhere. If our host can’t tell us, the service ipwho.is looks it up. We don’t save the address with your account.')}</p>
+    <p>{$t('There are no adverts and nothing follows you around.')} <a href={$l('/cookies')}>{$t('See our cookies')}</a></p>
   </section>
   <section>
-    <h2>3. How We Use Your Information</h2>
-    <ul>
-      <li>Provision and manage your telecom services</li>
-      <li>Process payments and prevent fraud</li>
-      <li>Send service notifications, invoices, and security alerts</li>
-      <li>Comply with legal and regulatory obligations including GSMA standards</li>
-      <li>Analyze and improve network performance</li>
-    </ul>
+    <h2>{$t('Who else gets it')}</h2>
+    <ul>{#each shared as s}<li>{$t(s)}</li>{/each}</ul>
+    <p>{$t('Each gets only what it needs for its work. We don’t sell your data.')}</p>
   </section>
   <section>
-    <h2>4. Data Retention &amp; Security</h2>
-    <p>We implement AES-256 encryption at rest, TLS 1.3 in transit, and hardware-backed AUTHENTIC verification. Telecom call detail records are retained per regulatory requirements.</p>
+    <h2>{$t('How long we keep it')}</h2>
+    <p>{$t('Until you ask us to delete your account. After that we only keep your orders, without your name, because our books have to stay complete.')}</p>
+  </section>
+  <section id="delete">
+    <h2>{$t('Delete your account')}</h2>
+    <p>{$t('You can ask us to delete your account in the Telebey app, under Account, or by writing to support while signed in. We do it within 30 days. Your lines stop working, and your name, email address, phone number, delivery addresses, messages and posts are deleted. Orders stay in our books without your name. Your AUTHENTIC account is separate and stays.')}</p>
   </section>
   <section>
-    <h2>5. Contact Us</h2>
-    <p>Telebey LLC, Privacy Team · <a href="/community">Telebey Community</a> · <a href="https://telebey.com">telebey.com</a></p>
+    <h2>{$t('Your rights')}</h2>
+    <p>{$t('Ask support what we have about you, to correct it, or for a copy. You can also complain to the privacy authority in your country.')}</p>
   </section>
+  <section>
+    <h2>{$t('How we protect it')}</h2>
+    <p>{$t('What goes between you and this site is encrypted. Only our administrators can open customer data, and the changes they make are logged.')}</p>
+  </section>
+  <section>
+    <h2>{$t('Reach us')}</h2>
+    <Seller />
+  </section>
+  <p class="fine">{$t('Last changed on {date}', { date: $date('2026-12-23') })}</p>
 </article>
+</div>
+
 <style>
-  .lg-hero { background: var(--ad-ink); color: #fff; padding: 3.5rem 0; }
-  .lg-in { max-width: 820px; }
-  .kicker { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); margin-bottom: 0.6rem; }
-  .lg-hero h1 { color: #fff; font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 0.6rem; }
-  .lg-hero p { margin: 0; color: rgba(255,255,255,0.8); }
-  .lg-body { padding-block: 3rem 5rem; display: grid; gap: 2rem; }
-  .lg-body h2 { font-size: 1.35rem; margin-bottom: 0.65rem; }
-  .lg-body p, .lg-body li { color: var(--ad-muted); line-height: 1.65; }
-  .lg-body a { color: #1877f2; font-weight: 600; }
+  dl { display: grid; gap: 1.1rem; margin: 0; }
+  dt { font-weight: 700; color: var(--ink); }
+  dd { margin: 0.15rem 0 0; }
+  ul + p { margin-top: 0.75rem; }
 </style>

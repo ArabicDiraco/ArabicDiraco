@@ -17,23 +17,32 @@ interface CommunityPost {
 
 interface SupportMessage {
   id: string;
-  kind: 'support' | 'homenet';
+  kind: 'support' | 'homenet' | 'delete';
   name: string;
   email: string;
   subject: string;
   message: string;
   status: 'open' | 'in_progress' | 'resolved';
   createdAt: string;
+  /** Who sent it while signed in. Without it anybody can have typed that address. */
+  account: { email: string; sure: boolean } | null;
 }
 
 const { problem } = useTelebey();
-const tab = ref<'community' | 'inbox'>('community');
+const { query } = useRoute();
+const tab = ref<'community' | 'inbox'>(query.tab === 'inbox' ? 'inbox' : 'community');
 const posts = ref<CommunityPost[]>([]);
 const messages = ref<SupportMessage[]>([]);
 const loading = ref(true);
 const error = ref('');
 const notice = ref('');
 const deletingPost = ref<CommunityPost | null>(null);
+/** The bots in Slack give only the number of a question, with a link to it here. */
+const find = ref(String(query.find ?? ''));
+const found = computed(() => {
+  const q = find.value.trim().toLowerCase();
+  return q ? messages.value.filter((m) => `${m.id} ${m.name} ${m.email} ${m.subject} ${m.message}`.toLowerCase().includes(q)) : messages.value;
+});
 
 async function load() {
   loading.value = true;
@@ -128,8 +137,10 @@ onMounted(load);
       </div>
     </div>
 
-    <div v-else class="cms-card tb-table-wrap">
-      <table class="tb-table">
+    <template v-else>
+    <input v-model="find" type="search" class="form-input" placeholder="Search by number, name, email address or words" aria-label="Search the inbox" />
+    <div class="cms-card tb-table-wrap">
+      <table class="tb-table cms-cards">
         <thead>
           <tr>
             <th>Ticket</th>
@@ -140,21 +151,27 @@ onMounted(load);
           </tr>
         </thead>
         <tbody>
-          <tr v-for="m in messages" :key="m.id">
+          <tr v-for="m in found" :key="m.id">
             <td>
               <div class="mono"><strong>{{ m.id }}</strong></div>
               <span class="tb-chip">{{ m.kind }}</span>
             </td>
-            <td>
+            <td data-label="From">
+              <div>
               <div>{{ m.name }}</div>
               <div class="cms-muted">{{ m.email }}</div>
+              <div class="cms-muted tb-who">{{ !m.account ? 'Not signed in, so anybody can have typed this address.' : m.account.sure ? 'Signed in, address confirmed.' : `Signed in${m.account.email && m.account.email !== m.email ? ` as ${m.account.email}` : ''}, address not confirmed.` }}</div>
+              </div>
             </td>
-            <td>
+            <td data-label="Message">
+              <div>
               <div><strong>{{ m.subject }}</strong></div>
               <div class="cms-muted tb-msg-body">{{ m.message }}</div>
+              </div>
             </td>
-            <td>
+            <td data-label="Status">
               <select
+                :aria-label="`Status of ${m.id}`"
                 class="form-input tb-sel"
                 :value="m.status"
                 @change="setMsgStatus(m, ($event.target as HTMLSelectElement).value as SupportMessage['status'])"
@@ -164,14 +181,15 @@ onMounted(load);
                 <option value="resolved">Resolved</option>
               </select>
             </td>
-            <td class="mono cms-muted">{{ new Date(m.createdAt).toLocaleString() }}</td>
+            <td data-label="Received"><span class="mono cms-muted">{{ new Date(m.createdAt).toLocaleString() }}</span></td>
           </tr>
-          <tr v-if="!loading && messages.length === 0">
-            <td colspan="5" class="cms-muted">No support or HomeNet requests yet.</td>
+          <tr v-if="!loading && !found.length">
+            <td colspan="5" class="cms-muted">{{ messages.length ? 'Nothing found.' : 'No support or HomeNet requests yet.' }}</td>
           </tr>
         </tbody>
       </table>
     </div>
+    </template>
 
     <ConfirmDialog
       :is-open="!!deletingPost"
@@ -200,7 +218,13 @@ onMounted(load);
 .tb-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 .tb-table th, .tb-table td { text-align: left; padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--color-border, #e5e7eb); vertical-align: top; }
 .tb-table th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-muted, #64748b); }
-.tb-msg-body { white-space: pre-wrap; max-width: 360px; margin-top: 0.2rem; }
+.tb-who { font-size: 0.75rem; max-width: 15rem; }
+.tb-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 360px; margin-top: 0.2rem; }
 .tb-sel { max-width: 145px; padding: 0.3rem 0.5rem; font-size: 0.82rem; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+@media (max-width: 640px) {
+  .tb-table.cms-cards { padding: 0 1rem; }
+  .tb-table.cms-cards tr:first-child { border-top: 0; }
+  .tb-table.cms-cards td { padding: 0.25rem 0; border: 0; }
+}
 </style>

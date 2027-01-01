@@ -1,0 +1,32 @@
+{
+  "name": "@arabicdiraco/crypterchat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CrypterChat — encrypted messaging platform by Arabic Diraco with AUTHENTIC sign-in and Diraco Admin CMS.",
+  "scripts": {
+    "dev": "vite dev --port 3007",
+    "build": "vite build",
+    "start": "node build",
+    "preview": "vite preview --port 3007",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@arabicdiraco/geo-guard": "workspace:*",
+    "@arabicdiraco/sdk": "workspace:*",
+    "@authic/dotcode": "file:./vendor/authic-dotcode",
+    "@authic/login-server": "file:./vendor/authic-login-server",
+    "@sveltejs/adapter-node": "^5.2.11",
+    "@walletconnect/ethereum-provider": "^2.26.2",
+    "@walletconnect/modal": "^2.7.0"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "^2.16.1",
+    "@sveltejs/vite-plugin-svelte": "^4.0.4",
+    "@types/node": "^22.10.7",
+    "svelte": "^5.19.2",
+    "svelte-check": "^4.1.4",
+    "typescript": "^5.7.3",
+    "vite": "^5.4.11"
+  }
+}

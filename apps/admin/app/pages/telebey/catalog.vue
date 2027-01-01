@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Boxes, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 
-useHead({ title: 'Telebey Shop & Stores' });
+useHead({ title: 'Telebey Global Catalog & Stores' });
 
 interface StoreProduct {
   id: string;
@@ -34,7 +34,7 @@ interface SupportedCountry {
 }
 
 const { problem, money } = useTelebey();
-const tab = ref<'products' | 'stores' | 'countries'>('products');
+const tab = ref<'global' | 'products' | 'stores' | 'countries'>('global');
 const products = ref<StoreProduct[]>([]);
 const stores = ref<RetailStore[]>([]);
 const countries = ref<SupportedCountry[]>([]);
@@ -54,7 +54,7 @@ const prodForm = ref({
   priceDollars: 99,
   category: 'Smartphones',
   stock: 25,
-  image: '/assets/iphone15.png',
+  image: '/products/phone-z1.svg',
   isActive: true,
 });
 
@@ -110,7 +110,7 @@ function startProd(p: StoreProduct | null) {
         image: p.image,
         isActive: p.isActive,
       }
-    : { name: '', description: '', priceDollars: 99, category: 'Smartphones', stock: 25, image: '/assets/iphone15.png', isActive: true };
+    : { name: '', description: '', priceDollars: 99, category: 'Smartphones', stock: 25, image: '/products/phone-z1.svg', isActive: true };
   prodError.value = '';
   prodOpen.value = true;
 }
@@ -228,8 +228,8 @@ onMounted(load);
   <div class="cms-page">
     <div class="cms-head">
       <div>
-        <h1 class="cms-title"><Boxes :size="22" /> Telebey Shop &amp; Stores</h1>
-        <p class="cms-desc">Manage live devices on /shop and physical retail locations on /find-store.</p>
+        <h1 class="cms-title"><Boxes :size="22" /> Telebey Global Catalog &amp; Stores</h1>
+        <p class="cms-desc">Manage the global electronics &amp; telecom PIM catalog, verified data sources, imports, media, QC, multi-country markets, live /shop devices, and retail locations.</p>
       </div>
       <div>
         <button v-if="tab === 'products'" type="button" class="btn btn-primary" @click="startProd(null)">
@@ -238,13 +238,16 @@ onMounted(load);
         <button v-else-if="tab === 'stores'" type="button" class="btn btn-primary" @click="startStore">
           <Plus :size="15" /> Add Store
         </button>
-        <button v-else type="button" class="btn btn-primary" @click="startCountry">
+        <button v-else-if="tab === 'countries'" type="button" class="btn btn-primary" @click="startCountry">
           <Plus :size="15" /> Add Country
         </button>
       </div>
     </div>
 
     <div class="tb-tabs">
+      <button type="button" :class="['tb-tab', { active: tab === 'global' }]" @click="tab = 'global'">
+        Global Catalog (PIM)
+      </button>
       <button type="button" :class="['tb-tab', { active: tab === 'products' }]" @click="tab = 'products'">
         Shop Products ({{ products.length }})
       </button>
@@ -258,9 +261,11 @@ onMounted(load);
 
     <div v-if="error" class="cms-error" role="alert">{{ error }}</div>
     <div v-if="notice" class="cms-success" role="status">{{ notice }}</div>
-    <p v-if="loading && !products.length" class="cms-muted">Loading…</p>
+    <p v-if="loading && !products.length && tab !== 'global'" class="cms-muted">Loading…</p>
 
-    <div v-if="tab === 'products'" class="cms-card tb-table-wrap">
+    <TelebeyGlobalCatalogWorkspace v-if="tab === 'global'" @published="load" />
+
+    <div v-else-if="tab === 'products'" class="cms-card tb-table-wrap">
       <table class="tb-table">
         <thead>
           <tr>

@@ -157,6 +157,16 @@ img {
   padding-inline: var(--gutter);
 }
 
+/** Only for screen readers and search engines. */
+.hn-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .ad-kicker {
   font-size: 0.6875rem;
   font-weight: 600;
@@ -324,6 +334,19 @@ img {
 @media (max-width: 640px) {
   .hn-form-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* On a touch screen small links have a larger area to tap. How they look stays the same. */
+@media (pointer: coarse) {
+  :is(.ag-back, .hn-back, .li-back, .na-back, .news-back, .wl-back, .hm-help-link, .news-more, .pp-calc-link, .pp-agent-name, .rp-open) {
+    position: relative;
+  }
+
+  :is(.ag-back, .hn-back, .li-back, .na-back, .news-back, .wl-back, .hm-help-link, .news-more, .pp-calc-link, .pp-agent-name, .rp-open)::after {
+    content: '';
+    position: absolute;
+    inset: -0.7rem -0.5rem;
   }
 }
 

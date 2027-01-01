@@ -1,0 +1,77 @@
+{
+  "uid": "telebey-core-ops",
+  "title": "Telebey Core — API, Telecom & Security Operations",
+  "tags": ["telebey", "telecom", "api", "security"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Telebey Core Availability",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "up{job=\"telebey-core\"}", "legendFormat": "Core Up" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Average API Latency (ms)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "expr": "rate(telebey_http_request_duration_ms_sum[5m]) / clamp_min(rate(telebey_http_request_duration_ms_count[5m]), 1)",
+          "legendFormat": "Avg ms"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "HTTP 5xx Errors (15m)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "increase(telebey_http_errors_5xx_total[15m])", "legendFormat": "5xx" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Auth Rejections 401/403 (15m)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "increase(telebey_auth_failures_total[15m])", "legendFormat": "Auth Failures" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "API Request Rate by Route & Status",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        {
+          "expr": "sum by (route, status_class) (rate(telebey_http_requests_total[5m]))",
+          "legendFormat": "{{route}} ({{status_class}})"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Telecom Provider, Payment & Webhook Failures",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "increase(telebey_provider_errors_total[5m])", "legendFormat": "Provider Errors" },
+        { "expr": "increase(telebey_payment_failures_total[5m])", "legendFormat": "Payment Failures" },
+        { "expr": "increase(telebey_webhook_failures_total[5m])", "legendFormat": "Webhook Failures" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Process Memory RSS & Heap Used (Bytes)",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "telebey_process_memory_rss_bytes", "legendFormat": "RSS Bytes" },
+        { "expr": "telebey_process_memory_heap_used_bytes", "legendFormat": "Heap Used" }
+      ]
+    }
+  ]
+}

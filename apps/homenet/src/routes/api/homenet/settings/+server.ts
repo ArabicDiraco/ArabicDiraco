@@ -7,11 +7,11 @@ import { CARD_TEXTS, defaultSettings, MAX_CARDS, MAX_MENU, MENU_TEXTS, SETTING_O
 
 /** The look and menu of the site, with the choices Admin offers (Admin only). */
 function answer(settings: SiteSettings) {
-  const { style, colors, bannerImage, title, logo, menu, cards } = settings;
+  const { style, colors, bannerImage, title, logo, menu, cards, family } = settings;
   const both = (key: string) => (key ? { en: translate('en', key), ar: translate('ar', key) } : { en: '', ar: '' });
   return json(
     {
-      settings: { style, colors, bannerImage, title, logo, menu, cards },
+      settings: { style, colors, bannerImage, title, logo, menu, cards, family },
       defaults: defaultSettings(),
       options: SETTING_OPTIONS,
       limits: { menu: MAX_MENU, cards: MAX_CARDS },

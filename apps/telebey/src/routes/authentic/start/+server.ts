@@ -3,6 +3,7 @@ import type { Channel } from '@authic/login-server';
 import {
   AUTHENTIC_PENDING_COOKIE,
   AuthenticError,
+  authenticAppReturnUrl,
   authenticClient,
   authenticReturnUrl,
   checkAuthenticRateLimit,
@@ -13,13 +14,15 @@ import {
   setPendingCookie
 } from '$lib/server/authenticAuth';
 import { renderLoginDotCodeSvg } from '$lib/server/dotCodeSvg';
+import { visitor } from '$lib/server/limit';
 
 const HEADERS = {
   'cache-control': 'no-store',
   'x-content-type-options': 'nosniff'
 };
 
-export const POST: RequestHandler = async ({ request, cookies, url, getClientAddress }) => {
+export const POST: RequestHandler = async (event) => {
+  const { request, cookies, url, getClientAddress } = event;
   if (!isAuthenticConfigured()) {
     return json({ error: 'authentic_not_configured' }, { status: 503, headers: HEADERS });
   }
@@ -32,7 +35,9 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
   }
 
   const prevNonce = cookies.get(AUTHENTIC_PENDING_COOKIE);
-  if (!checkAuthenticRateLimit({ ip, sessionKey: prevNonce })) {
+  // An address inside our own network is the proxy's, and counting that would let one person keep everybody out.
+  const { ip: counted, local } = visitor(event);
+  if (!checkAuthenticRateLimit({ ip: local ? undefined : counted, sessionKey: prevNonce })) {
     return json({ error: 'rate_limited' }, { status: 429, headers: HEADERS });
   }
 
@@ -41,10 +46,10 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
     return json({ error: 'payload_too_large' }, { status: 413, headers: HEADERS });
   }
 
-  let parsed: { channel?: unknown; returnTo?: unknown } = {};
+  let parsed: { channel?: unknown; returnTo?: unknown; client?: unknown } = {};
   if (rawBody.trim()) {
     try {
-      parsed = JSON.parse(rawBody) as { channel?: unknown; returnTo?: unknown };
+      parsed = JSON.parse(rawBody) as typeof parsed;
     } catch {
       return json({ error: 'invalid_json' }, { status: 400, headers: HEADERS });
     }
@@ -61,7 +66,7 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
   try {
     const created = await authenticClient().createLoginRequest({
       channel,
-      returnUrl: channel === 'app' ? authenticReturnUrl() : undefined,
+      returnUrl: channel === 'app' ? (parsed.client === 'ios' ? authenticAppReturnUrl() : authenticReturnUrl()) : undefined,
       requester: { ip, userAgent }
     });
 
@@ -90,6 +95,6 @@ export const POST: RequestHandler = async ({ request, cookies, url, getClientAdd
   } catch (err) {
     const code = err instanceof AuthenticError ? err.code || `http_${err.status}` : 'upstream_error';
     console.error('[telebey authentic/start] failed:', code);
-    return json({ error: 'authentic_unavailable' }, { status: 502, headers: HEADERS });
+    return json({ error: 'authentic_unavailable' }, { status: 503, headers: HEADERS });
   }
 };

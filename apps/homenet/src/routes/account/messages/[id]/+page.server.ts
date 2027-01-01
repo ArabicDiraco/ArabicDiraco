@@ -2,7 +2,7 @@ import { error, fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { translate } from '$lib/i18n';
 import { openConversation, sendMessage, sendProblem, setBlocked } from '$lib/server/accountStore';
-import { getPropertyByIdOrSlug } from '$lib/server/homenetStore';
+import { getPropertyFor } from '$lib/server/homenetStore';
 import { localizeProperty } from '$lib/server/localize';
 import { requireProfile } from '$lib/server/session';
 
@@ -15,8 +15,8 @@ async function open(locals: App.Locals, id: string) {
 
 export const load: PageServerLoad = async ({ locals, params, depends }) => {
   depends('homenet:chat');
-  const { chat } = await open(locals, params.id);
-  const property = await getPropertyByIdOrSlug(chat.conversation.propertyId);
+  const { profile, chat } = await open(locals, params.id);
+  const property = await getPropertyFor(chat.conversation.propertyId, profile.id);
   return { ...chat, property: property && localizeProperty(property, locals.lang) };
 };
 

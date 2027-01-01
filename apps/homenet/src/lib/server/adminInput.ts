@@ -1,10 +1,15 @@
 import { safeImage } from '$lib/siteSettings';
-import type { ArabicTexts, CreatePropertyInput, PropertyCategory, PropertyStatus } from './homenetStore';
+import type { ArabicTexts, CreatePropertyInput, PropertyCategory, PropertyReview, PropertyStatus } from './homenetStore';
+import { PERMIT_NO_PROBLEM, PERMIT_URL_PROBLEM, readPermitNo, readPermitUrl } from './permit';
 
 /** Reads what Admin sends. Only the fields that were sent are returned; a wrong one gives `problem`. */
 
 const CATEGORIES: PropertyCategory[] = ['house', 'apartment', 'villa', 'office', 'plot'];
 const STATUSES: PropertyStatus[] = ['active', 'pending', 'sold', 'rented'];
+const REVIEWS: PropertyReview[] = ['waiting', 'approved', 'refused'];
+
+export const PERMIT_MISSING =
+  'Fill in the permit number first: Dubai asks for one on every advert. Without it a home can only be saved as paused.';
 
 type Raw = Record<string, unknown>;
 type Parsed<T> = { problem: string } | { problem?: undefined; value: Partial<T> };
@@ -48,6 +53,10 @@ class Reader {
   }
   flag(name: string) {
     this.set(name, (v) => (typeof v === 'boolean' ? v : undefined), `Unknown value for: ${name}.`);
+  }
+  /** A text with its own rules: `read` gives null for one that is not valid. */
+  checked(name: string, read: (text: string) => string | null, message: string) {
+    this.set(name, (v) => (typeof v === 'string' ? (read(v) ?? undefined) : undefined), message);
   }
   image(name: string) {
     this.set(name, (v) => (v === '' ? '' : safeImage(v) || undefined), 'Use a photo from this site or an https:// address.');
@@ -100,6 +109,10 @@ export function readProperty(raw: Raw): Parsed<CreatePropertyInput> {
   if (raw.yearBuilt === null || raw.yearBuilt === '') r.value.yearBuilt = null;
   else r.number('yearBuilt', 1900, new Date().getFullYear() + 10);
   r.flag('featured');
+  r.checked('permitNo', readPermitNo, PERMIT_NO_PROBLEM);
+  r.checked('permitUrl', readPermitUrl, PERMIT_URL_PROBLEM);
+  r.oneOf('review', REVIEWS);
+  r.text('reviewNote', 400);
   r.text('description', 8000);
   r.list('amenities', 30, (v) => (typeof v === 'string' ? v.trim().slice(0, 80) : undefined), 'Unknown value for: amenities.');
   r.list('images', 20, (v) => safeImage(v) || undefined, 'Use photos from this site or https:// addresses.');

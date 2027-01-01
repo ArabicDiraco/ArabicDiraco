@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { enhance } from '$app/forms';
   import { pollChat } from '$lib/chatPoll';
+  import Report from '$lib/components/Report.svelte';
   import { formatMoment } from '$lib/dates';
   import { href, lang, t } from '$lib/i18n/stores';
   import { formatPrice } from '$lib/types';
@@ -35,7 +36,10 @@
   <header>
     <a class="ch-back" href={$href('/account/messages')} aria-label={$t('Back to messages')}><span>‹</span></a>
     <img src={other.avatarUrl} alt="" />
-    <strong>{other.displayName}</strong>
+    <div class="ch-who">
+      <h1>{other.displayName}</h1>
+      <Report about="chat" id={data.conversation.id} />
+    </div>
     <form
       method="POST"
       action={data.blockedByMe ? '?/unblock' : '?/block'}
@@ -105,9 +109,19 @@
     padding: 0 0 0.8rem;
   }
 
-  header strong {
+  .ch-who {
     flex: 1;
     min-width: 0;
+    display: grid;
+    justify-items: start;
+    gap: 0.1rem;
+  }
+
+  header .ch-who h1 {
+    max-width: 100%;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.4;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

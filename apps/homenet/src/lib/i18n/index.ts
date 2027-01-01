@@ -69,18 +69,18 @@ const PLURALS = {
     }
   },
   specialist: {
-    en: { one: '{n} licensed specialist across Dubai', other: '{n} licensed specialists across Dubai' },
+    en: { one: '{n} advisor in Dubai', other: '{n} advisors in Dubai' },
     ar: {
-      zero: 'لا يوجد متخصصون حاليًا',
-      one: 'متخصص مرخّص واحد في دبي',
-      two: 'متخصصان مرخّصان في دبي',
-      few: '{n} متخصصين مرخّصين في دبي',
-      many: '{n} متخصصًا مرخّصًا في دبي',
-      other: '{n} متخصص مرخّص في دبي'
+      zero: 'لا يوجد مستشارون حاليًا',
+      one: 'مستشار واحد في دبي',
+      two: 'مستشاران في دبي',
+      few: '{n} مستشارين في دبي',
+      many: '{n} مستشارًا في دبي',
+      other: '{n} مستشار في دبي'
     }
   },
   guide: {
-    en: { one: '{n} guide', other: '{n} guides' },
+    en: { one: '{n} answer', other: '{n} answers' },
     ar: { zero: 'لا توجد إجابات', one: 'إجابة واحدة', two: 'إجابتان', few: '{n} إجابات', many: '{n} إجابة', other: '{n} إجابة' }
   },
   bed: {

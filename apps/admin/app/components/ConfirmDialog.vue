@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   isOpen: boolean;
   title: string;
   message: string;
@@ -11,15 +11,25 @@ const emit = defineEmits<{
   (e: 'confirm'): void;
   (e: 'cancel'): void;
 }>();
+useLayer(() => props.isOpen, () => emit('cancel'));
+
+/** The safe answer has the focus, so Enter by accident does nothing. */
+const cancel = ref<HTMLButtonElement | null>(null);
+watch(() => props.isOpen, async (open) => {
+  if (!open) return;
+  await nextTick();
+  cancel.value?.focus();
+});
+const titleId = useId();
 </script>
 
 <template>
   <div v-if="isOpen" class="modal-overlay" @click.self="emit('cancel')">
-    <div class="modal-card">
-      <h3 class="modal-title">{{ title }}</h3>
+    <div class="modal-card" role="alertdialog" aria-modal="true" :aria-labelledby="titleId">
+      <h3 :id="titleId" class="modal-title">{{ title }}</h3>
       <p class="modal-message">{{ message }}</p>
       <div class="modal-actions">
-        <button class="btn btn-secondary" @click="emit('cancel')">Cancel</button>
+        <button ref="cancel" class="btn btn-secondary" @click="emit('cancel')">Cancel</button>
         <button :class="['btn', danger ? 'btn-danger' : 'btn-primary']" @click="emit('confirm')">
           {{ confirmLabel || 'Confirm' }}
         </button>

@@ -28,6 +28,8 @@ const loading = ref(true);
 const saving = ref(false);
 const error = ref('');
 const notice = ref('');
+/** Telebey didn't answer, so these are the rules that Admin saved last. */
+const old = ref(false);
 
 const regions = ref<string[]>([]);
 const config = ref<GeoConfig | null>(null);
@@ -45,8 +47,9 @@ const simResult = ref<{ action: string; country: string; countryName: string; re
 async function load() {
   loading.value = true;
   try {
-    const res = await $fetch<{ config: GeoConfig; regions: string[] }>('/api/geo/config');
+    const res = await $fetch<{ config: GeoConfig; regions: string[]; telebey: boolean }>('/api/geo/config');
     config.value = res.config;
+    old.value = !res.telebey;
     regions.value = res.regions;
     allowedRegisterText.value = res.config.allowedRegisterCountries.join(', ');
     blockedCountriesText.value = res.config.blockedCountries.join(', ');
@@ -112,9 +115,11 @@ async function save() {
         .map((s) => s.trim())
         .filter(Boolean),
     };
-    const res = await $fetch<{ config: GeoConfig }>('/api/geo/config', { method: 'PUT', body: payload });
+    const res = await $fetch<{ config: GeoConfig; telebey: boolean }>('/api/geo/config', { method: 'PUT', body: payload });
     config.value = res.config;
-    notice.value = 'Geo rules saved and live across all 6 Arabic Diraco sites (Web, DIRACO, HomeNet, Telebey, Pay, Portal).';
+    old.value = !res.telebey;
+    if (res.telebey) notice.value = 'Saved, and Telebey uses these rules now. Other sites follow when they read the same rules file as Admin.';
+    else error.value = 'Saved here, but Telebey could not be reached and still uses the old rules. Save again when it is back.';
     await runSimulation();
   } catch (e: any) {
     error.value = e?.data?.error || 'Could not save geo rules.';
@@ -153,6 +158,7 @@ onMounted(load);
     </div>
 
     <div v-if="error" class="cms-error" role="alert">{{ error }}</div>
+    <div v-if="old && !error" class="cms-warning" role="status">Telebey doesn’t answer right now, so these are the rules that Admin saved last.</div>
     <div v-if="notice" class="cms-success" role="status">{{ notice }}</div>
     <p v-if="loading && !config" class="cms-muted">Loading country rules…</p>
 

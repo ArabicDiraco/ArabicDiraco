@@ -1,8 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { localizeHref, translate } from '$lib/i18n';
-import { deleteProperty, getPropertyByIdOrSlug, listAgents, updateProperty } from '$lib/server/homenetStore';
-import { parseListingForm } from '$lib/server/listingForm';
+import { deleteProperty, getPropertyByIdOrSlug, updateProperty } from '$lib/server/homenetStore';
+import { choosableAgents, parseListingForm } from '$lib/server/listingForm';
 import { localizeAgent } from '$lib/server/localize';
 import { deletePhotos } from '$lib/server/uploads';
 import { requireProfile } from '$lib/server/session';
@@ -16,7 +16,7 @@ async function ownListing(locals: App.Locals, id: string) {
 }
 
 export const load: PageServerLoad = async ({ locals, params }) => {
-  const [{ property }, agents] = await Promise.all([ownListing(locals, params.id), listAgents()]);
+  const [{ property }, agents] = await Promise.all([ownListing(locals, params.id), choosableAgents()]);
   return { property, agents: agents.map((a) => localizeAgent(a, locals.lang)) };
 };
 

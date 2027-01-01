@@ -29,7 +29,9 @@
     status: property?.status ?? 'active',
     agentId: agents.some((a) => a.id === property?.agentId) ? property?.agentId : '',
     amenities: property?.amenities.join(', ') ?? '',
-    description: property?.description ?? ''
+    description: property?.description ?? '',
+    permitNo: property?.permitNo ?? '',
+    permitUrl: property?.permitUrl ?? ''
   };
   let kept = property?.images.filter((src) => !src.startsWith('/homenet/art/')) ?? [];
   let sending = false;
@@ -137,7 +139,7 @@
       </label>
     {/if}
 
-    {#if !isAgent}
+    {#if !isAgent && agents.length > 0}
       <label class:span-2={!property}>
         <span>{$t('Who answers buyers?')}</span>
         <select class="ad-select" name="agentId" bind:value={f.agentId}>
@@ -174,10 +176,35 @@
       <span>{$t('Description')}</span>
       <textarea class="ad-textarea" name="description" rows="5" maxlength="4000" bind:value={f.description} placeholder={$t('Describe architecture, finishes, views, and neighborhood…')}></textarea>
     </label>
+
+    <label>
+      <span>{$t('Permit number (Trakheesi)')}</span>
+      <input class="ad-input" dir="ltr" name="permitNo" maxlength="40" autocomplete="off" bind:value={f.permitNo} />
+    </label>
+
+    <label>
+      <span>{$t('Link in the QR code of the permit (optional)')}</span>
+      <input class="ad-input" type="url" dir="ltr" name="permitUrl" maxlength="400" bind:value={f.permitUrl} placeholder="https://dubailand.gov.ae/…" />
+    </label>
+
+    <p class="span-2 lf-hint">
+      {$t('Dubai asks for a permit number on every property advert. Your home goes online when the number is there and HomeNet approved it.')}
+      {#if !isAgent}
+        {$t(
+          agents.length > 0
+            ? 'No number yet? Leave it empty and choose an advisor above: a licensed broker can request it.'
+            : 'No number yet? Leave it empty: a licensed broker can request it.'
+        )}
+      {/if}
+    </p>
   </div>
 
+  {#if property?.review === 'approved'}
+    <p class="lf-hint">{$t('After a change HomeNet checks this home again before it is back online. A new price or status needs no check.')}</p>
+  {/if}
+
   <div class="hn-form-actions">
-    <button type="submit" class="ad-btn" disabled={sending}>{$t(property ? 'Save changes' : 'Publish listing')}</button>
+    <button type="submit" class="ad-btn" disabled={sending}>{$t(property ? 'Save changes' : 'Send for approval')}</button>
     <a href={$href(cancelHref)} class="ad-btn ad-btn--outline">{$t('Cancel')}</a>
   </div>
 </form>
@@ -186,6 +213,17 @@
   .lf {
     margin-top: 1rem;
     padding: clamp(1.1rem, 3vw, 1.75rem);
+  }
+
+  .lf-hint {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--ad-muted);
+  }
+
+  .hn-form-grid + .lf-hint {
+    margin-top: 1rem;
   }
 
   .lf-photos {

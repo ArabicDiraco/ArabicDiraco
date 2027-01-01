@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { onlyThePicture } from './photoData';
 
 /** Member photos, kept next to the local database. Set HOMENET_UPLOAD_DIR to keep them elsewhere. */
 const UPLOAD_DIR = resolve(process.env.HOMENET_UPLOAD_DIR || '.data/uploads');
@@ -26,8 +27,9 @@ export async function savePhotos(files: FormDataEntryValue[], max = MAX_PHOTOS):
   for (const photo of photos) {
     const bytes = Buffer.from(await photo.arrayBuffer());
     const extension = detect(bytes);
-    if (!extension) return null;
-    checked.push({ name: `${randomBytes(16).toString('hex')}.${extension}`, bytes });
+    const clean = extension && onlyThePicture(bytes, extension);
+    if (!clean) return null;
+    checked.push({ name: `${randomBytes(16).toString('hex')}.${extension}`, bytes: clean });
   }
   await mkdir(UPLOAD_DIR, { recursive: true });
   await Promise.all(checked.map(({ name, bytes }) => writeFile(resolve(UPLOAD_DIR, name), bytes)));

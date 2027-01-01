@@ -1,12 +1,6 @@
-export default defineEventHandler(async () => {
-  const config = useRuntimeConfig();
-  const base = String(
-    process.env.INTERNAL_ARABICDIRACO_API_URL
-    || process.env.ARABICDIRACO_API_URL
-    || process.env.NUXT_ARABICDIRACO_INTERNAL_API_URL
-    || config.arabicDiracoInternalApiUrl
-    || config.public.arabicDiracoApiUrl
-    || 'http://localhost:5000'
-  ).replace(/\/$/, '');
-  return await $fetch(`${base}/api/v1/setup/status`);
+export default defineAdminHandler(async () => {
+  const status = await setupStatus();
+  if (status.installed) return { installed: true };
+  installCode(); // so it is in the log by the time somebody reads the page
+  return status;
 });

@@ -40,6 +40,7 @@ class _MarketScreenState extends State<MarketScreen> {
 
     return HnPage(
       title: state.t('Market'),
+      sticker: 'market',
       builder: (data) {
         final m = data.market;
         final value = _columns[_sort]!.$2;
@@ -66,26 +67,25 @@ class _MarketScreenState extends State<MarketScreen> {
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
               hintText: state.t('Find an area'),
-              prefixIcon: Icon(Icons.search, color: HnColors.of(context).action),
+              prefixIcon: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: HnIcon('search', color: HnColors.of(context).action),
+              ),
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            spacing: 12,
-            children: [
-              Text(state.t('Sort by'), style: const TextStyle(color: Hn.muted)),
-              Expanded(
-                child: DropdownButton<String>(
-                  value: _sort,
-                  isExpanded: true,
-                  underline: const SizedBox(),
-                  items: [
-                    for (final c in _columns.entries) DropdownMenuItem(value: c.key, child: Text(state.t(c.value.$1))),
-                  ],
-                  onChanged: (v) => setState(() => _sort = v!),
-                ),
+          Full(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+              child: Choices<String>(
+                value: _sort,
+                options: {for (final c in _columns.entries) c.key: state.t(c.value.$1)},
+                onPick: (v) => setState(() => _sort = v),
+                scroll: true,
               ),
-            ],
+            ),
           ),
           if (areas.isEmpty)
             Padding(padding: const EdgeInsets.all(16), child: Text(state.t('No area with that name.')))
@@ -94,15 +94,32 @@ class _MarketScreenState extends State<MarketScreen> {
               ExpansionTile(
                 key: PageStorageKey(a.name),
                 tilePadding: EdgeInsets.zero,
-                shape: const Border(bottom: BorderSide(color: Hn.line)),
-                collapsedShape: const Border(bottom: BorderSide(color: Hn.line)),
-                title: Row(
-                  spacing: 12,
+                shape: const Border(),
+                showTrailingIcon: false,
+                // The bar shows how this area compares with the highest one.
+                title: Column(
+                  spacing: 7,
                   children: [
-                    Expanded(
-                      child: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    Row(
+                      spacing: 12,
+                      children: [
+                        Expanded(
+                          child: Text(a.name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                        ),
+                        Text(show(_sort, a), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ],
                     ),
-                    Text(show(_sort, a), style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ExcludeSemantics(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: LinearProgressIndicator(
+                          value: value(areas.first) == 0 ? 0 : value(a) / value(areas.first),
+                          minHeight: 6,
+                          color: HnColors.of(context).panel,
+                          backgroundColor: Hn.shade,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 children: [for (final c in _columns.entries) Fact(state.t(c.value.$1), show(c.key, a))],
@@ -125,7 +142,11 @@ class _MarketScreenState extends State<MarketScreen> {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               shape: const Border(),
-              title: Text(state.t('Show the numbers')),
+              showTrailingIcon: false,
+              title: Text(
+                state.t('Show the numbers'),
+                style: TextStyle(color: HnColors.of(context).action, fontWeight: FontWeight.w600),
+              ),
               children: [for (final p in m.index) Fact(quarter(p.quarter), state.number(p.value, 1))],
             ),
           ],
@@ -186,7 +207,7 @@ class _City extends StatelessWidget {
     );
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: Hn.navy, borderRadius: BorderRadius.circular(Hn.radius + 6)),
+      decoration: BoxDecoration(color: Hn.navy, borderRadius: BorderRadius.circular(24)),
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: Colors.white),
         child: Column(
@@ -209,7 +230,7 @@ class _City extends StatelessWidget {
                 number('Yield after service charge', '${state.number(c.net, 1)}%'),
               ],
             ),
-            const Divider(color: Color(0x33ffffff), height: 1),
+            const SizedBox(height: 2),
             Text(state.t('Yield after service charge, by size'), style: const TextStyle(fontSize: 13)),
             for (final b in market.beds)
               Row(
@@ -328,7 +349,8 @@ class _ChartPainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round,
     );
     final i = at ?? points.length - 1;

@@ -1,0 +1,161 @@
+# Telebey Production Infrastructure Stack
+# Components: Traefik v3 (TLS + Edge Rate Limit) + Telebey Core + Telebey Social + Prometheus + Grafana + Loki
+# Optional Stage 2 profile: PostgreSQL 16 + Valkey/Redis (--profile scale)
+#
+# SECURITY: Never commit .env files. Mount secrets via chmod 600 .env files or AWS Secrets Manager / Infisical.
+
+services:
+  traefik:
+    image: traefik:v3.2
+    container_name: telebey-gateway
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.le.acme.tlschallenge=true"
+      - "--certificatesresolvers.le.acme.email=${ACME_EMAIL:-telebey.isp@gmail.com}"
+      - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
+      - "--metrics.prometheus=true"
+      - "--accesslog=true"
+      - "--accesslog.format=json"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_certs:/letsencrypt
+    networks:
+      - telebey_edge
+      - telebey_internal
+
+  telebey-core:
+    build:
+      context: ../../..
+      dockerfile: apps/telebey/Dockerfile
+    image: telebey-core:live
+    container_name: telebey-core
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    volumes:
+      - telebey_core_data:/app/.data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.telebey-core.rule=Host(`${TELEBEY_DOMAIN:-telebey.com}`, `api.${TELEBEY_DOMAIN:-telebey.com}`)"
+      - "traefik.http.routers.telebey-core.entrypoints=websecure"
+      - "traefik.http.routers.telebey-core.tls.certresolver=le"
+      - "traefik.http.routers.telebey-core.middlewares=telebey-ratelimit@docker,telebey-headers@docker"
+      - "traefik.http.middlewares.telebey-ratelimit.ratelimit.average=120"
+      - "traefik.http.middlewares.telebey-ratelimit.ratelimit.burst=200"
+      - "traefik.http.middlewares.telebey-headers.headers.stsSeconds=31536000"
+      - "traefik.http.middlewares.telebey-headers.headers.stsIncludeSubdomains=true"
+      - "traefik.http.services.telebey-core.loadbalancer.server.port=3006"
+    networks:
+      - telebey_internal
+
+  telebey-social:
+    build:
+      context: ../../telebey-social
+      dockerfile: Dockerfile
+    image: telebey-social:live
+    container_name: telebey-social
+    restart: unless-stopped
+    env_file:
+      - path: ../../telebey-social/.env
+        required: false
+    volumes:
+      - telebey_social_data:/app/data
+      - telebey_social_backups:/app/backups
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.telebey-social.rule=Host(`social.${TELEBEY_DOMAIN:-telebey.com}`)"
+      - "traefik.http.routers.telebey-social.entrypoints=websecure"
+      - "traefik.http.routers.telebey-social.tls.certresolver=le"
+      - "traefik.http.services.telebey-social.loadbalancer.server.port=3008"
+    networks:
+      - telebey_internal
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: telebey-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=30d"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - telebey_internal
+
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: telebey-loki
+    restart: unless-stopped
+    volumes:
+      - loki_data:/loki
+    networks:
+      - telebey_internal
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: telebey-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in env}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - telebey_internal
+
+  # Stage 2 Optional Scale Profile (--profile scale): PostgreSQL 16 + Valkey (BSD-3 Redis-compatible)
+  postgres:
+    profiles: ["scale"]
+    image: postgres:16-alpine
+    container_name: telebey-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: telebey
+      POSTGRES_USER: telebey_app
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in env}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - telebey_internal
+
+  valkey:
+    profiles: ["scale"]
+    image: valkey/valkey:8-alpine
+    container_name: telebey-valkey
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - valkey_data:/data
+    networks:
+      - telebey_internal
+
+networks:
+  telebey_edge:
+    driver: bridge
+  telebey_internal:
+    driver: bridge
+    internal: false
+
+volumes:
+  traefik_certs:
+  telebey_core_data:
+  telebey_social_data:
+  telebey_social_backups:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  postgres_data:
+  valkey_data:

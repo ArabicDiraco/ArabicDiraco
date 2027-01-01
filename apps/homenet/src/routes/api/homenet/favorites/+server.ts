@@ -14,5 +14,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const propertyId = String(body?.propertyId ?? '').trim();
   if (!propertyId) return json({ error: 'Missing propertyId.' }, { status: 400 });
   const saved = await toggleFavorite(locals.user.id, propertyId);
+  if (saved === null) return json({ error: 'Property not found.' }, { status: 404 });
   return json({ saved, propertyId });
 };

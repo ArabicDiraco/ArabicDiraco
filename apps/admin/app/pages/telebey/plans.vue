@@ -16,9 +16,15 @@ interface ApiPlan {
   popular: boolean;
   isActive: boolean;
   sortOrder: number;
+  kind: 'plan' | 'topup' | 'homenet';
+  coverage: 'local' | 'regional' | 'global';
+  countries: string[];
+  /** What the network gives the SIM: its speed and priority. */
+  profileId: string | null;
 }
+interface Profile { id: string; title: string; ambrDlValue: number; ambrDlUnit: number; ambrUlValue: number; ambrUlUnit: number }
 
-const { site, problem, money } = useTelebey();
+const { site, problem, money, ambrUnitLabel } = useTelebey();
 const plans = ref<ApiPlan[]>([]);
 const loading = ref(true);
 const error = ref('');
@@ -32,11 +38,39 @@ const blank = () => ({
   dataLimitMb: 10240,
   priceDollars: 25,
   validityDays: 30,
-  featuresText: '10GB of 5G data\nUnlimited talk and text\neSIM ready',
+  featuresText: '10GB of data\nNo contract, renew when you want',
   popular: false,
   isActive: true,
   sortOrder: 10,
+  kind: 'plan' as ApiPlan['kind'],
+  coverage: 'local' as ApiPlan['coverage'],
+  countriesText: '',
+  profileId: '',
 });
+/** HomeNet: internet at home, sold on /homenet instead of /plans. */
+const blankHome = () => ({
+  ...blank(), kind: 'homenet' as ApiPlan['kind'], dataLabel: 'Unlimited', dataLimitMb: -1, priceDollars: 0, featuresText: '',
+});
+const profiles = ref<Profile[]>([]);
+const speed = (p?: Profile) => (p ? `${p.ambrDlValue} ${ambrUnitLabel(p.ambrDlUnit)} down, ${p.ambrUlValue} ${ambrUnitLabel(p.ambrUlUnit)} up` : '');
+
+/** What each plan is bought as, by its id. Empty while no supplier is connected. */
+const bought = ref(new Map<string, PlanPackages>());
+async function loadBought() {
+  const state = await $fetch<SupplierState>('/api/telebey/supplier').catch(() => null);
+  bought.value = new Map(state?.sellers.length ? state.plans.map((p) => [p.id, p]) : []);
+  sellerNames.value = Object.fromEntries((state?.sellers ?? []).map((s) => [s.id, s.name]));
+}
+const sellerNames = ref<Record<string, string>>({});
+/** Who delivers it and for how much, or that nobody can. Nothing when there is nothing to say. */
+function boughtAs(p: ApiPlan): { ok: boolean; text: string } | null {
+  const row = bought.value.get(p.id);
+  if (!row) return null;
+  const first = row.sellers.find(isPackage);
+  if (!first) return { ok: false, text: 'No supplier has a package for this, so nobody can order it.' };
+  const cost = first.costCents === null ? '' : ` for ${money(first.costCents)}`;
+  return { ok: first.costCents === null || first.costCents < p.priceCents, text: `Bought at ${sellerNames.value[first.supplier] ?? first.supplier}${cost}` };
+}
 
 const form = ref(blank());
 const editing = ref<ApiPlan | null>(null);
@@ -50,7 +84,9 @@ async function load() {
   try {
     const res = await $fetch<{ items: ApiPlan[] }>('/api/telebey/plans', { query: { all: '1' } });
     plans.value = res.items;
+    profiles.value = (await $fetch<{ items: Profile[] }>('/api/telebey/profiles')).items;
     error.value = '';
+    void loadBought();
   } catch (e) {
     error.value = problem(e);
   } finally {
@@ -58,7 +94,7 @@ async function load() {
   }
 }
 
-function start(p: ApiPlan | null) {
+function start(p: ApiPlan | null, home = false) {
   editing.value = p;
   form.value = p
     ? {
@@ -73,8 +109,14 @@ function start(p: ApiPlan | null) {
         popular: p.popular,
         isActive: p.isActive,
         sortOrder: p.sortOrder,
+        kind: p.kind,
+        coverage: p.coverage,
+        countriesText: p.countries.join(', '),
+        profileId: p.profileId ?? '',
       }
-    : blank();
+    : home
+      ? blankHome()
+      : blank();
   formError.value = '';
   open.value = true;
 }
@@ -97,12 +139,16 @@ async function save() {
     popular: form.value.popular,
     isActive: form.value.isActive,
     sortOrder: Number(form.value.sortOrder),
+    kind: form.value.kind,
+    coverage: form.value.coverage,
+    countries: form.value.countriesText.split(/[,\n]/).map((s) => s.trim()).filter(Boolean),
+    ...(form.value.profileId ? { profileId: form.value.profileId } : {}),
   };
 
   try {
     if (editing.value) await $fetch(`/api/telebey/plans/${editing.value.id}`, { method: 'PATCH', body });
     else await $fetch('/api/telebey/plans', { method: 'POST', body });
-    notice.value = `${form.value.name} saved and synced to Telebey /plans.`;
+    notice.value = `${form.value.name} saved and synced to Telebey ${form.value.kind === 'homenet' ? '/homenet' : '/plans'}.`;
     open.value = false;
     await load();
   } catch (e) {
@@ -115,7 +161,7 @@ async function save() {
 async function toggleActive(p: ApiPlan) {
   try {
     await $fetch(`/api/telebey/plans/${p.id}`, { method: 'PATCH', body: { isActive: !p.isActive } });
-    notice.value = `${p.name} is now ${!p.isActive ? 'live on /plans' : 'hidden'}.`;
+    notice.value = `${p.name} is now ${!p.isActive ? `live on ${p.kind === 'homenet' ? '/homenet' : '/plans'}` : 'hidden'}.`;
     await load();
   } catch (e) {
     error.value = problem(e);
@@ -135,7 +181,10 @@ async function removeConfirmed() {
   }
 }
 
-onMounted(load);
+onMounted(async () => {
+  await load();
+  if (useRoute().query.new === 'homenet') start(null, true);
+});
 </script>
 
 <template>
@@ -154,6 +203,7 @@ onMounted(load);
         <button type="button" class="btn btn-primary" @click="start(null)">
           <Plus :size="15" /> New plan
         </button>
+        <button type="button" class="btn btn-secondary" @click="start(null, true)"><Plus :size="15" /> New HomeNet package</button>
       </div>
     </div>
 
@@ -166,6 +216,9 @@ onMounted(load);
         <div class="tb-plan-top">
           <div>
             <span class="tb-chip">{{ p.dataLabel }}</span>
+            <span v-if="p.kind === 'topup'" class="tb-chip">Top-up</span>
+            <span v-else-if="p.kind === 'homenet'" class="tb-chip">HomeNet</span>
+            <span v-else-if="p.coverage !== 'local'" class="tb-chip">{{ p.coverage === 'global' ? 'Global' : 'Regional' }}</span>
             <span v-if="p.popular" class="tb-chip pop">Most Popular</span>
           </div>
           <span :class="['tb-state', p.isActive ? 'live' : 'off']">{{ p.isActive ? 'Active' : 'Hidden' }}</span>
@@ -176,13 +229,14 @@ onMounted(load);
 
         <div class="tb-plan-price">
           <strong>{{ money(p.priceCents) }}</strong>
-          <span>/ {{ p.validityDays }} days · {{ p.dataLimitMb < 0 ? 'Unlimited MB' : `${p.dataLimitMb} MB` }}</span>
+          <span>{{ p.validityDays ? `/ ${p.validityDays} days` : '/ keeps the end date' }} · {{ p.dataLimitMb < 0 ? 'Unlimited' : `${p.dataLimitMb} MB` }}</span>
         </div>
 
         <ul class="tb-feat-list">
           <li v-for="f in p.features" :key="f">{{ f }}</li>
         </ul>
 
+        <p v-for="b in [boughtAs(p)].filter((x) => x !== null)" :key="b.text" :class="b.ok ? 'cms-muted' : 'cms-field-error'"><NuxtLink to="/telebey/supplier">{{ b.text }}</NuxtLink></p>
         <div class="cms-actions">
           <span class="mono cms-muted">{{ p.code }}</span>
           <button type="button" class="btn btn-secondary btn-sm" @click="toggleActive(p)">
@@ -194,7 +248,7 @@ onMounted(load);
       </article>
     </div>
 
-    <AppModal :open="open" size="lg" :title="editing ? `Edit ${editing.name}` : 'New 5G Mobile Plan'" :busy="saving" @close="open = false">
+    <AppModal :open="open" size="lg" :title="editing ? `Edit ${editing.name}` : form.kind === 'homenet' ? 'New HomeNet package' : 'New 5G Mobile Plan'" :busy="saving" @close="open = false">
       <form id="tb-plan-form" class="cms-form" @submit.prevent="save">
         <label class="cms-field w-half">
           <span class="cms-label">Plan Name <span class="req">*</span></span>
@@ -205,7 +259,7 @@ onMounted(load);
           <input v-model="form.code" maxlength="60" class="form-input" placeholder="auto-generated if empty" />
         </label>
         <label class="cms-field w-third">
-          <span class="cms-label">Monthly Price (USD) <span class="req">*</span></span>
+          <span class="cms-label">Price (USD) <span class="req">*</span></span>
           <input v-model.number="form.priceDollars" type="number" min="0" step="0.01" required class="form-input" />
         </label>
         <label class="cms-field w-third">
@@ -218,12 +272,31 @@ onMounted(load);
         </label>
         <label class="cms-field w-half">
           <span class="cms-label">Validity (Days)</span>
-          <input v-model.number="form.validityDays" type="number" min="1" required class="form-input" />
+          <input v-model.number="form.validityDays" type="number" :min="form.kind === 'topup' ? 0 : 1" required class="form-input" />
         </label>
         <label class="cms-field w-half">
           <span class="cms-label">Display Order</span>
           <input v-model.number="form.sortOrder" type="number" class="form-input" />
         </label>
+        <label class="cms-field w-half">
+          <span class="cms-label">Kind</span>
+          <select v-model="form.kind" class="form-input"><option value="plan">Plan</option><option value="topup">Top-up for a line that runs</option><option value="homenet">HomeNet, internet at home</option></select>
+          <span v-if="form.kind === 'topup'" class="cms-muted">Use 0 days to add only data, or 0 MB to add only days.</span>
+        </label>
+        <label v-if="form.kind === 'homenet' || form.profileId" class="cms-field w-half">
+          <span class="cms-label">Network profile</span>
+          <select v-model="form.profileId" class="form-input" :required="form.kind === 'homenet'"><option value="" :disabled="form.kind === 'homenet'">{{ form.kind === 'homenet' ? 'Choose one' : 'None' }}</option><option v-for="p in profiles" :key="p.id" :value="p.id">{{ p.title }}</option></select>
+          <span class="cms-hint"><template v-if="form.profileId">{{ speed(profiles.find((p) => p.id === form.profileId)) }}. </template><template v-if="form.kind === 'homenet'">The website shows this speed as the most people can get, so it has to be true. </template><NuxtLink to="/telebey/router">Change profiles</NuxtLink></span>
+        </label>
+        <label v-if="form.kind !== 'homenet'" class="cms-field w-half">
+          <span class="cms-label">Coverage</span>
+          <select v-model="form.coverage" class="form-input"><option value="local">Local</option><option value="regional">Regional</option><option value="global">Global</option></select>
+        </label>
+        <label v-if="form.kind !== 'homenet'" class="cms-field w-full">
+          <span class="cms-label">Countries it works in, separated by commas</span>
+          <input v-model="form.countriesText" class="form-input" placeholder="e.g. Spain, France, Italy" />
+        </label>
+        <p v-if="form.kind !== 'homenet'" class="cms-hint w-full">Telebey finds the package at your suppliers by itself: with this data and these days, in every country above, and for less than this price. You see it on the page <NuxtLink to="/telebey/supplier">Suppliers</NuxtLink>, where you can also pick another one.</p>
         <label class="cms-field w-full">
           <span class="cms-label">Description</span>
           <input v-model="form.description" maxlength="240" class="form-input" />
@@ -236,7 +309,7 @@ onMounted(load);
           <input v-model="form.popular" type="checkbox" /> Highlight as Most Popular
         </label>
         <label class="cms-check-row w-half">
-          <input v-model="form.isActive" type="checkbox" /> Active (visible on Telebey /plans)
+          <input v-model="form.isActive" type="checkbox" /> Active (visible on Telebey {{ form.kind === 'homenet' ? '/homenet' : '/plans' }})
         </label>
       </form>
       <template #footer>

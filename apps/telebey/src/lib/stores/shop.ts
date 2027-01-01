@@ -18,14 +18,6 @@ export interface WishlistItem {
   image?: string;
 }
 
-export interface TelebeyOrder {
-  id: string;
-  createdAt: string;
-  items: CartItem[];
-  total: number;
-  status: 'Confirmed' | 'Active';
-}
-
 function loadJson<T>(key: string, fallback: T): T {
   if (!browser) return fallback;
   try {
@@ -46,8 +38,8 @@ function persist<T>(key: string, value: T) {
 }
 
 const CART_KEY = 'telebey_cart_v1';
+const CART_ID_KEY = 'telebey_cart_id_v1';
 const WISHLIST_KEY = 'telebey_wishlist_v1';
-const ORDERS_KEY = 'telebey_orders_v1';
 
 function createCartStore() {
   const { subscribe, set, update } = writable<CartItem[]>(loadJson<CartItem[]>(CART_KEY, []));
@@ -64,6 +56,20 @@ function createCartStore() {
         persist(CART_KEY, next);
         return next;
       });
+    },
+    /** Puts something in once. Choosing it again changes nothing: the cart has buttons for more. */
+    put(item: Omit<CartItem, 'quantity'>) {
+      update((items) => {
+        const next = items.some((i) => i.id === item.id) ? items : [...items, { ...item, quantity: 1 }];
+        persist(CART_KEY, next);
+        return next;
+      });
+    },
+    /** Stays the same until the order is in, so the server can tell a second try from a second order. */
+    number(): string {
+      const number = loadJson(CART_ID_KEY, '') || Date.now().toString(36) + Math.random().toString(36).slice(2);
+      persist(CART_ID_KEY, number);
+      return number;
     },
     setQuantity(id: string, quantity: number) {
       update((items) => {
@@ -82,6 +88,7 @@ function createCartStore() {
     clear() {
       set([]);
       persist(CART_KEY, []);
+      persist(CART_ID_KEY, '');
     }
   };
 }
@@ -112,32 +119,8 @@ function createWishlistStore() {
   };
 }
 
-function createOrdersStore() {
-  const { subscribe, update } = writable<TelebeyOrder[]>(loadJson<TelebeyOrder[]>(ORDERS_KEY, []));
-
-  return {
-    subscribe,
-    place(items: CartItem[]): TelebeyOrder {
-      const order: TelebeyOrder = {
-        id: `TB-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
-        createdAt: new Date().toISOString(),
-        items,
-        total: items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
-        status: 'Confirmed'
-      };
-      update((list) => {
-        const next = [order, ...list];
-        persist(ORDERS_KEY, next);
-        return next;
-      });
-      return order;
-    }
-  };
-}
-
 export const cart = createCartStore();
 export const wishlist = createWishlistStore();
-export const orders = createOrdersStore();
 
 export const cartCount = derived(cart, ($items) => $items.reduce((sum, i) => sum + i.quantity, 0));
 export const cartTotal = derived(cart, ($items) => $items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0));

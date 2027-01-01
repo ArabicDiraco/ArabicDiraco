@@ -1,12 +1,10 @@
-import { detectVisitorCountry } from './countryDetector.js';
+import { detectVisitorCountry, type DetectResult } from './countryDetector.js';
 import { evaluateGeoPolicy, loadGeoConfig, type GeoDecision } from './policy.js';
 
 export interface GeoGuardOptions {
   siteName: string;
   extraRegisterPaths?: string[];
   extraBypassPaths?: string[];
-  /** The visitor's country as the hosting company knows it (null: it can't tell). Leave out when the host has no such thing. */
-  hostCountry?: string | null;
 }
 
 const STATIC_EXT = /\.(?:css|js|mjs|map|svg|png|jpe?g|webp|gif|ico|woff2?|ttf|mp4|webm|webmanifest|txt|xml)$/i;
@@ -175,11 +173,12 @@ function renderBlockedHtml(siteName: string, decision: GeoDecision, isRegisterOn
 /**
  * SvelteKit-compatible geo gate to call at the top of `hooks.server.ts`.
  * Returns a `Response` when the request must be blocked or redirected, or `{ country, policy }` when allowed.
+ * `source` says how the country was found. It is left out for addresses that aren't checked.
  */
 export async function checkGeoAccess(
   event: { request: Request; url: URL; getClientAddress?: () => string },
   options: GeoGuardOptions
-): Promise<{ blockedResponse: Response | null; country: string; policy: GeoDecision['action'] }> {
+): Promise<{ blockedResponse: Response | null; country: string; policy: GeoDecision['action']; source?: DetectResult['source'] }> {
   const { pathname } = event.url;
   if (shouldBypass(pathname, event.request.headers, options.extraBypassPaths)) {
     return { blockedResponse: null, country: 'AE', policy: 'allow' };
@@ -199,8 +198,7 @@ export async function checkGeoAccess(
 
   const detected = await detectVisitorCountry(event.request.headers, event.url, {
     fallbackIp,
-    defaultCountry: config.primaryCountry,
-    hostCountry: options.hostCountry
+    defaultCountry: config.primaryCountry
   });
 
   const decision = evaluateGeoPolicy(detected.country, pathname, event.request.method, config);
@@ -218,7 +216,8 @@ export async function checkGeoAccess(
         headers: { ...commonHeaders, location: decision.redirectUrl }
       }),
       country: decision.country,
-      policy: decision.action
+      policy: decision.action,
+      source: detected.source
     };
   }
 
@@ -245,7 +244,8 @@ export async function checkGeoAccess(
           }
         ),
         country: decision.country,
-        policy: decision.action
+        policy: decision.action,
+        source: detected.source
       };
     }
 
@@ -255,9 +255,10 @@ export async function checkGeoAccess(
         headers: { ...commonHeaders, 'content-type': 'text/html; charset=utf-8' }
       }),
       country: decision.country,
-      policy: decision.action
+      policy: decision.action,
+      source: detected.source
     };
   }
 
-  return { blockedResponse: null, country: decision.country, policy: decision.action };
+  return { blockedResponse: null, country: decision.country, policy: decision.action, source: detected.source };
 }

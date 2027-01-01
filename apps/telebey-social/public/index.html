@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f242e" />
+    <title>Telebey Social Chatbot | Webhook Server</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/png" href="https://telebey.com/favicon-32x32.png" />
+    <style>
+      :root { --ink:#10203a; --text:#2b3a52; --muted:#56657c; --line:#d9e2ec; --pale:#eaf4fe; --ok:#0c6b50; }
+      * { box-sizing:border-box; }
+      html, body { margin:0; background:#1f242e; color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+      .page { min-height:100dvh; display:flex; flex-direction:column; background:#fff; }
+      .util { background:#1f242e; color:#fff; font-size:0.84rem; padding:0.65rem 0; }
+      .wrap { width:100%; max-width:960px; margin:0 auto; padding-inline:1.25rem; }
+      header { background:#fff; border-bottom:1px solid #e2e5e9; padding:1rem 0; }
+      .nav { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+      .brand { display:inline-flex; align-items:center; gap:0.65rem; text-decoration:none; color:var(--ink); font-weight:800; }
+      .brand img { height:32px; }
+      .tag { padding:0.18rem 0.6rem; border-radius:999px; background:var(--pale); color:#0b62c4; font-size:0.78rem; font-weight:700; }
+      main { flex:1; padding:2.25rem 0 4rem; }
+      h1 { margin:0 0 0.6rem; color:var(--ink); font-size:clamp(1.8rem,4vw,2.6rem); letter-spacing:-0.02em; }
+      p { margin:0 0 1rem; line-height:1.55; }
+      .status { display:inline-flex; align-items:center; gap:0.5rem; padding:0.45rem 0.9rem; border-radius:999px; background:var(--pale); color:var(--ink); font-weight:700; font-size:0.9rem; margin-bottom:1.5rem; }
+      .dot { width:9px; height:9px; border-radius:50%; background:#94a3b8; }
+      .dot.ok { background:#12b76a; }
+      .dot.err { background:#f04438; }
+      .card { border:1.5px solid var(--line); border-radius:14px; padding:1.25rem; margin-top:1.25rem; }
+      .card h2 { margin:0 0 0.85rem; font-size:1.15rem; color:var(--ink); }
+      .row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.65rem 0; border-top:1px solid #edf2f7; }
+      .row:first-of-type { border-top:0; }
+      code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.86rem; background:#f4f7fb; padding:0.2rem 0.5rem; border-radius:6px; color:var(--ink); word-break:break-all; }
+      footer { background:#1f242e; color:rgba(255,255,255,0.82); padding:1.5rem 0; font-size:0.86rem; }
+      footer a { color:#fff; text-decoration:none; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="util"><div class="wrap">Telebey OÜ · Official Multi-Platform Social Chatbot</div></div>
+      <header>
+        <div class="wrap nav">
+          <a class="brand" href="https://telebey.com"><img src="https://telebey.com/brand/telebey-logo.svg" alt="Telebey" /><span class="tag">Social Chatbot</span></a>
+          <a href="/health" style="color:#0b62c4;font-weight:700;text-decoration:none;">/health</a>
+        </div>
+      </header>
+      <main>
+        <div class="wrap">
+          <h1>Telebey Social Chatbot Server</h1>
+          <p>Signed webhook server for Meta (Instagram &amp; Threads @telebey.is, Facebook), WhatsApp Business Cloud, Telegram, Discord, Slack approvals, X, LinkedIn, TikTok, and Reddit.</p>
+          <div class="status"><i id="dot" class="dot"></i><span id="statusText">Checking /health…</span></div>
+
+          <section class="card">
+            <h2>Webhook Endpoints (paste into each platform developer console)</h2>
+            <div id="webhooks"></div>
+          </section>
+        </div>
+      </main>
+      <footer><div class="wrap">© Telebey OÜ · <a href="https://telebey.com">telebey.com</a> · <a href="https://telebey-admin.netlify.app">Admin</a></div></footer>
+    </div>
+    <script>
+      const origin = window.location.origin;
+      const hooks = [
+        ['Meta (Instagram / Threads / Facebook)', '/webhooks/meta'],
+        ['WhatsApp Business Cloud', '/webhooks/whatsapp'],
+        ['Telegram Bot API', '/webhooks/telegram'],
+        ['Discord Interactions', '/webhooks/discord'],
+        ['Slack Interactive Approvals', '/webhooks/slack/interactions'],
+        ['X (Twitter) Webhooks', '/webhooks/x'],
+        ['LinkedIn Community API', '/webhooks/linkedin'],
+        ['TikTok Official Bridge', '/webhooks/tiktok'],
+        ['Reddit Official Bridge', '/webhooks/reddit']
+      ];
+      document.getElementById('webhooks').innerHTML = hooks
+        .map(([label, path]) => '<div class="row"><strong>' + label + '</strong><code>' + origin + path + '</code></div>')
+        .join('');
+      fetch('/health')
+        .then((r) => r.json().then((b) => ({ ok: r.ok && b.ok, b })))
+        .then(({ ok, b }) => {
+          document.getElementById('dot').className = ok ? 'dot ok' : 'dot err';
+          document.getElementById('statusText').textContent = ok
+            ? 'Online · Test Mode: ' + (b.testMode ? 'ON (safe)' : 'OFF (live)')
+            : 'Health check failed';
+        })
+        .catch(() => {
+          document.getElementById('dot').className = 'dot err';
+          document.getElementById('statusText').textContent = 'Health endpoint unreachable';
+        });
+    </script>
+  </body>
+</html>

@@ -18,7 +18,18 @@ const PUBLIC: Record<string, string[]> = {
   '/api/homenet/news/[id]': ['GET'],
   '/api/homenet/suggest': ['GET'],
   '/api/homenet/leads': ['POST'],
-  // These two check the member's own sign-in.
+  // These check the member's own sign-in.
+  '/api/homenet/app/me': ['GET', 'POST', 'DELETE'],
+  '/api/homenet/app/me/listings/[id]': ['POST', 'DELETE'],
+  '/api/homenet/app/me/listings/[id]/permit': ['POST'],
+  '/api/homenet/app/me/chats': ['POST'],
+  '/api/homenet/app/me/chats/[id]': ['GET', 'POST'],
+  '/api/homenet/app/me/blocks': ['POST'],
+  '/api/homenet/app/me/style': ['POST'],
+  '/api/homenet/app/submit': ['POST'],
+  // Visitors without an account can report a home too.
+  '/api/homenet/report': ['POST'],
+  '/api/homenet/app/report': ['POST'],
   '/api/homenet/favorites': ['GET', 'POST'],
   '/api/homenet/saved-searches': ['GET', 'POST', 'DELETE']
 };

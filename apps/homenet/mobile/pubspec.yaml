@@ -1,23 +1,29 @@
 name: homenet
 description: HomeNet (homenet.ae) for Android and iPhone.
 publish_to: none
-version: 1.0.0+1
+version: 2.6.0+9
 
 environment:
   sdk: ^3.14.0
 
 dependencies:
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
   flutter_svg: ^2.6.0
   http: ^1.7.0
+  image_picker: ^1.2.4
   intl: ^0.20.3
   material_ui: ^1.14.0
+  share_plus: ^13.3.1
   shared_preferences: ^2.5.6
   url_launcher: ^6.3.3
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
@@ -27,7 +33,9 @@ flutter:
   assets:
     - assets/user.png
     - assets/logo/
-    - assets/sky/
+    - assets/scene/
+    - assets/map/
+    - assets/authentic.svg
     - assets/stickers/
     - assets/licenses/
   fonts:

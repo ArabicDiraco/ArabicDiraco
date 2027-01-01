@@ -62,6 +62,16 @@
     }
   ];
 
+  /** Our own pages; the rest of the footer goes to Arabic Diraco. */
+  const OWN_LINKS = [
+    { label: 'About HomeNet', href: '/about' },
+    { label: 'Contact HomeNet', href: '/contact' },
+    { label: 'Real estate news & insights', href: '/news' },
+    { label: 'Dubai market insights', href: '/market' },
+    { label: 'Privacy policy', href: '/privacy' },
+    { label: 'Terms of use', href: '/terms' }
+  ];
+
   const extraMoreLinks: PublicNavigationLink[] = [
     { label: 'Overview', href: '/overview', external: false },
     { label: 'Invest', href: '/invest', external: false },
@@ -70,9 +80,13 @@
     { label: 'Meetings', href: '/meetings', external: false }
   ];
 
+  /** Admin > HomeNet > Look & Menu can leave out the pages of Arabic Diraco. */
+  $: family = $page.data.settings?.family !== false;
   $: columns = navigation?.footer ?? defaultColumns;
   $: primary = columns[0];
-  $: cmsFooterLinks = (site?.footerLinks ?? []).filter((l) => l.label && l.href);
+  $: cmsFooterLinks = (site?.footerLinks ?? []).filter(
+    (l) => l.label && l.href && !OWN_LINKS.some((own) => own.href === l.href)
+  );
 
   $: restLinks = (() => {
     const seen = new Set<string>([
@@ -86,6 +100,8 @@
     for (const l of cmsFooterLinks) {
       out.push({ label: l.label, href: l.href, external: l.href.startsWith('http'), local: !l.href.startsWith('http') });
     }
+
+    if (!family) return out;
 
     const pushDiraco = (l: PublicNavigationLink) => {
       if (seen.has(l.href)) return;
@@ -110,21 +126,26 @@
 
 <footer class="ad-footer">
   <div class="ad-footer-inner">
-    <nav class="ad-footer-primary" aria-label={$t(primary?.title || 'Media')}>
-      {#each primary?.links ?? [] as link}
-        <a
-          href={resolveDiracoHref(link.href)}
-          target={link.external ? '_blank' : undefined}
-          rel={link.external ? 'noopener noreferrer' : undefined}>{$t(link.label)}</a>
-      {/each}
-      <span class="ad-footer-ar" lang="ar" dir="rtl">درعكو العربية</span>
-    </nav>
+    {#if family}
+      <nav class="ad-footer-primary" aria-label={$t(primary?.title || 'Media')}>
+        {#each primary?.links ?? [] as link}
+          <a
+            href={resolveDiracoHref(link.href)}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}>{$t(link.label)}</a>
+        {/each}
+        <span class="ad-footer-ar" lang="ar" dir="rtl">درعكو العربية</span>
+      </nav>
 
-    <hr />
+      <hr />
+    {/if}
 
     <nav class="ad-footer-links" aria-label={$t('More')}>
-      <a href="{diracoUrl}/register">{$t('Become a member')}</a>
+      <a href={$href('/login')}>{$t('Become a member')}</a>
       <a href={$href('/login')}>{$t('Log in')}</a>
+      {#each OWN_LINKS as link}
+        <a href={$href(link.href)}>{$t(link.label)}</a>
+      {/each}
       {#each restLinks as link}
         <a
           href={link.local ? $href(link.href) : link.href}
@@ -145,7 +166,7 @@
       {/each}
     </nav>
 
-    <p class="ad-footer-copy" dir="ltr">&copy; {year} Arabic Diraco Inc | Arabic Diraco L.L.C S.O.C | HomeNet L.L.C S.O.C</p>
+    <p class="ad-footer-copy"><bdi dir="ltr">&copy; {year} Arabic Diraco Inc | Arabic Diraco L.L.C S.O.C | HomeNet L.L.C S.O.C</bdi></p>
   </div>
 </footer>
 

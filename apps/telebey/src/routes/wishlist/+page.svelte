@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { l, t } from '$lib/i18n';
+  import { browser } from '$app/environment';
   import { goto } from '$app/navigation';
   import { cart, wishlist, type WishlistItem } from '$lib/stores/shop';
   import type { PageData } from './$types';
@@ -36,54 +38,46 @@
   async function moveToCart(item: WishlistItem) {
     cart.add(item, 1);
     await removeItem(item.id);
-    goto('/cart');
+    goto($l('/cart'));
   }
 </script>
 
 <svelte:head>
-  <title>Wishlist | Telebey</title>
+  <title>{$t('Saved items | Telebey')}</title>
+  <meta name="robots" content="noindex" />
 </svelte:head>
 
-<section class="wl-sec">
-  <div class="tb-container">
-    <h1>Saved Wishlist</h1>
-    {#if items.length === 0}
-      <div class="ad-card empty">
-        <p>You haven't saved any Telebey devices or plans yet.</p>
-        <a href="/shop" class="btn-dark">Explore Telebey Store</a>
-      </div>
-    {:else}
-      <div class="wl-grid">
-        {#each items as item (item.id)}
-          <article class="ad-card wl-card">
-            {#if item.image}
-              <img src={item.image} alt={item.productName} />
-            {/if}
-            <h3>{item.productName}</h3>
-            <p class="price">${(item.unitPrice / 100).toFixed(2)}</p>
-            <div class="wl-actions">
-              <button type="button" class="btn-dark" on:click={() => moveToCart(item)}>Move to Cart</button>
-              <button type="button" class="btn-ghost" on:click={() => removeItem(item.id)}>Remove</button>
-            </div>
-          </article>
-        {/each}
-      </div>
-    {/if}
+{#if !browser && !data.user}
+  <div class="tb-container section" aria-busy="true"><h1>{$t('Saved items')}</h1></div>
+{:else if items.length === 0}
+  <div class="tb-container message">
+    <img src="/stickers/love.svg" alt="" />
+    <h1>{$t('Nothing saved yet')}</h1>
+    <p>{$t('Tap the heart on anything in the shop to keep it here.')}</p>
+    <a href={$l('/shop')} class="btn">{$t('Open the shop')}</a>
   </div>
-</section>
+{:else}
+  <div class="tb-container section">
+    <h1>{$t('Saved items')}</h1>
+    <div class="grid">
+      {#each items as item (item.id)}
+        <article>
+          {#if item.image}<img src={item.image} alt="" width="400" height="400" />{/if}
+          <h2>{$t(item.productName)}</h2>
+          <p>${(item.unitPrice / 100).toFixed(2)}</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn--small" on:click={() => moveToCart(item)}>{$t('Move to cart')}</button>
+            <button type="button" class="btn btn--soft btn--small" on:click={() => removeItem(item.id)}>{$t('Remove')}</button>
+          </div>
+        </article>
+      {/each}
+    </div>
+  </div>
+{/if}
 
 <style>
-  .wl-sec { padding: 3.5rem 0 5rem; }
-  h1 { margin-bottom: 1.75rem; }
-  .empty { max-width: 480px; padding: 2.5rem; text-align: center; }
-  .empty p { color: var(--ad-muted); margin: 0 0 1.25rem; }
-  .wl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
-  .wl-card { padding: 1.5rem; display: grid; gap: 0.75rem; }
-  .wl-card img { height: 150px; margin: 0 auto; object-fit: contain; }
-  .price { margin: 0; font-weight: 700; font-size: 1.15rem; }
-  .wl-actions { display: flex; gap: 0.5rem; }
-  .btn-dark, .btn-ghost { display: inline-flex; align-items: center; justify-content: center; padding: 0.55rem 1rem; border: 0; border-radius: 999px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-  .btn-dark { background: var(--ad-ink); color: #ffffff; }
-  .btn-ghost { background: var(--ad-fill); color: var(--ad-ink); }
-  @media (max-width: 820px) { .wl-grid { grid-template-columns: 1fr; } }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2.25rem 1.5rem; margin-top: 2rem; }
+  article img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-l); }
+  article h2 { margin-top: 0.9rem; font-size: 1.3rem; }
+  article .btn-row { margin-top: 0.8rem; }
 </style>

@@ -1,16 +1,15 @@
 <script lang="ts">
   import { href, t } from '$lib/i18n/stores';
   import CmsBlocks from '$lib/components/CmsBlocks.svelte';
+  import Seo from '$lib/components/Seo.svelte';
 
   export let data;
 </script>
 
-<svelte:head>
-  <title>{data.page.seoTitle || $t('{title} | HomeNet (homenet.ae)', { title: data.page.title })}</title>
-  {#if data.page.seoDescription || data.page.summary}
-    <meta name="description" content={data.page.seoDescription || data.page.summary} />
-  {/if}
-</svelte:head>
+<Seo
+  title={data.page.seoTitle || $t('{title} | HomeNet (homenet.ae)', { title: data.page.title })}
+  description={data.page.seoDescription || data.page.summary || ''}
+/>
 
 <div class="hn-container cms-page">
   <a class="cms-back" href={$href('/')}>{$t('← Back to HomeNet')}</a>

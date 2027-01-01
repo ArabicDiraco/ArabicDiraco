@@ -28,5 +28,16 @@ export const useTelebey = () => {
 
   const money = (cents: number): string => `$${(Number(cents || 0) / 100).toFixed(2)}`;
 
-  return { site, problem, ambrUnitLabel, sstLabel, randomHex32, money };
+  const gb = (mb: number): string => String(Number((Number(mb || 0) / 1024).toFixed(1)));
+
+  /** “United Arab Emirates” for AE. */
+  const countryName = (code: string): string => {
+    try {
+      return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+    } catch {
+      return code;
+    }
+  };
+
+  return { site, problem, ambrUnitLabel, sstLabel, randomHex32, money, gb, countryName };
 };

@@ -8,7 +8,21 @@ const config = {
     adapter: adapter({
       out: 'build',
       precompress: true
-    })
+    }),
+    // What a page may load. Everything of the site itself is local; photos can come from another https address.
+    csp: {
+      directives: {
+        'default-src': ['self'],
+        'script-src': ['self'],
+        'style-src': ['self', 'unsafe-inline'],
+        'img-src': ['self', 'https:', 'http://localhost:*', 'data:', 'blob:'],
+        'media-src': ['self', 'https:'],
+        'object-src': ['none'],
+        'base-uri': ['self'],
+        'form-action': ['self'],
+        'frame-ancestors': ['none']
+      }
+    }
   }
 };
 

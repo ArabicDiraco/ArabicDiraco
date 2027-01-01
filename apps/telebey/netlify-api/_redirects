@@ -1,0 +1,3 @@
+/api/*  https://telebey.com/api/:splat  200!
+/openapi.json  https://telebey.com/api/v1/openapi.json  200!
+/health  https://telebey.com/api/v1/health  200!

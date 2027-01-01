@@ -1,37 +1,58 @@
-<svelte:head><title>Cookies Policy | Telebey</title></svelte:head>
-<section class="lg-hero">
-  <div class="tb-container lg-in">
-    <span class="kicker">Legal</span>
-    <h1>Cookies Policy</h1>
-    <p>Effective date: March 14, 2026 · Last updated: March 14, 2026</p>
+<script lang="ts">
+  import { date, l, t, tx } from '$lib/i18n';
+
+  const cookies = [
+    { name: 'telebey_lang', what: tx('Remembers if you read in English or Arabic'), lasts: tx('1 year') },
+    { name: 'diraco_authentic_session', what: tx('Keeps you signed in'), lasts: tx('30 days') },
+    { name: 'telebey_authentic_pending', what: tx('Makes sure that the sign-in you approve is your own'), lasts: tx('3 minutes') }
+  ];
+</script>
+
+<svelte:head>
+  <title>{$t('Cookies | Telebey')}</title>
+  <meta name="description" content={$t('The three cookies on this site and what each one does.')} />
+</svelte:head>
+<section class="page-head">
+  <div class="tb-container">
+    <h1>{$t('Cookies')}</h1>
+    <p>{$t('We use three cookies. None are for adverts or tracking, so there is nothing to accept or refuse.')}</p>
   </div>
 </section>
-<article class="tb-container lg-in lg-body">
+<div class="tb-container section">
+<article class="prose">
   <section>
-    <h2>1. What are Cookies?</h2>
-    <p>Cookies are small text files stored on your device when you visit our website. At Telebey, we use cookies to secure your AUTHENTIC session, preserve your cart and preferences, and measure reliability.</p>
+    <h2>{$t('What each one does')}</h2>
+    <table>
+      <thead><tr><th scope="col">{$t('Name')}</th><th scope="col">{$t('What it does')}</th><th scope="col">{$t('How long')}</th></tr></thead>
+      <tbody>{#each cookies as c (c.name)}<tr><td><code>{c.name}</code></td><td>{$t(c.what)}</td><td>{$t(c.lasts)}</td></tr>{/each}</tbody>
+    </table>
   </section>
   <section>
-    <h2>2. Types of Cookies We Use</h2>
-    <ul>
-      <li><strong>Essential Cookies:</strong> Required for signing in securely, managing your eSIM, and accessing account pages.</li>
-      <li><strong>Functional Cookies:</strong> Remember your shopping cart, wishlist, and regional settings.</li>
-      <li><strong>Performance &amp; Analytics:</strong> Help us understand network and site reliability.</li>
-    </ul>
+    <h2>{$t('Your cart')}</h2>
+    <p>{$t('Your cart, and what you save before you sign in, stay in your own browser.')}</p>
   </section>
   <section>
-    <h2>3. Contact</h2>
-    <p>Questions about cookies? Visit our <a href="/community">Community</a> or email cookies@telebey.com.</p>
+    <h2>{$t('Pages of others')}</h2>
+    <p>{$t('Paying by card happens on Stripe’s page and signing in on AUTHENTIC’s. Those pages have their own cookies.')}</p>
   </section>
+  <section>
+    <h2>{$t('Delete them')}</h2>
+    <p>{$t('Do that in your browser’s settings, whenever you like. You’ll be signed out.')}</p>
+    <p>{$t('A question?')} <a href={$l('/mail')}>{$t('Message support')}</a></p>
+  </section>
+  <p class="fine">{$t('Last changed on {date}', { date: $date('2026-12-23') })}</p>
 </article>
+</div>
+
 <style>
-  .lg-hero { background: var(--ad-ink); color: #fff; padding: 3.5rem 0; }
-  .lg-in { max-width: 820px; }
-  .kicker { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); margin-bottom: 0.6rem; }
-  .lg-hero h1 { color: #fff; font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 0.6rem; }
-  .lg-hero p { margin: 0; color: rgba(255,255,255,0.8); }
-  .lg-body { padding-block: 3rem 5rem; display: grid; gap: 2rem; }
-  .lg-body h2 { font-size: 1.35rem; margin-bottom: 0.65rem; }
-  .lg-body p, .lg-body li { color: var(--ad-muted); line-height: 1.65; }
-  .lg-body a { color: #1877f2; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 0.75rem 1rem 0.75rem 0; border-bottom: 1.5px solid var(--line); text-align: start; vertical-align: top; }
+  th { color: var(--ink); }
+  code { overflow-wrap: anywhere; }
+  @media (max-width: 600px) {
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tr, td { display: block; }
+    tr { padding: 0.9rem 0; border-bottom: 1.5px solid var(--line); }
+    td { padding: 0 0 0.15rem; border: 0; }
+  }
 </style>

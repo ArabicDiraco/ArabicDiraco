@@ -7,13 +7,14 @@ import {
   type SiteEntry,
   type SitePage
 } from '@arabicdiraco/sdk';
+import { dev } from '$app/environment';
 import type { Lang } from '$lib/i18n';
 
 /** CMS site key managed under Admin > Websites > HomeNet Website (/sites/homenet). */
 export const SITE_KEY = (process.env.HOMENET_SITE_KEY || 'homenet').trim();
 
 export function diracoWebUrl(): string {
-  return (process.env.PUBLIC_DIRACO_URL || 'http://localhost:3000').trim().replace(/\/+$/, '');
+  return (process.env.PUBLIC_DIRACO_URL || (dev ? 'http://localhost:3000' : 'https://diraco.com')).trim().replace(/\/+$/, '');
 }
 
 export function diracoApiUrl(): string {
@@ -24,8 +25,25 @@ export function diracoApiUrl(): string {
   ).replace(/\/+$/, '');
 }
 
-export function cmsClient(fetchImpl: typeof fetch): ArabicDiracoClient {
-  return new ArabicDiracoClient({ baseUrl: diracoApiUrl(), customFetch: fetchImpl });
+/** The main API is another server. HomeNet also works without it, so no page waits long, or again right after a failure. */
+const WAIT_MS = 2_500;
+const PAUSE_MS = 20_000;
+let pausedUntil = 0;
+
+function quick(fetchImpl: typeof fetch): typeof fetch {
+  return async (input, init) => {
+    if (Date.now() < pausedUntil) throw new Error('The main API did not answer a moment ago.');
+    try {
+      return await fetchImpl(input, { ...init, signal: AbortSignal.timeout(WAIT_MS) });
+    } catch (e) {
+      pausedUntil = Date.now() + PAUSE_MS;
+      throw e;
+    }
+  };
+}
+
+function cmsClient(fetchImpl: typeof fetch): ArabicDiracoClient {
+  return new ArabicDiracoClient({ baseUrl: diracoApiUrl(), customFetch: quick(fetchImpl) });
 }
 
 export function isNotFound(err: unknown): boolean {
@@ -46,7 +64,7 @@ export async function loadCmsSite(fetchImpl: typeof fetch, lang: Lang): Promise<
 
 export async function loadSharedNavigation(fetchImpl: typeof fetch, lang: Lang): Promise<PublicNavigation | null> {
   try {
-    const res = await fetchImpl(`${diracoApiUrl()}/api/v1/navigation/public?site=main&lang=${lang}`, {
+    const res = await quick(fetchImpl)(`${diracoApiUrl()}/api/v1/navigation/public?site=main&lang=${lang}`, {
       headers: { accept: 'application/json' }
     });
     if (!res.ok) return null;

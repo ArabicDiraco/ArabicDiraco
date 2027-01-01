@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { l, t } from '$lib/i18n';
   import { page } from '$app/stores';
+  import { swipeRow } from '$lib/swipeRow';
   import { cart, wishlist } from '$lib/stores/shop';
   import type { PageData } from './$types';
 
@@ -10,7 +12,7 @@
   let addedMap: Record<string, boolean> = {};
   let serverSavedIds = new Set<string>(data.savedWishlist.map((w) => w.productId));
 
-  $: categories = ['All', ...Array.from(new Set(data.products.map((p) => p.category)))];
+  $: categories = ['All', ...Array.from(new Set(data.products.map((p) => p.categoryGroupName)))];
 
   $: {
     const qParam = $page.url.searchParams.get('q');
@@ -21,22 +23,34 @@
 
   $: savedIds = data.user ? serverSavedIds : new Set($wishlist.map((w) => w.id));
 
+  let sort: 'featured' | 'low' | 'high' = 'featured';
+  const canBuy = (p: PageData['products'][number]) => p.sim || (p.commercialReady && p.availability === 'in_stock' && p.priceCents > 0);
+  const isCatalogPreview = (p: PageData['products'][number]) => !p.commercialReady || p.priceCents === 0;
+
+  $: listed = [...filtered].sort((a, b) =>
+    sort === 'low' ? (a.priceCents || 9e9) - (b.priceCents || 9e9) : sort === 'high' ? b.priceCents - a.priceCents : Number(b.specCount > 0) - Number(a.specCount > 0) || Number(canBuy(b)) - Number(canBuy(a))
+  );
   $: filtered = data.products.filter((p) => {
-    const matchCat = activeCategory === 'All' || p.category === activeCategory;
+    const matchCat = activeCategory === 'All' || p.categoryGroupName === activeCategory || p.categoryName === activeCategory;
     const needle = searchQuery.trim().toLowerCase();
     const matchText =
       !needle ||
       p.name.toLowerCase().includes(needle) ||
+      $t(p.name).toLowerCase().includes(needle) ||
       p.description.toLowerCase().includes(needle) ||
-      p.category.toLowerCase().includes(needle);
+      p.categoryName.toLowerCase().includes(needle) ||
+      p.categoryGroupName.toLowerCase().includes(needle) ||
+      p.brandName.toLowerCase().includes(needle) ||
+      p.sku.toLowerCase().includes(needle) ||
+      p.gtin.toLowerCase().includes(needle);
     return matchCat && matchText;
   });
 
   function addItem(product: PageData['products'][number]) {
     cart.add({
-      id: product.id,
+      id: product.shopId,
       productName: product.name,
-      variantName: product.category,
+      variantName: product.categoryName,
       unitPrice: product.priceCents,
       image: product.image
     });
@@ -47,450 +61,140 @@
   }
 
   async function toggleSave(product: PageData['products'][number]) {
-    if (data.user) {
-      const res = await fetch('/api/telebey/wishlist', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          productId: product.id,
-          productName: product.name,
-          variantName: product.category,
-          unitPrice: product.priceCents,
-          image: product.image
-        })
-      });
-      if (res.ok) {
-        const body = await res.json();
-        serverSavedIds = new Set((body.items || []).map((i: { productId: string }) => i.productId));
-      }
-      return;
-    }
-
-    wishlist.toggle({
-      id: product.id,
-      productName: product.name,
-      variantName: product.category,
-      unitPrice: product.priceCents,
-      image: product.image
+    if (!data.user) return;
+    const res = await fetch('/api/telebey/wishlist', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        productId: product.shopId,
+        productName: product.name,
+        variantName: product.categoryName,
+        unitPrice: product.priceCents,
+        image: product.image
+      })
     });
+    if (res.ok) {
+      const body = await res.json();
+      serverSavedIds = new Set((body.items || []).map((i: { productId: string }) => i.productId));
+    }
   }
 </script>
 
 <svelte:head>
-  <title>Telebey Store | Phones, Routers &amp; Plans</title>
-  <meta name="description" content="5G phones, home routers, data SIMs, and accessories from the Telebey Store." />
+  <title>{$t('Shop phones, routers and SIMs | Telebey')}</title>
+  <meta name="description" content={$t('5G phones, routers, data SIMs and accessories from Telebey.')} />
 </svelte:head>
 
-<section class="shop-hero">
-  <div class="tb-container">
-    <span class="shop-pill">Telebey Store</span>
-    <h1>Phones and the gear around them.</h1>
-    <p>5G phones, a home router, and accessories. Use them with a Telebey plan, or bring a phone you already own.</p>
+<div class="tb-container shop">
+  <div class="top">
+    <h1>{$t('Shop')}</h1>
+    <input class="input" type="search" bind:value={searchQuery} placeholder={$t('Search the shop')} aria-label={$t('Search the shop')} />
   </div>
-</section>
 
-<section class="shop-body">
-  <div class="tb-container shop-layout">
-    <aside class="shop-sidebar">
-      <div class="side-block">
-        <h3>Categories</h3>
-        <div class="cat-list">
-          {#each categories as cat}
-            <button type="button" class="cat-btn" class:active={activeCategory === cat} on:click={() => (activeCategory = cat)}>
-              {cat}
-            </button>
-          {/each}
-        </div>
-      </div>
+  {#if data.planFrom !== null}
+    <a class="plans" href={$l('/plans')}>
+      <img src="/products/plan-sim.svg" alt="" width="72" height="72" />
+      <span><strong>{$t('Looking for a SIM with data?')}</strong><span>{$t('Plans from ${planFrom}', { planFrom: data.planFrom })}</span></span>
+      <span class="btn btn--ink btn--small">{$t('See plans')}</span>
+    </a>
+  {/if}
 
-      <div class="esim-promo">
-        <h4>Need an eSIM now?</h4>
-        <p>Instantly activate a global data plan without physical shipping.</p>
-        <a href="/plans" class="esim-promo-btn">Browse eSIMs</a>
-      </div>
-    </aside>
+  <div class="shop-nav-links swipe-row">
+    <a href={$l('/categories')} class="nav-pill nav-pill--ink">{$t('All 9 Categories')}</a>
+    <a href={$l('/brands')} class="nav-pill">{$t('Shop by Brand')}</a>
+    {#each data.categoryGroups as cg (cg.slug)}
+      <a href={$l(`/categories/${cg.slug}`)} class="nav-pill">{$t(cg.name)}</a>
+    {/each}
+  </div>
 
-    <div class="shop-main">
-      <div class="shop-bar">
-        <input type="search" bind:value={searchQuery} placeholder="Search products..." aria-label="Search products" />
-        <span class="shop-count">Showing {filtered.length} {filtered.length === 1 ? 'Result' : 'Results'}</span>
-      </div>
+  <div class="chips cats swipe-row" role="group" aria-label={$t('Category')} use:swipeRow={activeCategory}>
+    {#each categories as cat}
+      <button type="button" aria-pressed={activeCategory === cat} on:click={() => (activeCategory = cat)}>{$t(cat)}</button>
+    {/each}
+  </div>
 
-      <div class="shop-grid">
-        {#each filtered as product (product.id)}
-          <article class="product-card">
-            <div class="product-media">
-              <img src={product.image} alt={product.name} loading="lazy" />
-              <span class="product-cat">{product.category}</span>
-              <button
-                type="button"
-                class="wish-btn"
-                class:saved={savedIds.has(product.id)}
-                aria-label="Save to wishlist"
-                on:click={() => toggleSave(product)}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill={savedIds.has(product.id) ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2">
-                  <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  <div class="bar">
+    <p role="status">{listed.length === 1 ? $t('1 product') : $t('{n} products', { n: listed.length })}</p>
+    <label>{$t('Sort by')}
+      <select bind:value={sort}>
+        <option value="featured">{$t('Featured')}</option>
+        <option value="low">{$t('Lowest price')}</option>
+        <option value="high">{$t('Highest price')}</option>
+      </select>
+    </label>
+  </div>
+
+  {#if listed.length > 0}
+    <div class="grid">
+      {#each listed as product, n (product.id)}
+        <article class:out={!canBuy(product) && !isCatalogPreview(product)}>
+          <div class="media cat-media">
+            <a href={$l(product.productPath)} tabindex="-1" aria-hidden="true"><img src={product.image} alt={product.name} width="400" height="400" loading={n < 4 ? 'eager' : 'lazy'} /></a>
+            {#if data.user}
+              <button type="button" class="save" aria-pressed={savedIds.has(product.shopId)} aria-label={$t('Save {name}', { name: $t(product.name) })} on:click={() => toggleSave(product)}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill={savedIds.has(product.shopId) ? '#ff6b4a' : 'none'} stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 21C5 16 3 12.5 3 9a4.8 4.8 0 0 1 9-2.3A4.8 4.8 0 0 1 21 9c0 3.5-2 7-9 12Z" />
                 </svg>
               </button>
-            </div>
-
-            <div class="product-info">
-              <div class="product-stock" class:out={product.stock <= 0}>
-                {product.stock > 0 ? `In stock (${product.stock})` : 'Out of stock'}
-              </div>
-              <h2>{product.name}</h2>
-              <p>{product.description}</p>
-              <div class="product-foot">
-                <div>
-                  <span class="price-lbl">Price</span>
-                  <strong>${(product.priceCents / 100).toFixed(2)}</strong>
-                </div>
-                <button
-                  type="button"
-                  class="add-btn"
-                  class:added={addedMap[product.id]}
-                  disabled={product.stock <= 0}
-                  on:click={() => addItem(product)}
-                >
-                  {addedMap[product.id] ? 'Added' : 'Add to Cart'}
-                </button>
-              </div>
-            </div>
-          </article>
-        {:else}
-          <div class="shop-empty">
-            <h3>No products found</h3>
-            <p>We couldn't find anything matching "{searchQuery}" in {activeCategory}.</p>
-            <button type="button" class="clear-btn" on:click={() => { searchQuery = ''; activeCategory = 'All'; }}>
-              Clear Filters
-            </button>
+            {/if}
           </div>
-        {/each}
-      </div>
+          <div class="cat-meta">{product.brandName} · {$t(product.categoryName)}{#if product.specCount > 0} · {product.specCount} specs{/if}</div>
+          <h2><a href={$l(product.productPath)}>{$t(product.name)}</a></h2>
+          {#if isCatalogPreview(product)}
+            <strong class="price price--soon">{$t('Coming soon · Pricing pending')}</strong>
+            <a href={$l(product.productPath)} class="btn btn--ink btn--small btn--wide">{$t('View specs')}</a>
+          {:else}
+            <strong class="price">${(product.priceCents / 100).toFixed(2)}</strong>
+            <form action={$l('/cart')}>
+              <button name="add" value={product.shopId} class="btn btn--small btn--wide" class:btn--ink={addedMap[product.id]} disabled={!canBuy(product)} on:click|preventDefault={() => addItem(product)}>
+                {!canBuy(product) ? $t('Out of stock') : addedMap[product.id] ? $t('Added') : $t('Add to cart')}
+              </button>
+            </form>
+          {/if}
+        </article>
+      {/each}
     </div>
-  </div>
-</section>
+  {:else}
+    <div class="message">
+      <img src="/stickers/no-signal.svg" alt="" />
+      <h2>{$t('Nothing found')}</h2>
+      <p>{$t('Try another word or category.')}</p>
+      <button type="button" class="btn" on:click={() => { searchQuery = ''; activeCategory = 'All'; }}>{$t('Show everything')}</button>
+    </div>
+  {/if}
+</div>
 
 <style>
-  .shop-hero {
-    padding: 4rem 0;
-    background: linear-gradient(to bottom, rgba(0, 174, 255, 0.06), #ffffff);
-    border-bottom: 1px solid var(--ad-line);
-  }
-
-  .shop-pill {
-    display: inline-block;
-    padding: 0.35rem 0.85rem;
-    border-radius: 999px;
-    background: rgba(0, 174, 255, 0.12);
-    color: #0095e5;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    margin-bottom: 1rem;
-  }
-
-  .shop-hero h1 {
-    font-size: clamp(2.25rem, 5vw, 3.8rem);
-    max-width: 15ch;
-    line-height: 1.06;
-  }
-
-  .shop-hero p {
-    margin: 1rem 0 0;
-    max-width: 36rem;
-    color: var(--ad-muted);
-    font-size: 1.12rem;
-    line-height: 1.6;
-  }
-
-  .shop-body {
-    padding: 3rem 0 6rem;
-  }
-
-  .shop-layout {
-    display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: 2rem;
-  }
-
-  .shop-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-  }
-
-  .side-block h3 {
-    font-size: 1.05rem;
-    margin-bottom: 0.85rem;
-  }
-
-  .cat-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-  }
-
-  .cat-btn {
-    text-align: left;
-    padding: 0.75rem 1rem;
-    border-radius: 12px;
-    border: 1px solid var(--ad-line);
-    background: #ffffff;
-    color: var(--ad-muted);
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .cat-btn.active {
-    background: #00aeff;
-    border-color: #00aeff;
-    color: #ffffff;
-  }
-
-  .esim-promo {
-    padding: 1.5rem;
-    border-radius: 20px;
-    background: #1877f2;
-    color: #ffffff;
-  }
-
-  .esim-promo h4 {
-    color: #ffffff;
-    font-size: 1.2rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .esim-promo p {
-    margin: 0 0 1.25rem;
-    font-size: 0.88rem;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 1.5;
-  }
-
-  .esim-promo-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 2.65rem;
-    border-radius: 12px;
-    background: #ffffff;
-    color: #1877f2;
-    font-weight: 700;
-    font-size: 0.9rem;
-  }
-
-  .shop-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.75rem;
-  }
-
-  .shop-bar input {
-    flex: 1;
-    max-width: 26rem;
-    height: 3.25rem;
-    padding: 0 1.15rem;
-    border-radius: 16px;
-    border: 1px solid var(--ad-line);
-    background: #ffffff;
-    font-size: 0.94rem;
-  }
-
-  .shop-count {
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--ad-muted);
-  }
-
-  .shop-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
-
-  .product-card {
-    background: #ffffff;
-    border: 1px solid var(--ad-line);
-    border-radius: 28px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: box-shadow 200ms ease, border-color 200ms ease;
-  }
-
-  .product-card:hover {
-    border-color: rgba(0, 174, 255, 0.45);
-    box-shadow: 0 18px 36px rgba(16, 18, 24, 0.08);
-  }
-
-  .product-media {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    background: #f3f5f8;
-    display: grid;
-    place-items: center;
-    padding: 1.25rem;
-  }
-
-  .product-media img {
-    max-height: 100%;
-    width: auto;
-    object-fit: contain;
-  }
-
-  .product-cat {
-    position: absolute;
-    bottom: 0.85rem;
-    left: 0.85rem;
-    padding: 0.28rem 0.75rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.94);
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: #111827;
-  }
-
-  .wish-btn {
-    position: absolute;
-    top: 0.85rem;
-    right: 0.85rem;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    border: 0;
-    background: rgba(255, 255, 255, 0.9);
-    color: #374151;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-  }
-
-  .wish-btn.saved {
-    background: #ef4444;
-    color: #ffffff;
-  }
-
-  .product-info {
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-  }
-
-  .product-stock {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #15803d;
-    margin-bottom: 0.45rem;
-  }
-
-  .product-stock.out {
-    color: #b91c1c;
-  }
-
-  .product-info h2 {
-    font-size: 1.18rem;
-    margin-bottom: 0.45rem;
-  }
-
-  .product-info p {
-    margin: 0 0 1.4rem;
-    font-size: 0.88rem;
-    line-height: 1.55;
-    color: var(--ad-muted);
-    flex: 1;
-  }
-
-  .product-foot {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.75rem;
-  }
-
-  .price-lbl {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ad-muted);
-  }
-
-  .product-foot strong {
-    font-size: 1.4rem;
-    color: var(--ad-ink);
-  }
-
-  .add-btn {
-    height: 2.6rem;
-    padding: 0 1.05rem;
-    border: 0;
-    border-radius: 14px;
-    background: #121417;
-    color: #ffffff;
-    font-size: 0.84rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .add-btn:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  .add-btn.added {
-    background: #22c55e;
-  }
-
-  .shop-empty {
-    grid-column: 1 / -1;
-    padding: 3.5rem;
-    text-align: center;
-    border-radius: 28px;
-    border: 1px solid var(--ad-line);
-  }
-
-  .clear-btn {
-    margin-top: 1rem;
-    padding: 0.65rem 1.25rem;
-    border-radius: 12px;
-    border: 1px solid var(--ad-line);
-    background: #ffffff;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  @media (max-width: 960px) {
-    .shop-layout {
-      grid-template-columns: 1fr;
-    }
-
-    .cat-list {
-      flex-direction: row;
-      flex-wrap: wrap;
-    }
-
-    .esim-promo {
-      display: none;
-    }
-
-    .shop-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 600px) {
-    .shop-grid {
-      grid-template-columns: 1fr;
-    }
-  }
+  .shop { padding-block: 2rem 5rem; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem 2rem; }
+  .top h1 { font-size: clamp(2.2rem, 4vw, 3rem); }
+  .top .input { flex: 1 1 16rem; max-width: 26rem; }
+  .cat-media { background: #fff !important; border: 1px solid rgba(15, 23, 42, 0.08); }
+  .cat-media img { object-fit: contain; padding: 1.25rem; aspect-ratio: 1 / 1; }
+  .cat-meta { font-size: 0.76rem; font-weight: 700; color: var(--brand, #1479ff); letter-spacing: 0.02em; text-transform: uppercase; }
+  .shop-nav-links { display: flex; gap: 0.45rem; overflow-x: auto; padding-block: 0.65rem 0.25rem; }
+  .nav-pill { white-space: nowrap; padding: 0.4rem 0.85rem; border-radius: 999px; background: var(--pale, #f1f5f9); color: var(--ink); font-size: 0.84rem; font-weight: 600; text-decoration: none; }
+  .nav-pill--ink { background: var(--ink); color: #fff; }
+  .price--soon { font-size: 0.92rem !important; color: var(--ink-muted, #475569) !important; }
+  .plans { display: flex; align-items: center; gap: 1rem; margin-top: 1.5rem; padding: 0.9rem 1.25rem; border-radius: var(--r-m); background: var(--yellow); color: var(--ink); }
+  .plans img { width: 60px; height: 60px; border-radius: 10px; }
+  .plans > span:nth-child(2) { flex: 1; }
+  .plans strong, .plans strong + span { display: block; }
+  .plans strong { font-family: var(--font-display); font-size: 1.2rem; line-height: 1.2; }
+  .cats { margin-top: 1.5rem; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 1rem 0; color: var(--muted); }
+  .bar select { min-height: 2.75rem; margin-inline-start: 0.4rem; border: 0; background: none; color: var(--ink); font-weight: 700; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.25rem 1.25rem; }
+  article { display: flex; flex-direction: column; min-width: 0; }
+  .media { position: relative; aspect-ratio: 1; border-radius: var(--r-m); overflow: hidden; background: var(--pale); }
+  .media img { width: 100%; height: 100%; object-fit: cover; transition: transform 200ms ease; }
+  .media:hover img { transform: scale(1.04); }
+  .out img { opacity: 0.5; }
+  .save { position: absolute; top: 0.6rem; inset-inline-end: 0.6rem; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff; color: var(--ink); }
+  article h2 { margin-top: 0.8rem; font-family: var(--font-sans); font-size: 1.05rem; font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+  article h2 a:hover { text-decoration: underline; }
+  .price { margin: 0.25rem 0 0.8rem; font-size: 1.15rem; color: var(--ink); }
+  article form { margin-top: auto; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 0.9rem; } .top .input { max-width: none; } .plans { flex-wrap: wrap; } .plans .btn { width: 100%; } }
 </style>

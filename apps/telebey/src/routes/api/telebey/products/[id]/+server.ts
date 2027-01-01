@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { deleteProduct, updateProduct } from '$lib/server/telebeySiteStore';
+import { sorry } from '$lib/server/sorry';
 
 export const PATCH: RequestHandler = async ({ params, request }) => {
   try {
@@ -9,7 +10,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
     if (!item) return json({ error: 'Product not found.' }, { status: 404 });
     return json({ item });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not update product.' }, { status: 400 });
+    return sorry(err, 'Could not update product.');
   }
 };
 

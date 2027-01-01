@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'state.dart';
-import 'theme.dart';
+import 'widgets.dart';
 
 /// Name, email, phone and a note with a send button; used for viewings and mortgages.
 class RequestForm extends StatefulWidget {
@@ -37,6 +37,19 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
   final _note = TextEditingController();
   DateTime? _date;
   bool _busy = false, _sent = false, _failed = false;
+
+  bool _filled = false;
+
+  /// What HomeNet already knows of a member does not have to be typed.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final me = App.of(context).member;
+    if (_filled || me == null) return;
+    _filled = true;
+    if (_name.text.isEmpty) _name.text = me.name;
+    if (_phone.text.isEmpty) _phone.text = me.phone;
+  }
 
   @override
   void dispose() {
@@ -80,18 +93,6 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
     if (day != null && mounted) setState(() => _date = day);
   }
 
-  Widget _labelled(String label, Widget child) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 6,
-    children: [
-      Text(
-        label,
-        style: const TextStyle(color: Hn.muted, fontSize: 13, fontWeight: FontWeight.w500),
-      ),
-      child,
-    ],
-  );
-
   Widget _field(
     String label,
     TextEditingController controller,
@@ -103,7 +104,7 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
   }) {
     // Mail addresses and numbers are read from left to right in Arabic too.
     final direction = type == TextInputType.emailAddress || type == TextInputType.phone ? TextDirection.ltr : null;
-    return _labelled(
+    return Labelled(
       label,
       TextFormField(
         controller: controller,
@@ -121,12 +122,13 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
   Widget build(BuildContext context) {
     super.build(context);
     final state = App.of(context);
-    final colors = HnColors.of(context);
     if (_sent) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: const Color(0xffe8f5ec), borderRadius: BorderRadius.circular(10)),
-        child: Text(widget.done, style: const TextStyle(color: Color(0xff14532d), height: 1.45)),
+      return Column(
+        spacing: 12,
+        children: [
+          const Sticker('sent', size: 96, loop: true),
+          Text(widget.done, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5)),
+        ],
       );
     }
     return Form(
@@ -134,7 +136,7 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
       child: AutofillGroup(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 14,
+          spacing: 16,
           children: [
             _field(
               state.t('Full name'),
@@ -161,9 +163,9 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
               autofill: AutofillHints.telephoneNumber,
             ),
             if (widget.askDate)
-              _labelled(
+              Labelled(
                 state.t('Preferred date'),
-                InkWell(
+                Press(
                   onTap: _pickDate,
                   child: InputDecorator(
                     decoration: const InputDecoration(),
@@ -172,13 +174,8 @@ class _RequestFormState extends State<RequestForm> with AutomaticKeepAliveClient
                 ),
               ),
             _field(widget.noteLabel, _note, widget.noteHint, lines: 3),
-            if (_failed)
-              Text(
-                state.t('Your request was not sent. Check your connection and try again.'),
-                style: const TextStyle(color: Color(0xffb91c1c)),
-              ),
+            Problem(_failed ? state.t('Your request was not sent. Check your connection and try again.') : null),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: colors.panel, foregroundColor: colors.panelInk),
               onPressed: _busy ? null : () => _send(state),
               child: Text(_busy ? state.t('Sending…') : widget.button),
             ),

@@ -1,0 +1,66 @@
+{
+  "title": "Telebey Autonomous Infrastructure Control Center",
+  "uid": "telebey-autonomous-ops",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "tags": ["telebey", "sre", "autonomous-ops", "next-level-03"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Core API Availability (%)",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [{ "expr": "100 * (1 - (sum(rate(telebey_http_errors_5xx_total[5m])) / clamp_min(sum(rate(telebey_http_request_duration_ms_count[5m])), 0.001)))" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Avg API Latency (ms)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [{ "expr": "rate(telebey_http_request_duration_ms_sum[5m]) / clamp_min(rate(telebey_http_request_duration_ms_count[5m]), 0.001)" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Telecom Provider Errors (15m)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [{ "expr": "increase(telebey_provider_errors_total[15m])" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Process Uptime (s)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [{ "expr": "telebey_process_uptime_seconds" }]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Traffic & Error Breakdown (RPS by Status Class)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [{ "expr": "sum by (status_class) (rate(telebey_http_requests_total[5m]))" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Security, Webhook & Payment Anomaly Signals",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "rate(telebey_auth_failures_total[5m])", "legendFormat": "Auth 401/403" },
+        { "expr": "rate(telebey_webhook_failures_total[5m])", "legendFormat": "Webhook Rejections" },
+        { "expr": "rate(telebey_payment_failures_total[5m])", "legendFormat": "Payment Failures" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Capacity Trend — Memory RSS vs V8 Heap (Bytes)",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "telebey_process_memory_rss_bytes", "legendFormat": "RSS Bytes" },
+        { "expr": "telebey_process_memory_heap_used_bytes", "legendFormat": "Heap Used Bytes" }
+      ]
+    }
+  ]
+}

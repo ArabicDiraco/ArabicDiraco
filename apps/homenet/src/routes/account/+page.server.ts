@@ -1,6 +1,12 @@
 import type { Actions, PageServerLoad } from './$types';
-import { listConversations, listOwnLeads } from '$lib/server/accountStore';
-import { deleteSavedSearch, getUserFavorites, listProperties, listSavedSearches } from '$lib/server/homenetStore';
+import { listConversations } from '$lib/server/accountStore';
+import {
+  deleteSavedSearch,
+  getUserFavorites,
+  listLeadsFor,
+  listProperties,
+  listSavedSearches
+} from '$lib/server/homenetStore';
 import { localizeProperty } from '$lib/server/localize';
 import { requireProfile } from '$lib/server/session';
 
@@ -11,7 +17,7 @@ export const load: PageServerLoad = async ({ locals }) => {
     listProperties({ status: 'active' }),
     listSavedSearches(locals.user!.id),
     listProperties({ ownerId: profile.id, includeAllStatuses: true }),
-    listOwnLeads(profile.id),
+    listLeadsFor(profile.id),
     listConversations(profile.id)
   ]);
   const saved = active.filter((p) => favoriteIds.includes(p.id));

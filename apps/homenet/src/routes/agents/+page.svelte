@@ -1,6 +1,8 @@
 <script lang="ts">
   import { count, href, t } from '$lib/i18n/stores';
   import Icon from '$lib/components/Icon.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { FAQS, TOPICS } from '$lib/help';
   import { normalizeSearch } from '$lib/i18n';
 
   export let data;
@@ -8,72 +10,6 @@
   let query = '';
   let selectedTopic = 'all';
   let openFaq: number | null = 0;
-
-  const TOPICS = [
-    {
-      key: 'buying',
-      title: 'Buying & Acquisitions',
-      desc: 'Private tours, title deed verification, escrow steps, and making an offer.'
-    },
-    {
-      key: 'leasing',
-      title: 'Leasing & Relocation',
-      desc: 'Ejari registration, corporate leases, deposits, and move-in checklists.'
-    },
-    {
-      key: 'listing',
-      title: 'Listing & Advisor Onboarding',
-      desc: 'How verified owners and brokers publish and manage properties on HomeNet.'
-    },
-    {
-      key: 'visa',
-      title: 'UAE Golden Visa & Legal',
-      desc: 'Property value thresholds, freehold zones, and cross-border ownership rules.'
-    },
-    {
-      key: 'commercial',
-      title: 'Commercial & DIFC Floors',
-      desc: 'Grade-A offices, shell-and-core fit-outs, and regional headquarters leasing.'
-    },
-    {
-      key: 'desk',
-      title: 'Private Advisory Desk',
-      desc: 'Off-market portfolios, family office mandates, and direct advisor verification.'
-    }
-  ];
-
-  const FAQS = [
-    {
-      topic: 'buying',
-      q: 'How do I book a private viewing with a HomeNet advisor?',
-      a: 'Open any property listing on HomeNet and complete the "Schedule a viewing" form on the right side of the page, or contact the listing advisor directly via their profile. Your inquiry is routed immediately to the verified advisor and tracked in HomeNet.'
-    },
-    {
-      topic: 'listing',
-      q: 'Who can list a property on HomeNet (homenet.ae)?',
-      a: 'Signed-in Arabic Diraco members, verified property owners, and licensed real estate advisors can submit listings. Sign in to unlock the List button, submit property details and photography, and our desk reviews listings for accuracy.'
-    },
-    {
-      topic: 'listing',
-      q: 'How do advisors get verified on HomeNet Dubai?',
-      a: 'Advisors submit their Dubai RERA / DLD brokerage licence to our Dubai Desk at desk@homenet.ae. Once approved in Admin, your profile receives the Verified badge and direct lead routing across Dubai.'
-    },
-    {
-      topic: 'visa',
-      q: 'Which Dubai properties qualify for the UAE 10-Year Golden Visa?',
-      a: 'Freehold residential properties in Dubai valued at AED 2,000,000 or above generally qualify, including mortgaged properties with a UAE bank NOC. Speak with a HomeNet Dubai advisor for current Dubai Land Department steps.'
-    },
-    {
-      topic: 'leasing',
-      q: 'What documents are required for long-term leasing in Dubai?',
-      a: 'Tenants typically provide passport, Emirates ID, residency visa copy, and agreed AED cheque or transfer schedule. HomeNet Dubai advisors handle tenancy contracts and Ejari registration.'
-    },
-    {
-      topic: 'desk',
-      q: 'Can HomeNet source off-market Dubai villas or DIFC commercial floors?',
-      a: 'Yes. Contact our Dubai Private Desk directly with your preferred Dubai district, asset type, and AED budget. Our RERA-licensed advisors share curated off-market Dubai mandates privately.'
-    }
-  ];
 
   $: needle = normalizeSearch(query);
 
@@ -89,21 +25,22 @@
   });
 </script>
 
-<svelte:head>
-  <title>{$t('Advisor Help Center | HomeNet (homenet.ae)')}</title>
-  <meta
-    name="description"
-    content={$t('HomeNet Dubai Advisor Help Center: guides for buyers, tenants, owners, and RERA-licensed real estate advisors in Dubai.')}
-  />
-</svelte:head>
+<Seo
+  title={$t('{title} | HomeNet (homenet.ae)', { title: $t('Help center') })}
+  description={$t('Answers about buying, renting and placing a home in Dubai, about permits, and the advisors on HomeNet.')}
+  facts={{
+    '@type': 'FAQPage',
+    mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: $t(f.q), acceptedAnswer: { '@type': 'Answer', text: $t(f.a) } }))
+  }}
+/>
 
 <!-- Help Center Hero -->
 <section class="hc-hero">
   <div class="hn-container hc-hero-inner">
-    <p class="ad-kicker">{$t('HomeNet Advisor Help Center · homenet.ae')}</p>
-    <h1>{$t('How can our advisors help you today?')}</h1>
+    <p class="ad-kicker">{$t('Help center')}</p>
+    <h1>{$t('How can we help you?')}</h1>
     <p class="hc-sub">
-      {$t('Find answers on buying, leasing, property verification, and advisor onboarding, or connect directly with a licensed HomeNet specialist.')}
+      {$t('Find answers about buying, renting, permits and placing your own home, or find an advisor.')}
     </p>
 
     <div class="hc-search">
@@ -111,8 +48,8 @@
       <input
         type="search"
         bind:value={query}
-        placeholder={$t('Search help articles, Golden Visa, listing rules, or advisor names…')}
-        aria-label={$t('Search Advisor Help Center')}
+        placeholder={$t('Search your question or an advisor…')}
+        aria-label={$t('Search the help center')}
       />
       {#if query}
         <button type="button" class="hc-clear" on:click={() => (query = '')}>{$t('Clear')}</button>
@@ -179,10 +116,12 @@
         {/each}
       </div>
     {/if}
+    <a class="ad-btn ad-btn--outline hc-guides" href={$href('/news')}>{$t('Read our guides')}</a>
   </section>
 
   <!-- Verified Advisors Directory -->
-  <section class="hc-section">
+  {#if filteredAgents.length > 0}
+  <section class="hc-section" id="advisors">
     <div class="hc-sec-head">
       <div>
         <h2>{$t('Speak with a verified Dubai advisor')}</h2>
@@ -208,8 +147,8 @@
               <p class="hc-bio">{agent.bio}</p>
             {/if}
             <div class="hc-contact">
-              <span><bdi dir="ltr">{agent.phone}</bdi></span>
-              <span>{agent.email}</span>
+              {#if agent.phone}<span><bdi dir="ltr">{agent.phone}</bdi></span>{/if}
+              {#if agent.email}<span>{agent.email}</span>{/if}
               <span>{$count('activeListing', agent.listingsCount ?? 0)}</span>
             </div>
           </div>
@@ -217,16 +156,17 @@
       {/each}
     </div>
   </section>
+  {/if}
 
   <!-- Support Desk CTA -->
   <section class="hc-support-banner">
     <div>
-      <p class="ad-kicker">{$t('Direct Support · Advisor Desk')}</p>
-      <h2>{$t('Need personal assistance or brokerage onboarding?')}</h2>
-      <p>{$t('Our real estate desk responds within one business day for private viewings, corporate leases, and advisor verification.')}</p>
+      <p class="ad-kicker">{$t('HomeNet desk')}</p>
+      <h2>{$t('Did you not find your answer?')}</h2>
+      <p>{$t('Send us a message. We answer by email or phone.')}</p>
     </div>
     <div class="hc-support-actions">
-      <a class="ad-btn" href={$href('/contact')}>{$t('Contact Advisor Desk')}</a>
+      <a class="ad-btn" href={$href('/contact')}>{$t('Contact HomeNet')}</a>
       <a class="ad-btn ad-btn--outline" href="mailto:desk@homenet.ae">desk@homenet.ae</a>
     </div>
   </section>
@@ -329,6 +269,10 @@
   .hc-meta {
     font-size: 0.86rem;
     color: var(--ad-muted);
+  }
+
+  .hc-guides {
+    margin-top: 1.1rem;
   }
 
   .hc-topics {

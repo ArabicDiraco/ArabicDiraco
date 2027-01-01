@@ -1,10 +1,14 @@
 import { normalizeSearch, translate, type Lang } from '$lib/i18n';
 import { contentAr } from './contentAr';
+import { AREAS } from './dubaiMarket';
 import type { ArabicTexts, HomeNetAgent, HomeNetNewsItem, HomeNetProperty } from './homenetStore';
 
-/** Admin content in the visitor's language. Text without a translation is shown as written. */
+const plain = (text: string) => text.trim().toLowerCase();
+const known = new Map([...AREAS.map((a) => [a.en, a.ar]), ...Object.entries(contentAr)].map(([en, ar]) => [plain(en), ar]));
+
+/** What people wrote, in the visitor's language: known places, features and starting texts. The rest stays as it is. */
 function content(lang: Lang, text: string): string {
-  return lang === 'ar' ? (contentAr[text] ?? text) : text;
+  return lang === 'ar' ? (known.get(plain(text)) ?? text) : text;
 }
 
 /** One field in the visitor's language: Arabic from Admin, else the starting translations, else as written. */
@@ -13,13 +17,16 @@ function field(lang: Lang, ar: ArabicTexts, name: string, text: string): string 
   return lang === 'ar' && typeof own === 'string' && own ? own : content(lang, text);
 }
 
-/** The Arabic a visitor sees now, to edit in Admin. Fields without Arabic are empty. */
+/** The Arabic a visitor sees now, to edit in Admin. Fields without Arabic are empty; a list is there as a whole. */
 export function arabicTexts(item: { ar: ArabicTexts }, names: string[]): ArabicTexts {
   return Object.fromEntries(
     names.map((name) => {
       const value = (item as unknown as Record<string, unknown>)[name];
-      if (Array.isArray(value)) return [name, item.ar[name] ?? value.map((v) => contentAr[v]).filter(Boolean)];
-      return [name, item.ar[name] || contentAr[String(value)] || ''];
+      if (Array.isArray(value)) {
+        const list = value.map(String);
+        return [name, item.ar[name] ?? (list.some((v) => known.has(plain(v))) ? list.map((v) => content('ar', v)) : [])];
+      }
+      return [name, item.ar[name] || known.get(plain(String(value))) || ''];
     })
   );
 }
@@ -68,6 +75,11 @@ export function localizeProperty(p: HomeNetProperty, lang: Lang) {
       [translate('ar', p.category), translate('ar', p.purpose === 'rent' ? 'Rent' : 'Buy'), ...arabicWords(p.ar)]
     )
   };
+}
+
+/** A home for the open API: without what is only for its owner and Admin, or an advisor who is not approved. */
+export function openProperty({ review: _review, reviewNote: _note, ...p }: HomeNetProperty) {
+  return { ...p, agent: p.agent?.verified ? p.agent : null };
 }
 
 export function localizeNews(n: HomeNetNewsItem, lang: Lang) {

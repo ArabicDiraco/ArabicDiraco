@@ -129,13 +129,15 @@ try
         var window = isTesting ? TimeSpan.FromSeconds(1) : TimeSpan.FromMinutes(1);
 
         options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-        options.AddFixedWindowLimiter("auth", opt =>
-        {
-            opt.PermitLimit = 10 * factor;
-            opt.Window = window;
-            opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            opt.QueueLimit = 100;
-        });
+        // Signing in: per address, so one stranger who keeps trying does not lock out everyone else.
+        options.AddPolicy("auth", context =>
+            RateLimitPartition.GetFixedWindowLimiter($"ip:{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10 * factor,
+                Window = window,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 100
+            }));
         options.AddFixedWindowLimiter("uploads", opt =>
         {
             opt.PermitLimit = 20 * factor;
@@ -394,12 +396,13 @@ try
                     Log.Information("Database is empty. Complete first-run setup at the admin install screen.");
                 }
 
-                // Starting content for the DIRACO, HomeNet & Telebey websites (only when they do not exist yet).
+                // Starting content for the DIRACO & HomeNet websites (only when they do not exist yet).
                 if (DatabaseBootstrap.HasUsersTable(db))
                 {
                     DiracoSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
                     HomeNetSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
                     TelebeySiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
+                    CrypterChatSiteSeeder.SeedAsync(db).GetAwaiter().GetResult();
                     // DIRACO is an investment company and holding group, not an insurance company:
                     // report published content that still says otherwise, so editors can correct it.
                     foreach (var item in DiracoSiteUpgrade.FindOutdatedWording(db).GetAwaiter().GetResult())

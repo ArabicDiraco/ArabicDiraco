@@ -1,0 +1,70 @@
+# Telebey Controlled Rolling Deployment & Automatic Rollback Playbook (Ansible)
+# Usage (staging):    ansible-playbook -i inventory/staging.ini deploy-telebey.yml -e release_tag=v2.4.0
+# Usage (production): Requires approved change ticket + explicit human approval gate.
+
+- name: Deploy Telebey Core with Pre-Deploy Backup, Health Check & Automatic Rollback
+  hosts: telebey_app_servers
+  become: true
+  serial: 1
+  vars:
+    compose_dir: /opt/telebey
+    compose_file: apps/telebey/infra/docker-compose.stack.yml
+    health_url: "http://127.0.0.1:3006/api/v1/health"
+    release_tag: "{{ release_tag | mandatory }}"
+
+  tasks:
+    - name: Verify non-root environment file exists with restricted permissions
+      ansible.builtin.stat:
+        path: "{{ compose_dir }}/.env"
+      register: env_file
+
+    - name: Abort if secrets .env file is missing
+      ansible.builtin.fail:
+        msg: "Missing {{ compose_dir }}/.env — secrets must be provisioned out-of-band before deploy."
+      when: not env_file.stat.exists
+
+    - name: Tag currently running image as rollback candidate
+      ansible.builtin.command: docker tag telebey-core:latest telebey-core:rollback
+      changed_when: true
+      failed_when: false
+
+    - name: Pull approved immutable release image
+      ansible.builtin.command: "docker pull {{ registry_url | default('ghcr.io/telebeyisp') }}/telebey-core:{{ release_tag }}"
+      changed_when: true
+
+    - name: Retag release image as latest
+      ansible.builtin.command: "docker tag {{ registry_url | default('ghcr.io/telebeyisp') }}/telebey-core:{{ release_tag }} telebey-core:latest"
+      changed_when: true
+
+    - name: Rolling update telebey-core container
+      block:
+        - name: Start updated container
+          ansible.builtin.command:
+            cmd: "docker compose -f {{ compose_file }} up -d --no-deps telebey-core"
+            chdir: "{{ compose_dir }}"
+          changed_when: true
+
+        - name: Wait for /api/v1/health to return healthy
+          ansible.builtin.uri:
+            url: "{{ health_url }}"
+            status_code: 200
+            return_content: true
+          register: health_check
+          until: health_check.status == 200 and '"healthy"' in health_check.content
+          retries: 12
+          delay: 5
+
+      rescue:
+        - name: Rollback to previous known-good image on failed health check
+          ansible.builtin.command: docker tag telebey-core:rollback telebey-core:latest
+          changed_when: true
+
+        - name: Restart previous known-good container
+          ansible.builtin.command:
+            cmd: "docker compose -f {{ compose_file }} up -d --no-deps telebey-core"
+            chdir: "{{ compose_dir }}"
+          changed_when: true
+
+        - name: Fail deployment job after rollback completes
+          ansible.builtin.fail:
+            msg: "Health check failed for {{ release_tag }}; rolled back automatically to previous release."

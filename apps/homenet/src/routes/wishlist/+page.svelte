@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { href, lang, t } from '$lib/i18n/stores';
   import { formatPrice, placeName } from '$lib/types';
 
@@ -17,9 +18,7 @@
   }
 </script>
 
-<svelte:head>
-  <title>{$t('Saved Properties | HomeNet (homenet.ae)')}</title>
-</svelte:head>
+<Seo title={$t('Saved Properties | HomeNet (homenet.ae)')} hidden />
 
 <div class="hn-container wl-page">
   <a class="wl-back" href={$href('/')}>{$t('← Back to HomeNet')}</a>

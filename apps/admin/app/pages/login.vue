@@ -7,15 +7,16 @@ useHead({
   title: 'Log In',
 });
 
-const { login } = useAuth();
+const { user, door, isAuthenticated, login, logout, fetchSession } = useAuth();
 const route = useRoute();
 const config = useRuntimeConfig();
 
-const email = ref('');
+const account = ref('');
 const password = ref('');
 const rememberMe = ref(false);
 const error = ref('');
 const isSubmitting = ref(false);
+const lost = ref(false);
 const setupComplete = computed(() => route.query.setup === '1');
 
 const publicSiteUrl = computed(() => {
@@ -24,21 +25,30 @@ const publicSiteUrl = computed(() => {
   return 'https://diraco.com';
 });
 
+const goOn = () => navigateTo(safePath(route.query.redirect), { replace: true });
+
 const handleLogin = async () => {
   error.value = '';
   isSubmitting.value = true;
   try {
-    const res = await login(email.value, password.value);
-    if (res.success) {
-      const redirect = (route.query.redirect as string) || '/';
-      await navigateTo(redirect);
-    } else {
-      error.value = res.error || 'Authentication failed. Please verify credentials.';
-    }
+    const res = await login(account.value, password.value, rememberMe.value);
+    password.value = '';
+    if (!res.success) error.value = res.error || 'Signing in didn’t work. Try again.';
+    else if (isAuthenticated.value) await goOn();
   } finally {
     isSubmitting.value = false;
   }
 };
+
+const enter = async () => {
+  await fetchSession().catch(() => {});
+  if (isAuthenticated.value) await goOn();
+};
+
+// A link from an email comes from outside Admin, so then the browser keeps the cookies to itself until a page of ours asks.
+onMounted(async () => {
+  if (!user.value) await enter();
+});
 </script>
 
 <template>
@@ -58,12 +68,20 @@ const handleLogin = async () => {
         {{ error }}
       </div>
 
-      <form id="loginform" method="post" @submit.prevent="handleLogin">
+      <div v-if="user && door" id="loginform" class="second-step">
+        <h2>{{ door.enrolled ? 'The second step' : 'Set up your second step' }}</h2>
+        <p>{{ door.enrolled ? 'Your password is right. Now show that it’s really you.' : 'A password can be stolen, so Admin also asks for something only you have. You set this up once.' }}</p>
+        <DoorEnter v-if="door.enrolled" :door="door" @done="enter" />
+        <DoorSetup v-else :door="door" @done="enter" />
+        <p class="second-other">Signed in as {{ user.displayName }}. <button type="button" @click="logout">Not you?</button></p>
+      </div>
+
+      <form v-else id="loginform" method="post" @submit.prevent="handleLogin">
         <div class="field-wrap">
           <label class="field-label" for="user_login">Username</label>
           <input
             id="user_login"
-            v-model="email"
+            v-model="account"
             type="text"
             name="log"
             autocapitalize="off"
@@ -99,8 +117,9 @@ const handleLogin = async () => {
         </div>
       </form>
 
-      <p id="nav">
-        <a href="#" @click.prevent>Lost your password?</a>
+      <p v-if="!user" id="nav">
+        <a href="#" :aria-expanded="lost" @click.prevent="lost = !lost">Lost your password?</a>
+        <span v-if="lost" class="lost" role="status">It belongs to your Arabic Diraco account, so you get a new one there. Admin can’t see or change it.</span>
       </p>
     </div>
 
@@ -154,6 +173,35 @@ const handleLogin = async () => {
   padding: 12px;
   font-size: 13px;
   color: #1d2327;
+}
+
+.second-step h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.second-step > p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.second-step > .second-other {
+  margin: 20px 0 0;
+  font-size: 13px;
+  color: #50575e;
+}
+
+.second-other button {
+  text-decoration: underline;
+}
+
+.lost {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.5;
+  color: #50575e;
 }
 
 #loginform {

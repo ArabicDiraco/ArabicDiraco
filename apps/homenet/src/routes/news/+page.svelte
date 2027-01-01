@@ -1,29 +1,32 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { href, t } from '$lib/i18n/stores';
   export let data;
 </script>
 
-<svelte:head>
-  <title>{$t('Real Estate News & Market Insights | HomeNet (homenet.ae)')}</title>
-</svelte:head>
+<Seo
+  title={$t('Real Estate News & Market Insights | HomeNet (homenet.ae)')}
+  description={$t('News and guides about buying, renting and living in Dubai.')}
+/>
 
 <div class="hn-container news-page">
   <a class="news-back" href={$href('/')}>{$t('← Back to HomeNet')}</a>
   <p class="ad-kicker">{$t('HomeNet Research · homenet.ae')}</p>
   <h1>{$t('Real estate news & insights')}</h1>
-  <p class="news-sub">{$t('Market guides, Gulf prime residential reports, and commercial leasing briefs published by HomeNet advisors.')}</p>
+  <p class="news-sub">{$t('News and guides about buying, renting and living in Dubai.')}</p>
 
+  {#if data.articles.length === 0}<p class="news-empty">{$t('There is no news yet.')}</p>{/if}
   <div class="news-grid">
     {#each data.articles as item (item.id)}
       <article class="ad-card news-card">
-        <img src={item.imageUrl || '/homenet/art/terrace.svg'} alt={item.title} loading="lazy" />
+        <a href={$href(`/news/${item.slug}`)} tabindex="-1" aria-hidden="true">
+          <img src={item.imageUrl || '/homenet/art/terrace.svg'} alt="" loading="lazy" />
+        </a>
         <div class="news-body">
           <span class="ad-kicker">{item.category} · {item.author}{#if item.example}&nbsp;· {$t('Example')}{/if}</span>
-          <h2>{item.title}</h2>
+          <h2><a href={$href(`/news/${item.slug}`)}>{item.title}</a></h2>
           <p class="news-summary">{item.summary}</p>
-          {#if item.body}
-            <p class="news-text">{item.body}</p>
-          {/if}
+          <a class="news-more" href={$href(`/news/${item.slug}`)}>{$t('Read more')}</a>
         </div>
       </article>
     {/each}
@@ -91,12 +94,19 @@
     line-height: 1.5;
   }
 
-  .news-text {
-    margin: 0;
+  .news-body h2 a:hover,
+  .news-more:hover {
+    text-decoration: underline;
+  }
+
+  .news-more {
     font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--hn-action);
+  }
+
+  .news-empty {
     color: var(--ad-muted);
-    line-height: 1.6;
-    white-space: pre-line;
   }
 
   @media (max-width: 820px) {

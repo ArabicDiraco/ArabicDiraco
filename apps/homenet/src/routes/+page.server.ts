@@ -1,7 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { getAgents, getProperties, getStats } from '$lib/server/homenetApi';
-import { getUserFavorites, listNews, listSavedSearches } from '$lib/server/homenetStore';
-import { localizeAgent, localizeNews, localizeProperty } from '$lib/server/localize';
+import { getUserFavorites, listAgents, listProperties, listSavedSearches } from '$lib/server/homenetStore';
+import { localizeAgent, localizeProperty } from '$lib/server/localize';
 import { blockedBy, optionalProfile } from '$lib/server/session';
 import { currentSettings } from '$lib/server/settingsStore';
 import { loadCmsPage } from '$lib/server/cms';
@@ -17,31 +16,31 @@ export const load: PageServerLoad = async ({ fetch, locals, url }) => {
   const maxPrice = Number(url.searchParams.get('max')) || 0;
 
   const profile = await optionalProfile(locals);
-  const [allProperties, agents, stats, cmsHome, favoriteIds, news, savedSearches, blocked] = await Promise.all([
-    getProperties(fetch, { status: 'active' }),
-    getAgents(fetch),
-    getStats(fetch),
+  const [allProperties, agents, cmsHome, favoriteIds, savedSearches, blocked] = await Promise.all([
+    listProperties({ status: 'active' }),
+    listAgents(),
     loadCmsPage(fetch, 'home', locals.lang),
     locals.user ? getUserFavorites(locals.user.id) : ([] as string[]),
-    listNews().catch(() => []),
     locals.user ? listSavedSearches(locals.user.id) : [],
     blockedBy(profile)
   ]);
 
   const properties = allProperties.filter((p) => !p.ownerId || !blocked.has(p.ownerId));
   const lang = locals.lang;
-  const cities = [...new Set(properties.map((p) => p.city).filter(Boolean))].sort();
-
   return {
-    properties: properties.map((p) => localizeProperty(p, lang)),
+    // Only what the cards and the search need: every home is in this page.
+    properties: properties.map((p) => ({
+      ...localizeProperty(p, lang),
+      description: '',
+      amenities: [],
+      images: p.images.slice(0, 1),
+      ar: {}
+    })),
     agents: agents.map((a) => localizeAgent(a, lang)),
-    stats,
-    cities,
     cmsHome,
     favoriteIds,
     savedSearches,
     homeStyle: profile?.homeStyle ?? currentSettings().style,
-    news: news.slice(0, 3).map((n) => localizeNews(n, lang)),
     initialFilter: { purpose, category, city, q, beds, minPrice, maxPrice }
   };
 };

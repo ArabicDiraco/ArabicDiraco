@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { createClient, type Client } from '@libsql/client';
 import { ART, replaceTemplatePhotos } from './artwork';
+import { GUIDES } from './guides';
 
 /**
  * Standalone HomeNet Real Estate backend store (SQLite locally at `apps/homenet/.data/homenet.db`, or Turso in production).
@@ -11,7 +12,9 @@ import { ART, replaceTemplatePhotos } from './artwork';
 
 export type PropertyPurpose = 'buy' | 'rent';
 export type PropertyCategory = 'house' | 'apartment' | 'villa' | 'office' | 'plot';
+/** What the owner wants: `active` is online, `pending` is paused. HomeNet has to approve it too, see `PropertyReview`. */
 export type PropertyStatus = 'active' | 'pending' | 'sold' | 'rented';
+export type PropertyReview = 'waiting' | 'approved' | 'refused';
 export type LeadStatus = 'new' | 'contacted' | 'scheduled' | 'closed';
 
 export interface HomeNetAgent {
@@ -55,6 +58,13 @@ export interface HomeNetProperty {
   yearBuilt: number | null;
   featured: boolean;
   status: PropertyStatus;
+  /** Number of the advertising permit from the Dubai Land Department (Trakheesi). */
+  permitNo: string;
+  /** Address in the QR code of that permit, where anyone can check it. */
+  permitUrl: string;
+  review: PropertyReview;
+  /** Why HomeNet did not approve the home; for its owner. */
+  reviewNote: string;
   description: string;
   amenities: string[];
   images: string[];
@@ -80,6 +90,9 @@ export interface HomeNetLead {
   phone: string;
   message: string;
   preferredDate: string | null;
+  /** Member this is a report about. */
+  reportedId: string | null;
+  reportedClosed: boolean;
   status: LeadStatus;
   createdAt: string;
 }
@@ -87,10 +100,13 @@ export interface HomeNetLead {
 export interface HomeNetStats {
   totalProperties: number;
   activeProperties: number;
+  /** Placed by members and not checked yet. */
+  waitingProperties: number;
   forSale: number;
   forRent: number;
   featuredProperties: number;
   totalAgents: number;
+  waitingAgents: number;
   totalLeads: number;
   newLeads: number;
   portfolioValue: number;
@@ -127,14 +143,13 @@ function slugify(input: string): string {
   );
 }
 
-const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount' | 'ar' | 'example'>[] = [
+/** Made-up advisors. They have no phone number or email address: those could belong to a real person. */
+const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount' | 'ar' | 'example' | 'phone' | 'email'>[] = [
   {
     id: 'agt_layla',
     name: 'Layla Al-Mansoor',
     agency: 'HomeNet Prime Dubai',
     role: 'Senior Luxury Advisor · Palm Jumeirah',
-    phone: '+971 50 412 8890',
-    email: 'layla@homenet.ae',
     city: 'Dubai',
     bio: 'Waterfront villas on Palm Jumeirah, Jumeirah Bay Island residences, and investment-grade Dubai off-plan portfolios.',
     avatarUrl: '/homenet/art/advisor-layla.svg',
@@ -146,8 +161,6 @@ const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount' | 'ar' | 'ex
     name: 'Tariq Al-Harbi',
     agency: 'HomeNet Commercial Dubai',
     role: 'Commercial & DIFC Director',
-    phone: '+971 55 890 3412',
-    email: 'tariq@homenet.ae',
     city: 'Dubai',
     bio: 'Grade-A freehold and leased office floors in DIFC, Business Bay, and Downtown Dubai.',
     avatarUrl: '/homenet/art/advisor-tariq.svg',
@@ -159,8 +172,6 @@ const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount' | 'ar' | 'ex
     name: 'Nadia Haddad',
     agency: 'HomeNet Dubai Hills & Marina',
     role: 'Private Client Specialist',
-    phone: '+971 52 773 1904',
-    email: 'nadia@homenet.ae',
     city: 'Dubai',
     bio: 'Dubai Hills Estate family villas, Dubai Marina waterfront apartments, and UAE Golden Visa acquisitions.',
     avatarUrl: '/homenet/art/advisor-nadia.svg',
@@ -172,8 +183,6 @@ const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount' | 'ar' | 'ex
     name: 'Omar Farooq',
     agency: 'HomeNet Private Desk Dubai',
     role: 'Downtown & Emirates Hills Advisor',
-    phone: '+971 56 340 9921',
-    email: 'omar@homenet.ae',
     city: 'Dubai',
     bio: 'Burj Khalifa view penthouses, Emirates Hills estates, and turnkey executive rentals across Dubai.',
     avatarUrl: '/homenet/art/advisor-omar.svg',
@@ -182,7 +191,10 @@ const SEED_AGENTS: Omit<HomeNetAgent, 'createdAt' | 'listingsCount' | 'ar' | 'ex
   }
 ];
 
-const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent' | 'ar' | 'example'>[] = [
+const SEED_PROPERTIES: Omit<
+  HomeNetProperty,
+  'createdAt' | 'updatedAt' | 'agent' | 'ar' | 'example' | 'permitNo' | 'permitUrl' | 'review' | 'reviewNote'
+>[] = [
   {
     id: 'prop_palm_villa',
     slug: 'palm-jumeirah-signature-waterfront-villa',
@@ -313,7 +325,7 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     description:
       'Refined contemporary residence in Dubai’s premier gated community featuring a sunlit terrace, private cinema, landscaped gardens, and resort-style pool overlooking Address Montgomerie.',
     amenities: ['Gated Community', 'Private Pool', 'Home Cinema', 'Driver Suite', 'Security System'],
-    images: ['/homenet/images/house4.jpg', '/homenet/images/house5.jpg', '/homenet/images/decor.jpg'],
+    images: ['/homenet/images/house4.jpg', '/homenet/images/room1.jpg', '/homenet/images/decor.jpg'],
     agentId: 'agt_omar',
     lat: 25.0706,
     lng: 55.1654
@@ -340,7 +352,7 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     description:
       'Contemporary coastal-modern villa crafted in limestone and warm cedar moments from Bulgari Resort Dubai, featuring a private majlis, shaded plunge pool, and dual gourmet + prep kitchens.',
     amenities: ['Private Majlis', 'Marina Access', 'Plunge Pool', 'Smart Climate', 'Solar Panels'],
-    images: ['/homenet/images/house6.jpg', '/homenet/images/house7.jpg', '/homenet/images/carousal3.jpg'],
+    images: ['/homenet/images/house6.jpg', '/homenet/images/apartement.jpg', '/homenet/images/carousal3.jpg'],
     agentId: 'agt_layla',
     lat: 25.2156,
     lng: 55.2367
@@ -394,7 +406,7 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
     description:
       'Corner family villa overlooking the Arabian Ranches golf greens with generous shaded patio, community club access, and leading Dubai international schools nearby.',
     amenities: ['Golf View', 'Community Pool', 'Garden', 'Maid Room', 'Kids Play Area'],
-    images: ['/homenet/images/house8.jpg', '/homenet/images/house9.jpg', '/homenet/images/house3.jpg'],
+    images: ['/homenet/images/house8.jpg', '/homenet/images/decor.jpg', '/homenet/images/house3.jpg'],
     agentId: 'agt_nadia',
     lat: 25.0558,
     lng: 55.2654
@@ -428,16 +440,31 @@ const SEED_PROPERTIES: Omit<HomeNetProperty, 'createdAt' | 'updatedAt' | 'agent'
   }
 ];
 
-/** Adds a column to a table made by an earlier version. */
 const EXAMPLE_IDS = new Set([
   ...SEED_AGENTS.map((a) => a.id),
   ...SEED_PROPERTIES.map((p) => p.id),
+  // Articles of an earlier version.
   'hnn_dubai_prime',
   'hnn_difc_grade_a',
   'hnn_dubai_hills_guide',
   'hnn_downtown_marina'
 ]);
 
+/** Homes that visitors find in the lists. The same rule as `isOnline`, for a query on `homenet_properties p`. */
+const ONLINE_SQL = `p.status = 'active' AND p.review = 'approved'
+  AND (p.permit_no <> '' OR p.id IN (${SEED_PROPERTIES.map((p) => `'${p.id}'`).join(', ')}))`;
+
+type Shown = Pick<HomeNetProperty, 'status' | 'review' | 'permitNo' | 'example'>;
+
+/** Approved by HomeNet, and with the permit number that Dubai asks for on every advert. */
+const isCleared = (p: Shown) => p.review === 'approved' && (p.permitNo !== '' || p.example);
+
+export const isOnline = (p: Shown) => p.status === 'active' && isCleared(p);
+
+/** Everyone with the address can open it. A home that was sold or rented stays readable, but is no longer in the lists. */
+export const isPublic = (p: Shown) => p.status !== 'pending' && isCleared(p);
+
+/** Adds a column to a table made by an earlier version. */
 async function addColumn(db: Client, table: string, column: string, type: string): Promise<void> {
   const info = await db.execute(`PRAGMA table_info(${table})`);
   if (info.rows.some((r) => String((r as unknown as Record<string, unknown>).name) === column)) return;
@@ -520,6 +547,11 @@ export async function ensureHomeNetSchema(): Promise<void> {
       await addColumn(db, 'homenet_agents', 'profile_id', 'TEXT');
       await addColumn(db, 'homenet_agents', 'licence_no', "TEXT NOT NULL DEFAULT ''");
       await addColumn(db, 'homenet_properties', 'owner_id', 'TEXT');
+      // The advertising permit, and HomeNet's own check before a home is shown.
+      await addColumn(db, 'homenet_properties', 'permit_no', "TEXT NOT NULL DEFAULT ''");
+      await addColumn(db, 'homenet_properties', 'permit_url', "TEXT NOT NULL DEFAULT ''");
+      await addColumn(db, 'homenet_properties', 'review', "TEXT NOT NULL DEFAULT ''");
+      await addColumn(db, 'homenet_properties', 'review_note', "TEXT NOT NULL DEFAULT ''");
       // Arabic written in Admin, as JSON: { title: '…', description: '…' }.
       await addColumn(db, 'homenet_properties', 'ar_json', "TEXT NOT NULL DEFAULT '{}'");
       await addColumn(db, 'homenet_agents', 'ar_json', "TEXT NOT NULL DEFAULT '{}'");
@@ -583,9 +615,9 @@ export async function ensureHomeNetSchema(): Promise<void> {
         for (const a of SEED_AGENTS) {
           await db.execute({
             sql: `INSERT OR IGNORE INTO homenet_agents
-                  (id, name, agency, role, phone, email, city, bio, avatar_url, rating, verified, created_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            args: [a.id, a.name, a.agency, a.role, a.phone, a.email, a.city, a.bio, a.avatarUrl, a.rating, a.verified ? 1 : 0, now]
+                  (id, name, agency, role, city, bio, avatar_url, rating, verified, created_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            args: [a.id, a.name, a.agency, a.role, a.city, a.bio, a.avatarUrl, a.rating, a.verified ? 1 : 0, now]
           });
         }
       }
@@ -647,6 +679,9 @@ export async function ensureHomeNetSchema(): Promise<void> {
           created_at TEXT NOT NULL
         )
       `);
+      // A closed account cannot sign in, and its homes are hidden. A report names the member it is about.
+      await addColumn(db, 'homenet_profiles', 'banned', 'INTEGER NOT NULL DEFAULT 0');
+      await addColumn(db, 'homenet_leads', 'reported_id', 'TEXT');
       await addColumn(db, 'homenet_saved_searches', 'min_price', 'REAL NOT NULL DEFAULT 0');
       await addColumn(db, 'homenet_saved_searches', 'max_price', 'REAL NOT NULL DEFAULT 0');
 
@@ -666,63 +701,40 @@ export async function ensureHomeNetSchema(): Promise<void> {
 
       await addColumn(db, 'homenet_news', 'ar_json', "TEXT NOT NULL DEFAULT '{}'");
 
-      const newsCountRes = await db.execute('SELECT COUNT(*) AS n FROM homenet_news');
-      const newsCount = Number((newsCountRes.rows[0] as unknown as Record<string, unknown>)?.n ?? 0);
-      if (!started && newsCount === 0) {
-        const seedNews = [
-          {
-            id: 'hnn_dubai_prime',
-            slug: 'dubai-waterfront-residences-outlook-2026',
-            title: 'Palm Jumeirah & Jumeirah Bay Villas Lead Dubai Demand in 2026',
-            category: 'Dubai Market',
-            summary: 'Waterfront villas in Dubai continue to attract long-term residents and family offices with AED 15M+ budgets.',
-            body: 'Prime waterfront inventory across Dubai remains tightly supplied as international relocations and infrastructure expansion lift residential demand.\n\nHomeNet Dubai advisors report sustained interest in turnkey 4- to 6-bedroom villas with private beach access, smart energy controls, and direct marina moorings.',
-            imageUrl: '/homenet/images/house1.jpg',
-            author: 'Layla Al-Mansoor'
-          },
-          {
-            id: 'hnn_difc_grade_a',
-            slug: 'difc-grade-a-commercial-leasing-surge',
-            title: 'DIFC & Business Bay Grade-A Offices Hit Record Occupancy',
-            category: 'Commercial Dubai',
-            summary: 'Financial institutions and regional headquarters drive strong leasing demand for fitted floors in DIFC.',
-            body: 'Firms establishing regional hubs in Dubai have compressed Grade-A office vacancy across DIFC and Downtown Dubai to multi-year lows.\n\nHomeNet Commercial tracks verified fitted floors with immediate handover across DIFC, Business Bay, and Dubai Media City.',
-            imageUrl: '/homenet/images/office1.jpg',
-            author: 'Tariq Al-Harbi'
-          },
-          {
-            id: 'hnn_dubai_hills_guide',
-            slug: 'dubai-hills-estate-family-villas-guide',
-            title: 'Buyer Guide: Dubai Hills Estate & Arabian Ranches Communities',
-            category: 'Buyer Guide',
-            summary: 'Comparing golf-course villas, international school proximity, and AED 2M+ UAE Golden Visa eligibility in Dubai.',
-            body: 'Master-planned Dubai villa communities combine greenery, golf courses, and direct highway links to Downtown Dubai and DXB airport.\n\nHomeNet compiles verified DLD service-charge schedules, floor plans, and rental yield benchmarks for every active Dubai listing.',
-            imageUrl: '/homenet/images/house4.jpg',
-            author: 'Nadia Haddad'
-          },
-          {
-            id: 'hnn_downtown_marina',
-            slug: 'downtown-dubai-vs-dubai-marina-rental-yields',
-            title: 'Downtown Dubai vs. Dubai Marina: 2026 AED Rental Yields',
-            category: 'Investor Desk',
-            summary: 'Annual AED rental benchmarks, Ejari trends, and net yields for luxury apartments in Dubai’s top districts.',
-            body: 'Both Downtown Dubai and Dubai Marina maintain strong annual occupancy backed by year-round tourism and corporate relocations.\n\nHomeNet advisors provide district-by-district AED yield comparisons and DLD transfer estimates for every apartment.',
-            imageUrl: '/homenet/images/la_height.jpg',
-            author: 'Omar Farooq'
-          }
-        ];
-        for (let i = 0; i < seedNews.length; i++) {
-          const n = seedNews[i];
-          const ts = new Date(Date.now() - i * 86_400_000).toISOString();
+      // The guides come once, also into a database of an earlier version. After that Admin decides.
+      if ((await db.execute("SELECT 1 FROM homenet_settings WHERE key = 'guides'")).rows.length === 0) {
+        for (const [i, g] of GUIDES.entries()) {
           await db.execute({
             sql: `INSERT OR IGNORE INTO homenet_news
-                  (id, slug, title, category, summary, body, image_url, author, published_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            args: [n.id, n.slug, n.title, n.category, n.summary, n.body, n.imageUrl, n.author, ts]
+                  (id, slug, title, category, summary, body, image_url, author, ar_json, published_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, 'HomeNet', ?, ?)`,
+            args: [
+              g.id,
+              g.slug,
+              g.title,
+              g.category,
+              g.summary,
+              g.body,
+              g.imageUrl,
+              JSON.stringify({ ...g.ar, author: 'هوم نت' }),
+              `2026-12-24T00:0${9 - i}:00.000Z`
+            ]
           });
         }
+        await db.execute({
+          sql: "INSERT OR IGNORE INTO homenet_settings (key, value, updated_at) VALUES ('guides', 'true', ?)",
+          args: [new Date().toISOString()]
+        });
       }
       await replaceTemplatePhotos(db);
+      // The example advisors of an earlier version had made-up phone numbers and addresses.
+      await db.execute(
+        "UPDATE homenet_agents SET phone = '', email = '' WHERE id || ':' || email IN ('agt_layla:layla@homenet.ae', 'agt_tariq:tariq@homenet.ae', 'agt_nadia:nadia@homenet.ae', 'agt_omar:omar@homenet.ae')"
+      );
+      // Homes from before that check: the ones members placed still have to be looked at.
+      await db.execute(
+        "UPDATE homenet_properties SET review = CASE WHEN owner_id IS NULL THEN 'approved' ELSE 'waiting' END WHERE review = ''"
+      );
       await db.execute({
         sql: "INSERT OR IGNORE INTO homenet_settings (key, value, updated_at) VALUES ('started', 'true', ?)",
         args: [new Date().toISOString()]
@@ -745,7 +757,7 @@ function parseJsonArray(raw: unknown): string[] {
   }
 }
 
-/** The homes, advisors and articles a new database starts with. They are made up, and the site says so. */
+/** The homes and advisors a new database starts with. They are made up, and the site says so. */
 export const isExample = (id: string) => EXAMPLE_IDS.has(id);
 
 /** Arabic texts of a listing, advisor or article, by field name. */
@@ -784,7 +796,7 @@ function rowToAgent(row: Record<string, unknown>): HomeNetAgent {
     city: String(row.city || ''),
     bio: String(row.bio || ''),
     avatarUrl: String(row.avatar_url || ART.person),
-    rating: Number(row.rating ?? 4.8),
+    rating: Number(row.rating ?? 0),
     verified: Boolean(row.verified),
     profileId: row.profile_id ? String(row.profile_id) : null,
     licenceNo: String(row.licence_no || ''),
@@ -807,7 +819,7 @@ function rowToProperty(row: Record<string, unknown>, agentMap?: Map<string, Home
       ? String(row.category)
       : 'house') as PropertyCategory,
     price: Number(row.price ?? 0),
-    currency: String(row.currency || 'USD'),
+    currency: String(row.currency || 'AED'),
     pricePeriod: (row.price_period === 'month' || row.price_period === 'year' ? row.price_period : 'total') as
       | 'total'
       | 'month'
@@ -824,6 +836,10 @@ function rowToProperty(row: Record<string, unknown>, agentMap?: Map<string, Home
     status: (['active', 'pending', 'sold', 'rented'].includes(String(row.status))
       ? String(row.status)
       : 'active') as PropertyStatus,
+    permitNo: String(row.permit_no || ''),
+    permitUrl: String(row.permit_url || ''),
+    review: (['approved', 'refused'].includes(String(row.review)) ? String(row.review) : 'waiting') as PropertyReview,
+    reviewNote: String(row.review_note || ''),
     description: String(row.description || ''),
     amenities: parseJsonArray(row.amenities_json),
     images: images.length ? images : [ART.villa],
@@ -850,6 +866,8 @@ function rowToLead(row: Record<string, unknown>): HomeNetLead {
     phone: String(row.phone || ''),
     message: String(row.message || ''),
     preferredDate: row.preferred_date ? String(row.preferred_date) : null,
+    reportedId: row.reported_id ? String(row.reported_id) : null,
+    reportedClosed: Boolean(row.reported_closed),
     status: (['new', 'contacted', 'scheduled', 'closed'].includes(String(row.status))
       ? String(row.status)
       : 'new') as LeadStatus,
@@ -864,7 +882,7 @@ export async function listAgents(options: { includeUnverified?: boolean } = {}):
   await ensureHomeNetSchema();
   const db = dbClient();
   const res = await db.execute(`
-    SELECT a.*, (SELECT COUNT(*) FROM homenet_properties p WHERE p.agent_id = a.id AND p.status = 'active') AS listings_count
+    SELECT a.*, (SELECT COUNT(*) FROM homenet_properties p WHERE p.agent_id = a.id AND ${ONLINE_SQL}) AS listings_count
     FROM homenet_agents a
     ${options.includeUnverified ? '' : 'WHERE a.verified = 1'}
     ORDER BY a.verified DESC, a.rating DESC, a.name ASC
@@ -904,7 +922,7 @@ export async function createAgent(input: {
       (input.city || '').trim(),
       (input.bio || '').trim(),
       (input.avatarUrl || ART.person).trim(),
-      Number.isFinite(input.rating) ? Number(input.rating) : 4.8,
+      Number.isFinite(input.rating) ? Number(input.rating) : 0,
       input.verified === false ? 0 : 1,
       (input.licenceNo || '').trim(),
       JSON.stringify(input.ar ?? {}),
@@ -967,6 +985,7 @@ export interface PropertyFilter {
   maxPrice?: number;
   minBeds?: number;
   featuredOnly?: boolean;
+  /** Without it only homes that are online. */
   status?: string;
   includeAllStatuses?: boolean;
   ownerId?: string;
@@ -975,20 +994,28 @@ export interface PropertyFilter {
 export async function listProperties(filter: PropertyFilter = {}): Promise<HomeNetProperty[]> {
   await ensureHomeNetSchema();
   const db = dbClient();
+  const where: string[] = [];
+  const args: string[] = [];
+  if (!filter.includeAllStatuses && (filter.status || 'active') === 'active') where.push(ONLINE_SQL);
+  else if (filter.status && filter.status !== 'all') {
+    where.push('p.status = ?');
+    args.push(filter.status);
+  }
+  if (filter.ownerId) {
+    where.push('p.owner_id = ?');
+    args.push(filter.ownerId);
+  }
   const [propRes, agents] = await Promise.all([
-    db.execute('SELECT * FROM homenet_properties ORDER BY featured DESC, created_at DESC'),
+    db.execute({
+      sql: `SELECT p.* FROM homenet_properties p ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+            ORDER BY p.featured DESC, p.created_at DESC`,
+      args
+    }),
     listAgents({ includeUnverified: true })
   ]);
   const agentMap = new Map(agents.map((a) => [a.id, a]));
   let list = propRes.rows.map((r) => rowToProperty(r as unknown as Record<string, unknown>, agentMap));
 
-  if (!filter.includeAllStatuses) {
-    const targetStatus = filter.status || 'active';
-    if (targetStatus !== 'all') list = list.filter((p) => p.status === targetStatus);
-  } else if (filter.status && filter.status !== 'all') {
-    list = list.filter((p) => p.status === filter.status);
-  }
-  if (filter.ownerId) list = list.filter((p) => p.ownerId === filter.ownerId);
   if (filter.purpose === 'buy' || filter.purpose === 'rent') {
     list = list.filter((p) => p.purpose === filter.purpose);
   }
@@ -1032,6 +1059,21 @@ export async function getPropertyByIdOrSlug(idOrSlug: string): Promise<HomeNetPr
   return rowToProperty(res.rows[0] as unknown as Record<string, unknown>, new Map(agents.map((a) => [a.id, a])));
 }
 
+const isAdvisorOf = (p: HomeNetProperty, profileId: string) => !!p.agent?.verified && p.agent.profileId === profileId;
+
+/** A home as someone may open it: one that is not public is only there for who placed it and for its advisor. */
+export async function getPropertyFor(idOrSlug: string, profileId?: string | null): Promise<HomeNetProperty | null> {
+  const property = await getPropertyByIdOrSlug(idOrSlug);
+  if (!property || isPublic(property)) return property;
+  return profileId && (property.ownerId === profileId || isAdvisorOf(property, profileId)) ? property : null;
+}
+
+/** Homes of other members who chose this member as their advisor. */
+export async function listAdvisedFor(profileId: string): Promise<HomeNetProperty[]> {
+  const homes = await listProperties({ includeAllStatuses: true });
+  return homes.filter((p) => p.ownerId && p.ownerId !== profileId && isAdvisorOf(p, profileId));
+}
+
 export interface CreatePropertyInput {
   title: string;
   purpose: PropertyPurpose;
@@ -1049,6 +1091,11 @@ export interface CreatePropertyInput {
   yearBuilt?: number | null;
   featured?: boolean;
   status?: PropertyStatus;
+  permitNo?: string;
+  permitUrl?: string;
+  /** Homes of members wait for HomeNet; homes made in Admin are approved. */
+  review?: PropertyReview;
+  reviewNote?: string;
   description?: string;
   amenities?: string[];
   images?: string[];
@@ -1071,9 +1118,9 @@ export async function createProperty(input: CreatePropertyInput): Promise<HomeNe
   await db.execute({
     sql: `INSERT INTO homenet_properties
           (id, slug, title, purpose, category, price, currency, price_period, city, neighborhood, address,
-           bedrooms, bathrooms, kitchens, area_sqft, year_built, featured, status, description,
-           amenities_json, images_json, agent_id, owner_id, ar_json, lat, lng, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
+           bedrooms, bathrooms, kitchens, area_sqft, year_built, featured, status, permit_no, permit_url, review, review_note,
+           description, amenities_json, images_json, agent_id, owner_id, ar_json, lat, lng, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)`,
     args: [
       id,
       slug,
@@ -1093,6 +1140,10 @@ export async function createProperty(input: CreatePropertyInput): Promise<HomeNe
       input.yearBuilt ?? null,
       input.featured ? 1 : 0,
       input.status || 'active',
+      input.permitNo || '',
+      input.permitUrl || '',
+      input.review ?? (input.ownerId ? 'waiting' : 'approved'),
+      input.reviewNote || '',
       (input.description || '').trim(),
       JSON.stringify(input.amenities ?? []),
       JSON.stringify(images.length ? images : [defaultImg]),
@@ -1123,8 +1174,8 @@ export async function updateProperty(
     sql: `UPDATE homenet_properties
           SET title = ?, purpose = ?, category = ?, price = ?, currency = ?, price_period = ?,
               city = ?, neighborhood = ?, address = ?, bedrooms = ?, bathrooms = ?, kitchens = ?,
-              area_sqft = ?, year_built = ?, featured = ?, status = ?, description = ?,
-              amenities_json = ?, images_json = ?, agent_id = ?, ar_json = ?, updated_at = ?
+              area_sqft = ?, year_built = ?, featured = ?, status = ?, permit_no = ?, permit_url = ?, review = ?,
+              review_note = ?, description = ?, amenities_json = ?, images_json = ?, agent_id = ?, ar_json = ?, updated_at = ?
           WHERE id = ?`,
     args: [
       patch.title?.trim() ?? cur.title,
@@ -1143,6 +1194,10 @@ export async function updateProperty(
       patch.yearBuilt !== undefined ? patch.yearBuilt : cur.yearBuilt,
       patch.featured !== undefined ? (patch.featured ? 1 : 0) : cur.featured ? 1 : 0,
       patch.status ?? cur.status,
+      patch.permitNo ?? cur.permitNo,
+      patch.permitUrl ?? cur.permitUrl,
+      patch.review ?? cur.review,
+      patch.reviewNote ?? cur.reviewNote,
       patch.description?.trim() ?? cur.description,
       JSON.stringify(patch.amenities ?? cur.amenities),
       JSON.stringify(patch.images?.length ? patch.images : cur.images),
@@ -1164,10 +1219,26 @@ export async function deleteProperty(id: string): Promise<void> {
 
 // ---------- Leads & Inquiries ----------
 
+/** Everything visitors sent, newest first. */
 export async function listLeads(): Promise<HomeNetLead[]> {
   await ensureHomeNetSchema();
-  const db = dbClient();
-  const res = await db.execute('SELECT * FROM homenet_leads ORDER BY created_at DESC LIMIT 200');
+  const res = await dbClient()
+    .execute(`SELECT l.*, (SELECT banned FROM homenet_profiles p WHERE p.id = l.reported_id) AS reported_closed
+     FROM homenet_leads l ORDER BY l.created_at DESC LIMIT 1000`);
+  return res.rows.map((r) => rowToLead(r as unknown as Record<string, unknown>));
+}
+
+/** Requests for the homes a member placed, and those for them as an advisor. */
+export async function listLeadsFor(profileId: string): Promise<HomeNetLead[]> {
+  await ensureHomeNetSchema();
+  const res = await dbClient().execute({
+    sql: `SELECT l.* FROM homenet_leads l
+          WHERE l.reported_id IS NULL
+            AND (l.property_id IN (SELECT id FROM homenet_properties WHERE owner_id = ?1)
+              OR l.agent_id IN (SELECT id FROM homenet_agents WHERE profile_id = ?1 AND verified = 1))
+          ORDER BY l.created_at DESC LIMIT 500`,
+    args: [profileId]
+  });
   return res.rows.map((r) => rowToLead(r as unknown as Record<string, unknown>));
 }
 
@@ -1180,6 +1251,8 @@ export async function createLead(input: {
   phone?: string;
   message?: string;
   preferredDate?: string | null;
+  /** Member a report is about. */
+  reportedId?: string | null;
 }): Promise<HomeNetLead> {
   await ensureHomeNetSchema();
   const db = dbClient();
@@ -1187,8 +1260,8 @@ export async function createLead(input: {
   const now = new Date().toISOString();
   await db.execute({
     sql: `INSERT INTO homenet_leads
-          (id, property_id, property_title, agent_id, name, email, phone, message, preferred_date, status, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
+          (id, property_id, property_title, agent_id, name, email, phone, message, preferred_date, reported_id, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`,
     args: [
       id,
       input.propertyId || null,
@@ -1199,6 +1272,7 @@ export async function createLead(input: {
       (input.phone || '').trim(),
       (input.message || '').trim(),
       input.preferredDate || null,
+      input.reportedId || null,
       now
     ]
   });
@@ -1232,7 +1306,8 @@ export async function getUserFavorites(userId: string): Promise<string[]> {
   return res.rows.map((r) => String((r as unknown as Record<string, unknown>).property_id));
 }
 
-export async function toggleFavorite(userId: string, propertyId: string): Promise<boolean> {
+/** True when the home is saved now, false when it no longer is, null when there is no such home. */
+export async function toggleFavorite(userId: string, propertyId: string): Promise<boolean | null> {
   await ensureHomeNetSchema();
   const db = dbClient();
   const existing = await db.execute({
@@ -1246,6 +1321,7 @@ export async function toggleFavorite(userId: string, propertyId: string): Promis
     });
     return false;
   }
+  if (!(await getPropertyFor(propertyId))) return null;
   await db.execute({
     sql: 'INSERT INTO homenet_favorites (user_id, property_id, created_at) VALUES (?, ?, ?)',
     args: [userId, propertyId, new Date().toISOString()]
@@ -1257,23 +1333,65 @@ export async function toggleFavorite(userId: string, propertyId: string): Promis
 
 export async function getHomeNetStats(): Promise<HomeNetStats> {
   await ensureHomeNetSchema();
-  const [props, agents, leads] = await Promise.all([
-    listProperties({ includeAllStatuses: true }),
-    listAgents(),
-    listLeads()
-  ]);
-  const active = props.filter((p) => p.status === 'active');
+  const res = await dbClient().execute(`
+    SELECT
+      (SELECT COUNT(*) FROM homenet_properties) AS total,
+      (SELECT COUNT(*) FROM homenet_properties p WHERE ${ONLINE_SQL}) AS online,
+      (SELECT COUNT(*) FROM homenet_properties WHERE status = 'active' AND review = 'waiting') AS waiting,
+      (SELECT COUNT(*) FROM homenet_properties p WHERE ${ONLINE_SQL} AND p.purpose = 'buy') AS for_sale,
+      (SELECT COALESCE(SUM(p.price), 0) FROM homenet_properties p WHERE ${ONLINE_SQL} AND p.purpose = 'buy') AS value,
+      (SELECT COUNT(*) FROM homenet_properties WHERE featured = 1) AS featured,
+      (SELECT COUNT(*) FROM homenet_agents WHERE verified = 1) AS agents,
+      (SELECT COUNT(*) FROM homenet_agents a JOIN homenet_profiles m ON m.id = a.profile_id
+        WHERE a.verified = 0 AND m.kind = 'agent' AND m.banned = 0) AS waiting_agents,
+      (SELECT COUNT(*) FROM homenet_leads) AS leads,
+      (SELECT COUNT(*) FROM homenet_leads WHERE status = 'new') AS new_leads
+  `);
+  const row = res.rows[0] as unknown as Record<string, unknown>;
+  const n = (name: string) => Number(row[name] ?? 0);
   return {
-    totalProperties: props.length,
-    activeProperties: active.length,
-    forSale: active.filter((p) => p.purpose === 'buy').length,
-    forRent: active.filter((p) => p.purpose === 'rent').length,
-    featuredProperties: props.filter((p) => p.featured).length,
-    totalAgents: agents.length,
-    totalLeads: leads.length,
-    newLeads: leads.filter((l) => l.status === 'new').length,
-    portfolioValue: active.filter((p) => p.purpose === 'buy').reduce((sum, p) => sum + p.price, 0)
+    totalProperties: n('total'),
+    activeProperties: n('online'),
+    waitingProperties: n('waiting'),
+    forSale: n('for_sale'),
+    forRent: n('online') - n('for_sale'),
+    featuredProperties: n('featured'),
+    totalAgents: n('agents'),
+    waitingAgents: n('waiting_agents'),
+    totalLeads: n('leads'),
+    newLeads: n('new_leads'),
+    portfolioValue: n('value')
   };
+}
+
+export type WaitingKind = 'request' | 'report' | 'home' | 'advisor';
+
+/** Everything that waits for an answer or approval in Admin; the same rules as the numbers above. */
+export async function listWaiting(): Promise<{ kind: WaitingKind; id: string }[]> {
+  await ensureHomeNetSchema();
+  const res = await dbClient().execute(`
+    SELECT CASE WHEN property_id IS NULL AND property_title LIKE 'Report: %' THEN 'report' ELSE 'request' END AS kind, id
+      FROM homenet_leads WHERE status = 'new'
+    UNION ALL
+    SELECT 'home', id FROM homenet_properties WHERE status = 'active' AND review = 'waiting'
+    UNION ALL
+    SELECT 'advisor', a.id FROM homenet_agents a JOIN homenet_profiles m ON m.id = a.profile_id
+      WHERE a.verified = 0 AND m.kind = 'agent' AND m.banned = 0
+  `);
+  return res.rows.map((row) => ({ kind: String(row.kind) as WaitingKind, id: String(row.id) }));
+}
+
+/** What is real on the site, and how many made-up homes, advisors and articles it still has. */
+export async function countRealAndExamples(): Promise<{ homes: number; advisors: number; examples: number }> {
+  await ensureHomeNetSchema();
+  const ids = async (sql: string) => (await dbClient().execute(sql)).rows.map((row) => String(row.id));
+  const [homes, advisors, all] = await Promise.all([
+    ids(`SELECT p.id FROM homenet_properties p WHERE ${ONLINE_SQL}`),
+    ids('SELECT id FROM homenet_agents WHERE verified = 1'),
+    ids('SELECT id FROM homenet_properties UNION ALL SELECT id FROM homenet_agents UNION ALL SELECT id FROM homenet_news')
+  ]);
+  const real = (list: string[]) => list.filter((id) => !isExample(id)).length;
+  return { homes: real(homes), advisors: real(advisors), examples: all.length - real(all) };
 }
 
 // ---------- Saved Searches ----------

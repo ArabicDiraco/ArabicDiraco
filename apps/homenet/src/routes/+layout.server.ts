@@ -3,7 +3,7 @@ import { diracoWebUrl, loadCmsSite, loadSharedNavigation } from '$lib/server/cms
 import { countUnread } from '$lib/server/accountStore';
 import { optionalProfile } from '$lib/server/session';
 import { currentSettings } from '$lib/server/settingsStore';
-import { publicSiteUrl } from '$lib/server/homenetApi';
+import { publicSiteUrl } from '$lib/server/siteUrl';
 
 export const load: LayoutServerLoad = async ({ fetch, locals, url, untrack, depends }) => {
   depends('homenet:account');

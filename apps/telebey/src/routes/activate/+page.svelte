@@ -1,57 +1,39 @@
 <script lang="ts">
+  import { l, t } from '$lib/i18n';
+  import { invalidateAll } from '$app/navigation';
+  import ActivateSimPhone from '$lib/components/ActivateSimPhone.svelte';
+  import EsimDetails from '$lib/components/EsimDetails.svelte';
+  import InstallSteps from '$lib/components/InstallSteps.svelte';
   import AccountShell from '$lib/components/AccountShell.svelte';
   import type { PageData } from './$types';
 
   export let data: PageData;
 
   let iccid = '';
-  let imsi = '';
-  let planId = data.plans[0]?.id ?? 'plan-starter';
   let error = '';
   let success = '';
-  let provisionedDetail = '';
   let loading = false;
 
-  async function handleActivate() {
+  async function switchOn(body: { simId: string } | { iccid: string }) {
+    if (loading) return;
     error = '';
     success = '';
-    provisionedDetail = '';
-
-    if (!data.user) {
-      error = 'Sign in first so Telebey can attach this eSIM to your account.';
-      return;
-    }
-
-    const cleanIccid = iccid.replace(/\s+/g, '');
-    const cleanImsi = imsi.replace(/\s+/g, '');
-
-    if (cleanIccid.length < 19 || cleanIccid.length > 20 || !/^\d+$/.test(cleanIccid)) {
-      error = 'ICCID must be 19 or 20 digits.';
-      return;
-    }
-    if (cleanImsi.length !== 15 || !/^\d+$/.test(cleanImsi)) {
-      error = 'IMSI must be exactly 15 digits.';
-      return;
-    }
-
     loading = true;
     try {
       const res = await fetch('/api/telebey/sims/activate', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ iccid: cleanIccid, imsi: cleanImsi, planId })
+        body: JSON.stringify(body)
       });
-      const body = await res.json();
-      if (!res.ok) {
-        error = body?.error || 'Could not activate eSIM.';
-      } else {
-        success = `eSIM ${cleanIccid} is now active on ${data.user.displayName}'s Telebey account and provisioned in the Open5GS 5G core.`;
-        provisionedDetail = `IMSI ${body.subscriber?.imsi ?? cleanImsi} · APN ${body.subscriber?.apn ?? 'internet'} · 5QI ${body.subscriber?.qosIndex ?? 9}`;
+      const out = await res.json();
+      if (!res.ok) error = $t(out?.error) || $t('We couldn’t switch on this SIM.');
+      else {
+        success = out.sim.status === 'active' ? $t('Your line is on. Restart your phone if you don’t see a signal.') : $t('We’re switching your line on. Your account shows when it’s active.');
         iccid = '';
-        imsi = '';
+        await invalidateAll();
       }
     } catch {
-      error = 'Network error contacting Telebey ApiGate.';
+      error = $t('We couldn’t reach Telebey. Check your connection and try again.');
     } finally {
       loading = false;
     }
@@ -59,106 +41,195 @@
 </script>
 
 <svelte:head>
-  <title>Activate Your eSIM | Telebey</title>
+  <title>{$t('Switch on your SIM | Telebey')}</title>
+  <meta name="description" content={$t('Switch on your Telebey SIM card or eSIM in the phone you already own.')} />
 </svelte:head>
 
 {#if data.user}
   <AccountShell user={data.user}>
-    <div class="dash-card">
-      <h2>Activate Your eSIM</h2>
-      <p class="act-lead">
-        Enter the ICCID and IMSI from your Telebey eSIM to provision the line directly on our Open5GS 5G core network.
-      </p>
-
-      <form class="act-form-inner" on:submit|preventDefault={handleActivate}>
-        {#if error}
-          <div class="alert alert--err">{error}</div>
-        {/if}
-        {#if success}
-          <div class="alert alert--ok">
-            <div>{success}</div>
-            {#if provisionedDetail}
-              <div class="alert-meta">{provisionedDetail}</div>
-            {/if}
-          </div>
-        {/if}
-
-        <div class="field">
-          <label for="iccid">ICCID (19–20 digits)</label>
-          <input id="iccid" type="text" bind:value={iccid} placeholder="e.g. 89101234567890123456" />
+    <section class="panel">
+      <h2>{$t('Switch on your SIM')}</h2>
+      <div class="msgs">
+        {#if error}<div class="alert alert--err" role="alert">{error}</div>{/if}
+        {#if success}<div class="alert alert--ok" role="status">{success}</div>{/if}
+      </div>
+      {#if data.sims.length > 0}
+        <div class="rows">
+          {#each data.sims as sim (sim.id)}
+            <div class="sim">
+              <div>
+                <strong>{$t(sim.name)}</strong>
+                <p class="fine">{#if sim.place}{sim.place}<br />{/if}{#if sim.company}{$t('From {company}', { company: sim.company })}<br />{/if}{$t('SIM number')} <bdi>{sim.iccid}</bdi></p>
+                {#if sim.waiting}
+                  <p><span class="status">{$t('Switching on')}</span></p>
+                {:else}
+                  <p>{sim.place ? $t('Put the SIM in your router, then switch it on.') : sim.code ? $t('Scan the code with your phone’s camera to add the eSIM, then switch it on.') : $t('Put the SIM in your phone, then switch it on.')}</p>
+                  <button type="button" class="btn btn--small" disabled={loading} on:click={() => switchOn({ simId: sim.id })}>{$t('Switch on')}</button>
+                {/if}
+              </div>
+              {#if sim.qr}
+                <EsimDetails code={sim.code} qr={sim.qr} />
+              {/if}
+            </div>
+          {/each}
         </div>
-
-        <div class="field">
-          <label for="imsi">IMSI (15 digits)</label>
-          <input id="imsi" type="text" bind:value={imsi} placeholder="e.g. 310260000000001" />
-        </div>
-
-        {#if data.plans.length > 0}
-          <div class="field">
-            <label for="plan">Mobile Plan</label>
-            <select id="plan" bind:value={planId}>
-              {#each data.plans as p (p.id)}
-                <option value={p.id}>{p.name} — ${(p.priceCents / 100).toFixed(0)}/mo ({p.dataLabel})</option>
-              {/each}
-            </select>
-          </div>
-        {/if}
-
-        <button type="submit" class="act-btn" disabled={loading}>
-          {loading ? 'Provisioning on 5G Core...' : 'Activate Now'}
-        </button>
+      {:else}
+        <p class="muted">{$t('No SIMs are waiting on your account. When an order is paid, its SIM shows here.')}</p>
+      {/if}
+    </section>
+    <section class="panel">
+      <h2>{$t('Have a SIM card in your hand?')}</h2>
+      <form class="stack" on:submit|preventDefault={() => switchOn({ iccid })}>
+        <label class="field">{$t('SIM number')} <small>{$t('Printed on the card, starts with 89')}</small>
+          <input class="input" type="text" inputmode="numeric" autocomplete="off" dir="ltr" required bind:value={iccid} />
+        </label>
+        <button type="submit" class="btn" disabled={loading}>{loading ? $t('One moment…') : $t('Switch on')}</button>
       </form>
-    </div>
+    </section>
+    <InstallSteps />
   </AccountShell>
 {:else}
-  <section class="act-wrap">
-    <div class="tb-container act-box">
-      <h1>Activate Your eSIM</h1>
-      <p class="act-lead">
-        Keep the phone you already have. Enter the ICCID and IMSI from your Telebey eSIM to provision the line directly
-        on our 5G core network.
-      </p>
-
-      <form class="ad-card act-form" on:submit|preventDefault={handleActivate}>
-        {#if error}
-          <div class="alert alert--err">{error}</div>
-        {/if}
-        <div class="field">
-          <label for="iccid-g">ICCID (19–20 digits)</label>
-          <input id="iccid-g" type="text" bind:value={iccid} placeholder="e.g. 89101234567890123456" />
+  <section class="page-head activate-hero">
+    <div class="activate-bg" aria-hidden="true">
+      <img src="/activate-blue-bg.jpg" alt="" class="activate-bg-img" decoding="async" />
+      <span class="activate-pulse activate-pulse--1"></span>
+      <span class="activate-pulse activate-pulse--2"></span>
+      <span class="activate-pulse activate-pulse--3"></span>
+      <div class="activate-bg-bottom"></div>
+    </div>
+    <div class="tb-container head-split activate-hero-inner">
+      <div class="activate-copy">
+        <h1>{$t('Switch on your SIM')}</h1>
+        <p>{$t('Keep your phone. Sign in, find your SIM and switch it on.')}</p>
+        <div class="btn-row">
+          <a class="btn btn--ink" href={$l('/login?next=/activate')}>{$t('Sign in to switch on')}</a>
+          <a class="btn btn--white" href={$l('/plans')}>{$t('I need a plan first')}</a>
         </div>
-        <div class="field">
-          <label for="imsi-g">IMSI (15 digits)</label>
-          <input id="imsi-g" type="text" bind:value={imsi} placeholder="e.g. 310260000000001" />
-        </div>
-        <button type="submit" class="act-btn" disabled={loading}>Activate Now</button>
-        <p class="act-signin">
-          <a href="/login?next=/activate">Sign in with AUTHENTIC</a> to attach this eSIM to your account.
-        </p>
-      </form>
+      </div>
+      <ActivateSimPhone />
     </div>
   </section>
+  <section class="section">
+    <div class="tb-container have">
+      <h2>{$t('Have these ready')}</h2>
+      <dl>
+        <div><dt>{$t('Your SIM')}</dt><dd>{$t('The card we sent you, or the eSIM code in your account.')}</dd></div>
+        <div><dt>{$t('An unlocked phone')}</dt><dd>{$t('One that isn’t tied to another network. For an eSIM, it has to support eSIM too.')}</dd></div>
+      </dl>
+    </div>
+  </section>
+  <div class="tb-container install"><InstallSteps /></div>
 {/if}
 
 <style>
-  .dash-card { background: #ffffff; border: 1px solid #e2e5e9; border-radius: 16px; padding: 1.75rem; box-shadow: 0 2px 6px rgba(16, 18, 24, 0.03); }
-  .dash-card h2 { font-size: 1.35rem; margin: 0 0 0.5rem; }
-  .act-wrap { padding: 4.5rem 0 5.5rem; }
-  .act-box { max-width: 620px; text-align: center; }
-  h1 { font-size: clamp(2rem, 4vw, 2.6rem); margin-bottom: 0.9rem; }
-  .act-lead { margin: 0 0 1.5rem; color: var(--ad-muted); font-size: 0.96rem; line-height: 1.6; }
-  .act-form { padding: 2rem; text-align: left; display: grid; gap: 1.25rem; }
-  .act-form-inner { display: grid; gap: 1.15rem; }
-  .field label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 0.45rem; color: var(--ad-ink); }
-  .field input, .field select { width: 100%; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid var(--ad-line); background: var(--ad-fill); font-size: 0.95rem; font-family: inherit; }
-  .field input:focus, .field select:focus { outline: none; background: #ffffff; border-color: #00aeff; }
-  .act-btn { height: 3rem; border: 0; border-radius: 12px; background: #00aeff; color: #ffffff; font-size: 0.96rem; font-weight: 700; cursor: pointer; }
-  .act-btn:hover { background: #0095e5; }
-  .act-btn:disabled { opacity: 0.65; cursor: wait; }
-  .act-signin { margin: 0; text-align: center; font-size: 0.88rem; color: var(--ad-muted); }
-  .act-signin a { color: #008bcc; font-weight: 600; }
-  .alert { padding: 0.85rem 1rem; border-radius: 12px; font-size: 0.88rem; }
-  .alert--err { background: #fef2f2; color: #b91c1c; }
-  .alert--ok { background: #f0fdf4; color: #166534; }
-  .alert-meta { margin-top: 0.35rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; opacity: 0.9; }
+  .activate-hero {
+    position: relative;
+    overflow: hidden;
+    background: #e6f2ff;
+    padding-bottom: 0;
+  }
+  .activate-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .activate-bg-img {
+    position: absolute;
+    inset: -4%;
+    width: 108%;
+    height: 108%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    margin: 0;
+    animation: activateBgFlow 16s ease-in-out infinite;
+    will-change: transform;
+  }
+  :global([dir='rtl']) .activate-bg-img {
+    animation: activateBgFlowRtl 16s ease-in-out infinite;
+  }
+  .activate-pulse {
+    position: absolute;
+    inset-inline-end: 10%;
+    top: 46%;
+    width: 14rem;
+    height: 14rem;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.55);
+    transform: translate(0, -50%) scale(0.7);
+    opacity: 0;
+    animation: activateRing 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .activate-pulse--2 { animation-delay: 1.6s; }
+  .activate-pulse--3 { animation-delay: 3.2s; }
+  .activate-bg-bottom {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 18%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 75%, #ffffff 100%);
+  }
+  .activate-hero-inner {
+    position: relative;
+    z-index: 2;
+    align-items: end;
+  }
+  .activate-copy {
+    padding-block: 0.75rem clamp(2.5rem, 5vw, 4rem);
+  }
+  @keyframes activateBgFlow {
+    0%, 100% { transform: scale(1) translate3d(0, 0, 0); }
+    50% { transform: scale(1.055) translate3d(-14px, -8px, 0); }
+  }
+  @keyframes activateBgFlowRtl {
+    0%, 100% { transform: scaleX(-1) scale(1) translate3d(0, 0, 0); }
+    50% { transform: scaleX(-1) scale(1.055) translate3d(-14px, -8px, 0); }
+  }
+  @keyframes activateRing {
+    0% { transform: translate(0, -50%) scale(0.65); opacity: 0; }
+    25% { opacity: 0.65; }
+    100% { transform: translate(0, -50%) scale(2.5); opacity: 0; }
+  }
+  @media (max-width: 760px) {
+    .activate-hero-inner {
+      grid-template-columns: 1fr;
+    }
+    .activate-copy {
+      padding-block: 0.5rem 1.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .activate-copy p {
+      margin-inline: auto;
+    }
+    .activate-copy .btn-row {
+      justify-content: center;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .activate-bg-img,
+    .activate-pulse {
+      animation: none !important;
+    }
+  }
+  .msgs:not(:empty) { margin: 1rem 0 0; }
+  .rows { margin-top: 0.5rem; }
+  .install { padding-bottom: 4rem; }
+  .sim strong { font-size: 1.15rem; color: var(--ink); }
+  .sim p { margin: 0.3rem 0 0.8rem; }
+  .muted { margin-top: 0.6rem; }
+  .stack { max-width: 30rem; margin-top: 1.25rem; }
+  .have { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 2rem; }
+  dl { margin: 0; }
+  dl div { padding: 1.1rem 0; border-bottom: 1.5px solid var(--line); }
+  dl div:first-child { padding-top: 0; }
+  dt { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; color: var(--ink); }
+  dd { margin: 0.2rem 0 0; }
+  @media (max-width: 760px) { .have { grid-template-columns: 1fr; } }
 </style>

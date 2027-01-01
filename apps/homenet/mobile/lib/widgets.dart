@@ -1,11 +1,19 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'icons.dart';
 import 'models.dart';
+import 'motion.dart';
+import 'screens/map.dart';
 import 'screens/property.dart';
 import 'state.dart';
 import 'theme.dart';
+
+export 'icons.dart';
+export 'motion.dart';
 
 /// Opens a web page, phone number or mail address outside the app.
 Future<void> open(BuildContext context, String url) async {
@@ -20,50 +28,72 @@ Future<void> open(BuildContext context, String url) async {
   if (!ok) messenger.showSnackBar(SnackBar(content: Text(problem)));
 }
 
-void go(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+Future<T?> go<T>(BuildContext context, Widget screen) =>
+    Navigator.of(context).push(MaterialPageRoute<T>(builder: (_) => screen));
 
-/// HomeNet's own outline icons, the same drawings as on the site.
-class HnIcon extends StatelessWidget {
-  const HnIcon(this.name, {super.key, this.size = 20, this.color = Hn.ink, this.solid = false});
+Future<void> call(BuildContext context, String phone) =>
+    open(context, 'tel:${phone.replaceAll(RegExp(r'[^+\d]'), '')}');
 
-  final String name;
-  final double size;
-  final Color color;
-  final bool solid;
+void openHome(BuildContext context, Property p) => go<void>(context, PropertyScreen(p.id));
 
-  static const _paths = {
-    'home': '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4Z"/>',
-    'pin':
-        '<path d="M12 21.5C8.2 17.6 5 14 5 10a7 7 0 0 1 14 0c0 4-3.2 7.6-7 11.5Z"/><circle cx="12" cy="10" r="2.6"/>',
-    'heart': '<path d="M12 20.5C7 16.5 3 13 3 8.7A4.7 4.7 0 0 1 12 6.8a4.7 4.7 0 0 1 9 1.9c0 4.3-4 7.8-9 11.8Z"/>',
-    'person': '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c0-4.5 3-7 7.5-7s7.5 2.5 7.5 7"/>',
-    'chart': '<path d="M4 4v16h16M8 16v-3M12.5 16V9M17 16V6"/>',
-    'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',
-    'link': '<path d="M10 7H7a5 5 0 0 0 0 10h3M14 7h3a5 5 0 0 1 0 10h-3M9 12h6"/>',
-  };
+void say(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(text)));
 
-  @override
-  Widget build(BuildContext context) => SvgPicture.string(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${solid ? '#000' : 'none'}" stroke="#000" '
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${_paths[name]}</svg>',
-    width: size,
-    height: size,
-    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-  );
-}
+/// A panel that comes up from the bottom, above the keyboard.
+Future<T?> sheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 44,
+            height: 5,
+            margin: const EdgeInsets.only(top: 10, bottom: 6),
+            decoration: BoxDecoration(color: Hn.line, borderRadius: BorderRadius.circular(9)),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+              child: Center(
+                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 620), child: builder(context)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+);
 
-class Sticker extends StatelessWidget {
-  const Sticker(this.name, {super.key, this.size = 52});
-
-  static const _names = {'advisor', 'mortgage', 'saved', 'market', 'lost', 'offline', 'signin', 'broken', 'locked'};
-
-  final String name;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) =>
-      SvgPicture.asset('assets/stickers/${_names.contains(name) ? name : 'advisor'}.svg', width: size, height: size);
+/// Asks before something that cannot be undone.
+Future<bool> sure(BuildContext context, {required String sticker, required String text, required String yes}) async {
+  final state = App.of(context);
+  return await sheet<bool>(
+        context,
+        (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            Center(child: Sticker(sticker, size: 72)),
+            Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.45)),
+            const SizedBox(height: 2),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Hn.red),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(yes),
+            ),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(state.t('Cancel'))),
+          ],
+        ),
+      ) ??
+      false;
 }
 
 /// A picture from the site. Drawings are SVG, photos are not.
@@ -79,12 +109,23 @@ class Photo extends StatelessWidget {
     final empty = Container(
       width: width,
       height: height,
-      color: Hn.fill,
+      color: Hn.shade,
       alignment: Alignment.center,
-      child: const HnIcon('home', color: Hn.muted, size: 28),
+      child: const HnIcon('home', color: Colors.white, size: 34),
     );
     final link = src ?? '';
     if (link.isEmpty) return empty;
+    // The drawing of the site is made with CSS, which the app does not read; it brings its own picture of it.
+    if (link.contains('/hero-neighborhood') && link.endsWith('.svg')) {
+      return Image.asset(
+        'assets/scene/neighborhood.webp',
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        alignment: Alignment.bottomCenter,
+        excludeFromSemantics: true,
+      );
+    }
     final url = link.startsWith('/') ? '$site$link' : link;
     if (url.endsWith('.svg')) {
       return SvgPicture.network(
@@ -103,7 +144,19 @@ class Photo extends StatelessWidget {
       height: height,
       fit: BoxFit.cover,
       semanticLabel: label,
-      loadingBuilder: (_, child, progress) => progress == null ? child : empty,
+      frameBuilder: (context, child, frame, now) => now || still(context)
+          ? child
+          : Stack(
+              fit: StackFit.passthrough,
+              children: [
+                if (frame == null) empty,
+                AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: const Duration(milliseconds: 260),
+                  child: child,
+                ),
+              ],
+            ),
       errorBuilder: (_, _, _) => empty,
     );
   }
@@ -121,36 +174,238 @@ class Avatar extends StatelessWidget {
   );
 }
 
-/// White card with the soft shadow of the site.
-class HnCard extends StatelessWidget {
-  const HnCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(16)});
+/// A flat coloured area.
+class Tile extends StatelessWidget {
+  const Tile({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color = Hn.fill,
+    this.padding = const EdgeInsets.all(18),
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+  final Color color;
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(Hn.radius), boxShadow: Hn.shadow),
-    child: Material(
-      color: Colors.white,
+  Widget build(BuildContext context) {
+    final box = Container(
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Hn.radius),
-        side: const BorderSide(color: Hn.cardLine),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+      padding: padding,
+      decoration: BoxDecoration(color: color, borderRadius: HnColors.of(context).round),
+      child: child,
+    );
+    return onTap == null ? box : Press(onTap: onTap, child: box);
+  }
+}
+
+/// Lines that belong together, on one surface.
+class Group extends StatelessWidget {
+  const Group(this.children, {super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Tile(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  );
+}
+
+/// Sticker, title and an arrow; the way to another page.
+class Line extends StatelessWidget {
+  const Line({super.key, required this.sticker, required this.title, this.text, this.count = 0, required this.onTap});
+
+  final String sticker, title;
+  final String? text;
+
+  /// Something new, shown as a number.
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        spacing: 14,
+        children: [
+          Sticker(sticker, size: 34),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                if (text != null) Text(text!, style: const TextStyle(color: Hn.muted, fontSize: 13)),
+              ],
+            ),
+          ),
+          if (count > 0) Count(count),
+          const HnIcon('next', size: 16, color: Hn.muted),
+        ],
       ),
     ),
+  );
+}
+
+class Count extends StatelessWidget {
+  const Count(this.n, {super.key});
+
+  final int n;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minWidth: 20),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(color: Hn.red, borderRadius: BorderRadius.circular(99)),
+    child: Text(
+      n > 99 ? '99+' : '$n',
+      textAlign: TextAlign.center,
+      textScaler: TextScaler.noScaling,
+      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700, height: 1.3),
+    ),
+  );
+}
+
+/// Round button with one icon.
+class RoundButton extends StatelessWidget {
+  const RoundButton(
+    this.icon, {
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.color = Hn.fill,
+    this.ink = Hn.ink,
+  });
+
+  final String icon, label;
+  final VoidCallback? onTap;
+  final Color color, ink;
+
+  @override
+  Widget build(BuildContext context) => Press(
+    label: label,
+    onTap: onTap,
+    child: Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: HnIcon(icon, size: 20, color: ink),
+    ),
+  );
+}
+
+/// Choices next to each other; the chosen one is filled.
+class Choices<T> extends StatelessWidget {
+  const Choices({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onPick,
+    this.scroll = false,
+    this.color,
+  });
+
+  final Map<T, String> options;
+  final T value;
+  final ValueChanged<T> onPick;
+
+  /// One line that scrolls to the side, in place of several lines.
+  final bool scroll;
+
+  /// Behind the choices that are not chosen.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final chips = [
+      for (final o in options.entries)
+        Press(
+          selected: o.key == value,
+          onTap: () => onPick(o.key),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            decoration: BoxDecoration(
+              color: o.key == value ? Hn.navy : (color ?? Hn.fill),
+              borderRadius: BorderRadius.circular(HnColors.of(context).radius < 10 ? 4 : 99),
+            ),
+            child: Text(
+              o.value,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: o.key == value ? Colors.white : Hn.ink,
+              ),
+            ),
+          ),
+        ),
+    ];
+    return scroll
+        ? SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(spacing: 8, children: chips),
+          )
+        : Wrap(spacing: 8, runSpacing: 8, children: chips);
+  }
+}
+
+/// A name above a field.
+class Labelled extends StatelessWidget {
+  const Labelled(this.label, this.child, {super.key});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      child,
+    ],
+  );
+}
+
+/// Words that a person wrote may be in another language than the app. Every line then reads in its own direction, so the
+/// full stop of an English sentence does not end up in front of it on an Arabic page.
+String written(String text) =>
+    text.split('\n').map((line) => line.trim().isEmpty ? line : '\u2068$line\u2069').join('\n');
+
+/// What went wrong, above a button.
+class Problem extends StatelessWidget {
+  const Problem(this.text, {super.key});
+
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: const Duration(milliseconds: 200),
+    child: text == null
+        ? const SizedBox(width: double.infinity)
+        : Semantics(
+            liveRegion: true,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: Hn.wrong, borderRadius: HnColors.of(context).round),
+              child: Text(text!, style: const TextStyle(color: Hn.wrongInk, height: 1.4)),
+            ),
+          ),
   );
 }
 
 class Tag extends StatelessWidget {
   const Tag(this.text, {super.key, this.background = Colors.white, this.color = Hn.ink});
 
-  const Tag.example(this.text, {super.key}) : background = Hn.example, color = const Color(0xff14213a);
+  const Tag.example(this.text, {super.key}) : background = const Color(0xf2ffffff), color = Hn.muted;
 
   final String text;
   final Color background, color;
@@ -175,108 +430,289 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 32, bottom: 14),
+    padding: const EdgeInsets.only(top: 34, bottom: 14),
     child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 4,
             children: [
-              Semantics(header: true, child: Text(title, style: heading(21))),
+              Semantics(header: true, child: Text(title, style: heading(22))),
               if (sub != null) Text(sub!, style: const TextStyle(color: Hn.muted, fontSize: 14)),
             ],
           ),
         ),
-        if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+        if (action != null)
+          Press(
+            onTap: onAction,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 0, 12),
+              child: Text(
+                action!,
+                style: TextStyle(color: HnColors.of(context).action, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
       ],
     ),
   );
 }
 
-class HeartButton extends StatelessWidget {
-  const HeartButton(this.property, {super.key});
+/// Fills when a home is saved.
+class HeartButton extends StatefulWidget {
+  const HeartButton(this.property, {super.key, this.color = Colors.white});
 
   final Property property;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    final state = App.of(context);
-    final on = state.saved.contains(property.id);
-    return IconButton(
-      tooltip: state.t(on ? 'Remove from wishlist' : 'Save to wishlist'),
-      style: IconButton.styleFrom(backgroundColor: Colors.white, elevation: 2, shadowColor: Colors.black26),
-      onPressed: () => state.toggleSaved(property.id),
-      icon: HnIcon('heart', solid: on, color: on ? const Color(0xffe11d48) : Hn.ink),
-    );
-  }
+  State<HeartButton> createState() => _HeartButtonState();
 }
 
-class PropertyCard extends StatelessWidget {
-  const PropertyCard(this.property, {super.key});
+class _HeartButtonState extends State<HeartButton> with SingleTickerProviderStateMixin {
+  late final _jump = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
 
-  final Property property;
+  @override
+  void dispose() {
+    _jump.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = App.of(context);
-    final action = HnColors.of(context).action;
-    final p = property;
-    final agent = state.data?.agent(p.agentId);
-    final from = agent != null
-        ? (agent.agency.isEmpty ? agent.name : agent.agency)
-        : (p.ownerId != null ? state.t('Private seller') : null);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: HnCard(
-        padding: EdgeInsets.zero,
-        onTap: () => go(context, PropertyScreen(p.id)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
+    final on = state.saved.contains(widget.property.id);
+    return Press(
+      label: state.t(on ? 'Remove from wishlist' : 'Save to wishlist'),
+      onTap: () {
+        if (!on && !still(context)) _jump.forward(from: 0);
+        state.toggleSaved(widget.property.id);
+      },
+      child: SizedBox.square(
+        dimension: 44,
+        child: AnimatedBuilder(
+          animation: _jump,
+          builder: (context, _) {
+            final t = _jump.value;
+            return Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
               children: [
-                AspectRatio(aspectRatio: 16 / 10, child: Photo(p.images.firstOrNull)),
-                PositionedDirectional(top: 12, start: 12, end: 64, child: PropertyTags(p, onPhoto: true)),
-                PositionedDirectional(top: 6, end: 6, child: HeartButton(p)),
+                DecoratedBox(
+                  decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+                  child: const SizedBox.expand(),
+                ),
+                Transform.scale(
+                  scale: _jump.isAnimating ? 0.8 + 0.2 * Curves.easeOutBack.transform(t) : 1,
+                  child: HnIcon(on ? 'heart' : 'heartline', color: on ? Hn.red : Hn.ink),
+                ),
               ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 5,
-                children: [
-                  Text(p.title, style: heading(17).copyWith(color: action)),
-                  Text(state.place(p), style: const TextStyle(color: Hn.muted)),
-                  Text(state.price(p), style: heading(18)),
-                  Text(specs(state, p), style: const TextStyle(color: Hn.muted, fontSize: 13)),
-                  if (from != null) ...[
-                    const Divider(color: Hn.line, height: 14),
-                    Text(
-                      from,
-                      style: TextStyle(color: action, fontWeight: FontWeight.w500, fontSize: 13),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
+/// Photos to swipe through, with dots.
+class Photos extends StatefulWidget {
+  const Photos(this.images, {super.key, this.controller, this.onPage, this.dots = 12, this.onTap, this.label});
+
+  final List<String> images;
+  final PageController? controller;
+  final ValueChanged<int>? onPage;
+
+  /// Space under the dots.
+  final double dots;
+  final ValueChanged<int>? onTap;
+  final String Function(int i)? label;
+
+  @override
+  State<Photos> createState() => _PhotosState();
+}
+
+class _PhotosState extends State<Photos> {
+  late int _at = widget.controller?.initialPage ?? 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final images = widget.images.isEmpty ? const [''] : widget.images;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          controller: widget.controller,
+          physics: images.length == 1 ? const NeverScrollableScrollPhysics() : null,
+          itemCount: images.length,
+          onPageChanged: (i) {
+            setState(() => _at = i);
+            widget.onPage?.call(i);
+          },
+          itemBuilder: (context, i) {
+            final photo = SizedBox.expand(child: Photo(images[i], label: widget.label?.call(i)));
+            return widget.onTap == null ? photo : GestureDetector(onTap: () => widget.onTap!(i), child: photo);
+          },
+        ),
+        if (images.length > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: widget.dots,
+            child: ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 5,
+                children: [
+                  for (var i = 0; i < min(images.length, 8); i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: i == min(_at, 7) ? 18 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == min(_at, 7) ? Colors.white : const Color(0xa6ffffff),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A home without a box around it: photos to swipe through, and the words under them. [from] names the list, so the photo
+/// can fly to the page of the home.
+class PropertyCard extends StatefulWidget {
+  const PropertyCard(this.property, {super.key, this.from, this.wide = false});
+
+  final Property property;
+  final String? from;
+
+  /// In a row that scrolls to the side; there the photo stays the same.
+  final bool wide;
+
+  @override
+  State<PropertyCard> createState() => _PropertyCardState();
+}
+
+class _PropertyCardState extends State<PropertyCard> {
+  int _photo = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = App.of(context);
+    final p = widget.property, wide = widget.wide;
+    final tag = widget.from == null ? null : '${widget.from}-${p.id}';
+    final photo = wide
+        ? SizedBox.expand(child: Photo(p.images.firstOrNull))
+        : Photos(p.images, onPage: (i) => _photo = i);
+    return Padding(
+      padding: EdgeInsets.only(bottom: wide ? 0 : 30),
+      child: Press(
+        onTap: () => go<void>(context, PropertyScreen(p.id, hero: tag, photo: _photo)),
+        child: ColoredBox(
+          // Also the space between the words can be tapped.
+          color: Hn.paper,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: wide ? 4 / 3 : 1.18,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(HnColors.of(context).card),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      tag == null ? photo : Hero(tag: tag, child: photo),
+                      PositionedDirectional(top: 14, start: 14, end: 66, child: PropertyTags(p, onPhoto: true)),
+                      PositionedDirectional(top: 10, end: 10, child: HeartButton(p)),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 13, 4, 0),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(state.price(p), style: heading(wide ? 19 : 22)),
+                          const SizedBox(height: 3),
+                          Text(
+                            p.title,
+                            maxLines: wide ? 1 : 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15.5),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            state.place(p),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Hn.muted, fontSize: 14),
+                          ),
+                          const SizedBox(height: 10),
+                          Specs(p),
+                        ],
+                      ),
+                    ),
+                    if (state.has('map') && !wide) MapThumb(p, side: 72),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Beds, baths and size with their icons.
+class Specs extends StatelessWidget {
+  const Specs(this.property, {super.key});
+
+  final Property property;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = App.of(context);
+    final p = property;
+    Widget item(String icon, String text, String label) => Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          HnIcon(icon, size: 17, color: Hn.muted),
+          Text(text, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+        ],
+      ),
+    );
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      children: [
+        if (p.bedrooms > 0) item('bed', '${p.bedrooms}', state.count('bed', p.bedrooms)),
+        if (p.bathrooms > 0) item('bath', '${p.bathrooms}', state.count('bath', p.bathrooms)),
+        if (p.areaSqft > 0)
+          item('size', state.t('{n} m²', {'n': state.number((p.areaSqft * 0.092903).round())}), sizeText(state, p)),
+      ],
+    );
+  }
+}
+
 String sizeText(AppState state, Property p) =>
     state.t('{sqm} m² ({sqft} sq ft)', {'sqm': (p.areaSqft * 0.092903).round(), 'sqft': state.number(p.areaSqft)});
-
-String specs(AppState state, Property p) => [
-  sizeText(state, p),
-  if (p.bedrooms > 0) state.count('bed', p.bedrooms),
-  state.count('bath', p.bathrooms),
-].join(' · ');
 
 String capital(String text) => text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
@@ -294,12 +730,10 @@ class PropertyTags extends StatelessWidget {
       runSpacing: 6,
       children: [
         Tag(
-          state.t(property.isRent ? 'For rent' : 'For sale'),
-          background: const Color(0xd6121417),
-          color: Colors.white,
+          '${state.t(property.isRent ? 'For rent' : 'For sale')} · ${capital(state.t(property.category))}',
+          background: onPhoto ? const Color(0xf2ffffff) : Hn.fill,
         ),
         if (property.example) Tag.example(state.t('Example')),
-        Tag(capital(state.t(property.category)), background: onPhoto ? Colors.white : Hn.fill),
       ],
     );
   }
@@ -327,7 +761,7 @@ class Message extends StatelessWidget {
       child: Column(
         spacing: 12,
         children: [
-          Sticker(sticker, size: 112),
+          Sticker(sticker, size: 96, loop: true),
           Text(title, style: heading(22), textAlign: TextAlign.center),
           Text(
             text,
@@ -338,10 +772,7 @@ class Message extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Hn.ink,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                ),
+                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 28)),
                 onPressed: onAction,
                 child: Text(action!),
               ),
@@ -361,10 +792,7 @@ class Fact extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 11),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Hn.line)),
-    ),
+    padding: const EdgeInsets.symmetric(vertical: 9),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
@@ -386,7 +814,7 @@ class Fact extends StatelessWidget {
   );
 }
 
-/// The amber note above made-up content.
+/// The note above made-up content.
 class ExampleNote extends StatelessWidget {
   const ExampleNote(this.text, {super.key});
 
@@ -397,12 +825,12 @@ class ExampleNote extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(14),
     margin: const EdgeInsets.only(bottom: 16),
-    decoration: BoxDecoration(color: const Color(0xfffff1d6), borderRadius: BorderRadius.circular(10)),
-    child: Text(text, style: const TextStyle(color: Color(0xff14213a), height: 1.45)),
+    decoration: BoxDecoration(color: Hn.fill, borderRadius: HnColors.of(context).round),
+    child: Text(text, style: const TextStyle(color: Hn.muted, height: 1.45, fontSize: 13)),
   );
 }
 
-/// Underlined link inside a page.
+/// Link inside a page.
 class LinkText extends StatelessWidget {
   const LinkText(this.text, this.onTap, {super.key});
 
@@ -420,7 +848,7 @@ class LinkText extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(
             text,
-            style: TextStyle(color: color, decoration: TextDecoration.underline, decorationColor: color),
+            style: TextStyle(color: color, fontWeight: FontWeight.w600),
           ),
         ),
       ),
@@ -429,11 +857,18 @@ class LinkText extends StatelessWidget {
 }
 
 class LogoPicture extends StatelessWidget {
-  const LogoPicture(this.lang, {super.key});
+  const LogoPicture(this.lang, {super.key, this.color});
 
   final String lang;
 
+  /// One colour for the whole logo, on a dark picture.
+  final Color? color;
+
   @override
-  Widget build(BuildContext context) =>
-      SvgPicture.asset('assets/logo/$lang.svg', height: lang == 'ar' ? 34 : 24, semanticsLabel: 'HomeNet');
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/logo/$lang.svg',
+    height: lang == 'ar' ? 36 : 26,
+    semanticsLabel: 'HomeNet',
+    colorFilter: color == null ? null : ColorFilter.mode(color!, BlendMode.srcIn),
+  );
 }

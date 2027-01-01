@@ -14,8 +14,10 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg';
     /** stop Esc/backdrop closing while something is saving */
     busy?: boolean;
+    /** above everything else, also a question that is still open */
+    front?: boolean;
   }>(),
-  { size: 'md', busy: false },
+  { size: 'md', busy: false, front: false },
 );
 
 const emit = defineEmits<{ (e: 'close'): void }>();
@@ -28,12 +30,9 @@ const close = () => {
   if (!props.busy) emit('close');
 };
 
+const { onTop } = useLayer(() => props.open, close);
 const onKey = (e: KeyboardEvent) => {
-  if (!props.open) return;
-  if (e.key === 'Escape') {
-    e.preventDefault();
-    close();
-  }
+  if (!props.open || !onTop()) return;
   // keep Tab inside the popup
   if (e.key === 'Tab' && panel.value) {
     const focusable = panel.value.querySelectorAll<HTMLElement>(
@@ -58,12 +57,10 @@ watch(
     if (!import.meta.client) return;
     if (open) {
       returnFocus = document.activeElement as HTMLElement | null;
-      document.body.style.overflow = 'hidden';
       await nextTick();
       const target = panel.value?.querySelector<HTMLElement>('[autofocus], input, textarea, select, button.btn-primary') ?? panel.value;
       target?.focus();
     } else {
-      document.body.style.overflow = '';
       returnFocus?.focus?.();
     }
   },
@@ -71,16 +68,13 @@ watch(
 );
 
 onMounted(() => window.addEventListener('keydown', onKey));
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKey);
-  if (import.meta.client) document.body.style.overflow = '';
-});
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 </script>
 
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="open" class="modal-backdrop" @mousedown.self="close">
+      <div v-if="open" :class="['modal-backdrop', { front }]" @mousedown.self="close">
         <div
           ref="panel"
           :class="['modal-panel', `size-${size}`]"
@@ -89,7 +83,8 @@ onBeforeUnmount(() => {
           :aria-labelledby="titleId"
           tabindex="-1"
         >
-          <header class="modal-head">
+          <!-- No <header> or <footer>: out here those would be the ones of the whole page. -->
+          <div class="modal-head">
             <div>
               <h2 :id="titleId" class="modal-title">{{ title }}</h2>
               <p v-if="description" class="modal-desc">{{ description }}</p>
@@ -97,13 +92,13 @@ onBeforeUnmount(() => {
             <button type="button" class="modal-close" aria-label="Close" :disabled="busy" @click="close">
               <X :size="18" />
             </button>
-          </header>
+          </div>
           <div class="modal-body">
             <slot />
           </div>
-          <footer v-if="$slots.footer" class="modal-foot">
+          <div v-if="$slots.footer" class="modal-foot">
             <slot name="footer" />
-          </footer>
+          </div>
         </div>
       </div>
     </Transition>
@@ -122,6 +117,7 @@ onBeforeUnmount(() => {
   background: oklch(0.145 0 0 / 0.45);
   backdrop-filter: blur(2px);
 }
+.modal-backdrop.front { z-index: 10000; }
 .modal-panel {
   width: 100%;
   max-height: 80vh;

@@ -1,0 +1,6 @@
+*
+!package.json
+!config
+!src
+!scripts
+scripts/test-dms.mjs

@@ -56,7 +56,6 @@ class _MortgageScreenState extends State<MortgageScreen> {
   @override
   Widget build(BuildContext context) {
     final state = App.of(context);
-    final colors = HnColors.of(context);
     final loan = Loan(price: _price, down: _down, rate: _rate, years: _years);
 
     Widget slider(
@@ -91,30 +90,25 @@ class _MortgageScreenState extends State<MortgageScreen> {
 
     return HnPage(
       title: state.t('Mortgage'),
+      sticker: 'mortgage',
       builder: (data) {
-        final homes = data.properties.where((p) => !p.isRent && p.price <= _price * 1.05).take(3);
+        final homes = state.homes.where((p) => !p.isRent && p.price <= _price * 1.05).take(3);
         return [
-          SectionTitle(state.t('Calculate your Dubai mortgage')),
-          HnCard(
+          const SizedBox(height: 14),
+          Tile(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
                 Text(state.t('Buyer profile (UAE Central Bank LTV)'), style: const TextStyle(color: Hn.muted)),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final b in _buyers.entries)
-                      ChoiceChip(
-                        label: Text(state.t(b.key)),
-                        selected: _buyer == b.key,
-                        selectedColor: colors.soft,
-                        onSelected: (_) => setState(() {
-                          _buyer = b.key;
-                          _down = b.value;
-                        }),
-                      ),
-                  ],
+                Choices<String>(
+                  color: Hn.paper,
+                  value: _buyer,
+                  options: {for (final b in _buyers.keys) b: state.t(b)},
+                  onPick: (v) => setState(() {
+                    _buyer = v;
+                    _down = _buyers[v]!;
+                  }),
                 ),
                 slider(
                   state.t('Dubai property price'),
@@ -158,7 +152,7 @@ class _MortgageScreenState extends State<MortgageScreen> {
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: Hn.navy, borderRadius: BorderRadius.circular(Hn.radius)),
+            decoration: BoxDecoration(color: Hn.navy, borderRadius: BorderRadius.circular(24)),
             child: DefaultTextStyle.merge(
               style: const TextStyle(color: Colors.white),
               child: Column(
@@ -174,7 +168,7 @@ class _MortgageScreenState extends State<MortgageScreen> {
                       child: LinearProgressIndicator(
                         value: loan.principalShare / 100,
                         minHeight: 8,
-                        color: const Color(0xffff9400),
+                        color: Colors.white,
                         backgroundColor: const Color(0x55ffffff),
                       ),
                     ),
@@ -204,40 +198,37 @@ class _MortgageScreenState extends State<MortgageScreen> {
           ),
           Fact(state.t('Est. DLD & trustee fees (4% + AED 4.2k)'), state.aed(loan.fees.round())),
           Fact(state.t('Recommended monthly income'), state.aed(loan.income.round())),
-          const SizedBox(height: 24),
-          HnCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                Text(state.t('Get mortgage pre-approval'), style: heading(19)),
-                Text(
-                  state.t('Request a tailored UAE bank rate quote and pre-approval call from our Dubai desk.'),
-                  style: const TextStyle(color: Hn.muted, height: 1.45),
+          SectionTitle(state.t('A question about your mortgage?')),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text(
+                state.t(
+                  'Leave your details and we contact you by email or phone. The calculation above is sent along. Only a bank can approve a mortgage.',
                 ),
-                const SizedBox(height: 6),
-                RequestForm(
-                  button: state.t('Request pre-approval'),
-                  done: state.t(
-                    'Your Dubai mortgage pre-approval request has been submitted. A HomeNet specialist will contact you shortly.',
-                  ),
-                  noteLabel: state.t('Notes (optional)'),
-                  noteHint: state.t('Preferred Dubai district, fixed vs. variable rate…'),
-                  about: (note) => {
-                    'propertyTitle': 'Dubai Mortgage Calculation (AED ${_price.round()})',
-                    'message': [
-                      'Dubai mortgage pre-approval request ($_buyer)',
-                      'Budget: AED ${_price.round()} · Down payment: $_down% · Term: $_years yrs',
-                      if (note.isNotEmpty) 'Notes: $note',
-                    ].join('\n'),
-                  },
-                ),
-              ],
-            ),
+                style: const TextStyle(color: Hn.muted, height: 1.45),
+              ),
+              const SizedBox(height: 6),
+              RequestForm(
+                button: state.t('Send request'),
+                done: state.t('Your request is sent. You get an answer by email or phone.'),
+                noteLabel: state.t('Notes (optional)'),
+                noteHint: state.t('Preferred Dubai district, fixed vs. variable rate…'),
+                about: (note) => {
+                  'propertyTitle': 'Mortgage request (AED ${_price.round()})',
+                  'message': [
+                    'Mortgage request ($_buyer)',
+                    'Budget: AED ${_price.round()} · Down payment: $_down% · Term: $_years yrs',
+                    if (note.isNotEmpty) 'Notes: $note',
+                  ].join('\n'),
+                },
+              ),
+            ],
           ),
           if (homes.isNotEmpty) ...[
             SectionTitle(state.t('Dubai properties within your budget')),
-            for (final p in homes) PropertyCard(p),
+            for (final p in homes) PropertyCard(p, from: 'budget'),
           ],
         ];
       },

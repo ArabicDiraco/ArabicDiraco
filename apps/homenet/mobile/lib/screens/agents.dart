@@ -5,6 +5,7 @@ import '../page.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'help.dart';
 
 class AgentsScreen extends StatelessWidget {
   const AgentsScreen({super.key});
@@ -14,34 +15,20 @@ class AgentsScreen extends StatelessWidget {
     final state = App.of(context);
     return HnPage(
       title: state.t('Advisors'),
+      sticker: 'advisor',
       builder: (data) => [
-        SectionTitle(
-          state.t('Speak with a verified Dubai advisor'),
-          sub: state.count('specialist', data.agents.length),
-        ),
+        Text(state.count('specialist', data.agents.length), style: const TextStyle(color: Hn.muted)),
+        const SizedBox(height: 18),
         for (final a in data.agents) AgentCard(a),
-        HnCard(
-          onTap: () => open(context, state.page('/agents')),
-          child: Row(
-            spacing: 12,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 3,
-                  children: [
-                    Text(state.t('Have a question?'), style: heading(16)),
-                    Text(
-                      state.t('Read the answers in our help center on the website.'),
-                      style: const TextStyle(color: Hn.muted, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              const Sticker('advisor'),
-            ],
+        const SizedBox(height: 16),
+        Group([
+          Line(
+            sticker: 'help',
+            title: state.t('Have a question?'),
+            text: state.t('Help center'),
+            onTap: () => go<void>(context, const HelpScreen()),
           ),
-        ),
+        ]),
       ],
     );
   }
@@ -55,14 +42,16 @@ class AgentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = App.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: HnCard(
-        onTap: () => go(context, AgentScreen(agent.id)),
+    return Press(
+      onTap: () => go<void>(context, AgentScreen(agent.id)),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: Hn.fill, borderRadius: HnColors.of(context).round),
         child: Row(
           spacing: 14,
           children: [
-            Avatar(agent.avatarUrl),
+            Avatar(agent.avatarUrl, size: 68),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,8 +89,32 @@ class AgentScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = App.of(context);
+    final shown = state.data?.agent(id);
+    // The numbers of examples are made up, and could be of a real person.
+    final real = shown != null && !shown.example;
     return HnPage(
       title: state.t('Advisor'),
+      bottom: !real || (shown.phone.isEmpty && shown.email.isEmpty)
+          ? null
+          : BottomBar(
+              child: Row(
+                spacing: 10,
+                children: [
+                  if (shown.email.isNotEmpty)
+                    Expanded(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: Hn.sky, foregroundColor: Hn.navy),
+                        onPressed: () => open(context, 'mailto:${shown.email}'),
+                        child: Text(state.t('Email')),
+                      ),
+                    ),
+                  if (shown.phone.isNotEmpty)
+                    Expanded(
+                      child: FilledButton(onPressed: () => call(context, shown.phone), child: Text(state.t('Call'))),
+                    ),
+                ],
+              ),
+            ),
       builder: (data) {
         final a = data.agent(id);
         if (a == null) {
@@ -113,7 +126,7 @@ class AgentScreen extends StatelessWidget {
             ),
           ];
         }
-        final homes = data.properties.where((p) => p.agentId == a.id).toList();
+        final homes = state.homes.where((p) => p.agentId == a.id).toList();
         return [
           const SizedBox(height: 24),
           Center(child: Avatar(a.avatarUrl, size: 108)),
@@ -134,31 +147,15 @@ class AgentScreen extends StatelessWidget {
           if (a.bio.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 16),
-              child: Text(a.bio, style: const TextStyle(height: 1.6, fontSize: 15)),
+              child: Text(written(a.bio), style: const TextStyle(height: 1.6, fontSize: 15)),
             ),
-          // The numbers of examples are made up, and could be of a real person.
-          if (!a.example) ...[
-            if (a.phone.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: FilledButton(
-                  onPressed: () => open(context, 'tel:${a.phone.replaceAll(RegExp(r'[^+\d]'), '')}'),
-                  child: Text(a.phone, textDirection: TextDirection.ltr),
-                ),
-              ),
-            if (a.email.isNotEmpty)
-              OutlinedButton(
-                onPressed: () => open(context, 'mailto:${a.email}'),
-                child: Text(state.t('Email advisor')),
-              ),
-          ],
           SectionTitle(state.t('Active listings ({n})', {'n': homes.length})),
           if (homes.isEmpty)
             Text(
               state.t('No active properties currently assigned to this advisor.'),
               style: const TextStyle(color: Hn.muted),
             ),
-          for (final p in homes) PropertyCard(p),
+          for (final p in homes) PropertyCard(p, from: 'agent'),
         ];
       },
     );

@@ -10,8 +10,9 @@ export const arAccount: Record<string, string> = {
   'Sell or rent out your home': 'بِع منزلك أو أجّره',
   'Give your home page your own style': 'صمّم صفحتك الرئيسية بأسلوبك',
   'Sign in with AUTHENTIC': 'تسجيل الدخول عبر AUTHENTIC',
-  'I have signed in, continue': 'سجّلت الدخول، متابعة',
   'Finishing sign in': 'جارٍ إكمال تسجيل الدخول',
+  'Go back to the HomeNet app to continue.': 'ارجع إلى تطبيق هوم نت للمتابعة.',
+  'Open the HomeNet app': 'افتح تطبيق هوم نت',
   'Back to sign in': 'العودة إلى تسجيل الدخول',
   'Sign out': 'تسجيل الخروج',
   'Open the AUTHENTIC app on your phone.': 'افتح تطبيق AUTHENTIC على هاتفك.',
@@ -56,7 +57,6 @@ export const arAccount: Record<string, string> = {
 
   // Listings
   'Change profile': 'تغيير الملف الشخصي',
-  'Your listing appears on HomeNet right away with your name, {name}.': 'يظهر إعلانك على هوم نت فورًا باسمك، {name}.',
   'Add a listing': 'أضف إعلانًا',
   'You have no listings yet. Place your home for sale or for rent in a few minutes.':
     'ليس لديك إعلانات بعد. اعرض منزلك للبيع أو للإيجار خلال دقائق.',
@@ -165,7 +165,7 @@ export const arAccount: Record<string, string> = {
   Neighbourhood: 'الحي',
   'Pool villa': 'فيلا بمسبح',
   'Evening villa': 'فيلا مسائية',
-  'Modern house': 'منزل عصري',
+  'Arabian house': 'بيت عربي',
   'No picture': 'بدون صورة',
   'Your own title (optional)': 'عنوانك الخاص (اختياري)',
   'e.g. Our search for a home by the sea': 'مثال: رحلتنا للبحث عن منزل على البحر',

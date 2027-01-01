@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { count, href, lang, t } from '$lib/i18n/stores';
   import { formatDay } from '$lib/dates';
   import { formatAed } from '$lib/types';
@@ -61,10 +62,10 @@
   $: change = Math.round((data.index[last].value / data.index[0].value - 1) * 100);
 </script>
 
-<svelte:head>
-  <title>{$t('Dubai property market: real prices, rents and yields | HomeNet')}</title>
-  <meta name="description" content={$t('What homes in Dubai really sold and rented for, per area, from the open records of the Dubai Land Department.')} />
-</svelte:head>
+<Seo
+  title={$t('Dubai property market: real prices, rents and yields | HomeNet')}
+  description={$t('What homes in Dubai really sold and rented for, per area, from the open records of the Dubai Land Department.')}
+/>
 
 <div class="hn-container mk">
   <h1>{$t('What Dubai homes really cost')}</h1>

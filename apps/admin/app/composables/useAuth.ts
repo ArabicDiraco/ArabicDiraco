@@ -1,11 +1,6 @@
-export interface AdminUser {
-  id: string;
-  email: string;
-  username: string;
-  displayName: string;
-  role: string;
-  avatarUrl?: string;
-}
+import type { AdminSession, AdminUser, Door } from '../../shared/types/session';
+
+export type { AdminUser, Door };
 
 /** The API sends the role as the UserRole enum number; the admin works with its name. */
 const roleNames = ['User', 'Creator', 'Journalist', 'Editor', 'Moderator', 'Admin', 'SuperAdmin'];
@@ -15,16 +10,14 @@ export const normalizeRole = (role: unknown): string => {
   return typeof role === 'string' && role ? role : 'User';
 };
 
+/** Who is signed in. The keys themselves stay with Admin's own server, see server/utils/session.ts. */
 export const useAuth = () => {
   const user = useState<AdminUser | null>('auth_user', () => null);
+  const door = useState<Door | null>('auth_door', () => null);
   const isLoading = useState<boolean>('auth_loading', () => false);
-  const tokenCookie = useCookie<string | null>('arabicdiraco_admin_token', {
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: 'lax',
-    secure: String(useRuntimeConfig().public.arabicDiracoApiUrl || '').startsWith('https:')
-  });
 
-  const isAuthenticated = computed(() => !!user.value);
+  /** With a password alone somebody isn't in yet. */
+  const isAuthenticated = computed(() => !!user.value && !!door.value && door.value.state !== 'outside');
   const userRole = computed(() => user.value?.role || '');
 
   const isSuperAdmin = computed(() => user.value?.role === 'SuperAdmin');
@@ -35,70 +28,45 @@ export const useAuth = () => {
   const hasRole = (role: string) => user.value?.role === role || isSuperAdmin.value;
   const hasAnyRole = (roles: string[]) => roles.some(r => hasRole(r));
 
+  const take = (session: AdminSession) => {
+    user.value = session.user;
+    door.value = session.door;
+    return user.value;
+  };
+
+  /** Null when nobody is signed in. Throws when that can't be found out right now. */
   const fetchSession = async () => {
-    if (!tokenCookie.value) {
-      user.value = null;
-      return null;
-    }
+    const asked = import.meta.server ? useRequestEvent()!.context.admin.session() : $fetch<AdminSession>('/api/session');
+    isLoading.value = true;
     try {
-      isLoading.value = true;
-      const client = useArabicDiracoClient();
-      client.setAccessToken(tokenCookie.value);
-      const profile = await client.getMe();
-      user.value = {
-        id: profile.id,
-        email: profile.email,
-        username: profile.username,
-        displayName: profile.displayName || profile.username,
-        role: normalizeRole(profile.role),
-        avatarUrl: profile.avatarUrl
-      };
-      return user.value;
-    } catch {
-      user.value = null;
-      tokenCookie.value = null;
-      return null;
+      return take(await asked);
     } finally {
       isLoading.value = false;
     }
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (account: string, password: string, stay = false) => {
     isLoading.value = true;
     try {
-      const client = useArabicDiracoClient();
-      const res = await client.login({ email, password });
-      tokenCookie.value = res.accessToken;
-      client.setAccessToken(res.accessToken);
-
-      user.value = {
-        id: res.user.id,
-        email: res.user.email,
-        username: res.user.username,
-        displayName: res.user.displayName || res.user.username,
-        role: normalizeRole(res.user.role),
-        avatarUrl: res.user.avatarUrl
-      };
+      take(await $fetch<AdminSession>('/api/session', { method: 'POST', body: { account, password, stay } }));
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: err.message || 'Login failed' };
+      return { success: false, error: String(err?.data?.error || 'Signing in didn’t work. Try again.') };
     } finally {
       isLoading.value = false;
     }
   };
 
   const logout = async () => {
-    try {
-      const client = useArabicDiracoClient();
-      await client.logout();
-    } catch {}
+    await $fetch('/api/session', { method: 'DELETE' }).catch(() => {});
     user.value = null;
-    tokenCookie.value = null;
-    navigateTo('/login');
+    door.value = null;
+    await navigateTo('/login');
   };
 
   return {
     user,
+    door,
     isLoading,
     isAuthenticated,
     userRole,

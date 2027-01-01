@@ -24,6 +24,7 @@
 
 <form
   method="POST"
+  action="?/save"
   enctype="multipart/form-data"
   use:enhance={() => {
     saving = true;
@@ -100,7 +101,33 @@
   </div>
 </form>
 
+<details class="pf-delete">
+  <summary>{$t('Delete account')}</summary>
+  <p>{$t('Your profile, photos, listings, messages, saved homes and requests are removed at once. This cannot be undone.')}</p>
+  <form method="POST" action="?/delete">
+    <label><input type="checkbox" name="sure" value="yes" required /> {$t('Yes, delete my HomeNet account')}</label>
+    <button class="ad-btn ad-btn--danger">{$t('Delete account')}</button>
+  </form>
+</details>
+
 <style>
+  .pf-delete {
+    margin-top: 2.5rem;
+    color: var(--ad-muted);
+  }
+
+  .pf-delete summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .pf-delete form {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
   fieldset {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -11,31 +11,34 @@ export const ART = {
   person: '/icons/user.png'
 } as const;
 
-/** Portraits of real people that stood for made-up advisors, and the drawing that took their place. */
+/** Photos that are certainly not HomeNet's, and what took their place in the examples. */
 const REPLACED: Record<string, string> = {
-  'homenet/images/person1.jpg': 'advisor-tariq',
-  'homenet/images/person2.jpeg': 'advisor-layla',
-  'homenet/images/person4.jpg': 'advisor-nadia',
-  'homenet/images/person6.jpeg': 'advisor-omar'
+  // Portraits of real people that stood for made-up advisors.
+  'images/person1.jpg': 'art/advisor-tariq.svg',
+  'images/person2.jpeg': 'art/advisor-layla.svg',
+  'images/person4.jpg': 'art/advisor-nadia.svg',
+  'images/person6.jpeg': 'art/advisor-omar.svg',
+  // Homes with the mark of an American listing service in the photo.
+  'images/house5.jpg': 'images/room1.jpg',
+  'images/house7.jpg': 'images/apartement.jpg',
+  'images/house9.jpg': 'images/decor.jpg'
 };
 
 const COLUMNS = [
   ['homenet_agents', 'avatar_url'],
-  ['homenet_profiles', 'avatar_url']
+  ['homenet_profiles', 'avatar_url'],
+  ['homenet_properties', 'images_json']
 ];
 
-/** Points stored addresses to the drawings; does nothing once that is done. */
+/** Changes the stored addresses of those photos; does nothing once that is done. */
 export async function replaceTemplatePhotos(db: Client): Promise<void> {
-  for (const [table, column] of COLUMNS) {
-    const old = await db.execute(
-      `SELECT 1 FROM ${table} WHERE ${column} LIKE '%/homenet/images/person%' LIMIT 1`
-    );
-    if (!old.rows.length) continue;
-    for (const [from, to] of Object.entries(REPLACED)) {
-      await db.execute({
-        sql: `UPDATE ${table} SET ${column} = replace(${column}, ?, ?)`,
-        args: [`/${from}`, `/homenet/art/${to}.svg`]
-      });
-    }
-  }
+  await db.batch(
+    COLUMNS.flatMap(([table, column]) =>
+      Object.entries(REPLACED).map(([from, to]) => ({
+        sql: `UPDATE ${table} SET ${column} = replace(${column}, ?, ?) WHERE ${column} LIKE ?`,
+        args: [`/homenet/${from}`, `/homenet/${to}`, `%/homenet/${from}%`]
+      }))
+    ),
+    'write'
+  );
 }

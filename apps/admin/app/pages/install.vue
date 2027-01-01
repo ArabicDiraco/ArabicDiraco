@@ -9,6 +9,7 @@ useHead({
 
 const config = useRuntimeConfig();
 
+const installCode = ref('');
 const connectionString = ref('');
 const displayName = ref('');
 const email = ref('');
@@ -40,11 +41,11 @@ const loadStatus = async () => {
     }
     databaseConnected.value = status.databaseConnected;
     statusMessage.value = status.message;
-  } catch {
-    databaseConnected.value = false;
-    statusMessage.value = 'Database is not connected. Enter a PostgreSQL connection string to install ArabicDiraco CMS.';
-  } finally {
     statusLoaded.value = true;
+  } catch (err: any) {
+    // No answer isn't the same as no database, so nobody can install anything now.
+    statusLoaded.value = false;
+    statusMessage.value = err?.data?.error || 'Arabic Diraco doesn’t answer right now. Try again in a moment.';
   }
 };
 
@@ -56,8 +57,8 @@ const handleInstall = async () => {
     return;
   }
 
-  if (password.value.length < 8) {
-    error.value = 'Password must be at least 8 characters.';
+  if (password.value.length < 12) {
+    error.value = 'Password must be at least 12 characters.';
     return;
   }
 
@@ -71,6 +72,7 @@ const handleInstall = async () => {
     await $fetch('/api/setup/install', {
       method: 'POST',
       body: {
+        code: installCode.value.trim(),
         connectionString: connectionString.value.trim() || null,
         email: email.value.trim(),
         username: username.value.trim(),
@@ -104,14 +106,28 @@ await loadStatus();
       <p class="install-lead">
         Welcome to ArabicDiraco CMS. Create the first administrator to finish setup.
       </p>
-      <p v-if="statusLoaded" class="install-status">{{ statusMessage }}</p>
+      <p class="install-status">{{ statusMessage }}</p>
 
       <div v-if="error" id="login_error" role="alert">
         {{ error }}
       </div>
 
       <form id="loginform" method="post" @submit.prevent="handleInstall">
-        <div v-if="!databaseConnected" class="field-wrap">
+        <div class="field-wrap">
+          <label class="field-label" for="install_code">Install code</label>
+          <input
+            id="install_code"
+            v-model="installCode"
+            type="text"
+            name="code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+          />
+          <span class="install-hint">It is in the log of the server that runs Admin.</span>
+        </div>
+        <div v-if="statusLoaded && !databaseConnected" class="field-wrap">
           <label class="field-label" for="db_url">Database</label>
           <textarea
             id="db_url"
@@ -165,7 +181,7 @@ await loadStatus();
             type="password"
             name="pwd"
             autocomplete="new-password"
-            minlength="8"
+            minlength="12"
             required
           />
         </div>
@@ -177,7 +193,7 @@ await loadStatus();
             type="password"
             name="pwd2"
             autocomplete="new-password"
-            minlength="8"
+            minlength="12"
             required
           />
         </div>
@@ -241,6 +257,11 @@ await loadStatus();
 
 .install-status {
   margin-bottom: 20px;
+}
+
+.install-hint {
+  font-size: 12px;
+  color: #50575e;
 }
 
 #login_error {

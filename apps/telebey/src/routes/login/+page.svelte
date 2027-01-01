@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { l, t, tx } from '$lib/i18n';
   import { onDestroy, onMount } from 'svelte';
   import type { PageData } from './$types';
 
@@ -34,7 +35,7 @@
     const api = (window as unknown as { AuthenticLogin?: AuthenticGlobal }).AuthenticLogin;
     if (!api) return;
     widget = api.mount(mountEl, {
-      label: 'Sign in with AUTHENTIC',
+      label: tx('Sign in with AUTHENTIC'),
       startUrl: `/authentic/start?returnTo=${encodeURIComponent(data.next)}`,
       statusUrl: '/authentic/status',
       onApproved: (res) => {
@@ -75,58 +76,69 @@
 </script>
 
 <svelte:head>
-  <title>Sign in | {data.site?.name || 'Telebey'}</title>
+  <title>{$t('Sign in | {name}', { name: data.site?.name || 'Telebey' })}</title>
   <meta name="robots" content="noindex" />
+  {#if data.authenticConfigured}<link rel="preload" as="script" href={WIDGET_SRC} />{/if}
 </svelte:head>
 
 <div class="tb-container li">
-  <section class="ad-card li-card">
+  <img class="bey" src="/stickers/hello.svg" alt="" width="150" height="150" />
+  <section class="li-card">
     <div class="brand-row" dir="ltr">
       <img src="/authentic/app-icon.svg?v=4" alt="" class="brand-icon" width="30" height="30" />
       <img src="/authentic/wordmark.svg?v=4" alt="AUTHENTIC" class="wordmark" width="160" height="19" />
     </div>
 
-    <h1>Sign in to {data.site?.name || 'Telebey'}</h1>
+    <h1>{$t('Sign in to {name}', { name: data.site?.name || 'Telebey' })}</h1>
     <p class="lead">
-      Confirm with Face ID or fingerprint in the AUTHENTIC app. No separate password required.
+      {$t('Confirm with your face or fingerprint in the AUTHENTIC app. There’s no password.')}
     </p>
 
     {#if data.authenticConfigured}
       {#if scriptLoadError}
-        <p class="notice notice--err">Could not load the sign in widget. Please reload and try again.</p>
+        <p class="notice notice--err">{$t('Sign-in didn’t load. Reload the page to try again.')}</p>
       {:else}
         <div class="authentic-slot" bind:this={mountEl}></div>
         <ol class="steps">
-          <li>Open the AUTHENTIC app on your phone.</li>
-          <li>Scan the round AUTHENTIC code, or tap the button on your phone.</li>
-          <li>Approve the sign in with your face or fingerprint.</li>
+          <li>{$t('Open the AUTHENTIC app on your phone.')}</li>
+          <li>{$t('Scan the round AUTHENTIC code, or tap the button on your phone.')}</li>
+          <li>{$t('Approve the sign in with your face or fingerprint.')}</li>
         </ol>
       {/if}
     {:else}
       <div class="notice">
-        <strong>AUTHENTIC is not configured on this server yet</strong>
-        <p>Set AUTHENTIC_CLIENT_ID, AUTHENTIC_CLIENT_SECRET and SESSION_SECRET in the server environment.</p>
+        <strong>{$t('Sign-in isn’t available right now')}</strong>
+        <p>{$t('We’re working on it. You can still')} <a class="link" href={$l('/mail')}>{$t('message support')}</a> {$t('or browse')} <a class="link" href={$l('/plans')}>{$t('plans')}</a>.</p>
       </div>
     {/if}
   </section>
-
-  <a class="li-back" href="/">← Back to {data.site?.name || 'Telebey'}</a>
 </div>
 
 <style>
   .li {
-    max-width: 500px;
-    padding-block: clamp(2.5rem, 8vw, 4.5rem);
+    max-width: 480px;
+    padding-block: clamp(2.25rem, 7vw, 4.25rem);
     display: grid;
-    gap: 1.25rem;
+    gap: 0.75rem;
     justify-items: center;
   }
 
+  .bey {
+    width: 136px;
+    margin-bottom: -0.85rem;
+    position: relative;
+    z-index: 1;
+  }
+
   .li-card {
+    border: 0;
+    border-radius: 28px;
+    background: #ffffff;
+    box-shadow: 0 18px 48px -22px rgba(15, 23, 42, 0.12);
     width: 100%;
-    padding: clamp(1.75rem, 5vw, 2.5rem);
+    padding: clamp(2rem, 5vw, 2.75rem);
     display: grid;
-    gap: 1rem;
+    gap: 1.1rem;
     text-align: center;
   }
 
@@ -135,7 +147,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.15rem;
   }
 
   .brand-icon {
@@ -152,19 +164,22 @@
   }
 
   h1 {
-    font-size: clamp(1.45rem, 3vw, 1.8rem);
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 1.85rem);
+    line-height: 1.18;
   }
 
   .lead {
-    margin: 0 auto 0.5rem;
+    margin: 0 auto 0.25rem;
     max-width: 34ch;
     line-height: 1.55;
-    color: var(--ad-muted);
-    font-size: 0.94rem;
+    color: var(--text);
+    font-size: 1.02rem;
   }
 
   .authentic-slot {
     width: 100%;
+    margin-block: 0.25rem;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -178,67 +193,58 @@
   .steps {
     list-style: none;
     counter-reset: step;
-    margin: 0.5rem 0 0;
-    padding: 1.15rem 1.25rem 0.25rem;
+    margin: 0.4rem 0 0;
+    padding: 1.25rem 1.35rem;
+    display: grid;
+    gap: 0.85rem;
     text-align: start;
-    font-size: 0.92rem;
+    font-size: 0.96rem;
     line-height: 1.5;
-    color: var(--ad-muted);
-    background: var(--ad-fill);
-    border-radius: var(--radius-lg);
+    color: var(--text);
+    background: var(--pale);
+    border-radius: 18px;
   }
 
   .steps li {
     counter-increment: step;
     position: relative;
     padding-inline-start: 2.15rem;
-    margin-bottom: 0.85rem;
+    margin: 0;
   }
 
   .steps li::before {
     content: counter(step);
     position: absolute;
     inset-inline-start: 0;
-    top: 0;
-    width: 1.45rem;
-    height: 1.45rem;
+    top: 0.05rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: 50%;
     background: #ffffff;
-    color: var(--ad-ink);
-    font-size: 0.8rem;
+    color: var(--ink);
+    font-size: 0.88rem;
     font-weight: 700;
     display: grid;
     place-items: center;
   }
 
   .notice {
-    padding: 1rem 1.125rem;
-    border-radius: var(--radius-md);
-    background: var(--ad-fill);
+    padding: 1.1rem 1.25rem;
+    border-radius: 16px;
+    background: var(--pale);
     text-align: start;
-    font-size: 0.875rem;
-    color: var(--ad-ink);
+    font-size: 0.98rem;
+    color: var(--ink);
   }
 
   .notice p {
     margin: 0.45rem 0 0;
-    color: var(--ad-muted);
+    color: var(--text);
     line-height: 1.5;
   }
 
   .notice--err {
-    color: var(--ad-error);
+    color: var(--error);
     text-align: center;
-  }
-
-  .li-back {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--ad-muted);
-  }
-
-  .li-back:hover {
-    color: var(--ad-ink);
-    text-decoration: underline;
   }
 </style>

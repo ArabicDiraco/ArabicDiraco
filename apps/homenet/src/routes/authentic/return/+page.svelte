@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { href, t } from '$lib/i18n/stores';
   import type { PageData } from './$types';
@@ -47,6 +48,7 @@
   const WIDGET_SRC = '/authentic-login.js?v=6';
 
   onMount(() => {
+    if (data.fromApp) return;
     const loaded = (window as unknown as { AuthenticLogin?: AuthenticGlobal }).AuthenticLogin;
     if (loaded?.version === '3.1.0') {
       mountWidget();
@@ -70,10 +72,7 @@
   });
 </script>
 
-<svelte:head>
-  <title>{$t('Finishing sign in')} | HomeNet</title>
-  <meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title="{$t('Finishing sign in')} | {$t('HomeNet')}" hidden />
 
 <div class="hn-container rt">
   <section class="ad-card rt-card">
@@ -82,7 +81,12 @@
       <img src="/authentic/wordmark.svg?v=4" alt="AUTHENTIC" class="wordmark" width="160" height="19" />
     </div>
     <h1>{$t('Finishing sign in')}</h1>
-    <div class="authentic-slot" bind:this={mountEl}></div>
+    {#if data.fromApp}
+      <p>{$t('Go back to the HomeNet app to continue.')}</p>
+      <a class="ad-btn" href="homenet://signin">{$t('Open the HomeNet app')}</a>
+    {:else}
+      <div class="authentic-slot" bind:this={mountEl}></div>
+    {/if}
     <a class="rt-back" href={$href('/login')}>{$t('Back to sign in')}</a>
   </section>
 </div>

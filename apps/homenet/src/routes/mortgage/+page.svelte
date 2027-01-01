@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { enhance } from '$app/forms';
+  import Seo from '$lib/components/Seo.svelte';
   import { count, href, lang, t } from '$lib/i18n/stores';
   import { formatAed, formatPrice, placeName } from '$lib/types';
 
@@ -42,20 +44,17 @@
   $: matchingHomes = data.forSale.filter((p) => p.price <= propertyPrice * 1.05).slice(0, 3);
 </script>
 
-<svelte:head>
-  <title>{$t('Dubai Mortgage Calculator (AED) | HomeNet (homenet.ae)')}</title>
-  <meta
-    name="description"
-    content={$t('Calculate your Dubai monthly mortgage payment in AED, down payment, and DLD fees with HomeNet Dubai mortgage specialists.')}
-  />
-</svelte:head>
+<Seo
+  title={$t('Dubai Mortgage Calculator (AED) | HomeNet (homenet.ae)')}
+  description={$t('Calculate your monthly mortgage payment in AED, the down payment, and the fees of the Dubai Land Department.')}
+/>
 
 <section class="mg-hero">
   <div class="hn-container mg-hero-inner">
     <p class="ad-kicker">{$t('HomeNet Dubai · AED Mortgage Calculator')}</p>
     <h1>{$t('Calculate your Dubai mortgage')}</h1>
     <p class="mg-sub">
-      {$t('Estimate your monthly AED repayments, UAE down payment, and Dubai Land Department (DLD) transfer fees, and request pre-approval from our Dubai desk.')}
+      {$t('Estimate your monthly payment, the down payment, and the transfer fees of the Dubai Land Department (DLD).')}
     </p>
   </div>
 </section>
@@ -199,19 +198,19 @@
       </div>
 
       <div class="ad-card mg-apply-card">
-        <p class="ad-kicker">{$t('Dubai Mortgage Desk')}</p>
-        <h3>{$t('Get mortgage pre-approval')}</h3>
-        <p class="mg-apply-sub">{$t('Request a tailored UAE bank rate quote and pre-approval call from our Dubai desk.')}</p>
+        <p class="ad-kicker">{$t('HomeNet desk')}</p>
+        <h3>{$t('A question about your mortgage?')}</h3>
+        <p class="mg-apply-sub">{$t('Leave your details and we contact you by email or phone. The calculation above is sent along. Only a bank can approve a mortgage.')}</p>
 
         {#if form?.sent}
           <div class="ad-alert ad-alert--success">
-            {$t('Your Dubai mortgage pre-approval request has been submitted. A HomeNet specialist will contact you shortly.')}
+            {$t('Your request is sent. You get an answer by email or phone.')}
           </div>
         {:else}
           {#if form?.error}
             <div class="ad-alert ad-alert--error">{form.error}</div>
           {/if}
-          <form method="POST" action="?/apply" class="mg-form">
+          <form method="POST" action="?/apply" class="mg-form" use:enhance={() => ({ update }) => update({ reset: false })}>
             <input type="hidden" name="propertyPrice" value={Math.round(propertyPrice)} />
             <input type="hidden" name="downPaymentPct" value={downPaymentPct} />
             <input type="hidden" name="years" value={years} />
@@ -219,21 +218,21 @@
 
             <label>
               <span>{$t('Full name')}</span>
-              <input class="ad-input" name="name" required bind:value={contact.name} placeholder={$t('Your full name')} />
+              <input class="ad-input" name="name" required maxlength="80" autocomplete="name" bind:value={contact.name} placeholder={$t('Your full name')} />
             </label>
             <label>
               <span>{$t('Email address')}</span>
-              <input class="ad-input" type="email" dir="ltr" name="email" required bind:value={contact.email} placeholder="you@example.com" />
+              <input class="ad-input" type="email" dir="ltr" name="email" required maxlength="160" autocomplete="email" bind:value={contact.email} placeholder="you@example.com" />
             </label>
             <label>
               <span>{$t('UAE / Mobile phone')}</span>
-              <input class="ad-input" name="phone" dir="ltr" bind:value={contact.phone} placeholder="+971 50 000 0000" />
+              <input class="ad-input" type="tel" name="phone" dir="ltr" maxlength="40" autocomplete="tel" bind:value={contact.phone} placeholder="+971 50 000 0000" />
             </label>
             <label>
               <span>{$t('Notes (optional)')}</span>
-              <textarea class="ad-textarea" name="notes" rows="2" placeholder={$t('Preferred Dubai district, fixed vs. variable rate…')} bind:value={contact.notes}></textarea>
+              <textarea class="ad-textarea" name="notes" rows="2" maxlength="1500" placeholder={$t('Preferred Dubai district, fixed vs. variable rate…')} bind:value={contact.notes}></textarea>
             </label>
-            <button type="submit" class="mg-cta-btn">{$t('Request pre-approval')}</button>
+            <button type="submit" class="mg-cta-btn">{$t('Send request')}</button>
           </form>
         {/if}
       </div>

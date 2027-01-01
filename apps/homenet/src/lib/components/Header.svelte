@@ -20,8 +20,14 @@
     if (res?.ok && !res.redirected) unread = (await res.json()).unread;
   }
 
+  /** On a phone the menu opens under the bar. */
+  let menuOpen = false;
+  let bar: HTMLElement;
+
   afterNavigate(({ type }) => {
-    if (type !== 'enter') refreshUnread();
+    menuOpen = false;
+    // Opening a chat marks it as read, which the number that came with the page does not know yet.
+    if (type !== 'enter' || path.startsWith('/account/messages/')) refreshUnread();
   });
   onMount(() => {
     const timer = setInterval(refreshUnread, 30_000);
@@ -38,9 +44,21 @@
       outside: !item.href.startsWith('/'),
       active: item.href.length > 1 && (path === item.href || path.startsWith(`${item.href}/`))
     }));
+
+  const MORE = [
+    { href: '/news', label: 'News' },
+    { href: '/about', label: 'About HomeNet' },
+    { href: '/contact', label: 'Contact HomeNet' }
+  ];
+  $: more = MORE.filter((item) => !menu.some((m) => m.href === item.href));
 </script>
 
-<header class="ad-topbar">
+<svelte:window
+  on:keydown={(e) => e.key === 'Escape' && (menuOpen = false)}
+  on:click={(e) => menuOpen && !e.composedPath().includes(bar) && (menuOpen = false)}
+/>
+
+<header class="ad-topbar" bind:this={bar}>
   <div class="ad-topbar-inner">
     <a href={$href('/')} class="ad-brand" class:ad-brand--ar={$lang === 'ar'} aria-label={$t('HomeNet')}>
       {#if logo}
@@ -69,7 +87,7 @@
 
     <div class="ad-user">
       {#if member}
-        <a href={$href('/submit')} class="ad-mobile-cta">{$t('List')}</a>
+        <a href={$href('/submit')} class="ad-mobile-cta ad-mobile-cta--list">{$t('List')}</a>
         <a
           href={$href('/account/messages')}
           class="ad-chat"
@@ -88,8 +106,29 @@
           <img src="/icons/user.png" alt="" width="32" height="32" />
         </a>
       {/if}
+      <button
+        type="button"
+        class="ad-menu-btn"
+        aria-expanded={menuOpen}
+        aria-controls="ad-menu"
+        aria-label={$t(menuOpen ? 'Close the menu' : 'Main menu')}
+        on:click={() => (menuOpen = !menuOpen)}
+      >
+        <Icon name={menuOpen ? 'close' : 'menu'} size={22} />
+      </button>
     </div>
   </div>
+
+  {#if menuOpen}
+    <nav id="ad-menu" class="ad-menu" aria-label={$t('Main menu')}>
+      {#each menu as item (item.id)}
+        <a href={item.outside ? item.href : $href(item.href)} aria-current={item.active ? 'page' : undefined}>{item.label}</a>
+      {/each}
+      {#each more as item (item.href)}
+        <a href={$href(item.href)} aria-current={path === item.href ? 'page' : undefined}>{$t(item.label)}</a>
+      {/each}
+    </nav>
+  {/if}
 </header>
 
 <style>
@@ -296,6 +335,22 @@
     opacity: 0.85;
   }
 
+  .ad-menu-btn {
+    display: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ad-ink);
+    cursor: pointer;
+  }
+
+  .ad-menu {
+    display: none;
+  }
+
   @media (max-width: 860px) {
     .ad-topbar-inner {
       flex-wrap: wrap;
@@ -338,6 +393,38 @@
       display: none;
     }
 
+    .ad-menu-btn {
+      display: grid;
+    }
+
+    .ad-menu {
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
+      display: grid;
+      padding: 0.25rem var(--gutter) 1rem;
+      background: #ffffff;
+      border-bottom: 1px solid var(--ad-line);
+      animation: ad-drop 180ms ease-out;
+    }
+
+    .ad-menu a {
+      padding: 0.95rem 0;
+      border-bottom: 1px solid var(--ad-line);
+      font-family: var(--ad-heading-font);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ad-ink);
+    }
+
+    .ad-menu a:last-child {
+      border-bottom: none;
+    }
+
+    .ad-menu a[aria-current] {
+      color: var(--hn-action);
+    }
+
     .ad-mobile-cta {
       display: inline-flex;
     }
@@ -348,6 +435,20 @@
 
     .user-chip span {
       display: none;
+    }
+  }
+
+  @media (max-width: 400px) {
+    /* The menu has this link too. */
+    .ad-mobile-cta--list {
+      display: none;
+    }
+  }
+
+  @keyframes ad-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
     }
   }
 </style>

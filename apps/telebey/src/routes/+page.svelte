@@ -1,669 +1,365 @@
 <script lang="ts">
+  import AppPhone from '$lib/components/AppPhone.svelte';
+  import CountryFinder from '$lib/components/CountryFinder.svelte';
+  import DealFilm from '$lib/components/DealFilm.svelte';
+  import Offer from '$lib/components/Offer.svelte';
+  import PlanPicker from '$lib/components/PlanPicker.svelte';
+  import { lowestPrice, PLAN_TONES } from '$lib/data/telebey';
+  import { l, media, shown, t, tx } from '$lib/i18n';
+  import { PLACES } from '$lib/menu';
   import type { PageData } from './$types';
 
   export let data: PageData;
 
-  $: row1 = data.countries.filter((c) => c.rowGroup === 1);
-  $: row2 = data.countries.filter((c) => c.rowGroup === 2);
-  $: row3 = data.countries.filter((c) => c.rowGroup === 3);
+  // The photo is what everybody sees. The film with the deals can be chosen in Admin.
+  const PHOTO = '/photos/personal-wide.webp', FILM = '/film/wide.mp4';
+  const HOME_IDS = ['plan-uae', 'plan-saudi', 'plan-gcc', 'plan-europe'];
+  $: banner = $media('home.banner', PHOTO);
+  $: price = lowestPrice(data.plans);
+  $: featuredPlans = (() => {
+    const pickedHome = HOME_IDS.map((id) => data.plans.find((p) => p.id === id)).filter(
+      (p): p is (typeof data.plans)[number] => Boolean(p)
+    );
+    const list = pickedHome.length >= 4 ? pickedHome : data.plans.slice(0, 4);
+    return list.map((p, i) => ({ ...p, tone: PLAN_TONES[i % PLAN_TONES.length] }));
+  })();
+  // The ad is about the UAE, so it only shows while we sell that plan.
+  $: uae = data.plans.find((p) => p.id === 'plan-uae');
+  let picked: string | undefined;
+
+  const screens = [
+    { slot: 'app.data', picture: '/app/data.webp', name: tx('My data'), text: tx('What’s left on every line.'), tint: '#fff1c4' },
+    { slot: 'app.use', picture: '/app/use.webp', name: tx('Data use'), text: tx('By day, week and month, and by country.'), tint: '#d9edfe' },
+    { slot: 'app.plans', picture: '/app/plans.webp', name: tx('Plans'), text: tx('Pick one, or renew the one you have.'), tint: '#ffe0d8' },
+    { slot: 'app.shop', picture: '/app/shop.webp', name: tx('Shop'), text: tx('Phones, routers and accessories.'), tint: '#d2f4ea' }
+  ];
+
+  const more = [
+    { slot: 'home.internet', sticker: '/stickers/wifi-up.svg', href: '/homenet', color: 'var(--yellow)', name: tx('Home internet, no cable'), text: tx('HomeNet runs on 5G. Plug in the router and connect your home. See right away if we can come to you.'), action: tx('Check my address') },
+    { slot: 'home.shop', sticker: '/stickers/call-me.svg', href: '/shop', color: '#a9d7fb', name: tx('Need a phone?'), text: tx('5G phones, routers, chargers and earbuds.'), action: tx('Open the shop') },
+    { slot: 'home.business', sticker: '/stickers/paid.svg', href: '/business', color: '#5fd6b4', name: tx('Lines for your whole team'), text: tx('Open a company account yourself. Order, renew and stop everybody’s lines in one place.'), action: tx('Telebey for business') }
+  ];
+
+  const steps = [
+    { name: tx('Choose a plan'), text: tx('Order online. You pay for one period at a time.') },
+    { name: tx('Get your SIM'), text: tx('It’s linked to your account before it leaves us.') },
+    { name: tx('Go online'), text: tx('Put the SIM in your phone and press Switch on in your account.') }
+  ];
+
+  const faqs = [
+    { q: tx('Can I keep my phone?'), a: tx('Yes, if it isn’t locked to another network. Choose a plan, put your Telebey SIM in the phone and switch it on in your account.') },
+    { q: tx('Am I tied to a contract?'), a: tx('No. You pay for one period at a time and renew when you want.') },
+    { q: tx('How do I get internet at home?'), a: tx('Fill in your address on the HomeNet page. You see at once if we can come to you, and then you choose a package.') },
+    { q: tx('Where do I see how much data I’ve used?'), a: tx('Sign in and open Lines and data. Every line on your account is listed with its own total.') }
+  ];
+
+  const pack = ['karak', 'yalla', 'habibi', 'no-signal', 'landed', 'hot', 'one-percent', 'love'];
 </script>
 
 <svelte:head>
-  <title>{data.site?.defaultSeoTitle || 'Telebey | 5G Mobile & Home Internet'}</title>
+  <title>{data.site?.defaultSeoTitle || $t('Telebey | Telecom eSIM for UAE, Saudi Arabia & Travel')}</title>
   <meta
     name="description"
     content={data.site?.defaultSeoDescription ||
-      'Pick a Telebey mobile plan with the monthly price on the card. Add home internet, extra SIMs, or a 5G phone.'}
+      $t('Telebey telecom eSIM for UAE, Saudi Arabia, GCC, Europe and global travel. Instant QR install, usage tracking, and easy top-ups.')}
   />
 </svelte:head>
 
-<!-- Hero Section (full-bleed background, inner content aligned to 1152px container) -->
+{#if $shown('home.banner')}
 <section class="hero">
-  <div class="hero-bg">
-    <video autoplay loop muted playsinline class="hero-video">
-      <source src="/9805_Generation_Request.mp4" type="video/mp4" />
-    </video>
-    <div class="hero-scrim"></div>
+  <DealFilm plans={featuredPlans} own={banner === FILM ? '' : banner} to={$shown('home.picker') ? '#deals' : $l('/plans')} on:pick={(e) => (picked = e.detail)} />
+  <div class="tb-container">
+    <div class="say">
+      <h1>{$t('Telecom eSIM.')}{' '}<br />{$t('UAE, Saudi & travel.')}</h1>
+      {#if price !== null}<p>{$t('Instant eSIM packages for UAE, Saudi Arabia, GCC, Europe & global travel from ${price}.', { price })}</p>{/if}
+      <div class="btn-row">
+        <a href={$l('/plans')} class="btn btn--ink">{$t('See eSIM packages')}</a>
+        <a href={$l('/activate')} class="btn btn--soft">{$t('Install eSIM QR')}</a>
+      </div>
+    </div>
   </div>
+</section>
+{/if}
 
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <h1>
-        5G mobile.<br />
-        Home internet too.
-      </h1>
-      <p>
-        Pick a Telebey mobile plan with the monthly price on the card. Add home internet, extra SIMs for the people
-        you live with, or a phone from the shop. Keep your own phone and switch it on with an eSIM.
+<div class="tb-container parts">
+  {#if featuredPlans.length > 0 && $shown('home.picker')}
+    <section id="deals">
+      <div class="row-head">
+        <h2>{$t('Pick your data, see the price')}</h2>
+        <a href={$l('/plans')}>{$t('See all plans')}</a>
+      </div>
+      <PlanPicker plans={featuredPlans} bind:picked />
+    </section>
+  {/if}
+
+  {#if $shown('home.around')}
+    <nav aria-labelledby="around">
+      <div class="row-head">
+        <h2 id="around">{$t('Around Telebey')}</h2>
+        <a href={$l('/about')}>{$t('About us')}</a>
+      </div>
+      <ul class="around">
+        {#each PLACES as p (p.href)}
+          <li><a href={$l(p.href)}><img src="/stickers/menu/{p.sticker}.svg" alt="" width="104" height="96" loading="lazy" />{$t(p.label)}</a></li>
+        {/each}
+      </ul>
+    </nav>
+  {/if}
+
+  {#if uae && $shown('home.offer')}<Offer plan={uae} />{/if}
+
+  {#if data.countries.length > 0 && $shown('home.countries')}
+    <section id="countries">
+      <div class="row-head">
+        <h2>{$t('Will it work where you’re going?')}</h2>
+        <a href={$l('/countries')}>{$t('All countries')}</a>
+      </div>
+      <CountryFinder countries={data.countries} swipe />
+    </section>
+  {/if}
+
+  {#if data.storefront.categoryGroups.length > 0}
+    <section id="store-categories">
+      <div class="row-head">
+        <h2>{$t('Shop electronics & telecom by category')}</h2>
+        <a href={$l('/categories')}>{$t('All categories')}</a>
+      </div>
+      <div class="cat-strip swipe-row">
+        {#each data.storefront.categoryGroups as cg (cg.slug)}
+          <a href={$l(`/categories/${cg.slug}`)} class="cat-pill">
+            <strong>{$t(cg.name)}</strong>
+            <span>{cg.publishedCount > 0 ? $t('{n} live', { n: cg.publishedCount }) : $t('Explore')}</span>
+          </a>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#if data.storefront.featured.length > 0}
+    <section id="featured-products">
+      <div class="row-head">
+        <h2>{$t('Featured devices & new arrivals')}</h2>
+        <a href={$l('/shop')}>{$t('Open the shop')}</a>
+      </div>
+      <div class="home-prod-grid">
+        {#each data.storefront.featured as p (p.id)}
+          <a href={$l(p.productPath)} class="home-prod-card">
+            <div class="home-prod-img"><img src={p.image} alt={p.name} width="320" height="320" loading="lazy" /></div>
+            <small>{p.brandName} · {$t(p.categoryName)}</small>
+            <h3>{$t(p.name)}</h3>
+            {#if p.commercialReady && p.priceCents > 0}
+              <strong>${(p.priceCents / 100).toFixed(2)}</strong>
+            {:else}
+              <strong style="font-size:0.86rem;color:var(--ink-muted,#64748b);">{$t('Coming soon · View specs')}</strong>
+            {/if}
+          </a>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#if data.storefront.bestSellers.length > 0}
+    <section id="best-sellers">
+      <div class="row-head">
+        <h2>{$t('Best sellers')}</h2>
+        <a href={$l('/shop')}>{$t('See all products')}</a>
+      </div>
+      <div class="home-prod-grid">
+        {#each data.storefront.bestSellers as p (p.id)}
+          <a href={$l(p.productPath)} class="home-prod-card">
+            <div class="home-prod-img"><img src={p.image} alt={p.name} width="320" height="320" loading="lazy" /></div>
+            <small>{p.brandName}</small>
+            <h3>{$t(p.name)}</h3>
+            <strong>${(p.priceCents / 100).toFixed(2)}</strong>
+          </a>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#if $shown('home.app')}
+    <section>
+      <div class="row-head">
+        <h2>{$t('Telebey on your iPhone')}</h2>
+        <a href={$l('/app')}>{$t('See the app')}</a>
+      </div>
+      <ul class="shelf swipe-row">
+        {#each screens as s (s.slot)}
+          <li>
+            <a href={$l('/app')}>
+              <div class="shot" style:background={s.tint}><AppPhone src={$media(s.slot, s.picture)} alt={$t('The app: {screen}', { screen: $t(s.name) })} sizes="220px" /></div>
+              <h3>{$t(s.name)}</h3>
+              <p>{$t(s.text)}</p>
+            </a>
+          </li>
+        {/each}
+      </ul>
+      <p class="note">
+        {#if data.appStoreUrl}<a class="link" href={data.appStoreUrl} target="_blank" rel="noopener noreferrer">{$t('Download on the App Store')}</a>{:else}{$t('Coming soon to the App Store')}. {$t('The finished app may look a little different.')}{/if}
       </p>
-      <div class="hero-actions">
-        <a href="/plans" class="btn-white">See mobile plans</a>
-        <a href="/homenet" class="btn-glass">Add home internet</a>
-      </div>
+    </section>
+  {/if}
+
+  {#if $shown('home.tiles')}
+    <section>
+      <div class="row-head"><h2>{$t('More from Telebey')}</h2></div>
+      <ul class="more">
+        {#each more as m (m.slot)}
+          <li>
+            <a href={$l(m.href)}>
+              <div class="art" style:background={m.color}><img src={$media(m.slot, m.sticker)} alt="" width="220" height="220" loading="lazy" /></div>
+              <div class="box">
+                <h3>{$t(m.name)}</h3>
+                <p>{$t(m.text)}</p>
+                <span>{$t(m.action)}</span>
+              </div>
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if $shown('home.steps') || $shown('home.questions')}
+    <div class="halves" class:both={$shown('home.steps') && $shown('home.questions')}>
+      {#if $shown('home.steps')}
+        <section class="steps">
+          <div class="row-head">
+            <h2>{$t('Bring your own phone in three steps')}</h2>
+          </div>
+          <ol>
+            {#each steps as s, i (s.name)}
+              <li><span aria-hidden="true">{i + 1}</span><div><h3>{$t(s.name)}</h3><p>{$t(s.text)}</p></div></li>
+            {/each}
+          </ol>
+          <a class="btn btn--ink" href={$l('/activate')}>{$t('Switch on your SIM')}</a>
+        </section>
+      {/if}
+      {#if $shown('home.questions')}
+        <section>
+          <div class="row-head">
+            <h2>{$t('Before you switch')}</h2>
+            <a href={$l('/help')}>{$t('Help center')}</a>
+          </div>
+          {#each faqs as f (f.q)}
+            <details><summary>{$t(f.q)}</summary><p>{$t(f.a)}</p></details>
+          {/each}
+        </section>
+      {/if}
     </div>
+  {/if}
+</div>
 
-    <div class="hero-rule"></div>
-    <div class="hero-meta">MOBILE PLANS · HOME INTERNET · PHONES</div>
-  </div>
-</section>
-
-<!-- Features Bento Box (exact ISP_Web Home.tsx) -->
-<section class="bento-sec">
-  <div class="bento-wrap">
-    <div class="bento-grid">
-      <!-- Top Left: Global Coverage -->
-      <article class="bento-card bento-wide bento-globe-card">
-        <div class="bento-head">
-          <div class="bento-copy">
-            <h3>A monthly price<br />you can read</h3>
-            <p>
-              Every mobile plan shows the data and the price before you join. Move to a larger plan, pause it, or stop
-              it when your needs change.
-            </p>
-          </div>
-          <div class="bento-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M2 12h20" />
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
-          </div>
-        </div>
-        <div class="globe-orb" aria-hidden="true">
-          <div class="globe-inner"></div>
-        </div>
-      </article>
-
-      <!-- Top Right: Mobile and home together -->
-      <article class="bento-card bento-narrow">
-        <div class="bento-head">
-          <h3>Mobile and<br />home together</h3>
-          <div class="bento-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-              <path d="M1.42 9a16 16 0 0 1 21.16 0" />
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-              <line x1="12" y1="20" x2="12.01" y2="20" />
-            </svg>
-          </div>
-        </div>
-        <p>
-          Pair a mobile plan with home internet and keep both on one Telebey account. Add a SIM for someone else in the
-          house when you need it.
-        </p>
-      </article>
-
-      <!-- Bottom Left: Bring your own phone -->
-      <article class="bento-card bento-narrow">
-        <div class="bento-head">
-          <h3>Bring your<br />own phone</h3>
-          <div class="bento-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
-              <path d="M12 18h.01" />
-            </svg>
-          </div>
-        </div>
-        <p>
-          Keep the phone you already have. Turn on a Telebey eSIM in a few minutes, or pick a new 5G phone in the shop.
-        </p>
-      </article>
-
-      <!-- Bottom Right: One line, or a whole household -->
-      <article class="bento-card bento-wide bento-plan-card">
-        <div class="bento-head">
-          <h3>One line, or<br />a whole household</h3>
-          <div class="bento-icon" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect width="20" height="14" x="2" y="5" rx="2" />
-              <line x1="2" x2="22" y1="10" y2="10" />
-            </svg>
-          </div>
-        </div>
-        <div class="plan-preview-wrap">
-          <div class="plan-preview">
-            <div class="plan-preview-top">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="#1877f2" stroke="#1877f2" stroke-width="2" aria-hidden="true">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-              </svg>
-              <span class="plan-pill">LIGHT USE</span>
-            </div>
-            <h4>Starter · 5GB</h4>
-            <p>Light 5G data for one person. Step up when you need more.</p>
-            <div class="plan-price">
-              <strong>$15</strong><span>/ month</span>
-            </div>
-          </div>
-        </div>
-      </article>
+{#if $shown('home.stickers')}
+<section class="pack">
+  <div class="tb-container">
+    <div class="row-head">
+      <h2>{$t('Meet Bey. Take the stickers.')}</h2>
+      <a href={$l('/stickers')}>{$t('All stickers')}</a>
+    </div>
+    <div class="strip swipe-row" aria-hidden="true">
+      {#each pack as id}<img src="/stickers/{id}.svg" alt="" width="150" height="150" loading="lazy" />{/each}
     </div>
   </div>
 </section>
-
-<!-- Built for the way you live (exact ISP_Web Home.tsx) -->
-<section class="audience-sec">
-  <div class="bento-wrap">
-    <h2 class="sec-heading">Built for the way you live</h2>
-    <div class="audience-grid">
-      <article class="audience-card">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" aria-hidden="true">
-          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
-        <h3>Just you</h3>
-        <p>A single mobile line with a data amount you can finish reading. Add a phone only if you want a new one.</p>
-      </article>
-      <article class="audience-card">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" aria-hidden="true">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-          <path d="M6 12v5c3 3 9 3 12 0v-5" />
-        </svg>
-        <h3>Students</h3>
-        <p>Start on the smaller plan, use campus Wi-Fi when you can, and move up for a semester when video and hotspot take over.</p>
-      </article>
-      <article class="audience-card">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1877f2" stroke-width="2" aria-hidden="true">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-        <h3>Families</h3>
-        <p>Home internet for the house, plus extra SIMs so everyone has their own line. One account, separate data.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<!-- Supported Countries Marquee (full-bleed, backed by live DB) -->
-{#if data.countries.length > 0}
-  <section class="marquee-sec" aria-label="Supported countries">
-    {#if row1.length > 0}
-      <div class="marquee-track">
-        <div class="marquee-row">
-          {#each [...row1, ...row1] as c}
-            <div class="country-pill">
-              <span class="flag" aria-hidden="true">{c.flag}</span>
-              <span>{c.name}</span>
-            </div>
-          {/each}
-        </div>
-      </div>
-    {/if}
-    {#if row2.length > 0}
-      <div class="marquee-track">
-        <div class="marquee-row marquee-row--rev">
-          {#each [...row2, ...row2] as c}
-            <div class="country-pill">
-              <span class="flag" aria-hidden="true">{c.flag}</span>
-              <span>{c.name}</span>
-            </div>
-          {/each}
-        </div>
-      </div>
-    {/if}
-    {#if row3.length > 0}
-      <div class="marquee-track">
-        <div class="marquee-row marquee-row--soft">
-          {#each [...row3, ...row3] as c}
-            <div class="country-pill">
-              <span class="flag" aria-hidden="true">{c.flag}</span>
-              <span>{c.name}</span>
-            </div>
-          {/each}
-        </div>
-      </div>
-    {/if}
-  </section>
 {/if}
 
 <style>
-  .hero {
-    position: relative;
-    min-height: clamp(540px, 82vh, 760px);
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    overflow: hidden;
-    padding: 6rem 0 2.25rem;
-    color: #ffffff;
-    background: #0d1624;
+  /* The card lies over the film. */
+  .say { position: relative; margin: -1.75rem calc(var(--gutter) * -1) 0; padding: 1.35rem var(--gutter) 0; border-radius: 28px 28px 0 0; background: var(--paper); }
+  .say h1 { font-size: clamp(2rem, 10.4vw, 3.9rem); font-weight: 900; }
+  :global([dir='rtl']) .say h1 { font-size: clamp(1.8rem, 9.2vw, 3.6rem); line-height: 1.24; }
+  .say p { margin: 0.7rem 0 0; color: var(--ink); font-size: 1.15rem; }
+  .say .btn-row { flex-wrap: nowrap; gap: 0.5rem; margin-top: 1.15rem; }
+  .say .btn { flex: 1 1 auto; padding-inline: 0.6rem; }
+  @media (min-width: 861px) {
+    .hero { position: relative; margin-bottom: 2.5rem; }
+    .hero > .tb-container { position: absolute; inset: auto 0 -2.5rem; }
+    .say { width: clamp(20rem, 40vw, 30.5rem); margin: 0; padding: clamp(1.1rem, 2.6vw, 2.1rem); border-radius: var(--r-l); box-shadow: 0 18px 44px -18px rgb(16 32 58 / 0.28), 0 0 0 1px rgb(16 32 58 / 0.05); }
+    .say h1 { font-size: clamp(2rem, 4.1vw, 3.15rem); }
+    .say .btn { padding-inline: 0.4rem; font-size: clamp(0.9rem, 1.45vw, 1rem); }
+    :global([dir='rtl']) .say h1 { font-size: clamp(1.8rem, 3.7vw, 2.9rem); }
   }
 
-  .hero-bg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-  }
+  .parts { display: grid; gap: clamp(3rem, 6vw, 4.75rem); padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3rem, 6vw, 4.75rem); }
+  .parts > * { min-width: 0; }
+  .around, .more, .steps ol { margin: 0; padding: 0; list-style: none; }
+  .shelf { margin-block: 0; list-style: none; }
 
-  .hero-video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transform: scale(1.02);
-  }
+  .around { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.4rem 0.75rem; }
+  .around a { display: grid; justify-items: center; gap: 0.6rem; color: var(--ink); font-weight: 600; line-height: 1.2; text-align: center; }
+  .around img { width: 6.5rem; max-width: 90%; transition: transform 180ms ease; }
+  .around a:hover img { transform: rotate(-5deg) scale(1.04); }
 
-  .hero-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      to top,
-      rgba(13, 22, 36, 0.84) 0%,
-      rgba(13, 22, 36, 0.48) 52%,
-      rgba(13, 22, 36, 0.22) 100%
-    );
-  }
+  .shelf a { display: block; color: var(--ink); }
+  .shot { display: grid; justify-items: center; align-items: start; height: 22.5rem; padding: 1.35rem 1.25rem 0; border-radius: var(--r-l); overflow: hidden; }
+  .shot :global(.phone) { width: min(100%, 13rem); padding: 5px; border-radius: 35px; transition: transform 220ms ease; }
+  .shot :global(.phone img) { border-radius: 30px; }
+  .shelf a:hover :global(.phone) { transform: translateY(-6px); }
+  .shelf h3 { margin-top: 0.95rem; font-size: 1.25rem; }
+  .shelf p { margin-top: 0.25rem; color: var(--muted); }
+  .note { margin-top: 1.35rem; color: var(--muted); }
 
-  .hero-inner {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    max-width: var(--container-max);
-    margin: 0 auto;
-    padding-inline: var(--gutter);
-  }
+  .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 1.25rem; }
+  .more a { display: flex; flex-direction: column; height: 100%; color: var(--ink); }
+  .art { display: grid; place-items: center; height: 17.5rem; padding-bottom: 2.75rem; border-radius: var(--r-l); }
+  .art img { width: 12.5rem; transition: transform 200ms ease; }
+  .more a:hover .art img { transform: rotate(-5deg); }
+  .box { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; margin: -3.5rem 0.85rem 0; padding: 1.35rem 1.4rem; border-radius: 20px; background: #fff; box-shadow: 0 18px 44px -18px rgb(16 32 58 / 0.28), 0 0 0 1px rgb(16 32 58 / 0.05); }
+  .box h3 { font-size: 1.45rem; }
+  .box p { margin: 0.55rem 0 0.9rem; color: var(--text); }
+  .box span { margin-top: auto; color: var(--deep); font-weight: 700; }
+  .more a:hover .box span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-  .hero-copy {
-    max-width: 56rem;
-    margin-bottom: clamp(3.5rem, 8vw, 6rem);
-  }
+  .halves { display: grid; gap: clamp(3rem, 6vw, 4.75rem) clamp(2rem, 6vw, 5rem); }
+  .halves > * { min-width: 0; }
+  .steps ol { display: grid; gap: 1.1rem; }
+  .steps .btn { margin-top: 1.6rem; }
+  .steps li { display: grid; grid-template-columns: 4.75rem 1fr; gap: 1.1rem; align-items: center; }
+  .steps li > span { display: grid; place-items: center; height: 4.75rem; border-radius: var(--r-m); background: #fff1c4; color: var(--ink); font-family: var(--font-display); font-weight: 900; font-size: 2.4rem; line-height: 1; }
+  .steps li:nth-child(2) > span { background: #ffe0d8; }
+  .steps li:nth-child(3) > span { background: #d2f4ea; }
+  .steps p { margin-top: 0.2rem; }
+  details { border-bottom: 1.5px solid var(--line); }
+  summary { margin-inline-start: 1.3rem; padding: 1.15rem 0; list-style-position: outside; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; color: var(--ink); cursor: pointer; }
+  details p { margin-inline-start: 1.3rem; padding: 0 0 1.25rem; max-width: 38rem; }
 
-  .hero h1 {
-    color: #ffffff;
-    font-size: clamp(3rem, 7.5vw, 5.5rem);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    margin: 0;
-  }
+  .pack { background: #ff8a6e; padding-block: clamp(2.25rem, 4.5vw, 3.5rem); }
+  .pack .row-head > a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .strip img { height: auto; }
+  .strip img:nth-child(odd) { transform: rotate(-4deg); }
+  .strip img:nth-child(even) { transform: rotate(4deg) translateY(6px); }
 
-  .hero p {
-    margin: 1.75rem 0 0;
-    max-width: 42rem;
-    font-size: clamp(1.1rem, 1.9vw, 1.25rem);
-    font-weight: 300;
-    line-height: 1.62;
-    color: rgba(255, 255, 255, 0.92);
+  @media (min-width: 861px) {
+    .shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; padding: 0; }
+    .halves.both { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); }
+    .strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.75rem; }
+    .strip img { width: 100%; }
   }
-
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1.25rem;
-    margin-top: 2rem;
+  @media (max-width: 860px) {
+    .around { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .around a { font-size: clamp(0.8rem, 3.6vw, 0.94rem); }
+    .shelf { gap: 1rem; }
+    .shelf li { width: 15rem; }
+    .strip { gap: 0.9rem; }
+    .strip img { width: 7.75rem; }
   }
-
-  .btn-white {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 3.5rem;
-    padding: 0 2rem;
-    border-radius: 999px;
-    background: #ffffff;
-    color: #000000;
-    font-weight: 500;
-    font-size: 1rem;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
-    transition: background 150ms ease;
+  @media (max-width: 760px) {
+    .more { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .art { height: 14rem; }
+    .art img { width: 10rem; }
   }
-
-  .btn-white:hover {
-    background: #e5e7eb;
-  }
-
-  .btn-glass {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 3.5rem;
-    padding: 0 1.5rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(8px);
-    color: #ffffff;
-    font-weight: 500;
-    font-size: 1rem;
-    transition: background 150ms ease;
-  }
-
-  .btn-glass:hover {
-    background: rgba(255, 255, 255, 0.2);
-  }
-
-  .hero-rule {
-    width: 100%;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.2);
-    margin-bottom: 1.5rem;
-  }
-
-  .hero-meta {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.15em;
-    color: rgba(255, 255, 255, 0.9);
-    text-transform: uppercase;
-  }
-
-  /* Bento Section */
-  .bento-sec {
-    padding: 6rem 0;
-    background: #ffffff;
-  }
-
-  .bento-wrap {
-    max-width: var(--container-max);
-    margin: 0 auto;
-    padding-inline: var(--gutter);
-  }
-
-  .bento-grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
-
-  .bento-card {
-    background: #f8fbff;
-    border: 1px solid #e5f0ff;
-    border-radius: 32px;
-    padding: clamp(2rem, 3.5vw, 3rem);
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-
-  .bento-wide {
-    grid-column: span 8;
-  }
-
-  .bento-narrow {
-    grid-column: span 4;
-  }
-
-  .bento-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-    position: relative;
-    z-index: 2;
-  }
-
-  .bento-copy {
-    max-width: 28rem;
-  }
-
-  .bento-card h3 {
-    font-size: clamp(2rem, 3.2vw, 2.75rem);
-    font-weight: 500;
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    color: #111827;
-  }
-
-  .bento-card p {
-    margin: 1.5rem 0 0;
-    color: #64748b;
-    font-size: 1.05rem;
-    line-height: 1.65;
-    position: relative;
-    z-index: 2;
-  }
-
-  .bento-narrow .bento-head {
-    margin-bottom: 4rem;
-  }
-
-  .bento-icon {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 50%;
-    background: #1877f2;
-    color: #ffffff;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    box-shadow: 0 20px 25px -5px rgba(24, 119, 242, 0.25);
-    transition: transform 220ms ease;
-  }
-
-  .bento-card:hover .bento-icon {
-    transform: scale(1.05);
-  }
-
-  .bento-globe-card {
-    min-height: 23rem;
-  }
-
-  .globe-orb {
-    position: absolute;
-    right: -3rem;
-    bottom: -6rem;
-    width: 24rem;
-    height: 24rem;
-    border-radius: 50%;
-    background: linear-gradient(to top right, #93c5fd, #e0f2fe, #ffffff);
-    box-shadow: -30px -30px 60px rgba(255, 255, 255, 0.9) inset, 30px 30px 60px rgba(0, 0, 0, 0.05) inset;
-    transition: transform 700ms ease-out;
-  }
-
-  .globe-inner {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    opacity: 0.2;
-    background: radial-gradient(circle at 30% 30%, transparent 20%, rgba(24, 119, 242, 0.4) 80%);
-  }
-
-  .bento-globe-card:hover .globe-orb {
-    transform: translate(-12px, -12px);
-  }
-
-  .bento-plan-card {
-    min-height: 24rem;
-  }
-
-  .plan-preview-wrap {
-    position: relative;
-    margin-top: 2rem;
-    min-height: 220px;
-    width: 100%;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .plan-preview {
-    width: min(100%, 360px);
-    background: #ffffff;
-    border-radius: 24px;
-    border: 1px solid rgba(239, 246, 255, 0.8);
-    padding: 1.75rem;
-    box-shadow: 0 20px 60px -15px rgba(24, 119, 242, 0.15);
-    transform: rotate(-2deg);
-    transition: transform 500ms ease-out;
-  }
-
-  .bento-plan-card:hover .plan-preview {
-    transform: rotate(0deg);
-  }
-
-  .plan-preview-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.75rem;
-  }
-
-  .plan-pill {
-    background: #1877f2;
-    color: #ffffff;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    padding: 0.4rem 0.75rem;
-    border-radius: 999px;
-  }
-
-  .plan-preview h4 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: #111827;
-    margin: 0 0 0.75rem;
-  }
-
-  .plan-preview p {
-    margin: 0 0 1.75rem;
-    font-size: 0.875rem;
-    color: #64748b;
-    max-width: 85%;
-  }
-
-  .plan-price {
-    display: flex;
-    align-items: flex-end;
-    gap: 0.35rem;
-  }
-
-  .plan-price strong {
-    font-size: 3rem;
-    font-weight: 900;
-    line-height: 1;
-    color: #111827;
-  }
-
-  .plan-price span {
-    font-size: 0.875rem;
-    color: #9ca3af;
-    padding-bottom: 0.35rem;
-    font-weight: 500;
-  }
-
-  /* Audience Section */
-  .audience-sec {
-    padding: 0 0 2rem;
-    background: #ffffff;
-  }
-
-  .sec-heading {
-    font-size: clamp(1.85rem, 3vw, 2.25rem);
-    font-weight: 500;
-    color: #111827;
-    margin-bottom: 2.5rem;
-  }
-
-  .audience-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.5rem;
-  }
-
-  .audience-card {
-    border-radius: 28px;
-    border: 1px solid #e5f0ff;
-    background: #f8fbff;
-    padding: 2rem;
-  }
-
-  .audience-card h3 {
-    font-size: 1.5rem;
-    font-weight: 500;
-    color: #111827;
-    margin: 1.5rem 0 0.75rem;
-  }
-
-  .audience-card p {
-    margin: 0;
-    color: #64748b;
-    line-height: 1.65;
-  }
-
-  /* Countries Marquee */
-  .marquee-sec {
-    padding: 3rem 0 4rem;
-    background: #ffffff;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  }
-
-  .marquee-track {
-    overflow: hidden;
-    display: flex;
-  }
-
-  .marquee-row {
-    display: flex;
-    gap: 1.5rem;
-    padding-left: 1.5rem;
-    width: max-content;
-    animation: tb-marquee 40s linear infinite;
-  }
-
-  .marquee-row--rev {
-    animation: tb-marquee-rev 40s linear infinite;
-    margin-left: 4rem;
-  }
-
-  .marquee-row--soft {
-    opacity: 0.7;
-  }
-
-  .country-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.85rem 1.5rem;
-    border-radius: 100px;
-    background: #ffffff;
-    border: 1px solid #f1f5f9;
-    box-shadow: 0 4px 20px -8px rgba(0, 0, 0, 0.05);
-    font-size: 15px;
-    font-weight: 500;
-    color: #4b5563;
-    white-space: nowrap;
-  }
-
-  .flag {
-    font-size: 1.4rem;
-    line-height: 1;
-  }
-
-  @keyframes tb-marquee {
-    0% {
-      transform: translateX(0);
-    }
-    100% {
-      transform: translateX(-50%);
-    }
-  }
-
-  @keyframes tb-marquee-rev {
-    0% {
-      transform: translateX(-50%);
-    }
-    100% {
-      transform: translateX(0);
-    }
-  }
-
-  @media (max-width: 900px) {
-    .bento-wide,
-    .bento-narrow {
-      grid-column: span 12;
-    }
-
-    .audience-grid {
-      grid-template-columns: 1fr;
-    }
-  }
+  .cat-strip { display: flex; gap: 0.65rem; overflow-x: auto; padding-bottom: 0.25rem; }
+  .cat-pill { flex: 0 0 auto; display: grid; gap: 0.15rem; min-width: 148px; padding: 0.9rem 1.1rem; border-radius: var(--r-m, 16px); background: #fff; border: 1px solid rgba(15, 23, 42, 0.09); color: var(--ink); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+  .cat-pill:hover { border-color: var(--brand, #1479ff); transform: translateY(-2px); }
+  .cat-pill strong { font-size: 0.98rem; }
+  .cat-pill span { font-size: 0.78rem; color: var(--ink-muted, #64748b); font-weight: 600; }
+  .home-prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  .home-prod-card { background: #fff; border: 1px solid rgba(15, 23, 42, 0.09); border-radius: var(--r-l, 18px); padding: 0.95rem; display: grid; gap: 0.35rem; align-content: start; text-decoration: none; color: var(--ink); transition: border-color 0.15s ease, transform 0.15s ease; }
+  .home-prod-card:hover { border-color: var(--brand, #1479ff); transform: translateY(-2px); }
+  .home-prod-img { background: #f8fafc; border-radius: 12px; padding: 0.75rem; margin-bottom: 0.25rem; }
+  .home-prod-img img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; display: block; }
+  .home-prod-card small { font-size: 0.74rem; font-weight: 700; color: var(--brand, #1479ff); text-transform: uppercase; letter-spacing: 0.03em; }
+  .home-prod-card h3 { margin: 0; font-size: 0.98rem; line-height: 1.3; }
+  .home-prod-card strong { font-family: var(--font-display); font-size: 1.15rem; font-weight: 800; }
 </style>

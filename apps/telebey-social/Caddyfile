@@ -1,0 +1,37 @@
+{
+	email {$ACME_EMAIL:telebey.isp@gmail.com}
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 15s
+			write 30s
+			idle 2m
+		}
+	}
+}
+
+{$SOCIAL_DOMAIN:social.telebey.com} {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Only what the platforms need. Nothing else of this server is on the internet.
+	@platforms path /webhooks/* /health
+	handle @platforms {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy telebey-social:3008 {
+			health_uri /health
+			health_interval 5s
+			health_timeout 5s
+		}
+	}
+	handle {
+		respond 404
+	}
+}

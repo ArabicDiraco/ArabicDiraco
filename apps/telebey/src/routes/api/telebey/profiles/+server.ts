@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createProfile, listProfiles } from '$lib/server/telebeyStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async () => {
   const items = await listProfiles();
@@ -13,6 +14,6 @@ export const POST: RequestHandler = async ({ request }) => {
     const item = await createProfile(body, 'admin');
     return json({ item }, { status: 201 });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not create profile.' }, { status: 400 });
+    return sorry(err, 'Could not create profile.');
   }
 };

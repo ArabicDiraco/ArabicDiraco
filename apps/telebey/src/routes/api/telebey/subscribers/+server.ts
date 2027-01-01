@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { listSubscribers, upsertSubscriber } from '$lib/server/telebeyStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async () => {
   const items = await listSubscribers();
@@ -13,6 +14,6 @@ export const POST: RequestHandler = async ({ request }) => {
     const item = await upsertSubscriber(body, 'admin');
     return json({ item }, { status: 201 });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not provision subscriber.' }, { status: 400 });
+    return sorry(err, 'Could not provision subscriber.');
   }
 };

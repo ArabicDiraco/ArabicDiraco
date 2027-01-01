@@ -8,7 +8,8 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 RUN printf 'node-linker=hoisted\n' > .npmrc
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# The lock file is used when there is one.
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml ./
 COPY packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
 COPY packages/geo-guard ./packages/geo-guard
 COPY apps/homenet ./apps/homenet
@@ -31,14 +32,16 @@ ENV HOST=0.0.0.0
 # Room for 8 listing photos of 5 MB in one request.
 ENV BODY_SIZE_LIMIT=42M
 ENV HOMENET_UPLOAD_DIR=/data/uploads
+# Country rules: Admin writes the same file, so both need the same volume here.
+ENV DIRACO_GEO_CONFIG_PATH=/data/geo/geo-rules.json
 
 COPY --from=builder --chown=node:node /app/apps/homenet/build ./build
 COPY --from=builder --chown=node:node /app/apps/homenet/package.json ./package.json
 COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
-COPY --from=builder --chown=node:node /app/packages/geo-guard ./packages/geo-guard
 
-RUN mkdir -p /data/uploads && chown -R node:node /data
+# The local database is in .data; keep it on a volume, or use Turso.
+RUN mkdir -p .data /data/uploads /data/geo && chown -R node:node .data /data
 
 USER node
 

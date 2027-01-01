@@ -4,5 +4,5 @@ import { localizeNews } from '$lib/server/localize';
 
 export const load: PageServerLoad = async ({ locals }) => {
   const articles = await listNews();
-  return { articles: articles.map((n) => localizeNews(n, locals.lang)) };
+  return { articles: articles.map((n) => ({ ...localizeNews(n, locals.lang), body: '', ar: {} })) };
 };

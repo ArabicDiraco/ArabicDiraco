@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Report from '$lib/components/Report.svelte';
+  import Seo from '$lib/components/Seo.svelte';
   import { href, lang, t } from '$lib/i18n/stores';
   import { formatPrice, placeName } from '$lib/types';
 
@@ -6,9 +8,13 @@
   $: agent = data.agent;
 </script>
 
-<svelte:head>
-  <title>{$t('{name} | HomeNet Advisor (homenet.ae)', { name: agent.name })}</title>
-</svelte:head>
+<Seo
+  title={$t('{name} | HomeNet Advisor (homenet.ae)', { name: agent.name })}
+  description={agent.bio}
+  image={agent.avatarUrl}
+  type="profile"
+  hidden={agent.example}
+/>
 
 <div class="hn-container ag-page">
   <a class="ag-back" href={$href('/agents')}>{$t('← All verified advisors')}</a>
@@ -26,6 +32,7 @@
         {#if agent.email}<a class="ad-btn" href="mailto:{agent.email}">{$t('Email advisor')}</a>{/if}
         {#if agent.phone}<a class="ad-btn ad-btn--outline" dir="ltr" href="tel:{agent.phone.replace(/[^+\d]/g, '')}">{agent.phone}</a>{/if}
       </div>
+      {#if agent.profileId}<div class="ag-report"><Report about="member" id={agent.profileId} /></div>{/if}
     </div>
   </section>
 
@@ -108,6 +115,10 @@
     display: flex;
     gap: 0.65rem;
     flex-wrap: wrap;
+  }
+
+  .ag-report {
+    margin-top: 1rem;
   }
 
   .ag-listings {

@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createStore, listStores } from '$lib/server/telebeySiteStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async ({ url }) => {
   const items = await listStores(url.searchParams.has('all'));
@@ -13,6 +14,6 @@ export const POST: RequestHandler = async ({ request }) => {
     const item = await createStore(body, 'admin');
     return json({ item }, { status: 201 });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not add store.' }, { status: 400 });
+    return sorry(err, 'Could not add store.');
   }
 };

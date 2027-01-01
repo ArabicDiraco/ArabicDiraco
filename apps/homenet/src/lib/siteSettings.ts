@@ -38,6 +38,8 @@ export interface SiteSettings {
   logo: Bilingual;
   menu: MenuItem[];
   cards: HomeCard[];
+  /** The links to the pages of Arabic Diraco at the bottom of every page. */
+  family: boolean;
 }
 
 /** What pages receive. */
@@ -84,15 +86,16 @@ export function defaultSettings(): SiteSettings {
       card('mortgage', '/mortgage', 'mortgage'),
       card('saved', '/wishlist', 'saved'),
       card('market', '/market', 'market')
-    ]
+    ],
+    family: true
   };
 }
 
 type Raw = Record<string, unknown>;
-const object = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
+export const object = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {});
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
-function bilingual(v: unknown, max: number): Bilingual {
+export function bilingual(v: unknown, max: number): Bilingual {
   const raw = object(v);
   return Object.fromEntries(LANGS.map((lang) => [lang, text(raw[lang], max)])) as Bilingual;
 }
@@ -109,7 +112,7 @@ export function safeImage(v: unknown): string {
   return /^\/(?![/\\])[^\s"'()<>]*$/.test(link) || /^https:\/\/[^\s"'()<>]+$/i.test(link) ? link : '';
 }
 
-const colour = (v: unknown, fallback: string) =>
+export const colour = (v: unknown, fallback: string) =>
   typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : fallback;
 
 function list<T extends { id: string }>(v: unknown, fallback: T[], max: number, read: (raw: Raw) => T | null): T[] {
@@ -159,7 +162,8 @@ export function parseSettings(value: unknown): SiteSettings {
         image: safeImage(c.image),
         on: c.on !== false
       };
-    })
+    }),
+    family: raw.family !== false
   };
 }
 

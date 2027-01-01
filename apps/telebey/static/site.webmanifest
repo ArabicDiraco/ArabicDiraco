@@ -3,8 +3,8 @@
   "short_name": "Telebey",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#1d8ee1",
+  "background_color": "#1f242e",
+  "theme_color": "#1f242e",
   "icons": [
     {
       "src": "/icon-196.png",

@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createCountry, listCountries } from '$lib/server/telebeySiteStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async ({ url }) => {
   const items = await listCountries(url.searchParams.has('all'));
@@ -13,6 +14,6 @@ export const POST: RequestHandler = async ({ request }) => {
     const item = await createCountry(body, 'admin');
     return json({ item }, { status: 201 });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not add country.' }, { status: 400 });
+    return sorry(err, 'Could not add country.');
   }
 };

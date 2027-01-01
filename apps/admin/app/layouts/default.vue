@@ -18,6 +18,8 @@ import {
   Cog,
   ListChecks,
   CheckCircle2,
+  KeyRound,
+  ShieldAlert,
 } from 'lucide-vue-next';
 
 const { user, logout } = useAuth();
@@ -80,6 +82,8 @@ watch(
 // ---- notifications built from the platform counters ----
 const alerts = computed(() => {
   const list: { label: string; detail: string; to: string; icon: any; tone: 'danger' | 'warning' }[] = [];
+  if (counts.value.incidents > 0)
+    list.push({ label: `${counts.value.incidents} security incident${counts.value.incidents === 1 ? '' : 's'}`, detail: 'Nobody looked at it yet', to: '/telebey/security', icon: ShieldAlert, tone: 'danger' });
   if (counts.value.reports > 0)
     list.push({ label: `${counts.value.reports} report${counts.value.reports === 1 ? '' : 's'} waiting`, detail: 'Moderation queue', to: '/moderation', icon: Flag, tone: 'danger' });
   if (counts.value.deadLetter > 0)
@@ -92,7 +96,7 @@ const alerts = computed(() => {
 });
 
 const badgeFor = (key?: string) =>
-  key === 'reports' ? counts.value.reports : key === 'deadLetter' ? counts.value.deadLetter : key === 'approvals' ? counts.value.approvals : 0;
+  key === 'reports' ? counts.value.reports : key === 'deadLetter' ? counts.value.deadLetter : key === 'approvals' ? counts.value.approvals : key === 'incidents' ? counts.value.incidents : 0;
 
 const publicSiteUrl = computed(() => {
   const api = String(config.public.arabicDiracoApiUrl || '');
@@ -184,7 +188,7 @@ useHead({ title: pageTitle });
 
           <!-- New -->
           <div class="tb-menu">
-            <button type="button" class="btn btn-primary tb-new" :aria-expanded="openMenu === 'new'" aria-haspopup="menu" @click.stop="toggleMenu('new')">
+            <button type="button" class="btn btn-primary tb-new" aria-label="New" :aria-expanded="openMenu === 'new'" aria-haspopup="menu" @click.stop="toggleMenu('new')">
               <Plus :size="16" />
               <span class="tb-new-text">New</span>
             </button>
@@ -245,6 +249,7 @@ useHead({ title: pageTitle });
                   <span>{{ user?.email }}</span>
                   <span class="dd-role">{{ user?.role }}</span>
                 </div>
+                <NuxtLink to="/second-step" class="dd-item" role="menuitem"><KeyRound :size="16" class="dd-icon" /> <span class="dd-label">Your second step</span></NuxtLink>
                 <NuxtLink to="/users" class="dd-item" role="menuitem"><UserIcon :size="16" class="dd-icon" /> <span class="dd-label">Users</span></NuxtLink>
                 <NuxtLink to="/system/health" class="dd-item" role="menuitem"><HeartPulse :size="16" class="dd-icon" /> <span class="dd-label">System health</span></NuxtLink>
                 <a :href="publicSiteUrl" target="_blank" rel="noopener" class="dd-item" role="menuitem"><ExternalLink :size="16" class="dd-icon" /> <span class="dd-label">View website</span></a>
@@ -261,6 +266,7 @@ useHead({ title: pageTitle });
     </div>
 
     <CommandPalette />
+    <DoorDialog />
   </div>
 </template>
 

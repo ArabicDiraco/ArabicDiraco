@@ -1,8 +1,10 @@
-import { error, json, redirect, type Handle } from '@sveltejs/kit';
+import { error, json, redirect, type Handle, type ServerInit } from '@sveltejs/kit';
 import { checkGeoAccess } from '@arabicdiraco/geo-guard';
 import { ADMIN_PROBLEMS, checkAdmin, needsAdmin } from '$lib/server/adminAccess';
+import { checkAppGate } from '$lib/server/appGate';
 import { getAuthenticSessionUser } from '$lib/server/authenticSession';
 import { loadSettings } from '$lib/server/settingsStore';
+import { watchWaiting } from '$lib/server/waitingMail';
 import { DEFAULT_LANG, isLang, langFromPath, stripLang, translate, type Lang } from '$lib/i18n';
 
 const SAFE_DOMAINS = new Set([
@@ -51,10 +53,27 @@ function isPageRequest(routeId: string | null, pathname: string): boolean {
   );
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+/** For every answer: no other site may show HomeNet in a frame, and browsers do not guess what a file is. */
+const SAFE_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()'
+};
+
+export const init: ServerInit = () => watchWaiting();
+
+export const handle: Handle = async (input) => {
+  const response = await answer(input);
+  for (const [name, value] of Object.entries(SAFE_HEADERS)) response.headers.set(name, value);
+  if (input.event.url.protocol === 'https:') response.headers.set('strict-transport-security', 'max-age=31536000');
+  return response;
+};
+
+const answer: Handle = async ({ event, resolve }) => {
   const geo = await checkGeoAccess(event, {
     siteName: 'HomeNet',
-    extraRegisterPaths: ['/submit', '/en/submit', '/ar/submit']
+    extraRegisterPaths: ['/submit', '/en/submit', '/ar/submit', '/api/homenet/app/submit']
   });
   if (geo.blockedResponse) return geo.blockedResponse;
 
@@ -67,7 +86,7 @@ export const handle: Handle = async ({ event, resolve }) => {
       headers: {
         'access-control-allow-origin': reqOrigin!,
         'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-        'access-control-allow-headers': 'Content-Type, Authorization',
+        'access-control-allow-headers': 'Content-Type, Authorization, X-HomeNet-App',
         'access-control-allow-credentials': 'true',
         vary: 'Origin'
       }
@@ -91,6 +110,11 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
   const lang = urlLang ?? preferredLang(event.cookies.get(LANG_COOKIE), event.request.headers.get('accept-language'));
   event.locals.lang = lang;
+
+  const asked = event.url.searchParams.get('lang');
+  const refused = checkAppGate(event.route.id, event.request, isLang(asked) ? asked : lang);
+  if (refused) return refused;
+
   if (urlLang && event.cookies.get(LANG_COOKIE) !== urlLang) {
     event.cookies.set(LANG_COOKIE, urlLang, { path: '/', sameSite: 'lax', maxAge: 60 * 60 * 24 * 365 });
   }

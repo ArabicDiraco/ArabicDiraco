@@ -3,6 +3,7 @@ import type { Lang } from './i18n';
 export type PropertyPurpose = 'buy' | 'rent';
 export type PropertyCategory = 'house' | 'apartment' | 'villa' | 'office' | 'plot';
 export type PropertyStatus = 'active' | 'pending' | 'sold' | 'rented';
+export type PropertyReview = 'waiting' | 'approved' | 'refused';
 
 export interface HomeNetAgent {
   id: string;
@@ -43,6 +44,12 @@ export interface HomeNetProperty {
   yearBuilt: number | null;
   featured: boolean;
   status: PropertyStatus;
+  /** Advertising permit of the Dubai Land Department (Trakheesi), and the address in its QR code. */
+  permitNo: string;
+  permitUrl: string;
+  /** Check by HomeNet; only its owner and Admin get to see a home that is not approved. */
+  review: PropertyReview;
+  reviewNote: string;
   description: string;
   amenities: string[];
   images: string[];
@@ -58,17 +65,24 @@ export interface HomeNetProperty {
   updatedAt: string;
 }
 
-export interface HomeNetStats {
-  totalProperties: number;
-  activeProperties: number;
-  forSale: number;
-  forRent: number;
-  featuredProperties: number;
-  totalAgents: number;
-  totalLeads: number;
-  newLeads: number;
-  portfolioValue?: number;
+export type ListingState = 'online' | 'waiting' | 'refused' | 'paused' | 'sold' | 'rented';
+
+/** How a home is doing, for the member who placed it. */
+export function listingState(p: Pick<HomeNetProperty, 'status' | 'review' | 'permitNo' | 'example'>): ListingState {
+  if (p.status === 'sold' || p.status === 'rented') return p.status;
+  if (p.review === 'refused') return 'refused';
+  if (p.status === 'pending') return 'paused';
+  return p.review === 'approved' && (p.permitNo || p.example) ? 'online' : 'waiting';
 }
+
+export const LISTING_STATES: Record<ListingState, string> = {
+  online: 'Online',
+  waiting: 'Waiting for approval',
+  refused: 'Not approved',
+  paused: 'Paused',
+  sold: 'Sold',
+  rented: 'Rented'
+};
 
 export function formatAed(amount: number, lang: Lang = 'en'): string {
   const num = Math.round(amount).toLocaleString('en-US');

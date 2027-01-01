@@ -19,17 +19,20 @@ public class SetupController : ControllerBase
     private readonly ArabicDiracoDbContext _db;
     private readonly IPasswordHasher _hasher;
     private readonly IConnectionStringProvider _connections;
+    private readonly IHostEnvironment _environment;
     private readonly ILogger<SetupController> _logger;
 
     public SetupController(
         ArabicDiracoDbContext db,
         IPasswordHasher hasher,
         IConnectionStringProvider connections,
+        IHostEnvironment environment,
         ILogger<SetupController> logger)
     {
         _db = db;
         _hasher = hasher;
         _connections = connections;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -83,19 +86,13 @@ public class SetupController : ControllerBase
         if (request.Password.Length < 8)
             return BadRequest(new { error = "Password must be at least 8 characters." });
 
-        var connectionString = _connections.GetConnectionString();
-        if (!string.IsNullOrWhiteSpace(request.ConnectionString))
-        {
-            connectionString = _connections.Normalize(request.ConnectionString);
-            try
-            {
-                _connections.SaveConnectionString(request.ConnectionString);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Could not persist CMS connection string to disk; using it for this install only.");
-            }
-        }
+        // Anyone can call this. A live server keeps the database from its settings: otherwise a stranger could move it
+        // to a database of their own and become administrator.
+        var ownDatabase = !string.IsNullOrWhiteSpace(request.ConnectionString);
+        if (ownDatabase && !_environment.IsDevelopment())
+            return Conflict(new { error = "The database of this server is in its settings (ConnectionStrings__DefaultConnection) and cannot be changed here." });
+
+        var connectionString = ownDatabase ? _connections.Normalize(request.ConnectionString!) : _connections.GetConnectionString();
 
         if (string.IsNullOrWhiteSpace(connectionString) ||
             connectionString.Contains("InMemory", StringComparison.OrdinalIgnoreCase))
@@ -135,6 +132,18 @@ public class SetupController : ControllerBase
             });
 
             await db.SaveChangesAsync(ct);
+            if (ownDatabase)
+            {
+                try
+                {
+                    _connections.SaveConnectionString(request.ConnectionString!);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not keep the CMS connection string on disk; it is used for this install only.");
+                }
+            }
+
             _logger.LogInformation("ArabicDiraco CMS installed. SuperAdmin {Username} created.", username);
 
             return Ok(new { success = true, installed = true });

@@ -1,13 +1,11 @@
 import type { RequestHandler } from './$types';
-import { getAgents, getProperties, publicSiteUrl } from '$lib/server/homenetApi';
+import { listAgents, listProperties } from '$lib/server/homenetStore';
+import { publicSiteUrl } from '$lib/server/siteUrl';
 import { formatPrice } from '$lib/types';
 
-export const GET: RequestHandler = async ({ fetch, url }) => {
+export const GET: RequestHandler = async ({ url }) => {
   const origin = publicSiteUrl(url.origin);
-  const [allProperties, allAgents] = await Promise.all([
-    getProperties(fetch, { status: 'active' }),
-    getAgents(fetch)
-  ]);
+  const [allProperties, allAgents] = await Promise.all([listProperties(), listAgents()]);
 
   // Made-up examples are not presented as facts.
   const properties = allProperties.filter((p) => !p.example);
@@ -15,11 +13,11 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
   const lines: string[] = [
     '# HomeNet (homenet.ae)',
     '',
-    '> HomeNet (homenet.ae) is the Dubai real estate platform of Arabic Diraco, featuring verified residential and commercial properties for sale and rent across Dubai priced exclusively in AED.',
+    '> HomeNet (homenet.ae) is the Dubai real estate platform of Arabic Diraco, with homes and offices for sale and for rent in Dubai, priced in AED. HomeNet checks every home and its advertising permit before it goes online.',
     '',
     `- Website: ${origin}/en`,
     `- Arabic website: ${origin}/ar`,
-    `- Verified Advisors: ${origin}/en/agents`,
+    `- Advisors and help: ${origin}/en/agents`,
     `- Dubai market figures (prices, rents, yields per area): ${origin}/en/market`,
     `- List a Property: ${origin}/en/submit`,
     `- Sitemap: ${origin}/sitemap.xml`,
@@ -30,13 +28,13 @@ export const GET: RequestHandler = async ({ fetch, url }) => {
 
   for (const p of properties) {
     lines.push(
-      `- [${p.title}](${origin}/en/properties/${p.slug}): ${p.purpose === 'rent' ? 'For Rent' : 'For Sale'} · ${p.category} · ${formatPrice(p)} · ${p.city}`
+      `- [${p.title}](${origin}/en/properties/${p.slug}): ${p.purpose === 'rent' ? 'For Rent' : 'For Sale'} · ${p.category} · ${formatPrice(p)} · ${p.city} · permit ${p.permitNo}`
     );
   }
 
-  lines.push('', `## Verified Advisors (${agents.length})`, '');
+  lines.push('', `## Advisors (${agents.length})`, '');
   for (const a of agents) {
-    lines.push(`- ${a.name} | ${a.role} (${a.city}) · ${a.email}`);
+    lines.push(`- [${a.name}](${origin}/en/agents/${a.id}): ${[a.role, a.agency, a.city].filter(Boolean).join(' · ')}`);
   }
 
   return new Response(lines.join('\n') + '\n', {

@@ -27,6 +27,7 @@ import {
   Database,
   Boxes,
   Building2,
+  House,
   UserCheck,
   Inbox,
   Server,
@@ -34,9 +35,10 @@ import {
   Wifi,
   Cpu,
   Receipt,
+  FileText, Bell, Plug, Rocket, Cloud, BrickWall, ArchiveRestore, ShieldAlert, ListTree,
 } from 'lucide-vue-next';
 
-export type BadgeKey = 'reports' | 'deadLetter' | 'approvals';
+export type BadgeKey = 'reports' | 'deadLetter' | 'approvals' | 'incidents';
 
 export interface NavItem {
   label: string;
@@ -108,12 +110,35 @@ export const useAdminNav = () => {
       visible: isAdmin.value,
       items: [
         { label: 'ApiGate Overview', path: '/telebey', icon: Server, exact: true, keywords: 'telebey apigate health status audit logs 5g isp' },
+        { label: 'Go Live', path: '/telebey/golive', icon: Rocket, keywords: 'telebey launch checklist setup company details waiting list open countries ready' },
+        { label: 'Website Text & Pictures', path: '/telebey/content', icon: FileText, keywords: 'telebey edit website text arabic english translate pictures video banner' },
         { label: 'Mobile Plans', path: '/telebey/plans', icon: Wifi, keywords: 'telebey 5g plans pricing data bundles' },
-        { label: 'SIM & eSIMs', path: '/telebey/sims', icon: Smartphone, keywords: 'telebey sim esim iccid imsi activate block' },
+        { label: 'Home Internet', path: '/telebey/home-internet', icon: House, keywords: 'telebey homenet 5g router internet areas addresses coverage approve refuse waiting line' },
+        { label: 'Companies', path: '/telebey/companies', icon: Building2, keywords: 'telebey business company team lines approve refuse licence trade tax number limit' },
+        { label: 'SIMs', path: '/telebey/sims', icon: Smartphone, keywords: 'telebey sim esim stock import iccid imsi activate switch on block' },
         { label: 'Router & 5G Core', path: '/telebey/router', icon: Cpu, keywords: 'open5gs router dashboard subscribers profiles imsi apn qos slice' },
-        { label: 'Shop & Stores', path: '/telebey/catalog', icon: Boxes, keywords: 'telebey shop products phones routers stores locator' },
+        { label: 'Global Catalog & Stores', path: '/telebey/catalog', icon: Boxes, keywords: 'telebey global catalog pim shop products phones routers icecat techspecs gs1 gtin ean sku import media qc markets stores locator' },
         { label: 'Community & Inbox', path: '/telebey/community', icon: MessageSquare, keywords: 'telebey community posts discussions support messages homenet requests' },
-        { label: 'Orders & Billing', path: '/telebey/orders', icon: Receipt, keywords: 'telebey orders invoices payments' },
+        { label: 'Orders & Billing', path: '/telebey/orders', icon: Receipt, keywords: 'telebey orders invoices payments refunds transactions' },
+        { label: 'Customers', path: '/telebey/customers', icon: Users, keywords: 'telebey customers members subscriptions lines people' },
+        { label: 'Statistics', path: '/telebey/statistics', icon: BarChart3, keywords: 'telebey revenue sales analytics data used countries packages' },
+        { label: 'Notifications', path: '/telebey/notices', icon: Bell, keywords: 'telebey send notifications message email customers' },
+        { label: 'Suppliers', path: '/telebey/supplier', icon: Plug, keywords: 'telebey supplier provider api keys connection errors sync esim packages cost margin wallet money firsty miragetel telnyx zetexa sudarva spn' },
+        { label: 'Slack & Bots', path: '/telebey/slack', icon: MessageSquare, keywords: 'telebey slack bots socket mode central ai kpis approvals incidents finance' },
+        { label: 'Social Chatbot', path: '/telebey/social', icon: MessageSquare, keywords: 'telebey social chatbot instagram threads facebook whatsapp telegram discord x tiktok reddit linkedin youtube dm' },
+        { label: 'Cloud Storage', path: '/telebey/cloud', icon: Cloud, keywords: 'telebey cloud buckty dropbox files folders storage quota upload share wireless' },
+      ],
+    },
+    {
+      id: 'telebey-security',
+      title: 'Telebey Security',
+      visible: isAdmin.value,
+      items: [
+        { label: 'Security', path: '/telebey/security', icon: ShieldAlert, badge: 'incidents', keywords: 'telebey soc siem monitoring incidents alarms attack hacked status now' },
+        { label: 'Security Log', path: '/telebey/security-log', icon: ListTree, keywords: 'telebey siem events who signed in audit trail evidence address' },
+        { label: 'Administrators', path: '/telebey/administrators', icon: UserCheck, keywords: 'telebey security second step mfa passkey setup code sign out sessions' },
+        { label: 'Firewall', path: '/telebey/firewall', icon: BrickWall, keywords: 'telebey security shut out block address ip refused attacks' },
+        { label: 'Backups', path: '/telebey/backups', icon: ArchiveRestore, keywords: 'telebey security copy restore put back key disaster' },
       ],
     },
     {

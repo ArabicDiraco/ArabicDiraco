@@ -13,27 +13,30 @@ class NewsScreen extends StatelessWidget {
     final state = App.of(context);
     return HnPage(
       title: state.t('News'),
+      sticker: 'news',
       builder: (data) => [
-        SectionTitle(state.t('Real estate news & insights')),
+        const SizedBox(height: 16),
         for (final n in data.news)
           Padding(
-            padding: const EdgeInsets.only(bottom: 20),
-            child: HnCard(
-              padding: EdgeInsets.zero,
-              onTap: () => go(context, ArticleScreen(n.id)),
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Press(
+              onTap: () => go<void>(context, ArticleScreen(n.id)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AspectRatio(aspectRatio: 16 / 9, child: Photo(n.imageUrl)),
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: ClipRRect(borderRadius: HnColors.of(context).round, child: Photo(n.imageUrl)),
+                  ),
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.only(top: 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: 6,
                       children: [
                         if (n.example) Tag.example(state.t('Example')),
-                        Text(n.title, style: heading(18)),
-                        Text(n.summary, style: const TextStyle(color: Hn.muted, height: 1.5)),
+                        Text(written(n.title), style: heading(18)),
+                        Text(written(n.summary), style: const TextStyle(color: Hn.muted, height: 1.5)),
                         Text(state.day(n.publishedAt), style: const TextStyle(color: Hn.muted, fontSize: 13)),
                       ],
                     ),
@@ -76,18 +79,47 @@ class ArticleScreen extends StatelessWidget {
           const SizedBox(height: 18),
           if (n.example) Align(alignment: AlignmentDirectional.centerStart, child: Tag.example(state.t('Example'))),
           const SizedBox(height: 10),
-          Semantics(header: true, child: Text(n.title, style: heading(25))),
+          Semantics(header: true, child: Text(written(n.title), style: heading(25))),
           const SizedBox(height: 8),
           Text(
             [n.category, n.author, state.day(n.publishedAt)].where((x) => x.isNotEmpty).join(' · '),
             style: const TextStyle(color: Hn.muted, fontSize: 13),
           ),
           const SizedBox(height: 16),
-          Text(n.summary, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, height: 1.6)),
+          Text(written(n.summary), style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16, height: 1.6)),
           const SizedBox(height: 14),
-          Text(n.body, style: const TextStyle(fontSize: 15.5, height: 1.7)),
+          for (final part in articleParts(n.body))
+            if (part.heading)
+              Padding(
+                padding: const EdgeInsets.only(top: 22, bottom: 4),
+                child: Semantics(header: true, child: Text(written(part.text), style: heading(18))),
+              )
+            else
+              Text(written(part.text), style: const TextStyle(fontSize: 15.5, height: 1.7)),
         ];
       },
     );
   }
+}
+
+/// The text of an article in parts, as on the site: a line that starts with "# " is a heading.
+List<({bool heading, String text})> articleParts(String text) {
+  final parts = <({bool heading, String text})>[];
+  final lines = <String>[];
+  void close() {
+    final words = lines.join('\n').trim();
+    if (words.isNotEmpty) parts.add((heading: false, text: words));
+    lines.clear();
+  }
+
+  for (final line in text.split('\n')) {
+    if (line.startsWith('# ') && line.length > 2) {
+      close();
+      parts.add((heading: true, text: line.substring(2).trim()));
+    } else {
+      lines.add(line);
+    }
+  }
+  close();
+  return parts;
 }

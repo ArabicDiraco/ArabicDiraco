@@ -1,0 +1,119 @@
+# Kong Gateway 3.x DB-less Declarative Configuration for Telebey
+# Run alongside Telebey Core & Telebey Social with:
+#   KONG_DATABASE=off KONG_DECLARATIVE_CONFIG=/etc/kong/kong.yml kong/kong-gateway:3.8
+#
+# Provides: central routing, correlation IDs, rate limiting, CORS, Prometheus metrics,
+# request size limiting, API key auth for partners, and IP restrictions for admin/metrics.
+
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: telebey-core
+    url: http://telebey-core:3006
+    connect_timeout: 5000
+    read_timeout: 30000
+    write_timeout: 30000
+    retries: 2
+    routes:
+      - name: telebey-api-v1-public
+        paths:
+          - /api/v1/health
+          - /api/v1/openapi.json
+          - /api/v1/plans
+          - /api/v1/packages
+          - /api/v1/payments
+        strip_path: false
+        methods: [GET, HEAD, OPTIONS]
+      - name: telebey-api-v1-member
+        paths:
+          - /api/v1/auth
+          - /api/v1/users
+          - /api/v1/accounts
+          - /api/v1/subscriptions
+          - /api/v1/esim
+          - /api/v1/sim
+          - /api/v1/numbers
+          - /api/v1/usage
+          - /api/v1/billing
+          - /api/v1/orders
+          - /api/v1/devices
+          - /api/v1/notifications
+        strip_path: false
+        methods: [GET, HEAD, POST, PATCH, DELETE, OPTIONS]
+      - name: telebey-api-v1-admin
+        paths:
+          - /api/v1/admin
+          - /api/v1/providers
+          - /api/v1/metrics
+        strip_path: false
+        methods: [GET, POST, PATCH, DELETE]
+        plugins:
+          - name: ip-restriction
+            config:
+              allow:
+                - 10.0.0.0/8
+                - 172.16.0.0/12
+                - 192.168.0.0/16
+                - 127.0.0.1/32
+      - name: telebey-core-webhooks
+        paths:
+          - /api/v1/providers/webhooks
+          - /api/payments/stripe
+          - /api/supplier/webhook
+          - /api/slack
+        strip_path: false
+        methods: [POST]
+
+  - name: telebey-social
+    url: http://telebey-social:3008
+    connect_timeout: 5000
+    read_timeout: 15000
+    write_timeout: 15000
+    retries: 1
+    routes:
+      - name: telebey-social-webhooks
+        paths:
+          - /webhooks
+          - /health
+        strip_path: false
+        methods: [GET, POST]
+
+plugins:
+  - name: correlation-id
+    config:
+      header_name: X-Request-Id
+      generator: uuid#counter
+      echo_downstream: true
+
+  - name: rate-limiting
+    config:
+      minute: 120
+      hour: 3000
+      policy: local
+      hide_client_headers: false
+
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 25
+      size_unit: megabytes
+
+  - name: cors
+    config:
+      origins:
+        - https://telebey.com
+        - https://app.telebey.com
+        - https://admin.telebey.com
+      methods: [GET, HEAD, POST, PATCH, DELETE, OPTIONS]
+      headers: [Authorization, Content-Type, Idempotency-Key, X-Request-Id]
+      exposed_headers: [X-Request-Id, X-Api-Version, X-Idempotent-Replayed]
+      credentials: true
+      max_age: 3600
+
+  - name: prometheus
+    config:
+      per_consumer: false
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: true

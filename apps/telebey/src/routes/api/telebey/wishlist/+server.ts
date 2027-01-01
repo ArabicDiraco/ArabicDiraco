@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { listUserWishlist, removeUserWishlist, toggleUserWishlist } from '$lib/server/telebeySiteStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.user) return json({ items: [] });
@@ -21,7 +22,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
     return json(res);
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not update wishlist.' }, { status: 400 });
+    return sorry(err, 'Could not update wishlist.');
   }
 };
 

@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { deleteSubscriber, getSubscriber, upsertSubscriber } from '$lib/server/telebeyStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async ({ params }) => {
   const item = await getSubscriber(params.imsi);
@@ -14,7 +15,7 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
     const item = await upsertSubscriber({ ...body, imsi: params.imsi }, 'admin');
     return json({ item });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not update subscriber.' }, { status: 400 });
+    return sorry(err, 'Could not update subscriber.');
   }
 };
 

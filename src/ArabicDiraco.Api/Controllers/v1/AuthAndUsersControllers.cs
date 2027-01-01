@@ -258,7 +258,9 @@ public class UsersController : ControllerBase
         if (result.IsFailure)
             return NotFound(new { error = result.Error });
 
-        return Ok(result.Value);
+        // The email address is only for the person and for administrators.
+        var mayReadEmail = _currentUser.UserId == id || _currentUser.IsInRole(UserRole.Admin) || _currentUser.IsInRole(UserRole.SuperAdmin);
+        return Ok(mayReadEmail ? result.Value : result.Value! with { Email = string.Empty });
     }
 
     /// <summary>

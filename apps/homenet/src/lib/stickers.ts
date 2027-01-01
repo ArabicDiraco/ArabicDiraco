@@ -8,7 +8,8 @@ export const STICKERS = [
   'signin',
   'locked',
   'broken',
-  'offline'
+  'offline',
+  'sent'
 ] as const;
 
 export type StickerName = (typeof STICKERS)[number];

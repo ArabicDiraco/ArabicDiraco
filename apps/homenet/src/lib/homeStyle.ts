@@ -17,9 +17,9 @@ export const THEMES = {
 export const BANNERS = {
   dubai: { label: 'Dubai', src: dubai },
   neighborhood: { label: 'Neighbourhood', src: neighborhood },
-  pool: { label: 'Pool villa', src: '/homenet/images/carousal1.jpg' },
-  evening: { label: 'Evening villa', src: '/homenet/images/carousal2.jpg' },
-  modern: { label: 'Modern house', src: '/homenet/images/carousal3.jpg' },
+  pool: { label: 'Pool villa', src: '/homenet/art/banner-pool.webp' },
+  evening: { label: 'Evening villa', src: '/homenet/art/banner-evening.webp' },
+  arabian: { label: 'Arabian house', src: '/homenet/art/banner-arabian.webp' },
   none: { label: 'No picture', src: '' },
   /** Photo uploaded in Admin. */
   custom: { label: 'HomeNet photo', src: '' }
@@ -99,13 +99,13 @@ export function parseHomeStyle(raw: unknown, base: HomeStyle = MEMBER_STYLE): Ho
   };
 }
 
-/** CSS variables for a style, for a `style` attribute. */
 /** Dark or white text, whichever is easier to read on this colour. */
 function inkOn(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? '#121417' : '#ffffff';
 }
 
+/** CSS variables for a style, for a `style` attribute. */
 export function styleVars(
   style: Pick<HomeStyle, 'theme' | 'corners'>,
   custom?: { panel: string; action: string }

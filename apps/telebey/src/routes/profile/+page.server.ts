@@ -1,8 +1,11 @@
 import type { PageServerLoad } from './$types';
+import { emailState } from '$lib/server/ownEmail';
+import { listDevices } from '$lib/server/sessions';
 import { getUserProfile } from '$lib/server/telebeySiteStore';
 
 export const load: PageServerLoad = async ({ locals }) => {
-  if (!locals.user) return { profile: null };
-  const profile = await getUserProfile(locals.user);
-  return { profile };
+  const { user } = locals;
+  if (!user) return { profile: null, devices: [], address: null };
+  const [profile, devices] = await Promise.all([getUserProfile(user), listDevices(user.id, user.session)]);
+  return { profile, devices, address: emailState(user) };
 };

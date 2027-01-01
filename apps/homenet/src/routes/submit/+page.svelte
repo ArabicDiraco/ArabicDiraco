@@ -1,13 +1,12 @@
 <script lang="ts">
   import ListingForm from '$lib/components/ListingForm.svelte';
+  import Seo from '$lib/components/Seo.svelte';
   import { href, t } from '$lib/i18n/stores';
   export let data;
   export let form;
 </script>
 
-<svelte:head>
-  <title>{$t('List a Property | HomeNet (homenet.ae)')}</title>
-</svelte:head>
+<Seo title={$t('List a Property | HomeNet (homenet.ae)')} description={$t('Sell or rent out your own home, or list homes as an agent. HomeNet checks every home before it goes online.')} />
 
 <div class="hn-container hn-submit-page">
   <a class="hn-back" href={$href('/')}>{$t('← Back to HomeNet')}</a>
@@ -25,7 +24,7 @@
     </div>
   {:else}
     <p class="hn-sub">
-      {$t('Your listing appears on HomeNet right away with your name, {name}.', { name: data.profile.displayName })}
+      {$t('HomeNet checks every home before it goes online. It then appears with your name, {name}.', { name: data.profile.displayName })}
       <a href={$href('/account/profile')}>{$t('Change profile')}</a>
     </p>
     <ListingForm action="?/create" agents={data.agents} isAgent={data.profile.kind === 'agent'} error={form?.error} />

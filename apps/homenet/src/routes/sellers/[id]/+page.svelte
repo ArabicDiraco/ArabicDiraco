@@ -1,15 +1,15 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import PropertyCard from '$lib/components/PropertyCard.svelte';
+  import Report from '$lib/components/Report.svelte';
+  import Seo from '$lib/components/Seo.svelte';
   import { styleVars } from '$lib/homeStyle';
   import { count, href, t } from '$lib/i18n/stores';
   export let data;
   $: seller = data.seller;
 </script>
 
-<svelte:head>
-  <title>{$t('{name} | HomeNet seller', { name: seller.displayName })}</title>
-</svelte:head>
+<Seo title={$t('{name} | HomeNet seller', { name: seller.displayName })} description={seller.bio} type="profile" hidden={!data.listings.length} />
 
 <div class="se" style={styleVars({ theme: seller.theme, corners: 'round' })}>
   <div class="hn-container">
@@ -28,6 +28,7 @@
               <button class="ad-btn" class:ad-btn--danger={!data.blocked}>{$t(data.blocked ? 'Unblock' : 'Block this person')}</button>
             </form>
           {/if}
+          {#if !data.isMe}<Report about="member" id={seller.id} />{/if}
         </div>
       </div>
     </section>

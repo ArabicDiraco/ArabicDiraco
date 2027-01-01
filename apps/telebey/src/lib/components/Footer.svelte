@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { page } from '$app/stores';
+  import { l, lang, t, tx } from '$lib/i18n';
+  import { regionName } from '$lib/region';
   import type { PublicNavigation, Site } from '@arabicdiraco/sdk';
 
   export let navigation: PublicNavigation | null = null;
   export let site: Site | null = null;
-  export let diracoUrl = 'http://localhost:3000';
+  export let diracoUrl = '';
 
   const year = new Date().getFullYear();
 
@@ -11,58 +14,62 @@
   $: void navigation;
   $: void site;
 
-  const columns = [
+  const columns: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
     {
-      title: 'Products & Services',
+      title: tx('Products & Services'),
       links: [
-        { label: 'Mobile Plans', href: '/plans' },
-        { label: 'Bring Your Own Device', href: '/activate' },
-        { label: 'Shop Phones', href: '/shop' },
-        { label: 'Internet Service', href: '/homenet' },
-        { label: '5G Network', href: '/' }
+        { label: tx('Mobile Plans'), href: '/plans' },
+        { label: tx('Bring Your Own Device'), href: '/activate' },
+        { label: tx('Shop Phones'), href: '/shop' },
+        { label: tx('Internet Service'), href: '/homenet' },
+        { label: tx('Telebey Cloud'), href: '/cloud' },
+        { label: tx('5G Network'), href: '/countries' }
       ]
     },
     {
-      title: 'Support',
+      title: tx('Support'),
       links: [
-        { label: 'Help Center', href: '/community' },
-        { label: 'Contact Us', href: '/mail' },
-        { label: 'Device Support', href: '/activate' },
-        { label: 'Network Status', href: '/api/telebey/health' },
-        { label: 'Store Locator', href: '/find-store' }
+        { label: tx('Help Center'), href: '/help' },
+        { label: tx('Contact Us'), href: '/mail' },
+        { label: tx('Device Support'), href: '/esim' },
+        { label: tx('Report a Problem'), href: '/mail' },
+        { label: tx('Store Locator'), href: '/find-store' }
       ]
     },
     {
-      title: 'Company',
+      title: tx('Company'),
       links: [
-        { label: 'About Telebey', href: '/' },
-        { label: 'Business', href: '/business' },
-        { label: 'Community', href: '/community' },
-        { label: 'Arabic Diraco', href: diracoUrl, external: true }
+        { label: tx('About Telebey'), href: '/about' },
+        { label: tx('Business'), href: '/business' },
+        { label: tx('Community'), href: '/community' },
+        ...(diracoUrl ? [{ label: tx('Arabic Diraco'), href: diracoUrl, external: true }] : [])
       ]
     },
     {
-      title: 'Resources',
+      title: tx('Resources'),
       links: [
-        { label: 'Coverage Map', href: '/find-store' },
-        { label: 'Developer Portal', href: '/license' }
+        { label: tx('Countries'), href: '/countries' },
+        { label: tx('iPhone App'), href: '/app' },
+        { label: tx('Stickers'), href: '/stickers' },
+        { label: tx('Sitemap'), href: '/sitemap' },
+        { label: tx('Open-Source Licences'), href: '/license' }
       ]
     },
     {
-      title: 'Account',
+      title: tx('Account'),
       links: [
-        { label: 'My Account', href: '/account' },
-        { label: 'Pay Bill', href: '/billing' },
-        { label: 'Order Status', href: '/order-history' },
-        { label: 'Manage Services', href: '/manage-data' }
+        { label: tx('My Account'), href: '/account' },
+        { label: tx('Pay Bill'), href: '/billing' },
+        { label: tx('Order Status'), href: '/order-history' },
+        { label: tx('Manage Services'), href: '/manage-data' }
       ]
     },
     {
-      title: 'Legal',
+      title: tx('Legal'),
       links: [
-        { label: 'Terms of Service', href: '/terms' },
-        { label: 'Privacy Policy', href: '/privacy' },
-        { label: 'Cookie Policy', href: '/cookies' }
+        { label: tx('Terms of Service'), href: '/terms' },
+        { label: tx('Privacy Policy'), href: '/privacy' },
+        { label: tx('Cookie Policy'), href: '/cookies' }
       ]
     }
   ];
@@ -73,16 +80,16 @@
     <div class="tb-footer-grid">
       {#each columns as col}
         <div>
-          <h4>{col.title}</h4>
+          <h2>{$t(col.title)}</h2>
           <ul>
             {#each col.links as link}
               <li>
                 <a
-                  href={link.href}
+                  href={$l(link.href)}
                   target={link.external ? '_blank' : undefined}
                   rel={link.external ? 'noopener noreferrer' : undefined}
                 >
-                  {link.label}
+                  {$t(link.label)}
                 </a>
               </li>
             {/each}
@@ -93,23 +100,25 @@
 
     <div class="tb-footer-blurb">
       <p>
-        Telebey provides next-generation mobile network services with nationwide 5G coverage. Experience fast, reliable
-        connectivity with flexible plans designed for your lifestyle. No hidden fees, no long-term contracts, just simple
-        and affordable mobile service.
+        {$t('Telebey sells mobile data on SIM cards and eSIMs, for at home and while you travel. No hidden fees, no long-term contracts, just simple and affordable mobile service.')}
       </p>
     </div>
 
+    {#if $page.data.company?.name}
+      <p class="tb-footer-seller">{$t('Telebey is sold by {seller}.', { seller: [$page.data.company.name, $page.data.company.address].filter(Boolean).join(', ') })}</p>
+    {/if}
     <div class="tb-footer-bottom">
       <div class="tb-footer-legal">
-        <span>&copy; {year} Arabic Diraco Inc | Arabic Diraco L.L.C S.O.C | Telebey OÜ</span>
-        <a href="/privacy">Privacy Policy</a>
-        <a href="/terms">Terms of Use</a>
-        <a href="/legal">Legal</a>
-        <a href="/license">License</a>
+        <span>{$t('© {year} Telebey & co Inc | Arabic Diraco L.L.C S.O.C | Telebey OÜ | Telebey Int LTD', { year })}</span>
+        <a href={$l('/privacy')}>{$t('Privacy Policy')}</a>
+        <a href={$l('/terms')}>{$t('Terms of Use')}</a>
+        <a href={$l('/legal')}>{$t('Legal')}</a>
+        <a href={$l('/sitemap')}>{$t('Sitemap')}</a>
+        <a href={$l('/license')}>{$t('License')}</a>
       </div>
 
       <div class="tb-footer-region">
-        <a href="/find-store">United States</a>
+        <a href={$l('/countries')}>{regionName($page.data.market?.country ?? 'AE', $lang).replace(/^the /, '')}</a>
       </div>
     </div>
   </div>
@@ -138,7 +147,7 @@
     margin-bottom: 3rem;
   }
 
-  .tb-footer-grid h4 {
+  .tb-footer-grid h2 {
     margin: 0 0 1rem;
     font-family: 'Outfit', var(--font-display);
     font-size: 1rem;
@@ -179,6 +188,12 @@
     max-width: 56rem;
     font-size: 0.875rem;
     line-height: 1.625;
+    color: rgba(255, 255, 255, 0.8);
+  }
+
+  .tb-footer-seller {
+    margin: 0 0 1rem;
+    font-size: 0.875rem;
     color: rgba(255, 255, 255, 0.8);
   }
 

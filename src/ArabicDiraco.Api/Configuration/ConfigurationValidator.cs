@@ -4,6 +4,9 @@ namespace ArabicDiraco.Api.Configuration;
 
 public static class ConfigurationValidator
 {
+    /// <summary>Parts of the keys written in this repository. Whoever knows the key can sign in as administrator.</summary>
+    private static readonly string[] PublicSecrets = ["SuperSecret", "Super_Secure_Secret", "DevSecret", "ReplaceWith", "MustBeRotated"];
+
     public static void ValidateProductionConfiguration(
         IConfiguration configuration,
         IHostEnvironment environment,
@@ -29,8 +32,7 @@ public static class ConfigurationValidator
         var jwtSecret = configuration["Jwt:Secret"];
         if (string.IsNullOrWhiteSpace(jwtSecret) ||
             jwtSecret.Length < 32 ||
-            jwtSecret.Contains("SuperSecret", StringComparison.OrdinalIgnoreCase) ||
-            jwtSecret.Contains("DevSecret", StringComparison.OrdinalIgnoreCase))
+            PublicSecrets.Any(known => jwtSecret.Contains(known, StringComparison.OrdinalIgnoreCase)))
         {
             errors.Add("Production requires a cryptographically secure JWT secret of at least 32 characters, not using default/placeholder keys.");
         }

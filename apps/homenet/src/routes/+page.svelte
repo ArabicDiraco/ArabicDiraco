@@ -3,8 +3,10 @@
   import { page } from '$app/stores';
   import { count, href, lang, t } from '$lib/i18n/stores';
   import CmsBlocks from '$lib/components/CmsBlocks.svelte';
+  import Seo from '$lib/components/Seo.svelte';
   import { formatPrice, placeName, type HomeNetProperty } from '$lib/types';
   import { localizeHref, normalizeSearch } from '$lib/i18n';
+  import { fits, HOME_ORDERS, inOrder, understood, type HomeOrder } from '$lib/search';
   import { reveal } from '$lib/actions/reveal';
   import Sticker from '$lib/components/Sticker.svelte';
   import PropertyCard from '$lib/components/PropertyCard.svelte';
@@ -163,19 +165,16 @@
     return out.slice(0, 7);
   })();
 
-  $: filtered = allProps.filter((p) => {
-    if (activeTab === 'buy' && p.purpose !== 'buy') return false;
-    if (activeTab === 'rent' && p.purpose !== 'rent') return false;
-    if (activeTab === 'villa' && p.category !== 'villa' && p.category !== 'house') return false;
-    if (activeTab === 'apartment' && p.category !== 'apartment') return false;
-    if (activeTab === 'office' && p.category !== 'office' && p.category !== 'plot') return false;
-    if (city !== 'all' && !p.cityNames?.includes(city)) return false;
-    if (minBeds > 0 && p.bedrooms < minBeds) return false;
-    if (minPrice > 0 && p.price < minPrice) return false;
-    if (maxPrice > 0 && p.price > maxPrice) return false;
-    if (needle && !p.searchText?.includes(needle)) return false;
-    return true;
-  });
+  $: wanted = understood({ tab: activeTab, query, beds: minBeds, min: minPrice, max: maxPrice });
+  $: filtered = allProps.filter((p) => (city === 'all' || p.cityNames?.includes(city)) && fits(wanted, p));
+
+  /** Homes on the page at a time. */
+  const STEP = 24;
+  let order: HomeOrder | '' = '';
+  let shown = STEP;
+  $: listed = order ? inOrder(filtered, order) : filtered;
+  // Another search starts at the top again.
+  $: if (wanted || city || order) shown = STEP;
 
   $: featured = filtered.filter((p) => p.featured).slice(0, 2);
 
@@ -236,13 +235,24 @@
   }
 </script>
 
-<svelte:head>
-  <title>{cmsPage?.seoTitle || data.site?.defaultSeoTitle || $t('HomeNet (homenet.ae) | Dubai Real Estate')}</title>
-  <meta
-    name="description"
-    content={cmsPage?.seoDescription || cmsPage?.summary || data.site?.defaultSeoDescription || $t('Browse verified Dubai villas, apartments, houses, and DIFC commercial spaces in AED on HomeNet.')}
-  />
-</svelte:head>
+<Seo
+  title={cmsPage?.seoTitle || data.site?.defaultSeoTitle || $t('HomeNet (homenet.ae) | Dubai Real Estate')}
+  description={cmsPage?.seoDescription ||
+    cmsPage?.summary ||
+    data.site?.defaultSeoDescription ||
+    $t('Villas, apartments, houses and offices for sale and for rent in Dubai, with prices in AED. HomeNet checks every home.')}
+  facts={{
+    '@type': 'WebSite',
+    name: 'HomeNet',
+    alternateName: 'هوم نت',
+    url: data.siteOrigin,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${data.siteOrigin}/${$lang}?q={search_term_string}`,
+      'query-input': 'required name=search_term_string'
+    }
+  }}
+/>
 
 <svelte:window on:click={() => (showSuggest = false)} />
 
@@ -257,10 +267,12 @@
         {:else}
           <img src={banner.src} alt={$t('HomeNet neighborhood residences')} class="hm-art" />
         {/if}
-        {#if title}<h1 class="hm-hero-title">{title}</h1>{/if}
+        {#if title}<h1 class="hm-hero-title">{title}</h1>{:else}<h1 class="hn-hidden">{$t('Homes for sale and for rent in Dubai')}</h1>{/if}
       </div>
     {:else if title}
       <h1 class="hm-hero-title hm-hero-title--plain">{title}</h1>
+    {:else}
+      <h1 class="hn-hidden">{$t('Homes for sale and for rent in Dubai')}</h1>
     {/if}
   </div>
 
@@ -420,7 +432,7 @@
             <p class="hm-help-lead">{$t('We guide you through every step of buying, leasing, or selling.')}</p>
           </div>
           <p class="hm-help-copy">
-            {$t('Looking for floor plans, golden visa eligibility, or a private viewing with a licensed HomeNet advisor?')}
+            {$t('Read how viewings, permits and the Golden Visa work, or send your question to our desk.')}
           </p>
           <a href={$href('/agents')} class="hm-help-link">{$t('Learn more ›')}</a>
         </aside>
@@ -435,16 +447,24 @@
         <h2>{$t('{properties} on HomeNet', { properties: $count('property', filtered.length) })}</h2>
         <span class="hm-sec-meta">{$t('Homes from HomeNet, its advisors and private sellers')}</span>
       </div>
-      {#if anyFilter}
-        <div class="hm-filter-actions">
+      <div class="hm-filter-actions">
+        {#if anyFilter}
           {#if data.member}
             <button type="button" class="ad-btn" disabled={searchSaved} on:click={saveSearch}>
               {$t(searchSaved ? 'Search saved' : 'Save this search')}
             </button>
           {/if}
           <button type="button" class="ad-btn ad-btn--outline" on:click={resetFilters}>{$t('Reset filters')}</button>
-        </div>
-      {/if}
+        {/if}
+        {#if filtered.length > 1}
+          <select class="ad-select hm-order" bind:value={order} aria-label={$t('Order of the homes')}>
+            <option value="">{$t('Featured first')}</option>
+            {#each Object.entries(HOME_ORDERS) as [key, label]}
+              <option value={key}>{$t(label)}</option>
+            {/each}
+          </select>
+        {/if}
+      </div>
     </div>
 
     {#if filtered.length === 0}
@@ -454,10 +474,13 @@
       </div>
     {:else}
       <div class="hm-grid">
-        {#each filtered as p (p.id)}
+        {#each listed.slice(0, shown) as p (p.id)}
           <PropertyCard property={p} saved={favs.has(p.id)} showCategory on:toggle={() => toggleFavorite(p.id)} />
         {/each}
       </div>
+      {#if listed.length > shown}
+        <button type="button" class="ad-btn ad-btn--outline hm-more" on:click={() => (shown += STEP)}>{$t('Show more homes')}</button>
+      {/if}
     {/if}
   </section>
     {:else if section === 'advisors'}
@@ -467,7 +490,7 @@
       <div class="hm-sec-head">
         <div>
           <h2>{$t('Verified HomeNet advisors')}</h2>
-          <span class="hm-sec-meta">{$t('Licensed real estate partners')}</span>
+          <span class="hm-sec-meta">{$t('HomeNet checked their licence')}</span>
         </div>
         <a href={$href('/agents')} class="hm-help-link">{$t('View all advisors ›')}</a>
       </div>
@@ -566,6 +589,17 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--ad-ink);
+  }
+
+  .hm-order {
+    width: auto;
+    padding-block: 0.6rem;
+    font-size: 0.86rem;
+  }
+
+  .hm-more {
+    display: flex;
+    margin: 1.75rem auto 0;
   }
 
   .hm-chips,

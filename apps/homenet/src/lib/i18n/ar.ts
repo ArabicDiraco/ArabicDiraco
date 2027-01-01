@@ -1,8 +1,25 @@
 /** Arabic interface texts, by their English wording. Listing, advisor and news content is in `$lib/server/contentAr`. */
 import { arAccount } from './ar/account';
+import { arPages } from './ar/pages';
 
 export const ar: Record<string, string> = {
+  'HomeNet is closed for a moment. Please come back soon.': 'هوم نت مغلق مؤقتًا. نرجو العودة قريبًا.',
+  'There is a new version of HomeNet. Please update the app.': 'يتوفر إصدار جديد من هوم نت. يرجى تحديث التطبيق.',
+  'This is not possible in the app at the moment.': 'هذا غير متاح في التطبيق حاليًا.',
   ...arAccount,
+  ...arPages,
+  'Privacy policy': 'سياسة الخصوصية',
+  'Terms of use': 'شروط الاستخدام',
+  'Last changed: {date}': 'آخر تعديل: {date}',
+  'Delete account': 'حذف الحساب',
+  'Your profile, photos, listings, messages, saved homes and requests are removed at once. This cannot be undone.':
+    'يُحذف فورًا ملفك وصورك وإعلاناتك ورسائلك والمنازل المحفوظة وطلباتك. لا يمكن التراجع عن ذلك.',
+  'Yes, delete my HomeNet account': 'نعم، احذف حسابي في هوم نت',
+  'Tick the box first.': 'ضع علامة في المربع أولًا.',
+  'This text has words that are not allowed on HomeNet.': 'يحتوي هذا النص على كلمات غير مسموح بها في هوم نت.',
+  'This could not be found. It may be removed already.': 'لم يتم العثور على ذلك. ربما أُزيل من قبل.',
+  'Your account is closed because it broke the rules of HomeNet. Write to desk@homenet.ae if this is not right.':
+    'أُغلق حسابك لمخالفته قواعد هوم نت. راسلنا على desk@homenet.ae إذا كان ذلك خطأ.',
   // Header and footer
   Advisors: 'المستشارون',
   Mortgage: 'التمويل العقاري',
@@ -54,15 +71,10 @@ export const ar: Record<string, string> = {
   'Show all Dubai results for "{q}"': 'عرض كل نتائج دبي لـ "{q}"',
   'Dubai Mortgage Calculator': 'حاسبة التمويل العقاري في دبي',
   'Calculate AED monthly payments & DLD fees': 'احسب الأقساط الشهرية بالدرهم ورسوم دائرة الأراضي',
-  'Advisor Help Center': 'مركز مساعدة المستشارين',
-  'FAQs, Golden Visa guides & RERA advisors': 'أسئلة شائعة وأدلة الإقامة الذهبية ومستشارون مرخّصون من ريرا',
   'Saved Wishlist': 'المفضلة',
   'Compare your saved Dubai properties': 'قارن بين عقاراتك المحفوظة في دبي',
-  'Dubai real estate news & AED rental yields': 'أخبار عقارات دبي وعوائد الإيجار بالدرهم',
   'About HomeNet': 'عن هوم نت',
   'Dubai real estate platform by Arabic Diraco': 'منصة عقارات دبي من درعكو العربية',
-  'Contact HomeNet Desk': 'تواصل مع مكتب هوم نت',
-  'Speak with our Dubai private advisory desk': 'تحدّث مع مكتب الاستشارات الخاصة في دبي',
 
   // Property terms
   villa: 'فيلا',
@@ -82,8 +94,6 @@ export const ar: Record<string, string> = {
 
   // Home
   'HomeNet (homenet.ae) | Dubai Real Estate': 'هوم نت (homenet.ae) | عقارات دبي',
-  'Browse verified Dubai villas, apartments, houses, and DIFC commercial spaces in AED on HomeNet.':
-    'تصفّح الفلل والشقق والمنازل والمساحات التجارية الموثّقة في دبي بأسعار بالدرهم على هوم نت.',
   'HomeNet neighborhood residences': 'منازل في حي من أحياء هوم نت',
   'Property search type': 'نوع البحث العقاري',
   All: 'الكل',
@@ -108,7 +118,6 @@ export const ar: Record<string, string> = {
   'Saved wishlist ({n})': 'المفضلة ({n})',
   'Compare your favorite Dubai homes side by side': 'قارن بين منازلك المفضلة في دبي جنبًا إلى جنب',
   'Dubai market insights': 'رؤى سوق دبي',
-  'Buyer guides & AED rental yield reports': 'أدلة المشترين وتقارير عوائد الإيجار بالدرهم',
   'Featured residences': 'عقارات مميّزة',
   'Hand-picked by HomeNet': 'اختارها لك فريق هوم نت',
   'Remove from wishlist': 'إزالة من المفضلة',
@@ -116,8 +125,6 @@ export const ar: Record<string, string> = {
   'asking price': 'السعر المطلوب',
   'Have a question?': 'لديك سؤال؟',
   'We guide you through every step of buying, leasing, or selling.': 'نرافقك في كل خطوة، شراءً أو إيجارًا أو بيعًا.',
-  'Looking for floor plans, golden visa eligibility, or a private viewing with a licensed HomeNet advisor?':
-    'هل تبحث عن مخططات الطوابق أو شروط الإقامة الذهبية أو معاينة خاصة مع مستشار مرخّص من هوم نت؟',
   'Learn more ›': 'اعرف المزيد ›',
   '{properties} on HomeNet': '{properties} على هوم نت',
   'Reset filters': 'إعادة ضبط التصفية',
@@ -125,7 +132,6 @@ export const ar: Record<string, string> = {
   'Try widening your price range, switching Buy/Rent, or clearing the search term.':
     'جرّب توسيع نطاق السعر أو التبديل بين الشراء والإيجار أو مسح كلمة البحث.',
   'Verified HomeNet advisors': 'مستشارو هوم نت المعتمدون',
-  'Licensed real estate partners': 'شركاء عقاريون مرخّصون',
   'View all advisors ›': 'عرض كل المستشارين ›',
 
   // Property page
@@ -166,10 +172,6 @@ export const ar: Record<string, string> = {
   'Show phone number': 'إظهار رقم الهاتف',
   'View advisor profile': 'عرض ملف المستشار',
   'Schedule a viewing': 'احجز معاينة',
-  'Contact the listing advisor directly for a private tour or brochure.':
-    'تواصل مباشرةً مع مستشار العقار لترتيب جولة خاصة أو طلب الكتيّب.',
-  'Your viewing request has been sent to the HomeNet desk. We will contact you shortly.':
-    'تم إرسال طلب المعاينة إلى مكتب هوم نت. سنتواصل معك قريبًا.',
   'Full name': 'الاسم الكامل',
   'Your name': 'اسمك',
   'Email address': 'البريد الإلكتروني',
@@ -186,16 +188,11 @@ export const ar: Record<string, string> = {
   'Property not found': 'العقار غير موجود',
   'Property not found.': 'العقار غير موجود.',
   'Please enter your name and a valid email address.': 'يرجى إدخال اسمك وبريد إلكتروني صحيح.',
-  'Unable to send viewing request right now.': 'تعذّر إرسال طلب المعاينة الآن.',
 
   // Mortgage
   'Dubai Mortgage Calculator (AED) | HomeNet (homenet.ae)': 'حاسبة التمويل العقاري في دبي (بالدرهم) | هوم نت (homenet.ae)',
-  'Calculate your Dubai monthly mortgage payment in AED, down payment, and DLD fees with HomeNet Dubai mortgage specialists.':
-    'احسب قسط التمويل الشهري بالدرهم والدفعة الأولى ورسوم دائرة الأراضي مع متخصصي التمويل في هوم نت دبي.',
   'HomeNet Dubai · AED Mortgage Calculator': 'هوم نت دبي · حاسبة التمويل بالدرهم',
   'Calculate your Dubai mortgage': 'احسب تمويلك العقاري في دبي',
-  'Estimate your monthly AED repayments, UAE down payment, and Dubai Land Department (DLD) transfer fees, and request pre-approval from our Dubai desk.':
-    'قدّر أقساطك الشهرية بالدرهم والدفعة الأولى في الإمارات ورسوم نقل الملكية لدى دائرة الأراضي والأملاك في دبي، واطلب موافقة مبدئية من مكتبنا في دبي.',
   'Dubai loan details': 'تفاصيل التمويل',
   'AED only · Dubai': 'بالدرهم فقط · دبي',
   'Buyer profile (UAE Central Bank LTV)': 'فئة المشتري (نسبة التمويل وفق المصرف المركزي)',
@@ -216,83 +213,23 @@ export const ar: Record<string, string> = {
   'Total interest ({years})': 'إجمالي الفائدة ({years})',
   'Est. DLD & trustee fees (4% + AED 4.2k)': 'رسوم دائرة الأراضي وأمين التسجيل التقديرية (4% + 4,200 درهم)',
   'Recommended monthly income': 'الدخل الشهري الموصى به',
-  'Dubai Mortgage Desk': 'مكتب التمويل العقاري في دبي',
-  'Get mortgage pre-approval': 'احصل على موافقة مبدئية',
-  'Request a tailored UAE bank rate quote and pre-approval call from our Dubai desk.':
-    'اطلب عرض سعر مخصّصًا من بنوك الإمارات ومكالمة للموافقة المبدئية من مكتبنا في دبي.',
-  'Your Dubai mortgage pre-approval request has been submitted. A HomeNet specialist will contact you shortly.':
-    'تم إرسال طلب الموافقة المبدئية على التمويل. سيتواصل معك أحد متخصصي هوم نت قريبًا.',
   'Your full name': 'اسمك الكامل',
   'UAE / Mobile phone': 'رقم الهاتف المتحرك',
   'Notes (optional)': 'ملاحظات (اختياري)',
   'Preferred Dubai district, fixed vs. variable rate…': 'الحي المفضّل في دبي، فائدة ثابتة أو متغيّرة…',
-  'Request pre-approval': 'اطلب موافقة مبدئية',
   'Dubai properties within your budget': 'عقارات في دبي ضمن ميزانيتك',
   'Active Dubai listings for sale up to {price}': 'عقارات متاحة للبيع في دبي حتى {price}',
   'Browse all Dubai homes ›': 'تصفّح كل منازل دبي ›',
-  'Please enter your full name and a valid email address.': 'يرجى إدخال اسمك الكامل وبريد إلكتروني صحيح.',
 
   // Advisors help center
-  'Advisor Help Center | HomeNet (homenet.ae)': 'مركز مساعدة المستشارين | هوم نت (homenet.ae)',
-  'HomeNet Dubai Advisor Help Center: guides for buyers, tenants, owners, and RERA-licensed real estate advisors in Dubai.':
-    'مركز مساعدة هوم نت دبي: أدلة للمشترين والمستأجرين والملّاك والمستشارين العقاريين المرخّصين من ريرا في دبي.',
-  'HomeNet Advisor Help Center · homenet.ae': 'مركز مساعدة هوم نت · homenet.ae',
-  'How can our advisors help you today?': 'كيف يمكن لمستشارينا مساعدتك اليوم؟',
-  'Find answers on buying, leasing, property verification, and advisor onboarding, or connect directly with a licensed HomeNet specialist.':
-    'اعثر على إجابات حول الشراء والإيجار وتوثيق العقارات وانضمام المستشارين، أو تواصل مباشرةً مع متخصص مرخّص من هوم نت.',
-  'Search help articles, Golden Visa, listing rules, or advisor names…':
-    'ابحث في المساعدة أو الإقامة الذهبية أو شروط الإعلان أو أسماء المستشارين…',
-  'Search Advisor Help Center': 'ابحث في مركز المساعدة',
   Clear: 'مسح',
   'Browse by topic': 'تصفّح حسب الموضوع',
   'Show all topics': 'عرض كل المواضيع',
-  'Buying & Acquisitions': 'الشراء والاستحواذ',
-  'Private tours, title deed verification, escrow steps, and making an offer.':
-    'جولات خاصة والتحقق من سند الملكية وخطوات حساب الضمان وتقديم العروض.',
-  'Leasing & Relocation': 'الإيجار والانتقال',
-  'Ejari registration, corporate leases, deposits, and move-in checklists.':
-    'تسجيل إيجاري وعقود الشركات والتأمين وقوائم الانتقال إلى المنزل.',
-  'Listing & Advisor Onboarding': 'الإعلانات وانضمام المستشارين',
-  'How verified owners and brokers publish and manage properties on HomeNet.':
-    'كيف ينشر الملّاك والوسطاء المعتمدون عقاراتهم ويديرونها على هوم نت.',
-  'UAE Golden Visa & Legal': 'الإقامة الذهبية والشؤون القانونية',
-  'Property value thresholds, freehold zones, and cross-border ownership rules.':
-    'الحد الأدنى لقيمة العقار ومناطق التملّك الحر وقواعد تملّك الأجانب.',
-  'Commercial & DIFC Floors': 'العقارات التجارية وطوابق مركز دبي المالي',
-  'Grade-A offices, shell-and-core fit-outs, and regional headquarters leasing.':
-    'مكاتب من الفئة الأولى وتجهيز المساحات وتأجير المقرات الإقليمية.',
-  'Private Advisory Desk': 'مكتب الاستشارات الخاصة',
-  'Off-market portfolios, family office mandates, and direct advisor verification.':
-    'عقارات غير معلنة وتفويضات المكاتب العائلية والتحقق المباشر من المستشارين.',
-  'How do I book a private viewing with a HomeNet advisor?': 'كيف أحجز معاينة خاصة مع مستشار من هوم نت؟',
-  'Open any property listing on HomeNet and complete the "Schedule a viewing" form on the right side of the page, or contact the listing advisor directly via their profile. Your inquiry is routed immediately to the verified advisor and tracked in HomeNet.':
-    'افتح أي عقار على هوم نت واملأ نموذج "احجز معاينة" في الجانب الأيسر من الصفحة، أو تواصل مباشرةً مع مستشار العقار من خلال ملفه. يصل طلبك فورًا إلى المستشار المعتمد وتتم متابعته في هوم نت.',
-  'Who can list a property on HomeNet (homenet.ae)?': 'من يمكنه الإعلان عن عقار على هوم نت (homenet.ae)؟',
-  'Signed-in Arabic Diraco members, verified property owners, and licensed real estate advisors can submit listings. Sign in to unlock the List button, submit property details and photography, and our desk reviews listings for accuracy.':
-    'يمكن لأعضاء درعكو العربية المسجّلين وملّاك العقارات المعتمدين والمستشارين العقاريين المرخّصين إضافة الإعلانات. سجّل الدخول ليظهر زر "أضف عقارك"، ثم أرسل تفاصيل العقار وصوره، ويراجع مكتبنا الإعلانات للتأكد من دقتها.',
-  'How do advisors get verified on HomeNet Dubai?': 'كيف يتم اعتماد المستشارين على هوم نت دبي؟',
-  'Advisors submit their Dubai RERA / DLD brokerage licence to our Dubai Desk at desk@homenet.ae. Once approved in Admin, your profile receives the Verified badge and direct lead routing across Dubai.':
-    'يرسل المستشارون رخصة الوساطة الصادرة عن ريرا / دائرة الأراضي والأملاك في دبي إلى مكتبنا عبر desk@homenet.ae. بعد الموافقة، يحصل ملفك على شارة "معتمد" وتصلك طلبات العملاء في دبي مباشرةً.',
-  'Which Dubai properties qualify for the UAE 10-Year Golden Visa?': 'ما عقارات دبي المؤهلة للإقامة الذهبية لمدة 10 سنوات؟',
-  'Freehold residential properties in Dubai valued at AED 2,000,000 or above generally qualify, including mortgaged properties with a UAE bank NOC. Speak with a HomeNet Dubai advisor for current Dubai Land Department steps.':
-    'تتأهل عمومًا العقارات السكنية بنظام التملّك الحر في دبي التي تبلغ قيمتها 2,000,000 درهم أو أكثر، بما فيها العقارات المموّلة بشرط شهادة عدم ممانعة من بنك إماراتي. تحدّث مع مستشار من هوم نت دبي لمعرفة الخطوات الحالية لدى دائرة الأراضي والأملاك.',
-  'What documents are required for long-term leasing in Dubai?': 'ما المستندات المطلوبة للإيجار طويل الأمد في دبي؟',
-  'Tenants typically provide passport, Emirates ID, residency visa copy, and agreed AED cheque or transfer schedule. HomeNet Dubai advisors handle tenancy contracts and Ejari registration.':
-    'يقدّم المستأجر عادةً جواز السفر والهوية الإماراتية ونسخة من تأشيرة الإقامة وجدول الشيكات أو التحويلات المتفق عليه بالدرهم. يتولى مستشارو هوم نت دبي عقود الإيجار والتسجيل في إيجاري.',
-  'Can HomeNet source off-market Dubai villas or DIFC commercial floors?':
-    'هل يمكن لهوم نت توفير فلل غير معلنة في دبي أو طوابق تجارية في مركز دبي المالي؟',
-  'Yes. Contact our Dubai Private Desk directly with your preferred Dubai district, asset type, and AED budget. Our RERA-licensed advisors share curated off-market Dubai mandates privately.':
-    'نعم. تواصل مباشرةً مع مكتبنا الخاص في دبي وحدّد الحي المفضّل ونوع العقار والميزانية بالدرهم. يشاركك مستشارونا المرخّصون من ريرا عروضًا مختارة غير معلنة بشكل خاص.',
   'Frequently asked questions': 'الأسئلة الشائعة',
   'No help articles matched "{q}". Try a different keyword or reach out directly to our desk below.':
     'لا توجد نتائج مساعدة لـ "{q}". جرّب كلمة أخرى أو تواصل مع مكتبنا أدناه.',
   'Speak with a verified Dubai advisor': 'تحدّث مع مستشار معتمد في دبي',
   Verified: 'معتمد',
-  'Direct Support · Advisor Desk': 'دعم مباشر · مكتب المستشارين',
-  'Need personal assistance or brokerage onboarding?': 'هل تحتاج إلى مساعدة شخصية أو ترغب في الانضمام كوسيط؟',
-  'Our real estate desk responds within one business day for private viewings, corporate leases, and advisor verification.':
-    'يرد مكتبنا العقاري خلال يوم عمل واحد على طلبات المعاينة الخاصة وعقود الشركات واعتماد المستشارين.',
-  'Contact Advisor Desk': 'تواصل مع مكتب المستشارين',
 
   // Advisor profile
   '{name} | HomeNet Advisor (homenet.ae)': '{name} | مستشار هوم نت (homenet.ae)',
@@ -307,8 +244,6 @@ export const ar: Record<string, string> = {
   '← Back to HomeNet': '→ العودة إلى هوم نت',
   'HomeNet Research · homenet.ae': 'أبحاث هوم نت · homenet.ae',
   'Real estate news & insights': 'أخبار العقارات ورؤى السوق',
-  'Market guides, Gulf prime residential reports, and commercial leasing briefs published by HomeNet advisors.':
-    'أدلة السوق وتقارير العقارات السكنية الفاخرة في الخليج وملخصات التأجير التجاري من مستشاري هوم نت.',
 
   // Wishlist
   'Saved Properties | HomeNet (homenet.ae)': 'العقارات المحفوظة | هوم نت (homenet.ae)',
@@ -342,7 +277,6 @@ export const ar: Record<string, string> = {
   'Amenities (comma-separated)': 'المرافق (مفصولة بفواصل)',
   'Private Pool, Sea View, Smart Home, Concierge': 'مسبح خاص، إطلالة بحرية، منزل ذكي، كونسيرج',
   'Describe architecture, finishes, views, and neighborhood…': 'صف التصميم والتشطيبات والإطلالات والحي…',
-  'Publish listing': 'نشر الإعلان',
   Cancel: 'إلغاء',
 
   // CMS pages
@@ -355,7 +289,6 @@ export const ar: Record<string, string> = {
   // Market figures and examples
   Market: 'السوق',
   Example: 'مثال',
-  Location: 'الموقع',
   Studio: 'استوديو',
   Area: 'المنطقة',
   Index: 'المؤشر',

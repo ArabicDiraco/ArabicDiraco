@@ -1,7 +1,16 @@
 import { MEMBER_STYLE, parseHomeStyle, type HomeStyle } from '$lib/homeStyle';
 import { ART } from './artwork';
 import { currentSettings } from './settingsStore';
-import { dbClient, ensureHomeNetSchema, listLeads, listProperties, makeId, type HomeNetLead } from './homenetStore';
+import { BAD_WORDS, hasBadWords } from './badWords';
+import {
+  createLead,
+  dbClient,
+  ensureHomeNetSchema,
+  getPropertyFor,
+  listProperties,
+  makeId
+} from './homenetStore';
+import { deletePhotos } from './uploads';
 
 /**
  * Member accounts: profiles, chat, blocking and home page styles.
@@ -26,6 +35,8 @@ export interface Profile {
   createdAt: string;
   /** Advisor page of this member: null when not an agent, `verified` once Admin approved it. */
   agent: { id: string; verified: boolean } | null;
+  /** Closed by Admin. */
+  banned: boolean;
 }
 
 export type PublicProfile = Pick<Profile, 'id' | 'kind' | 'displayName' | 'bio' | 'phone' | 'avatarUrl' | 'createdAt'> & {
@@ -72,7 +83,8 @@ function rowToProfile(row: Row): Profile {
     licenceNo: String(row.licence_no || ''),
     homeStyle: parseHomeStyle(parseJson(row.home_json), memberStyle()),
     createdAt: String(row.created_at),
-    agent: row.agent_id ? { id: String(row.agent_id), verified: Boolean(row.agent_verified) } : null
+    agent: row.agent_id ? { id: String(row.agent_id), verified: Boolean(row.agent_verified) } : null,
+    banned: Boolean(row.banned)
   };
 }
 
@@ -149,14 +161,87 @@ export async function saveHomeStyle(profileId: string, style: HomeStyle | null):
   await rows('UPDATE homenet_profiles SET home_json = ? WHERE id = ?', [JSON.stringify(style ?? {}), profileId]);
 }
 
-/** Viewing requests for the listings this member placed. */
-export async function listOwnLeads(profileId: string): Promise<HomeNetLead[]> {
-  const [own, leads] = await Promise.all([
-    listProperties({ ownerId: profileId, includeAllStatuses: true }),
-    listLeads()
-  ]);
-  const ids = new Set(own.map((p) => p.id));
-  return leads.filter((l) => l.propertyId && ids.has(l.propertyId));
+// ---------- Leaving, reports and closed accounts ----------
+
+/** Removes a member with everything they placed or wrote. The AUTHENTIC account itself is not HomeNet's to remove. */
+export async function deleteAccount(user: App.SessionUser, profile: Profile): Promise<void> {
+  const own = await listProperties({ ownerId: profile.id, includeAllStatuses: true });
+  const homes = 'SELECT id FROM homenet_properties WHERE owner_id = ?1';
+  const chats = 'SELECT id FROM homenet_conversations WHERE buyer_id = ?1 OR seller_id = ?1';
+  const me = [profile.id];
+  // All or nothing: a half removed member could not try again.
+  await dbClient().batch(
+    [
+      { sql: `DELETE FROM homenet_favorites WHERE property_id IN (${homes})`, args: me },
+      { sql: `DELETE FROM homenet_leads WHERE property_id IN (${homes})`, args: me },
+      { sql: 'DELETE FROM homenet_properties WHERE owner_id = ?1', args: me },
+      { sql: `DELETE FROM homenet_messages WHERE conversation_id IN (${chats})`, args: me },
+      { sql: 'DELETE FROM homenet_conversations WHERE buyer_id = ?1 OR seller_id = ?1', args: me },
+      { sql: 'DELETE FROM homenet_blocks WHERE blocker_id = ?1 OR blocked_id = ?1', args: me },
+      { sql: 'UPDATE homenet_properties SET agent_id = NULL WHERE agent_id IN (SELECT id FROM homenet_agents WHERE profile_id = ?1)', args: me },
+      { sql: 'DELETE FROM homenet_agents WHERE profile_id = ?1', args: me },
+      { sql: 'DELETE FROM homenet_favorites WHERE user_id = ?1', args: [user.id] },
+      { sql: 'DELETE FROM homenet_saved_searches WHERE user_id = ?1', args: [user.id] },
+      { sql: 'DELETE FROM homenet_leads WHERE lower(email) = ?1 AND reported_id IS NULL', args: [user.email.toLowerCase()] },
+      { sql: 'DELETE FROM homenet_profiles WHERE id = ?1', args: me }
+    ],
+    'write'
+  );
+  await deletePhotos([profile.avatarUrl, ...own.flatMap((p) => p.images)]);
+}
+
+/** Closes the account of a member and takes their homes offline. Once it is open again, HomeNet checks each home anew. */
+export async function setBanned(id: string, banned: boolean): Promise<boolean> {
+  if (!(await getPublicProfile(id))) return false;
+  await rows('UPDATE homenet_profiles SET banned = ? WHERE id = ?', [banned ? 1 : 0, id]);
+  if (banned) {
+    await rows("UPDATE homenet_properties SET status = 'pending' WHERE owner_id = ? AND status = 'active'", [id]);
+    await rows("UPDATE homenet_properties SET review = 'waiting' WHERE owner_id = ? AND review = 'approved'", [id]);
+    await rows('UPDATE homenet_agents SET verified = 0 WHERE profile_id = ?', [id]);
+  }
+  return true;
+}
+
+/** Puts a report in front of Admin. False when what it is about does not exist, or is not theirs to see. */
+export async function sendReport(
+  me: Profile | null,
+  email: string,
+  report: { about: string; id: string; reason: string; note: string }
+): Promise<boolean> {
+  let title = '';
+  let member: string | null = null;
+  let proof = '';
+  if (report.about === 'home') {
+    const home = await getPropertyFor(report.id, me?.id);
+    if (!home) return false;
+    title = `home "${home.title}"`;
+    member = home.ownerId ?? null;
+    proof = `/properties/${home.slug}`;
+  } else if (report.about === 'member') {
+    const person = await getPublicProfile(report.id);
+    if (!person) return false;
+    title = `member "${person.displayName}"`;
+    member = person.id;
+    proof = `/sellers/${person.id}`;
+  } else if (report.about === 'chat' && me) {
+    const chat = await openConversation(me.id, report.id);
+    if (!chat) return false;
+    title = `chat with "${chat.conversation.other.displayName}"`;
+    member = chat.conversation.other.id;
+    proof = chat.messages
+      .slice(-10)
+      .map((m) => `${m.mine ? 'Reporter' : 'Reported'}: ${m.body.slice(0, 300)}`)
+      .join('\n');
+  } else return false;
+  // Without a property id: the owner of a home sees the requests for it, and must not see who reported them.
+  await createLead({
+    propertyTitle: `Report: ${title}`,
+    name: me?.displayName ?? 'Visitor',
+    email,
+    message: [report.reason, report.note, proof].filter(Boolean).join('\n'),
+    reportedId: member
+  });
+  return true;
 }
 
 // ---------- Blocking ----------
@@ -209,7 +294,7 @@ const NEW_CHATS_PER_DAY = 20;
 
 export type SendResult =
   | { ok: true; conversationId: string }
-  | { ok: false; reason: 'empty' | 'too_long' | 'blocked' | 'too_fast' | 'not_found' };
+  | { ok: false; reason: 'empty' | 'too_long' | 'blocked' | 'too_fast' | 'not_found' | 'words' };
 
 export interface ConversationSummary {
   id: string;
@@ -315,6 +400,7 @@ async function addMessage(me: string, conversationId: string, body: string): Pro
 async function checkMessage(me: string, other: string, body: string): Promise<SendResult | null> {
   if (!body) return { ok: false, reason: 'empty' };
   if (body.length > MESSAGE_MAX) return { ok: false, reason: 'too_long' };
+  if (hasBadWords(body)) return { ok: false, reason: 'words' };
   if (await isBlockedEitherWay(me, other)) return { ok: false, reason: 'blocked' };
   const since = new Date(Date.now() - 60_000).toISOString();
   const recent = await rows('SELECT COUNT(*) AS n FROM homenet_messages WHERE sender_id = ? AND created_at > ?', [me, since]);
@@ -331,20 +417,24 @@ export async function sendMessage(me: string, conversationId: string, text: stri
   return { ok: true, conversationId };
 }
 
-/** First message about a listing; continues the existing conversation when there is one. */
+/** First message about a listing; continues the existing conversation of these two when there is one. */
 export async function startConversation(
   me: string,
   property: { id: string; title: string },
-  sellerId: string,
+  other: string,
   text: string
 ): Promise<SendResult> {
-  if (me === sellerId) return { ok: false, reason: 'not_found' };
+  if (me === other) return { ok: false, reason: 'not_found' };
   const body = text.trim();
-  const problem = await checkMessage(me, sellerId, body);
+  const problem = await checkMessage(me, other, body);
   if (problem) return problem;
 
   const find = () =>
-    rows('SELECT id FROM homenet_conversations WHERE property_id = ? AND buyer_id = ? AND seller_id = ?', [property.id, me, sellerId]);
+    rows(
+      `SELECT id FROM homenet_conversations
+       WHERE property_id = ?1 AND ((buyer_id = ?2 AND seller_id = ?3) OR (buyer_id = ?3 AND seller_id = ?2))`,
+      [property.id, me, other]
+    );
   let conversationId = (await find())[0]?.id;
   if (!conversationId) {
     const since = new Date(Date.now() - 86_400_000).toISOString();
@@ -357,7 +447,7 @@ export async function startConversation(
     await rows(
       `INSERT OR IGNORE INTO homenet_conversations (id, property_id, property_title, buyer_id, seller_id, last_message_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [makeId('cnv'), property.id, property.title, me, sellerId, new Date().toISOString()]
+      [makeId('cnv'), property.id, property.title, me, other, new Date().toISOString()]
     );
     conversationId = (await find())[0].id;
   }
@@ -372,6 +462,7 @@ export function sendProblem(reason: Exclude<SendResult, { ok: true }>['reason'])
     too_long: 'This message is too long.',
     blocked: 'You cannot send messages in this conversation.',
     too_fast: 'You are sending messages too quickly. Please wait a moment.',
-    not_found: 'This conversation does not exist.'
+    not_found: 'This conversation does not exist.',
+    words: BAD_WORDS
   }[reason];
 }

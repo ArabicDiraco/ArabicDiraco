@@ -1,0 +1,17 @@
+{
+  "name": "@arabicdiraco/telebey-social",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telebey Oü official multi-platform social chatbot with signature verification, queue, locked storage, multilingual replies, and Slack approval workflow.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:dms": "node scripts/test-dms.mjs",
+    "backup": "node scripts/backup.mjs"
+  }
+}

@@ -1,27 +1,34 @@
 import type { RequestHandler } from './$types';
-import { getProperties, publicSiteUrl } from '$lib/server/homenetApi';
 import { LANGS } from '$lib/i18n';
+import { listAgents, listNews, listProperties } from '$lib/server/homenetStore';
+import { publicSiteUrl } from '$lib/server/siteUrl';
 
-export const GET: RequestHandler = async ({ fetch, url }) => {
+const PAGES = ['', '/agents', '/market', '/mortgage', '/news', '/submit', '/about', '/contact', '/privacy', '/terms'];
+
+export const GET: RequestHandler = async ({ url }) => {
   const origin = publicSiteUrl(url.origin);
-  const properties = await getProperties(fetch, { status: 'active' });
+  const [homes, agents, news] = await Promise.all([listProperties(), listAgents(), listNews()]);
+  const real = <T extends { example?: boolean }>(items: T[]) => items.filter((item) => !item.example);
+  const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : '');
 
-  const paths = [
-    '',
-    '/agents',
-    '/market',
-    '/mortgage',
-    '/news',
-    '/submit',
-    ...properties.filter((p) => !p.example).map((p) => `/properties/${p.slug}`)
+  const pages: { path: string; changed?: string }[] = [
+    ...PAGES.map((path) => ({ path })),
+    ...real(homes).map((p) => ({ path: `/properties/${p.slug}`, changed: day(p.updatedAt) })),
+    ...real(agents).map((a) => ({ path: `/agents/${a.id}` })),
+    ...real(news).map((n) => ({ path: `/news/${n.slug}`, changed: day(n.publishedAt) }))
   ];
   const alternates = (path: string) =>
     LANGS.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${origin}/${l}${path}"/>`).join('');
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${paths
-  .flatMap((path) => LANGS.map((l) => `  <url><loc>${origin}/${l}${path}</loc>${alternates(path)}</url>`))
+${pages
+  .flatMap(({ path, changed }) =>
+    LANGS.map(
+      (l) =>
+        `  <url><loc>${origin}/${l}${path}</loc>${changed ? `<lastmod>${changed}</lastmod>` : ''}${alternates(path)}</url>`
+    )
+  )
   .join('\n')}
 </urlset>
 `;

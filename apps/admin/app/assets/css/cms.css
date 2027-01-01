@@ -120,6 +120,9 @@
 .cms-switch input:focus-visible + span { box-shadow: 0 0 0 3px var(--accent-focus); }
 .cms-switch input:disabled + span { opacity: 0.5; cursor: not-allowed; }
 
+/* only for people who listen to the page */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* a back link above a detail page's title, and headed sections below it */
 .cms-back { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.875rem; color: var(--muted-foreground); text-decoration: none; margin-bottom: 0.5rem; align-self: flex-start; }
 .cms-back:hover { color: var(--foreground); }
@@ -141,6 +144,16 @@
   .cms-chips[role='radiogroup'] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.125rem; }
   .cms-chips[role='radiogroup']::-webkit-scrollbar { display: none; }
   .cms-chips[role='radiogroup'] > .cms-chip { flex-shrink: 0; }
+  /* tables of customers and the like: every line is a card, and each value says what it is */
+  .cms-cards thead { display: none; }
+  .cms-cards, .cms-cards tbody, .cms-cards tr { display: block; }
+  .cms-cards tr { padding: 0.75rem 0; border-top: 1px solid var(--border); }
+  .cms-cards tr:hover td { background: none; }
+  .cms-cards td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; max-width: none; padding: 0.25rem 0; border: 0; }
+  .cms-cards td::before { content: attr(data-label); color: var(--muted-foreground); font-size: 0.8125rem; }
+  .cms-cards td:first-child, .cms-cards td:not([data-label]) { display: block; }
+  .cms-cards td:first-child::before { content: none; }
+  .cms-cards td:not([data-label]):empty { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cms-switch span, .cms-switch span::after, .cms-tile { transition: none; }

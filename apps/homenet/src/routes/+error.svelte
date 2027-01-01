@@ -5,6 +5,7 @@
   import { href, t } from '$lib/i18n/stores';
   import type { StickerName } from '$lib/stickers';
   import Sticker from '$lib/components/Sticker.svelte';
+  import Seo from '$lib/components/Seo.svelte';
 
   interface Text {
     sticker: StickerName;
@@ -77,10 +78,7 @@
   $: next = encodeURIComponent(stripLang($page.url.pathname) + $page.url.search);
 </script>
 
-<svelte:head>
-  <title>{title} | HomeNet</title>
-  <meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title="{title} | {$t('HomeNet')}" hidden />
 
 <section class="er">
   <div class="hn-container er-in">

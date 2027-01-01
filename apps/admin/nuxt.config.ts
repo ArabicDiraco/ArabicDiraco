@@ -5,10 +5,11 @@ export default defineNuxtConfig({
 
   ssr: true,
 
-  css: ['~/assets/css/main.css', '~/assets/css/sites.css', '~/assets/css/cms.css', '~/assets/css/brokerage.css'],
+  css: ['@fontsource-variable/inter/index.css', '~/assets/css/main.css', '~/assets/css/sites.css', '~/assets/css/cms.css', '~/assets/css/brokerage.css'],
 
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
       title: 'CMS',
       titleTemplate: 'Arabic Diraco Admin | %s',
       meta: [
@@ -22,9 +23,6 @@ export default defineNuxtConfig({
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png?v=2' },
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico?v=2' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=2' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap' },
       ],
     },
   },

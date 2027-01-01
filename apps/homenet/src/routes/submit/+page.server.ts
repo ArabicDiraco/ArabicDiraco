@@ -1,13 +1,13 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { localizeHref, translate } from '$lib/i18n';
-import { createProperty, listAgents } from '$lib/server/homenetStore';
-import { parseListingForm } from '$lib/server/listingForm';
+import { createProperty } from '$lib/server/homenetStore';
+import { choosableAgents, parseListingForm } from '$lib/server/listingForm';
 import { localizeAgent } from '$lib/server/localize';
 import { optionalProfile, requireProfile } from '$lib/server/session';
 
 export const load: PageServerLoad = async ({ locals }) => {
-  const [profile, agents] = await Promise.all([optionalProfile(locals), listAgents()]);
+  const [profile, agents] = await Promise.all([optionalProfile(locals), choosableAgents()]);
   return { profile, agents: profile ? agents.map((a) => localizeAgent(a, locals.lang)) : [] };
 };
 

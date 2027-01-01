@@ -1,8 +1,14 @@
 import type { PageServerLoad } from './$types';
-import { listMessages } from '$lib/server/telebeySiteStore';
+import { listCommunityPosts, listMessages } from '$lib/server/telebeySiteStore';
 
 export const load: PageServerLoad = async ({ locals }) => {
-  if (!locals.user) return { messages: [] };
-  const messages = await listMessages({ userId: locals.user.id, email: locals.user.email });
-  return { messages };
+  const [{ posts, topics }, messages] = await Promise.all([
+    listCommunityPosts(locals.user?.id ?? null),
+    locals.user ? listMessages(locals.user.id) : Promise.resolve([])
+  ]);
+  return {
+    messages,
+    posts: posts.slice(0, 12),
+    topics
+  };
 };

@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { checkAdmin } from '$lib/server/adminAccess';
 import { deleteCommunityPost } from '$lib/server/telebeySiteStore';
+import { sorry } from '$lib/server/sorry';
 
 export const DELETE: RequestHandler = async ({ params, request, locals }) => {
-  const isAdmin = (await checkAdmin(request.headers.get('authorization'))) === 200;
+  const isAdmin = !!locals.admin;
   if (!isAdmin && !locals.user) {
     return json({ error: 'Sign in first.' }, { status: 401 });
   }
@@ -13,6 +13,6 @@ export const DELETE: RequestHandler = async ({ params, request, locals }) => {
     if (!ok) return json({ error: 'Post not found.' }, { status: 404 });
     return json({ deleted: true });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Forbidden.' }, { status: 403 });
+    return sorry(err, 'Forbidden.', 403);
   }
 };

@@ -1,8 +1,14 @@
-import { createClient, type Client, type Row } from '@libsql/client';
+import type { Client, Row } from '@libsql/client';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
 import { PLANS } from '$lib/data/telebey';
+import { acting, actingAdmin } from './acting';
+import { openDb } from './db';
+import { cached, invalidateCache } from './fastCache';
+import { BUSINESS_TABLES, HOMENET_TABLES } from './moreTables';
+import type { Owned } from './ownEmail';
+import { note } from './securityLog';
+import { activeSupplier, loadSuppliers, SUPPLIER_TABLES } from './supplier/settings';
+import { seal, unseal } from './vault';
 
 export interface ApiPlan {
   id: string;
@@ -17,9 +23,24 @@ export interface ApiPlan {
   popular: boolean;
   isActive: boolean;
   sortOrder: number;
+  /** A top-up adds data or days to a line that already runs. HomeNet is internet at one address, see homenet.ts. */
+  kind: 'plan' | 'topup' | 'homenet';
+  coverage: 'local' | 'regional' | 'global';
+  /** Where it works. Empty means every country on the list. */
+  countries: string[];
+  /** What the first supplier calls this package, when somebody picked one. */
+  supplierCode: string;
+  /** The same for each supplier. Without one the server picks the package itself, and `-` means not there. See supplier/packages.ts. */
+  supplierCodes: Record<string, string>;
+  /** What it costs at suppliers that don't say so themselves, in cents. */
+  supplierCosts: Record<string, number>;
+  /** The network profile with its speed. Only for HomeNet. */
+  profileId: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export type SimType = 'physical' | 'esim';
 
 export interface ApiSim {
   id: string;
@@ -29,12 +50,33 @@ export interface ApiSim {
   iccid: string;
   imsi: string;
   msisdn: string;
-  status: 'active' | 'blocked' | 'pending';
+  status: 'stock' | 'assigned' | 'pending' | 'active' | 'blocked'; // see simFlow.ts
   dataUsedMb: number;
   planId: string | null;
   planName: string | null;
   planDataLimitMb: number | null;
   apn: string;
+  simType: SimType;
+  activationCode: string; // eSIM only, LPA:1$…
+  orderId: string | null;
+  activatedAt: string | null;
+  expiresAt: string | null;
+  /** The customer's own name for it. */
+  nickname: string;
+  /** Taken off the account page by the customer. */
+  hidden: boolean;
+  /** When dataUsedMb was last measured or entered, and by whom. */
+  usageAt: string | null;
+  usageSource: '' | 'admin' | 'supplier';
+  readingMb: number | null;
+  /** Off at a supplier that bills by use, because the plan is over. That isn't blocked: it goes on after a renewal. */
+  stoppedAt: string | null;
+  /** Who we bought it from. Customers don't get to see this. */
+  supplier: string;
+  country: string;
+  network: string;
+  /** The company that pays for it. The person above is who uses it, or nobody yet. */
+  businessId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -45,8 +87,8 @@ export interface Open5gsSubscriber {
   subscriberStatus: number; // 0 = Service Granted, 1 = Operator Determined Barring
   operatorDeterminedBarring: number;
   networkAccessMode: number;
-  k: string;
-  opc: string;
+  /** K and OPc are in the database, locked. They only come out with `simKeys`. */
+  hasKeys: boolean;
   amf: string;
   ambrDlValue: number;
   ambrDlUnit: number; // 1=Kbps, 2=Mbps, 3=Gbps
@@ -86,6 +128,20 @@ export interface ApiOrderItem {
   unitPrice: number;
   quantity: number;
   image?: string;
+  simType?: SimType; // set when this line comes with a SIM
+  renewSimId?: string; // set when this line renews or tops up an existing SIM
+  topUp?: boolean; // with renewSimId: adds to the running period instead of starting a new one
+  homeId?: string; // HomeNet: the address this line is for
+  for?: ({ email: string; name: string } | null)[]; // for a company: who gets each line. Null: nobody yet
+}
+
+export interface Shipping {
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+  postcode: string;
+  country: string;
 }
 
 export interface ApiOrder {
@@ -96,7 +152,14 @@ export interface ApiOrder {
   items: ApiOrderItem[];
   totalCents: number;
   currency: string;
-  status: 'paid' | 'processing' | 'fulfilled' | 'cancelled';
+  status: 'processing' | 'paid' | 'fulfilled' | 'cancelled'; // processing = waiting for payment
+  shipping: Shipping | null;
+  tracking: string;
+  stockTaken: boolean;
+  paymentRef: string;
+  refundedCents: number;
+  /** Ordered for a company, by the person above. */
+  businessId: string | null;
   createdAt: string;
 }
 
@@ -109,26 +172,7 @@ export interface AuditEntry {
   createdAt: string;
 }
 
-let client: Client | null = null;
 let ready: Promise<void> | null = null;
-
-function getDbUrl(): string {
-  const envUrl = process.env.TELEBEY_DATABASE_URL?.trim();
-  if (envUrl) return envUrl;
-  const dbPath = resolve(process.cwd(), '.data', 'telebey.db');
-  mkdirSync(dirname(dbPath), { recursive: true });
-  return `file:${dbPath}`;
-}
-
-function getClient(): Client {
-  if (!client) {
-    client = createClient({
-      url: getDbUrl(),
-      authToken: process.env.TELEBEY_DATABASE_AUTH_TOKEN?.trim() || undefined
-    });
-  }
-  return client;
-}
 
 function randomHex16(): string {
   return randomBytes(16).toString('hex').toUpperCase();
@@ -145,7 +189,7 @@ function parseJsonArray<T>(raw: unknown, fallback: T[] = []): T[] {
 }
 
 async function ensureReady(): Promise<Client> {
-  const db = getClient();
+  const db = await openDb();
   if (!ready) {
     ready = initSchema(db).catch((err) => {
       ready = null;
@@ -155,6 +199,9 @@ async function ensureReady(): Promise<Client> {
   await ready;
   return db;
 }
+
+/** The database, once its tables exist. */
+export const getDb = ensureReady;
 
 async function initSchema(db: Client): Promise<void> {
   await db.batch(
@@ -246,54 +293,222 @@ async function initSchema(db: Client): Promise<void> {
         target TEXT NOT NULL DEFAULT '',
         details TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL
-      )`
+      )`,
+      `CREATE TABLE IF NOT EXISTS telebey_usage (
+        sim_id TEXT NOT NULL,
+        day TEXT NOT NULL,
+        country TEXT NOT NULL DEFAULT '',
+        used_mb INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (sim_id, day, country)
+      )`,
+      `CREATE TABLE IF NOT EXISTS telebey_notices (
+        id TEXT PRIMARY KEY,
+        user_id TEXT,
+        user_email TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL,
+        title TEXT NOT NULL,
+        text TEXT NOT NULL,
+        values_json TEXT NOT NULL DEFAULT '{}',
+        sim_id TEXT,
+        once TEXT UNIQUE NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        read_at TEXT
+      )`,
+      `CREATE TABLE IF NOT EXISTS telebey_supplier_log (
+        id TEXT PRIMARY KEY,
+        action TEXT NOT NULL,
+        target TEXT NOT NULL DEFAULT '',
+        ok INTEGER NOT NULL,
+        handled INTEGER NOT NULL DEFAULT 0,
+        message TEXT NOT NULL DEFAULT '',
+        ms INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )`,
+      'CREATE TABLE IF NOT EXISTS telebey_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      `CREATE TABLE IF NOT EXISTS telebey_waitlist (
+        email TEXT NOT NULL,
+        country TEXT NOT NULL,
+        language TEXT NOT NULL DEFAULT 'en',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (email, country)
+      )`,
+      `CREATE TABLE IF NOT EXISTS telebey_payments (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        problem TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+      )`,
+      'CREATE INDEX IF NOT EXISTS telebey_payments_order ON telebey_payments (order_id)',
+      ...HOMENET_TABLES,
+      ...BUSINESS_TABLES,
+      ...SUPPLIER_TABLES
     ],
     'write'
   );
 
+  await addColumns(db);
   await seedDefaults(db);
+  await loadSuppliers(db);
+}
+
+/** Columns added after the first release. */
+async function addColumns(db: Client): Promise<void> {
+  const wanted: Record<string, [string, string][]> = {
+    telebey_sims: [
+      ['sim_type', "TEXT NOT NULL DEFAULT 'physical'"],
+      ['activation_code', "TEXT NOT NULL DEFAULT ''"],
+      ['service_name', "TEXT NOT NULL DEFAULT ''"],
+      ['order_id', 'TEXT'],
+      ['order_item', 'TEXT'],
+      ['expires_at', 'TEXT'],
+      ['activated_at', 'TEXT'],
+      ['nickname', "TEXT NOT NULL DEFAULT ''"],
+      ['hidden_at', 'TEXT'],
+      ['extra_mb', 'INTEGER NOT NULL DEFAULT 0'], // top-ups in this period
+      ['supplier_limit_mb', 'INTEGER'], // the allowance as the supplier reports it
+      ['reading_mb', 'INTEGER'], // the counter at the last reading, which a renewal doesn't reset
+      ['stopped_at', 'TEXT'], // when Telebey stopped it at a supplier that bills by use, because its plan was over
+      ['usage_at', 'TEXT'],
+      ['usage_source', "TEXT NOT NULL DEFAULT ''"],
+      ['country', "TEXT NOT NULL DEFAULT ''"],
+      ['network', "TEXT NOT NULL DEFAULT ''"],
+      ['business_id', 'TEXT'],
+      ['supplier', "TEXT NOT NULL DEFAULT ''"] // where it came from, so it stays there when SUPPLIER changes. Empty: whoever is connected
+    ],
+    telebey_plans: [
+      ['kind', "TEXT NOT NULL DEFAULT 'plan'"],
+      ['coverage', "TEXT NOT NULL DEFAULT 'local'"],
+      ['countries_json', "TEXT NOT NULL DEFAULT '[]'"],
+      ['supplier_code', "TEXT NOT NULL DEFAULT ''"], // before supplier_codes
+      ['supplier_codes', "TEXT NOT NULL DEFAULT '{}'"], // the name of this package at each supplier
+      ['supplier_costs', "TEXT NOT NULL DEFAULT '{}'"], // what it costs there, for those that don't say
+      ['profile_id', "TEXT NOT NULL DEFAULT ''"]
+    ],
+    telebey_orders: [
+      ['shipping_json', 'TEXT'],
+      ['payment_ref', "TEXT NOT NULL DEFAULT ''"],
+      ['tracking', "TEXT NOT NULL DEFAULT ''"],
+      ['stock_taken', 'INTEGER NOT NULL DEFAULT 0'],
+      ['refunded_cents', 'INTEGER NOT NULL DEFAULT 0'],
+      ['request_key', 'TEXT'], // the same for the same cart sent twice
+      ['business_id', 'TEXT']
+    ],
+    telebey_supplier_log: [
+      ['ref', "TEXT NOT NULL DEFAULT ''"], // what is needed to do it again: the order and its item
+      ['tries', 'INTEGER NOT NULL DEFAULT 1'],
+      ['last_at', 'TEXT'],
+      ['supplier', "TEXT NOT NULL DEFAULT ''"],
+      ['told_at', 'TEXT'] // when somebody heard that a customer is waiting for this
+    ]
+  };
+  for (const [table, columns] of Object.entries(wanted)) {
+    const have = new Set((await db.execute(`PRAGMA table_info(${table})`)).rows.map((r) => String(r.name)));
+    for (const [name, type] of columns) {
+      if (have.has(name)) continue;
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`);
+      // Every SIM that existed before was switched on when it was created.
+      if (name === 'activated_at') await db.execute('UPDATE telebey_sims SET activated_at = created_at');
+      // Data entered by hand before readings had a time.
+      if (name === 'usage_source') await db.execute("UPDATE telebey_sims SET usage_at = updated_at, usage_source = 'admin' WHERE data_used_mb > 0");
+      if (name === 'coverage') await db.execute("UPDATE telebey_plans SET coverage = 'global' WHERE id = 'plan-explorer'");
+      if (name === 'supplier' && table === 'telebey_sims') await db.execute({ sql: 'UPDATE telebey_sims SET supplier = ?', args: [activeSupplier()] });
+      if (name === 'supplier_codes') await db.execute({ sql: "UPDATE telebey_plans SET supplier_codes = json_object(?, supplier_code) WHERE supplier_code <> ''", args: [activeSupplier()] });
+    }
+  }
+  await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS telebey_orders_request ON telebey_orders (user_id, request_key) WHERE status <> 'cancelled'");
+  await db.batch(
+    [
+      'CREATE INDEX IF NOT EXISTS idx_telebey_plans_active_sort ON telebey_plans (is_active, sort_order, price_cents)',
+      'CREATE INDEX IF NOT EXISTS idx_telebey_orders_user_created ON telebey_orders (user_id, created_at DESC)',
+      'CREATE INDEX IF NOT EXISTS idx_telebey_sims_user_status ON telebey_sims (user_id, status)',
+      'CREATE INDEX IF NOT EXISTS idx_telebey_sims_order ON telebey_sims (order_id)',
+      'CREATE INDEX IF NOT EXISTS idx_telebey_notices_user_read ON telebey_notices (user_id, read_at)'
+    ],
+    'write'
+  );
+}
+
+const insertPlan = (p: (typeof PLANS)[number], order: number, now: string) => ({
+  sql: `INSERT OR IGNORE INTO telebey_plans
+    (id, code, name, description, data_label, data_limit_mb, price_cents, validity_days, features_json, popular, is_active, sort_order, created_at, updated_at, coverage, countries_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  args: [
+    p.id, p.code, p.name, p.description, p.data, p.limitMb ?? 10240, Math.round(p.price * 100), p.days ?? 30,
+    JSON.stringify(p.features), p.popular ? 1 : 0, p.hidden ? 0 : 1, order, now, now, p.coverage ?? 'local',
+    JSON.stringify(p.countries ?? [])
+  ]
+});
+
+/**
+ * A new database gets every starter plan. An older one gets the changes to them once. What somebody edited or
+ * deleted in Admin stays as it is: an untouched row still has the time it was made as its last change.
+ */
+async function seedPlans(db: Client, now: string): Promise<void> {
+  if ((await db.execute("SELECT 1 FROM telebey_meta WHERE key = 'plans_2'")).rows.length === 0) {
+    const untouched = new Set((await db.execute('SELECT id FROM telebey_plans WHERE updated_at = created_at')).rows.map((r) => String(r.id)));
+    const isNew = Number((await db.execute('SELECT COUNT(*) AS c FROM telebey_plans')).rows[0]?.c ?? 0) === 0;
+    await db.batch(
+      [
+        ...PLANS.flatMap((p, i) => {
+          if (isNew) return [insertPlan(p, i + 1, now)];
+          // Somebody who replaced the starter plans with their own doesn't get new ones.
+          if (p.id === 'plan-trip' || p.id === 'plan-traveller') return untouched.has('plan-starter') || untouched.has('plan-explorer') ? [insertPlan(p, i + 1, now)] : [];
+          if (!untouched.has(p.id)) return [];
+          return [{
+            sql: 'UPDATE telebey_plans SET description = ?, features_json = ?, popular = ?, is_active = ?, sort_order = ? WHERE id = ?',
+            args: [p.description, JSON.stringify(p.features), p.popular ? 1 : 0, p.hidden ? 0 : 1, i + 1, p.id]
+          }];
+        }),
+        { sql: "INSERT OR IGNORE INTO telebey_meta (key, value) VALUES ('plans_2', ?)", args: [now] }
+      ],
+      'write'
+    );
+  }
+  // Ensure regional UAE, Saudi Arabia, GCC, and Europe eSIM packages exist once without overwriting admin edits.
+  const regionalIds = new Set(['plan-uae', 'plan-saudi', 'plan-gcc', 'plan-europe']);
+  if ((await db.execute("SELECT 1 FROM telebey_meta WHERE key = 'plans_3_regional'")).rows.length === 0) {
+    await db.batch(
+      [
+        ...PLANS.filter((p) => regionalIds.has(p.id)).map((p, i) => insertPlan(p, i + 1, now)),
+        { sql: "INSERT OR IGNORE INTO telebey_meta (key, value) VALUES ('plans_3_regional', ?)", args: [now] }
+      ],
+      'write'
+    );
+  }
+  // An older database now had two plans on the same place in the list, and two with "Our pick". What Admin chose wins from what we started with.
+  if ((await db.execute("SELECT 1 FROM telebey_meta WHERE key = 'plans_4'")).rows.length === 0) {
+    const plans = (await db.execute("SELECT id, sort_order, popular, updated_at = created_at AS untouched FROM telebey_plans WHERE kind = 'plan'")).rows;
+    const others = plans.filter((r) => !regionalIds.has(String(r.id)));
+    const same = plans.some((r) => regionalIds.has(String(r.id)) && r.untouched && others.some((o) => o.sort_order === r.sort_order));
+    const picks = plans.filter((r) => r.popular);
+    const pick = picks.find((r) => !r.untouched) ?? picks.find((r) => r.id === 'plan-uae') ?? picks[0];
+    await db.batch(
+      [
+        ...(same ? others.map((o) => ({ sql: 'UPDATE telebey_plans SET sort_order = ? WHERE id = ?', args: [Number(o.sort_order) + regionalIds.size, o.id] })) : []),
+        ...picks.filter((r) => r.untouched && r !== pick).map((r) => ({ sql: 'UPDATE telebey_plans SET popular = 0 WHERE id = ?', args: [r.id] })),
+        { sql: "INSERT OR IGNORE INTO telebey_meta (key, value) VALUES ('plans_4', ?)", args: [now] }
+      ],
+      'write'
+    );
+  }
 }
 
 async function seedDefaults(db: Client): Promise<void> {
   const now = new Date().toISOString();
 
-  const planCount = Number((await db.execute('SELECT COUNT(*) AS c FROM telebey_plans')).rows[0]?.c ?? 0);
-  if (planCount === 0) {
-    const limits: Record<string, number> = {
-      'plan-starter': 5120,
-      'plan-unlimited': -1,
-      'plan-explorer': 20480
-    };
-    for (let i = 0; i < PLANS.length; i++) {
-      const p = PLANS[i];
-      await db.execute({
-        sql: `INSERT OR IGNORE INTO telebey_plans
-          (id, code, name, description, data_label, data_limit_mb, price_cents, validity_days, features_json, popular, is_active, sort_order, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, 30, ?, ?, 1, ?, ?, ?)`,
-        args: [
-          p.id,
-          p.code,
-          p.name,
-          p.description,
-          p.data,
-          limits[p.id] ?? 10240,
-          Math.round(p.price * 100),
-          JSON.stringify(p.features),
-          p.popular ? 1 : 0,
-          i + 1,
-          now,
-          now
-        ]
-      });
-    }
-  }
+  await seedPlans(db, now);
+
+  // The example promised twice the speed in its name.
+  await db.execute("UPDATE telebey_profiles SET ambr_dl_value = 1 WHERE id = 'prof-fwa' AND title = 'HomeNet FWA 1Gbps' AND ambr_dl_value = 2 AND ambr_dl_unit = 3");
 
   const profileCount = Number((await db.execute('SELECT COUNT(*) AS c FROM telebey_profiles')).rows[0]?.c ?? 0);
   if (profileCount === 0) {
     const seedProfiles = [
       { id: 'prof-embb', title: '5G Standard eMBB', apn: 'internet', sst: 1, sd: '', qos: 9, arp: 8, dlV: 500, dlU: 2, ulV: 250, ulU: 2 },
       { id: 'prof-unlimited', title: '5G Unlimited Pro', apn: 'internet', sst: 1, sd: '000001', qos: 6, arp: 4, dlV: 1, dlU: 3, ulV: 1, ulU: 3 },
-      { id: 'prof-fwa', title: 'HomeNet FWA 1Gbps', apn: 'fwa.telebey', sst: 1, sd: '000002', qos: 5, arp: 3, dlV: 2, dlU: 3, ulV: 1, ulU: 3 }
+      { id: 'prof-fwa', title: 'HomeNet FWA 1Gbps', apn: 'fwa.telebey', sst: 1, sd: '000002', qos: 5, arp: 3, dlV: 1, dlU: 3, ulV: 1, ulU: 3 }
     ];
     for (const pr of seedProfiles) {
       await db.execute({
@@ -304,40 +519,11 @@ async function seedDefaults(db: Client): Promise<void> {
       });
     }
   }
-
-  const subCount = Number((await db.execute('SELECT COUNT(*) AS c FROM telebey_subscribers')).rows[0]?.c ?? 0);
-  if (subCount === 0) {
-    // Matches TelebeyISP/isp.router-dashboard/webui/server/seed-demo.js
-    await db.execute({
-      sql: `INSERT OR IGNORE INTO telebey_subscribers
-        (imsi, msisdn, subscriber_status, operator_determined_barring, network_access_mode, k, opc, amf, ambr_dl_value, ambr_dl_unit, ambr_ul_value, ambr_ul_unit, slice_sst, slice_sd, apn, session_type, qos_index, arp_priority, profile_name, created_at, updated_at)
-        VALUES (?, ?, 0, 0, 0, ?, ?, '8000', 1, 3, 1, 3, 1, '', 'internet', 3, 9, 8, '5G Unlimited Pro', ?, ?)`,
-      args: [
-        '001010000000001',
-        '1234567890',
-        '465B5CE8B199B49FAA5F0A2EE238A6BC',
-        'E8ED289DEBA952E4283B54E88E6183CA',
-        now,
-        now
-      ]
-    });
-  }
-
-  const simCount = Number((await db.execute('SELECT COUNT(*) AS c FROM telebey_sims')).rows[0]?.c ?? 0);
-  if (simCount === 0) {
-    await db.execute({
-      sql: `INSERT OR IGNORE INTO telebey_sims
-        (id, user_id, user_email, user_name, iccid, imsi, msisdn, status, data_used_mb, plan_id, apn, created_at, updated_at)
-        VALUES (?, NULL, 'ops@telebey.com', 'Telebey Core Demo', ?, ?, ?, 'active', 1420, 'plan-unlimited', 'internet', ?, ?)`,
-      args: ['sim-demo-1', '89010010100000000014', '001010000000001', '1234567890', now, now]
-    });
-    await db.execute({
-      sql: `INSERT INTO telebey_audit_logs (id, actor, action, target, details, created_at)
-        VALUES (?, 'system', 'INIT_PLATFORM', 'telebey-apigate', 'Seeded Telebey 5G plans, Open5GS profiles, and demo subscriber 001010000000001', ?)`,
-      args: [randomUUID(), now]
-    });
-  }
 }
+
+const codesOf = <T extends string | number>(value: unknown): Record<string, T> => {
+  try { return JSON.parse(String(value || '{}')); } catch { return {}; }
+};
 
 function rowToPlan(r: Row): ApiPlan {
   return {
@@ -353,9 +539,34 @@ function rowToPlan(r: Row): ApiPlan {
     popular: Number(r.popular ?? 0) === 1,
     isActive: Number(r.is_active ?? 1) === 1,
     sortOrder: Number(r.sort_order ?? 0),
+    kind: r.kind === 'topup' || r.kind === 'homenet' ? r.kind : 'plan',
+    coverage: r.coverage === 'regional' || r.coverage === 'global' ? r.coverage : 'local',
+    countries: parseJsonArray<string>(r.countries_json, []),
+    supplierCode: codesOf<string>(r.supplier_codes)[activeSupplier()] ?? '',
+    supplierCodes: codesOf<string>(r.supplier_codes),
+    supplierCosts: codesOf<number>(r.supplier_costs),
+    profileId: String(r.profile_id ?? ''),
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at)
   };
+}
+
+/** Data for this period: what the supplier says, else the plan plus top-ups. -1 is unlimited, null is unknown. */
+function allowance(r: Row): number | null {
+  if (r.supplier_limit_mb !== null && r.supplier_limit_mb !== undefined) return Number(r.supplier_limit_mb);
+  if (r.plan_data_limit_mb === null || r.plan_data_limit_mb === undefined) return null;
+  const plan = Number(r.plan_data_limit_mb);
+  return plan < 0 ? plan : plan + Number(r.extra_mb ?? 0);
+}
+
+/** Something that was changed in the database doesn't open any more. That is in the log, and doesn't take a whole list down. */
+function opened(purpose: string, value: string, about: string): string {
+  try {
+    return unseal(purpose, value, about);
+  } catch (err) {
+    void note('data.damaged', { target: `${purpose} ${about}`, details: { why: err instanceof Error ? err.message : '' } });
+    return '';
+  }
 }
 
 function rowToSim(r: Row): ApiSim {
@@ -365,14 +576,29 @@ function rowToSim(r: Row): ApiSim {
     userEmail: String(r.user_email ?? ''),
     userName: String(r.user_name ?? ''),
     iccid: String(r.iccid),
-    imsi: String(r.imsi),
+    imsi: String(r.imsi).startsWith('none:') ? '' : String(r.imsi),
     msisdn: String(r.msisdn ?? ''),
     status: (String(r.status) as ApiSim['status']) || 'active',
     dataUsedMb: Number(r.data_used_mb ?? 0),
     planId: r.plan_id ? String(r.plan_id) : null,
-    planName: r.plan_name ? String(r.plan_name) : null,
-    planDataLimitMb: r.plan_data_limit_mb !== null && r.plan_data_limit_mb !== undefined ? Number(r.plan_data_limit_mb) : null,
+    planName: r.plan_name ? String(r.plan_name) : r.service_name ? String(r.service_name) : null,
+    planDataLimitMb: allowance(r),
     apn: String(r.apn ?? 'internet'),
+    simType: r.sim_type === 'esim' ? 'esim' : 'physical',
+    activationCode: opened('esim codes', String(r.activation_code ?? ''), String(r.iccid)),
+    orderId: r.order_id ? String(r.order_id) : null,
+    activatedAt: r.activated_at ? String(r.activated_at) : null,
+    expiresAt: r.expires_at ? String(r.expires_at) : null,
+    nickname: String(r.nickname ?? ''),
+    hidden: !!r.hidden_at,
+    usageAt: r.usage_at ? String(r.usage_at) : null,
+    usageSource: String(r.usage_source ?? '') as ApiSim['usageSource'],
+    readingMb: r.reading_mb === null || r.reading_mb === undefined ? null : Number(r.reading_mb),
+    stoppedAt: r.stopped_at ? String(r.stopped_at) : null,
+    supplier: String(r.supplier ?? ''),
+    country: String(r.country ?? ''),
+    network: String(r.network ?? ''),
+    businessId: r.business_id ? String(r.business_id) : null,
     createdAt: String(r.created_at),
     updatedAt: String(r.updated_at)
   };
@@ -385,8 +611,7 @@ function rowToSubscriber(r: Row): Open5gsSubscriber {
     subscriberStatus: Number(r.subscriber_status ?? 0),
     operatorDeterminedBarring: Number(r.operator_determined_barring ?? 0),
     networkAccessMode: Number(r.network_access_mode ?? 0),
-    k: String(r.k ?? ''),
-    opc: String(r.opc ?? ''),
+    hasKeys: !!r.k && !!r.opc,
     amf: String(r.amf ?? '8000'),
     ambrDlValue: Number(r.ambr_dl_value ?? 1),
     ambrDlUnit: Number(r.ambr_dl_unit ?? 3),
@@ -431,12 +656,23 @@ function rowToOrder(r: Row): ApiOrder {
     items: parseJsonArray<ApiOrderItem>(r.items_json, []),
     totalCents: Number(r.total_cents ?? 0),
     currency: String(r.currency ?? 'USD'),
-    status: (String(r.status) as ApiOrder['status']) || 'paid',
+    status: (String(r.status) as ApiOrder['status']) || 'processing',
+    shipping: r.shipping_json ? (JSON.parse(String(r.shipping_json)) as Shipping) : null,
+    tracking: String(r.tracking ?? ''),
+    stockTaken: Number(r.stock_taken ?? 0) === 1,
+    paymentRef: String(r.payment_ref ?? ''),
+    refundedCents: Number(r.refunded_cents ?? 0),
+    businessId: r.business_id ? String(r.business_id) : null,
     createdAt: String(r.created_at)
   };
 }
 
 export async function logAudit(actor: string, action: string, target: string, details: string): Promise<void> {
+  const admin = actor === 'admin' ? actingAdmin() : null;
+  // The server does some things by itself, such as closing a line that ran out.
+  if (actor === 'admin') actor = admin?.name ?? 'server';
+  // This table can be changed by whoever gets into the database. The security log shows when a line was.
+  if (admin) void note('admin.audit', { who: admin.name, address: acting.getStore()?.address, target, details: { action, details } });
   const db = await ensureReady();
   await db.execute({
     sql: 'INSERT INTO telebey_audit_logs (id, actor, action, target, details, created_at) VALUES (?, ?, ?, ?, ?, ?)',
@@ -446,12 +682,23 @@ export async function logAudit(actor: string, action: string, target: string, de
 
 // ─── Plans ──────────────────────────────────────────────────────────────────
 
+/** A plan as anybody may see it: not what we pay for it, or to whom. */
+export function forEverybody({ supplierCode, supplierCodes, supplierCosts, ...plan }: ApiPlan) {
+  return plan;
+}
+
+/** Every package. Customers choose from the ones with kind `plan`; top-ups are for a line they already have. */
 export async function listPlans(includeInactive = false): Promise<ApiPlan[]> {
+  if (!includeInactive) {
+    const active = await cached('plans:active', 30_000, async () => {
+      const db = await ensureReady();
+      const res = await db.execute('SELECT * FROM telebey_plans WHERE is_active = 1 ORDER BY sort_order ASC, price_cents ASC');
+      return res.rows.map(rowToPlan);
+    });
+    return structuredClone(active);
+  }
   const db = await ensureReady();
-  const sql = includeInactive
-    ? 'SELECT * FROM telebey_plans ORDER BY sort_order ASC, price_cents ASC'
-    : 'SELECT * FROM telebey_plans WHERE is_active = 1 ORDER BY sort_order ASC, price_cents ASC';
-  const res = await db.execute(sql);
+  const res = await db.execute('SELECT * FROM telebey_plans ORDER BY sort_order ASC, price_cents ASC');
   return res.rows.map(rowToPlan);
 }
 
@@ -461,11 +708,36 @@ export async function getPlan(id: string): Promise<ApiPlan | null> {
   return res.rows[0] ? rowToPlan(res.rows[0]) : null;
 }
 
+/** `supplierCode` is short for the package at the first supplier, so there has to be one. */
+function needSupplier(input: Partial<ApiPlan>): void {
+  if (input.supplierCode && !activeSupplier()) throw new Error('Connect a supplier first, and then pick its package.');
+}
+
+/** What createPlan and updatePlan save besides the older columns. */
+async function savePackage(id: string, input: Partial<ApiPlan>): Promise<void> {
+  const db = await ensureReady();
+  const set = (column: string, value: string) => db.execute({ sql: `UPDATE telebey_plans SET ${column} = ? WHERE id = ?`, args: [value, id] });
+  if (input.kind !== undefined) await set('kind', input.kind === 'topup' || input.kind === 'homenet' ? input.kind : 'plan');
+  if (input.profileId !== undefined) await set('profile_id', String(input.profileId).trim().slice(0, 120));
+  if (input.coverage !== undefined) await set('coverage', input.coverage === 'regional' || input.coverage === 'global' ? input.coverage : 'local');
+  if (Array.isArray(input.countries)) await set('countries_json', JSON.stringify(input.countries.map((c) => String(c).trim().slice(0, 80)).filter(Boolean).slice(0, 250)));
+  const codes = { ...input.supplierCodes, ...(input.supplierCode !== undefined && activeSupplier() && { [activeSupplier()]: input.supplierCode }) };
+  // What isn't named stays as it is, and an empty one goes.
+  const keep = async (column: 'supplier_codes' | 'supplier_costs', change: Record<string, string | number | null>) => {
+    if (!Object.keys(change).length) return;
+    const had = codesOf((await db.execute({ sql: `SELECT ${column} FROM telebey_plans WHERE id = ?`, args: [id] })).rows[0]?.[column]);
+    await set(column, JSON.stringify(Object.fromEntries(Object.entries({ ...had, ...change }).filter(([, v]) => v !== '' && v !== null))));
+  };
+  await keep('supplier_codes', Object.fromEntries(Object.entries(codes).map(([at, code]) => [at, String(code).trim().slice(0, 200)])));
+  await keep('supplier_costs', { ...input.supplierCosts });
+}
+
 export async function createPlan(input: Partial<ApiPlan>, actor = 'admin'): Promise<ApiPlan> {
   const db = await ensureReady();
   const now = new Date().toISOString();
   const name = String(input.name ?? '').trim();
   if (!name) throw new Error('Plan name is required.');
+  needSupplier(input);
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || `plan_${Date.now()}`;
   const id = input.id?.trim() || `plan-${slug}-${randomBytes(2).toString('hex')}`;
   const code = input.code?.trim() || `${slug}_${randomBytes(2).toString('hex')}`;
@@ -474,7 +746,8 @@ export async function createPlan(input: Partial<ApiPlan>, actor = 'admin'): Prom
     String(input.dataLabel ?? '').trim() ||
     (dataLimitMb < 0 ? 'Unlimited' : dataLimitMb >= 1024 ? `${Math.round(dataLimitMb / 1024)}GB` : `${dataLimitMb}MB`);
   const priceCents = Math.max(0, Math.round(Number(input.priceCents ?? 1500)));
-  const validityDays = Math.max(1, Math.round(Number(input.validityDays ?? 30)));
+  // A top-up may add only data, and so no days.
+  const validityDays = Math.max(input.kind === 'topup' ? 0 : 1, Math.round(Number(input.validityDays ?? 30)));
   const features = Array.isArray(input.features) ? input.features.map((f) => String(f).trim()).filter(Boolean) : [];
   const popular = input.popular ? 1 : 0;
   const isActive = input.isActive === false ? 0 : 1;
@@ -487,6 +760,8 @@ export async function createPlan(input: Partial<ApiPlan>, actor = 'admin'): Prom
     args: [id, code, name, String(input.description ?? '').trim(), dataLabel, dataLimitMb, priceCents, validityDays, JSON.stringify(features), popular, isActive, sortOrder, now, now]
   });
 
+  await savePackage(id, input);
+  invalidateCache('plans:');
   await logAudit(actor, 'CREATE_PLAN', id, `Created plan ${name} ($${(priceCents / 100).toFixed(2)} / ${dataLabel})`);
   return (await getPlan(id))!;
 }
@@ -494,6 +769,7 @@ export async function createPlan(input: Partial<ApiPlan>, actor = 'admin'): Prom
 export async function updatePlan(id: string, input: Partial<ApiPlan>, actor = 'admin'): Promise<ApiPlan | null> {
   const existing = await getPlan(id);
   if (!existing) return null;
+  needSupplier(input);
   const db = await ensureReady();
   const now = new Date().toISOString();
 
@@ -505,7 +781,7 @@ export async function updatePlan(id: string, input: Partial<ApiPlan>, actor = 'a
       ? String(input.dataLabel).trim() || (dataLimitMb < 0 ? 'Unlimited' : `${Math.round(dataLimitMb / 1024)}GB`)
       : existing.dataLabel;
   const priceCents = input.priceCents !== undefined ? Math.max(0, Math.round(Number(input.priceCents))) : existing.priceCents;
-  const validityDays = input.validityDays !== undefined ? Math.max(1, Math.round(Number(input.validityDays))) : existing.validityDays;
+  const validityDays = input.validityDays !== undefined ? Math.max((input.kind ?? existing.kind) === 'topup' ? 0 : 1, Math.round(Number(input.validityDays))) : existing.validityDays;
   const features = input.features !== undefined ? input.features.map((f) => String(f).trim()).filter(Boolean) : existing.features;
   const popular = input.popular !== undefined ? (input.popular ? 1 : 0) : existing.popular ? 1 : 0;
   const isActive = input.isActive !== undefined ? (input.isActive ? 1 : 0) : existing.isActive ? 1 : 0;
@@ -519,6 +795,8 @@ export async function updatePlan(id: string, input: Partial<ApiPlan>, actor = 'a
     args: [name, description, dataLabel, dataLimitMb, priceCents, validityDays, JSON.stringify(features), popular, isActive, sortOrder, now, existing.id]
   });
 
+  await savePackage(existing.id, input);
+  invalidateCache('plans:');
   await logAudit(actor, 'UPDATE_PLAN', existing.id, `Updated plan ${name}`);
   return await getPlan(existing.id);
 }
@@ -528,26 +806,57 @@ export async function deletePlan(id: string, actor = 'admin'): Promise<boolean> 
   if (!existing) return false;
   const db = await ensureReady();
   await db.execute({ sql: 'DELETE FROM telebey_plans WHERE id = ?', args: [existing.id] });
+  invalidateCache('plans:');
   await logAudit(actor, 'DELETE_PLAN', existing.id, `Removed plan ${existing.name}`);
   return true;
 }
 
 // ─── SIMs & eSIMs ───────────────────────────────────────────────────────────
 
-export async function listSims(filter?: { userId?: string | null; userEmail?: string | null }): Promise<ApiSim[]> {
+/**
+ * What Admin gave to an email address belongs to nobody yet. The first one who shows up with that address, checked, becomes the
+ * owner. After that only the account counts.
+ */
+export const OWNED = (table = '') => `(${table}user_id = ? OR (${table}user_id IS NULL AND ? != '' AND lower(${table}user_email) = lower(?)))`;
+async function claim(table: 'telebey_sims' | 'telebey_orders', rows: Row[], userId: string): Promise<void> {
+  const loose = rows.filter((r) => r.user_id === null).map((r) => String(r.id));
+  if (!loose.length) return;
+  const db = await ensureReady();
+  await db.execute({ sql: `UPDATE ${table} SET user_id = ? WHERE user_id IS NULL AND id IN (${loose.map(() => '?').join(', ')})`, args: [userId, ...loose] });
+  await logAudit(userId, 'CLAIM', loose.join(' ').slice(0, 300), 'Was given to this customer’s email address');
+}
+
+/** Every line, or the ones of one member that they didn't take off their page. */
+export async function listSims(of?: Owned): Promise<ApiSim[]> {
   const db = await ensureReady();
   let sql = `SELECT s.*, p.name AS plan_name, p.data_limit_mb AS plan_data_limit_mb
     FROM telebey_sims s
     LEFT JOIN telebey_plans p ON p.id = s.plan_id`;
   const args: string[] = [];
-  if (filter?.userId || filter?.userEmail) {
-    sql += " WHERE s.user_id = ? OR (s.user_email != '' AND lower(s.user_email) = lower(?))";
-    args.push(filter.userId ?? '__none__', filter.userEmail ?? '__none__');
+  if (of) {
+    sql += ` WHERE s.hidden_at IS NULL AND ${OWNED('s.')}`;
+    args.push(of.userId, of.userEmail, of.userEmail);
   }
   sql += ' ORDER BY s.created_at DESC';
   const res = await db.execute({ sql, args });
+  if (of) await claim('telebey_sims', res.rows, of.userId);
   return res.rows.map(rowToSim);
 }
+
+/** Every line that these companies pay for, whoever uses it. */
+export async function listBusinessSims(businessIds: string[]): Promise<ApiSim[]> {
+  if (!businessIds.length) return [];
+  const res = await (await ensureReady()).execute({
+    sql: `SELECT s.*, p.name AS plan_name, p.data_limit_mb AS plan_data_limit_mb
+      FROM telebey_sims s LEFT JOIN telebey_plans p ON p.id = s.plan_id
+      WHERE s.business_id IN (${businessIds.map(() => '?').join()}) ORDER BY s.created_at DESC`,
+    args: businessIds
+  });
+  return res.rows.map(rowToSim);
+}
+
+/** Admin sees that there is a code to install an eSIM with, not the code. Whoever has that has the line. */
+export const forAdmin = (sim: ApiSim): ApiSim & { hasCode: boolean } => ({ ...sim, activationCode: '', hasCode: !!sim.activationCode });
 
 export async function getSim(id: string): Promise<ApiSim | null> {
   const db = await ensureReady();
@@ -560,114 +869,10 @@ export async function getSim(id: string): Promise<ApiSim | null> {
   return res.rows[0] ? rowToSim(res.rows[0]) : null;
 }
 
-export async function activateSim(
-  input: {
-    iccid: string;
-    imsi: string;
-    msisdn?: string;
-    planId?: string | null;
-    apn?: string;
-    userId?: string | null;
-    userEmail?: string;
-    userName?: string;
-  },
-  actor = 'member'
-): Promise<{ sim: ApiSim; subscriber: Open5gsSubscriber }> {
-  const db = await ensureReady();
-  const now = new Date().toISOString();
-  const iccid = input.iccid.replace(/\s+/g, '');
-  const imsi = input.imsi.replace(/\s+/g, '');
-  if (!/^\d{19,20}$/.test(iccid)) throw new Error('ICCID must be 19 or 20 digits.');
-  if (!/^\d{15}$/.test(imsi)) throw new Error('IMSI must be exactly 15 digits.');
-
-  const existing = await db.execute({
-    sql: 'SELECT id FROM telebey_sims WHERE iccid = ? OR imsi = ?',
-    args: [iccid, imsi]
-  });
-  if (existing.rows.length > 0) {
-    throw new Error('This ICCID or IMSI is already registered on Telebey.');
-  }
-
-  const apn = (input.apn || 'internet').trim() || 'internet';
-  const msisdn = (input.msisdn || '').replace(/\s+/g, '');
-  const simId = `sim-${randomBytes(4).toString('hex')}`;
-  const planId = input.planId || 'plan-starter';
-
-  await db.execute({
-    sql: `INSERT INTO telebey_sims
-      (id, user_id, user_email, user_name, iccid, imsi, msisdn, status, data_used_mb, plan_id, apn, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'active', 0, ?, ?, ?, ?)`,
-    args: [
-      simId,
-      input.userId ?? null,
-      input.userEmail ?? '',
-      input.userName ?? '',
-      iccid,
-      imsi,
-      msisdn,
-      planId,
-      apn,
-      now,
-      now
-    ]
-  });
-
-  // Auto-provision into Open5GS Router Dashboard subscriber store
-  let subscriber = await getSubscriber(imsi);
-  if (!subscriber) {
-    subscriber = await upsertSubscriber(
-      {
-        imsi,
-        msisdn,
-        apn,
-        subscriberStatus: 0,
-        profileName: '5G Standard eMBB'
-      },
-      actor
-    );
-  }
-
-  await logAudit(actor, 'ACTIVATE_SIM', simId, `Activated eSIM ICCID=${iccid} IMSI=${imsi} and provisioned Open5GS subscriber`);
-  return { sim: (await getSim(simId))!, subscriber };
-}
-
-export async function updateSim(
-  id: string,
-  input: { status?: 'active' | 'blocked' | 'pending'; planId?: string | null; dataUsedMb?: number; msisdn?: string; apn?: string },
-  actor = 'admin'
-): Promise<ApiSim | null> {
-  const existing = await getSim(id);
-  if (!existing) return null;
-  const db = await ensureReady();
-  const now = new Date().toISOString();
-
-  const status = input.status ?? existing.status;
-  const planId = input.planId !== undefined ? input.planId : existing.planId;
-  const dataUsedMb = input.dataUsedMb !== undefined ? Math.max(0, Math.round(Number(input.dataUsedMb))) : existing.dataUsedMb;
-  const msisdn = input.msisdn !== undefined ? input.msisdn.trim() : existing.msisdn;
-  const apn = input.apn !== undefined ? input.apn.trim() || 'internet' : existing.apn;
-
-  await db.execute({
-    sql: 'UPDATE telebey_sims SET status = ?, plan_id = ?, data_used_mb = ?, msisdn = ?, apn = ?, updated_at = ? WHERE id = ?',
-    args: [status, planId, dataUsedMb, msisdn, apn, now, existing.id]
-  });
-
-  // Mirror block/unblock directly to Open5GS subscriber_status (0 = granted, 1 = barred)
-  if (input.status && input.status !== existing.status) {
-    const subStatus = status === 'blocked' ? 1 : 0;
-    await db.execute({
-      sql: 'UPDATE telebey_subscribers SET subscriber_status = ?, updated_at = ? WHERE imsi = ?',
-      args: [subStatus, now, existing.imsi]
-    });
-  }
-
-  await logAudit(actor, 'UPDATE_SIM', existing.id, `Updated SIM ${existing.iccid} status=${status} plan=${planId ?? 'none'}`);
-  return await getSim(existing.id);
-}
-
 export async function deleteSim(id: string, actor = 'admin'): Promise<boolean> {
   const existing = await getSim(id);
   if (!existing) return false;
+  if (existing.status !== 'stock' && existing.status !== 'blocked') throw new Error('This SIM belongs to a customer. Block it first.');
   const db = await ensureReady();
   await db.execute({ sql: 'DELETE FROM telebey_sims WHERE id = ?', args: [existing.id] });
   await logAudit(actor, 'DELETE_SIM', existing.id, `Deleted SIM ${existing.iccid} (IMSI ${existing.imsi})`);
@@ -688,15 +893,31 @@ export async function getSubscriber(imsi: string): Promise<Open5gsSubscriber | n
   return res.rows[0] ? rowToSubscriber(res.rows[0]) : null;
 }
 
-export async function upsertSubscriber(input: Partial<Open5gsSubscriber> & { imsi: string }, actor = 'admin'): Promise<Open5gsSubscriber> {
+/** The secret keys of a SIM, for whoever puts the line in the core. */
+export async function simKeys(imsi: string): Promise<{ k: string; opc: string } | null> {
+  const [r] = (await (await ensureReady()).execute({ sql: 'SELECT k, opc FROM telebey_subscribers WHERE imsi = ?', args: [imsi] })).rows;
+  if (!r) return null;
+  const keys = { k: opened('sim keys', String(r.k), `${imsi} k`), opc: opened('sim keys', String(r.opc), `${imsi} opc`) };
+  if (!keys.k || !keys.opc) throw new Error('These keys don’t open. Somebody changed them in the database. Put them in again.');
+  return keys;
+}
+
+/** Locked, or null to keep the one that is there. A new line without keys gets new ones. */
+function newKey(name: 'k' | 'opc', given: unknown, imsi: string, isNew: boolean): string | null {
+  const key = String(given ?? '').replace(/\s/g, '').toUpperCase();
+  if (key && !/^[0-9A-F]{32}$/.test(key)) throw new Error('K and OPc must both be 32 hex characters.');
+  return key || isNew ? seal('sim keys', key || randomHex16(), `${imsi} ${name}`) : null;
+}
+
+export async function upsertSubscriber(input: Partial<Omit<Open5gsSubscriber, 'hasKeys'>> & { imsi: string; k?: string; opc?: string }, actor = 'admin'): Promise<Open5gsSubscriber> {
   const db = await ensureReady();
   const now = new Date().toISOString();
   const imsi = String(input.imsi || '').replace(/\s+/g, '');
   if (!/^\d{14,15}$/.test(imsi)) throw new Error('IMSI must be 14–15 digits.');
 
   const existing = await getSubscriber(imsi);
-  const k = (input.k || existing?.k || randomHex16()).toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 32) || randomHex16();
-  const opc = (input.opc || existing?.opc || randomHex16()).toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 32) || randomHex16();
+  const k = newKey('k', input.k, imsi, !existing);
+  const opc = newKey('opc', input.opc, imsi, !existing);
   const amf = (input.amf || existing?.amf || '8000').toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 4) || '8000';
 
   const row = {
@@ -725,7 +946,7 @@ export async function upsertSubscriber(input: Partial<Open5gsSubscriber> & { ims
     await db.execute({
       sql: `UPDATE telebey_subscribers SET
         msisdn = ?, subscriber_status = ?, operator_determined_barring = ?, network_access_mode = ?,
-        k = ?, opc = ?, amf = ?, ambr_dl_value = ?, ambr_dl_unit = ?, ambr_ul_value = ?, ambr_ul_unit = ?,
+        k = COALESCE(?, k), opc = COALESCE(?, opc), amf = ?, ambr_dl_value = ?, ambr_dl_unit = ?, ambr_ul_value = ?, ambr_ul_unit = ?,
         slice_sst = ?, slice_sd = ?, apn = ?, session_type = ?, qos_index = ?, arp_priority = ?, profile_name = ?, updated_at = ?
         WHERE imsi = ?`,
       args: [
@@ -736,10 +957,10 @@ export async function upsertSubscriber(input: Partial<Open5gsSubscriber> & { ims
     });
     // Sync bar/grant status back to matching SIM if present
     await db.execute({
-      sql: 'UPDATE telebey_sims SET status = ?, updated_at = ? WHERE imsi = ?',
+      sql: 'UPDATE telebey_sims SET status = ?, updated_at = ? WHERE imsi = ? AND status IN (\'active\', \'blocked\') AND activated_at IS NOT NULL',
       args: [row.subscriberStatus === 0 ? 'active' : 'blocked', now, imsi]
     });
-    await logAudit(actor, 'UPDATE_SUBSCRIBER', imsi, `Updated Open5GS subscriber IMSI=${imsi} APN=${row.apn} SST=${row.sliceSst} 5QI=${row.qosIndex}`);
+    await logAudit(actor, 'UPDATE_SUBSCRIBER', imsi, `Updated Open5GS subscriber IMSI=${imsi} APN=${row.apn} SST=${row.sliceSst} 5QI=${row.qosIndex}${k || opc ? ', with new keys' : ''}`);
   } else {
     await db.execute({
       sql: `INSERT INTO telebey_subscribers
@@ -817,17 +1038,30 @@ export async function deleteProfile(id: string, actor = 'admin'): Promise<boolea
 
 // ─── Orders & Billing ───────────────────────────────────────────────────────
 
-export async function listOrders(filter?: { userId?: string | null; userEmail?: string | null }): Promise<ApiOrder[]> {
+/** Every order, or the ones of one member. */
+export async function listOrders(of?: Owned): Promise<ApiOrder[]> {
   const db = await ensureReady();
   let sql = 'SELECT * FROM telebey_orders';
   const args: string[] = [];
-  if (filter?.userId || filter?.userEmail) {
-    sql += " WHERE user_id = ? OR (user_email != '' AND lower(user_email) = lower(?))";
-    args.push(filter.userId ?? '__none__', filter.userEmail ?? '__none__');
+  if (of) {
+    sql += ` WHERE ${OWNED()}`;
+    args.push(of.userId, of.userEmail, of.userEmail);
   }
   sql += ' ORDER BY created_at DESC';
   const res = await db.execute({ sql, args });
+  if (of) await claim('telebey_orders', res.rows, of.userId);
   return res.rows.map(rowToOrder);
+}
+
+export async function listBusinessOrders(businessId: string): Promise<ApiOrder[]> {
+  const res = await (await ensureReady()).execute({ sql: 'SELECT * FROM telebey_orders WHERE business_id = ? ORDER BY created_at DESC', args: [businessId] });
+  return res.rows.map(rowToOrder);
+}
+
+export async function getOrder(id: string): Promise<ApiOrder | null> {
+  const db = await ensureReady();
+  const res = await db.execute({ sql: 'SELECT * FROM telebey_orders WHERE id = ?', args: [id] });
+  return res.rows[0] ? rowToOrder(res.rows[0]) : null;
 }
 
 export async function createOrder(
@@ -837,19 +1071,25 @@ export async function createOrder(
     userName: string;
     items: ApiOrderItem[];
     currency?: string;
+    status?: ApiOrder['status'];
+    shipping?: Shipping | null;
+    stockTaken?: boolean;
+    requestKey?: string | null;
+    businessId?: string | null;
   },
   actor = 'member'
 ): Promise<ApiOrder> {
   const db = await ensureReady();
   if (!Array.isArray(input.items) || input.items.length === 0) throw new Error('Order must contain at least one item.');
+  if (!input.items.every((i) => i.productName && i.unitPrice >= 0 && Number.isInteger(i.quantity) && i.quantity > 0)) throw new Error('Every item needs a name, a price and how many.');
   const totalCents = input.items.reduce((sum, i) => sum + Math.max(0, Number(i.unitPrice)) * Math.max(1, Number(i.quantity)), 0);
   const id = `TB-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
   const now = new Date().toISOString();
 
   await db.execute({
-    sql: `INSERT INTO telebey_orders (id, user_id, user_email, user_name, items_json, total_cents, currency, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?)`,
-    args: [id, input.userId ?? null, input.userEmail, input.userName, JSON.stringify(input.items), totalCents, input.currency || 'USD', now]
+    sql: `INSERT INTO telebey_orders (id, user_id, user_email, user_name, items_json, total_cents, currency, status, shipping_json, stock_taken, request_key, business_id, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [id, input.userId ?? null, input.userEmail, input.userName, JSON.stringify(input.items), totalCents, input.currency || 'USD', input.status ?? 'paid', input.shipping ? JSON.stringify(input.shipping) : null, input.stockTaken ? 1 : 0, input.requestKey || null, input.businessId || null, now]
   });
 
   await logAudit(actor, 'CREATE_ORDER', id, `Order ${id} for ${input.userEmail} ($${(totalCents / 100).toFixed(2)})`);
@@ -857,13 +1097,11 @@ export async function createOrder(
   return rowToOrder(res.rows[0]);
 }
 
-export async function updateOrderStatus(id: string, status: ApiOrder['status'], actor = 'admin'): Promise<ApiOrder | null> {
+/** The order this cart already became. The answer can get lost on its way back to a phone. */
+export async function orderWithKey(userId: string, key: string): Promise<ApiOrder | null> {
   const db = await ensureReady();
-  const res = await db.execute({ sql: 'UPDATE telebey_orders SET status = ? WHERE id = ?', args: [status, id] });
-  if (res.rowsAffected === 0) return null;
-  await logAudit(actor, 'UPDATE_ORDER', id, `Order ${id} marked ${status}`);
-  const row = await db.execute({ sql: 'SELECT * FROM telebey_orders WHERE id = ?', args: [id] });
-  return row.rows[0] ? rowToOrder(row.rows[0]) : null;
+  const res = await db.execute({ sql: "SELECT * FROM telebey_orders WHERE user_id = ? AND request_key = ? AND status <> 'cancelled'", args: [userId, key] });
+  return res.rows[0] ? rowToOrder(res.rows[0]) : null;
 }
 
 // ─── Audit & Summary Stats ──────────────────────────────────────────────────
@@ -896,7 +1134,7 @@ export async function getPlatformStats() {
     db.execute('SELECT COUNT(*) AS c FROM telebey_subscribers WHERE subscriber_status = 0'),
     db.execute('SELECT COUNT(*) AS c FROM telebey_profiles'),
     db.execute('SELECT COUNT(*) AS c FROM telebey_orders'),
-    db.execute("SELECT COALESCE(SUM(total_cents), 0) AS s FROM telebey_orders WHERE status != 'cancelled'")
+    db.execute("SELECT COALESCE(SUM(total_cents - refunded_cents), 0) AS s FROM telebey_orders WHERE status IN ('paid', 'fulfilled')")
   ]);
 
   return {

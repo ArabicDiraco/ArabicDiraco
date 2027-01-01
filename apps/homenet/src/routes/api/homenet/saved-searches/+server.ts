@@ -1,6 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { translate } from '$lib/i18n';
 import { createSavedSearch, deleteSavedSearch, listSavedSearches } from '$lib/server/homenetStore';
+
+const MAX_SEARCHES = 50;
 
 export const GET: RequestHandler = async ({ locals }) => {
   if (!locals.user) return json({ items: [] }, { headers: { 'cache-control': 'no-store' } });
@@ -13,13 +16,17 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const body = await request.json().catch(() => null);
   const label = String(body?.label ?? '').trim().slice(0, 120);
   if (!label) return json({ error: 'Search label is required.' }, { status: 400 });
+  if ((await listSavedSearches(locals.user.id)).length >= MAX_SEARCHES) {
+    return json({ error: translate(locals.lang, 'You have many saved searches. Remove one first.') }, { status: 400 });
+  }
+  const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const item = await createSavedSearch({
     userId: locals.user.id,
     label,
-    purpose: typeof body?.purpose === 'string' ? body.purpose : 'all',
-    category: typeof body?.category === 'string' ? body.category : 'all',
-    city: typeof body?.city === 'string' ? body.city : '',
-    query: typeof body?.query === 'string' ? body.query : '',
+    purpose: text(body?.purpose, 10) || 'all',
+    category: text(body?.category, 20) || 'all',
+    city: text(body?.city, 80),
+    query: text(body?.query, 120),
     minBeds: Number(body?.minBeds) || 0,
     minPrice: Number(body?.minPrice) || 0,
     maxPrice: Number(body?.maxPrice) || 0

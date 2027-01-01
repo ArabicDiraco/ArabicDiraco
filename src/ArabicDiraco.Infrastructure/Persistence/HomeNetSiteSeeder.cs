@@ -31,11 +31,11 @@ public static class HomeNetSiteSeeder
             Key = SiteKey,
             Name = "HomeNet",
             Tagline = "Real Estate by Arabic Diraco",
-            FooterText = "HomeNet (homenet.ae) is the Dubai real estate platform of Arabic Diraco for verified residential and commercial properties in AED.",
-            LegalNotice = "All listings on HomeNet are reviewed with verified advisors. Property prices, availability and financing options are subject to confirmation.",
+            FooterText = "HomeNet (homenet.ae) is the real estate site of Arabic Diraco for Dubai.",
+            LegalNotice = "Prices and availability can change. Always check the details of a home, the title deed and the costs before you sign or pay.",
             ContactEmail = "desk@homenet.ae",
-            ContactPhone = "+971 4 500 8800",
-            Address = "DIFC Gate Avenue, Dubai, United Arab Emirates",
+            // The phone number and the street are filled in under Admin > Websites once they exist.
+            Address = "Dubai, United Arab Emirates",
             NavigationJson = Serialize(new[]
             {
                 new { label = "Buy", href = "/?purpose=buy" },
@@ -47,13 +47,13 @@ public static class HomeNetSiteSeeder
             FooterLinksJson = Serialize(new[]
             {
                 new { label = "About HomeNet", href = "/about" },
-                new { label = "Verified Advisors", href = "/agents" },
+                new { label = "Advisors", href = "/agents" },
                 new { label = "List a Property", href = "/submit" },
                 new { label = "Contact", href = "/contact" },
             }),
             SocialLinksJson = "[]",
             DefaultSeoTitle = "HomeNet (homenet.ae) | Dubai Real Estate",
-            DefaultSeoDescription = "Browse verified Dubai luxury villas, apartments, houses, and DIFC commercial offices in AED on HomeNet.",
+            DefaultSeoDescription = "Villas, apartments, houses and offices for sale and for rent in Dubai, with prices in AED. HomeNet checks every home.",
         };
 
         db.Sites.Add(site);
@@ -64,9 +64,9 @@ public static class HomeNetSiteSeeder
         {
             SiteId = site.Id,
             Slug = "home",
-            Title = "Find your next residence across the Gulf & beyond.",
+            Title = "Find your home in Dubai",
             Kicker = "HomeNet · homenet.ae · Real Estate by Arabic Diraco",
-            Summary = "Verified luxury villas, apartments, townhouses, and commercial spaces curated with Arabic Diraco advisors.",
+            Summary = "Villas, apartments, houses and offices for sale and for rent in Dubai, from owners and advisors.",
             SeoTitle = site.DefaultSeoTitle,
             SeoDescription = site.DefaultSeoDescription,
             IsPublished = true,
@@ -85,22 +85,22 @@ public static class HomeNetSiteSeeder
                 {
                     type = "cards",
                     heading = "Why HomeNet",
-                    intro = "Direct access to verified residential and commercial listings managed inside Arabic Diraco.",
+                    intro = "Homes and offices in Dubai, checked before they go online.",
                     items = new[]
                     {
-                        new { title = "Verified listings", text = "Every Dubai property is reviewed by our editorial and real estate desk before publishing.", icon = "shield" },
-                        new { title = "Private advisory", text = "Connect directly with RERA-licensed advisors across Palm Jumeirah, Downtown Dubai, DIFC, and Dubai Hills.", icon = "users" },
-                        new { title = "Seamless handoff", text = "Schedule Dubai viewings, calculate AED mortgages, save favorites, and publish listings from one platform.", icon = "building" }
+                        new { title = "Checked homes", text = "HomeNet checks every home and its permit number before it goes online.", icon = "shield" },
+                        new { title = "Direct contact", text = "Chat with the owner or the advisor of a home, or ask for a viewing.", icon = "users" },
+                        new { title = "Everything in one place", text = "Save homes, calculate a mortgage in AED, see what homes really sold for, and place your own home.", icon = "building" }
                     }
                 },
                 new
                 {
                     type = "cta",
-                    heading = "Have a property to sell or lease?",
-                    body = "Publish directly to HomeNet (homenet.ae) and Arabic Diraco to reach qualified buyers and tenants.",
-                    buttonLabel = "+ List a property",
+                    heading = "Do you want to sell or rent out your home?",
+                    body = "Place it on HomeNet as an owner or as an agent. It goes online after our check.",
+                    buttonLabel = "List a property",
                     buttonHref = "/submit",
-                    linkLabel = "Contact HomeNet desk",
+                    linkLabel = "Contact HomeNet",
                     linkHref = "/contact"
                 }
             })
@@ -112,7 +112,7 @@ public static class HomeNetSiteSeeder
             Slug = "about",
             Title = "About HomeNet",
             Kicker = "Real Estate by Arabic Diraco",
-            Summary = "HomeNet connects buyers, investors, and tenants with verified residential and commercial real estate across key regional and global cities.",
+            Summary = "HomeNet is the real estate site of Arabic Diraco for Dubai: homes and offices for sale and for rent, from owners and advisors.",
             IsPublished = true,
             SortOrder = order++,
             SectionsJson = Serialize(new object[]
@@ -121,25 +121,25 @@ public static class HomeNetSiteSeeder
                 {
                     type = "text",
                     heading = "Our platform",
-                    body = "HomeNet (homenet.ae) is part of the Arabic Diraco ecosystem. Every page, advisory profile, and property listing is managed through the Arabic Diraco Admin CMS.\n\nWhether you are searching for a waterfront villa in Dubai, a corporate floor in DIFC, or a family residence in Riyadh or London, HomeNet brings verified inventory and trusted advisors together in one place."
+                    body = "HomeNet (homenet.ae) is part of Arabic Diraco. It brings together people who offer a home in Dubai and people who look for one.\n\nHomeNet is not a party to the sale or the rent. You agree on the price and the contract with the owner or the advisor, and payments do not go through HomeNet."
                 },
                 new
                 {
                     type = "cards",
-                    heading = "Core services",
+                    heading = "What you can do here",
                     items = new[]
                     {
-                        new { title = "Residential sales", text = "Villas, penthouses, townhouses, and apartments across prime communities.", icon = "home" },
-                        new { title = "Long-term leasing", text = "Turnkey executive residences and commercial spaces with transparent terms.", icon = "key" },
-                        new { title = "Owner listing desk", text = "Fast onboarding for property owners and agencies managed in Arabic Diraco Admin.", icon = "layers" }
+                        new { title = "Find a home", text = "Look for homes and offices to buy or to rent, save the ones you like, and chat with the owner or the advisor.", icon = "home" },
+                        new { title = "Know the market", text = "See what homes in Dubai really sold and rented for, per area, from the open records of the Dubai Land Department.", icon = "key" },
+                        new { title = "Place your home", text = "Sell or rent out your own home, or list homes as an agent. HomeNet checks every home before it goes online.", icon = "layers" }
                     }
                 },
                 new
                 {
                     type = "cta",
-                    heading = "Explore active listings",
-                    body = "Browse all verified properties currently available on HomeNet.",
-                    buttonLabel = "Browse properties",
+                    heading = "See the homes",
+                    body = "Look at everything that is for sale and for rent now.",
+                    buttonLabel = "Search homes",
                     buttonHref = "/",
                     linkLabel = "Contact us",
                     linkHref = "/contact"
@@ -152,28 +152,12 @@ public static class HomeNetSiteSeeder
             SiteId = site.Id,
             Slug = "contact",
             Title = "Contact HomeNet",
-            Kicker = "Private Real Estate Desk",
-            Summary = "Speak with a HomeNet advisor for private viewings, corporate leasing, or listing your property on homenet.ae.",
+            Kicker = "HomeNet desk",
+            Summary = "Ask us about a home, a viewing, or placing your own home.",
             IsPublished = true,
             SortOrder = order++,
-            SectionsJson = Serialize(new object[]
-            {
-                new
-                {
-                    type = "contacts",
-                    heading = "How can we help?",
-                    items = new[]
-                    {
-                        new { title = "Acquisitions & viewings", text = "Arrange private tours and receive floor plans for any active listing.", email = "desk@homenet.ae", phone = "+971 4 500 8800", icon = "mail" },
-                        new { title = "List your property", text = "Partner with HomeNet advisors to market your residence or commercial asset.", email = "listings@homenet.ae", phone = "+971 4 500 8800", icon = "building" }
-                    }
-                },
-                new
-                {
-                    type = "contactDetails",
-                    heading = "Office details"
-                }
-            })
+            // The site itself puts a form and the address of the desk on this page.
+            SectionsJson = "[]"
         });
 
         await db.SaveChangesAsync(ct);

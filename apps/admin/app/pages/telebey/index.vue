@@ -17,6 +17,8 @@ interface StatusPayload {
     ordersTotal: number;
     revenueCents: number;
   };
+  todo: { unpaid: number; toSend: number; simsShort: number; toSwitchOn: number; expired: number; supplierFailed: number; paymentsToCheck?: number; toDelete: number; homesToCheck?: number; companiesToCheck?: number; incidents?: number; stock: { physical: number; esim: number }; needsStock: boolean };
+  setup: { cardPayments: boolean; deliveryPrice: number | null; mustDo: number };
   upstreams: {
     apigate: {
       url: string;
@@ -92,6 +94,27 @@ onMounted(load);
     <p v-if="loading && !data" class="cms-muted">Connecting to Telebey ApiGate…</p>
 
     <template v-if="data">
+      <section class="cms-card tb-todo">
+        <h2>To do</h2>
+        <ul>
+          <li v-if="data.todo.incidents"><NuxtLink to="/telebey/security">Security: {{ data.todo.incidents }} to look at</NuxtLink></li>
+          <li v-if="data.todo.needsStock"><NuxtLink to="/telebey/sims">Import SIMs</NuxtLink>. There are none in stock, so paid orders have to wait.</li>
+          <li v-if="data.todo.paymentsToCheck"><NuxtLink to="/telebey/orders?show=check">Payments to check: {{ data.todo.paymentsToCheck }}</NuxtLink>. Money came in that doesn’t fit the order.</li>
+          <li v-if="data.todo.unpaid"><NuxtLink to="/telebey/orders?show=processing">{{ data.todo.unpaid }} waiting for payment</NuxtLink></li>
+          <li v-if="data.todo.simsShort"><NuxtLink to="/telebey/orders?show=paid">SIMs missing for paid orders: {{ data.todo.simsShort }}</NuxtLink></li>
+          <li v-if="data.todo.toSend"><NuxtLink to="/telebey/orders?show=paid">{{ data.todo.toSend }} ready to send</NuxtLink></li>
+          <li v-if="data.todo.toSwitchOn"><NuxtLink to="/telebey/sims?show=pending">{{ data.todo.toSwitchOn }} {{ data.todo.toSwitchOn === 1 ? 'SIM' : 'SIMs' }} to switch on</NuxtLink></li>
+          <li v-if="data.todo.supplierFailed"><NuxtLink to="/telebey/supplier">Went wrong at a supplier: {{ data.todo.supplierFailed }}</NuxtLink>. These need you.</li>
+          <li v-if="data.todo.homesToCheck"><NuxtLink to="/telebey/home-internet">Addresses for HomeNet to look at: {{ data.todo.homesToCheck }}</NuxtLink>. The site doesn’t decide these by itself.</li>
+          <li v-if="data.todo.companiesToCheck"><NuxtLink to="/telebey/companies">Companies to look at: {{ data.todo.companiesToCheck }}</NuxtLink>. The site doesn’t decide these by itself.</li>
+          <li v-if="data.todo.toDelete"><NuxtLink to="/telebey/customers">{{ data.todo.toDelete }} asked to delete their account</NuxtLink>. The app promises it within 30 days.</li>
+          <li v-if="data.todo.expired"><NuxtLink to="/telebey/sims?show=expired">Plans that ended: {{ data.todo.expired }}</NuxtLink></li>
+          <li v-if="!data.setup.cardPayments">Card payment is off. Set the Stripe keys and the delivery price on the server.</li>
+          <li v-if="data.setup.mustDo"><NuxtLink to="/telebey/golive">Before you go live: {{ data.setup.mustDo }}</NuxtLink></li>
+        </ul>
+        <p class="cms-muted">In stock: SIM cards {{ data.todo.stock.physical }}, eSIMs {{ data.todo.stock.esim }}.</p>
+      </section>
+
       <div class="tb-kpis">
         <NuxtLink to="/telebey/plans" class="cms-card tb-kpi">
           <span class="tb-kpi-lbl"><Wifi :size="15" /> Active Plans</span>
@@ -201,6 +224,10 @@ onMounted(load);
 </template>
 
 <style scoped>
+.tb-todo a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.tb-todo { margin-bottom: 1.25rem; }
+.tb-todo h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.tb-todo ul { margin: 0 0 0.6rem; padding-inline-start: 1.1rem; }
 .tb-head-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .tb-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
 .tb-kpi { display: grid; gap: 0.35rem; text-decoration: none; color: inherit; transition: border-color 0.15s; }

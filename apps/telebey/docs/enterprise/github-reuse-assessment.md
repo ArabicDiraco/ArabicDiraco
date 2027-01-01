@@ -1,0 +1,14 @@
+# GitHub-First Open-Source Reuse Assessment (Next Level 12)
+
+Before adding code, every candidate open-source project was audited for architecture fit, licensing, commercial restrictions, and compatibility with Telebey's TypeScript/SvelteKit/PostgreSQL stack.
+
+| Repository | License | Commercial / Multi-Tenant Risk | Classification | Telebey Decision |
+|---|---|---|---|---|
+| `FranzDiebold/tenant-spring-boot-starter` | MIT / Apache-style Spring starter | Java / Spring Boot only — incompatible runtime with Telebey's TypeScript/Node backend. | **C — Pattern Reference Only** | Rejected runtime installation; adopted its header/domain tenant-resolution pattern natively in `routeAuth.ts` + PostgreSQL 16 RLS (`002_enterprise_whitelabel_rls.sql`). |
+| `keycloak/keycloak` | Apache-2.0 | Permissive; production-grade OIDC/SAML/MFA federation. | **A — Ready (Optional Enterprise SSO)** | Approved as optional external SAML/OIDC federation bridge for large enterprise partners; keep AUTHENTIC + scoped `tbe_...` keys for core speed and zero duplicate identity tables. |
+| `backstage/backstage` | Apache-2.0 | Permissive, zero copyleft; heavy operational footprint designed for internal engineering IDPs rather than external B2B partner portals. | **C — Reference Only** | Rejected as external partner portal (Telebey already ships a native `/developers` + `/enterprise` portal with live OpenAPI 3.1 & sandbox). |
+| `Kong/kong` | Apache-2.0 (OSS core) | Permissive; already integrated in `apps/telebey/infra/kong/` from Next Level 02. | **A — Already Integrated** | Reused for edge routing, per-tenant rate limiting (`maxApiRpm`), and custom domain ingress. |
+| `n8n-io/n8n` | Sustainable Use License (fair-code) | **Cannot be resold or embedded as multi-tenant SaaS for external partners.** | **E — Internal Ops Only** | Strictly prohibited in partner-facing paths; internal Telebey ops notifications only. |
+| `temporalio/temporal` | MIT | Permissive; ideal for multi-day KYB/porting sagas. | **A — Scale-Out Target** | Compatible with Telebey's durable workflow engine (`workflowAutomation.ts`). |
+| `appsmithorg/appsmith` | Apache-2.0 (CE) / Commercial (EE SSO/SCIM) | Advanced enterprise SSO/SCIM & white-label governance require paid EE tier. | **D — Not Adopted** | Rejected to avoid external low-code sprawl; extended Telebey's native `/superadmin` and `/enterprise` SvelteKit dashboards instead. |
+| `metabase/metabase` | **AGPL-3.0** (OSS) / Commercial (Pro/Enterprise) | **High Risk:** White-labeling or embedding Metabase for external SaaS partners triggers AGPL network-copyleft disclosure unless purchasing paid commercial embedding licenses. | **E — Rejected for White-Label SaaS** | Rejected for partner-embedded dashboards; partner analytics are served natively from Telebey's SQL/PostgreSQL backend (`/api/v1/enterprise/dashboard`). |

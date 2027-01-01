@@ -16,7 +16,11 @@
           <strong>{r.name}</strong>
           <span>{formatMoment(r.createdAt, $lang)}</span>
         </div>
-        <a class="rq-home" href={$href(`/properties/${r.propertyId}`)}>{r.propertyTitle}</a>
+        {#if r.propertyId}
+          <a class="rq-home" href={$href(`/properties/${r.propertyId}`)}>{r.propertyTitle}</a>
+        {:else}
+          <p>{$t('Question for you')}</p>
+        {/if}
         {#if r.preferredDate}<p>{$t('Preferred date')}: {formatDay(r.preferredDate, $lang)}</p>{/if}
         {#if r.message}<p class="rq-text">{r.message}</p>{/if}
         <div class="rq-contact">

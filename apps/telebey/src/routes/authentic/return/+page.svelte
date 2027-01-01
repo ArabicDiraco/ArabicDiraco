@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { l, t } from '$lib/i18n';
   import { onDestroy, onMount } from 'svelte';
 
   interface AuthenticWidgetHandle {
@@ -21,6 +22,7 @@
 
   let mountEl: HTMLDivElement | null = null;
   let widget: AuthenticWidgetHandle | null = null;
+  let onIphone = false;
 
   const WIDGET_SRC = '/authentic-login.js?v=6';
 
@@ -36,13 +38,14 @@
         const dest =
           res.redirect && res.redirect.startsWith('/') && !res.redirect.startsWith('//')
             ? res.redirect
-            : '/';
+            : $l('/');
         window.location.href = dest;
       }
     });
   }
 
   onMount(() => {
+    onIphone = /iPhone|iPod|iPad/.test(navigator.userAgent);
     const loaded = (window as unknown as { AuthenticLogin?: AuthenticGlobal }).AuthenticLogin;
     if (loaded?.version === '3.1.0') {
       mountWidget();
@@ -67,19 +70,20 @@
 </script>
 
 <svelte:head>
-  <title>Finishing sign in | Telebey</title>
+  <title>{$t('Finishing sign in | Telebey')}</title>
   <meta name="robots" content="noindex" />
 </svelte:head>
 
 <div class="tb-container rt">
-  <section class="ad-card rt-card">
+  <section class="rt-card">
     <div class="brand-row" dir="ltr">
       <img src="/authentic/app-icon.svg?v=4" alt="" class="brand-icon" width="30" height="30" />
       <img src="/authentic/wordmark.svg?v=4" alt="AUTHENTIC" class="wordmark" width="160" height="19" />
     </div>
-    <h1>Finishing sign in</h1>
+    <h1>{$t('Finishing sign in')}</h1>
     <div class="authentic-slot" bind:this={mountEl}></div>
-    <a class="rt-back" href="/login">Back to sign in</a>
+    {#if onIphone}<a class="btn btn--soft" href="telebey://signin">{$t('Open the Telebey app')}</a>{/if}
+    <a class="rt-back" href={$l('/login')}>{$t('Back to sign in')}</a>
   </section>
 </div>
 
@@ -92,6 +96,8 @@
   }
 
   .rt-card {
+    border-radius: var(--r-l);
+    border: 1.5px solid var(--line);
     width: 100%;
     padding: clamp(1.75rem, 5vw, 2.5rem);
     display: grid;
@@ -136,13 +142,13 @@
   }
 
   .rt-back {
-    font-size: 0.88rem;
+    font-size: 1rem;
     font-weight: 600;
-    color: var(--ad-muted);
+    color: var(--text);
   }
 
   .rt-back:hover {
-    color: var(--ad-ink);
+    color: var(--ink);
     text-decoration: underline;
   }
 </style>

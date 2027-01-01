@@ -63,6 +63,14 @@ export function authenticReturnUrl(): string {
   );
 }
 
+/**
+ * Where AUTHENTIC sends people who signed in from the iOS app. `telebey://signin` opens the app directly, but AUTHENTIC
+ * has to accept that address first. Until it is set, they land on the usual return page, which has a button to the app.
+ */
+export function authenticAppReturnUrl(): string {
+  return readEnv('TELEBEY_APP_RETURN_URL') || authenticReturnUrl();
+}
+
 export function isAuthenticConfigured(): boolean {
   return Boolean(authenticClientId() && authenticClientSecret() && isAuthenticSessionConfigured());
 }

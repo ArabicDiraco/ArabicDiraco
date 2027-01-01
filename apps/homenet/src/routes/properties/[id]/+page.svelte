@@ -1,11 +1,14 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import Icon from '$lib/components/Icon.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import QrCode from '$lib/components/QrCode.svelte';
+  import Report from '$lib/components/Report.svelte';
   import { page } from '$app/stores';
   import { reveal } from '$lib/actions/reveal';
   import { loginHref, toggleSaved } from '$lib/favorites';
   import { href, lang, t } from '$lib/i18n/stores';
-  import { formatAed, formatPrice, placeName } from '$lib/types';
+  import { formatAed, formatPrice, LISTING_STATES, placeName } from '$lib/types';
 
   export let data;
   export let form;
@@ -15,6 +18,15 @@
   $: sidePhotos = gallery.slice(1, 5);
   $: livingSqm = Math.round(property.areaSqft * 0.092903);
   $: pricePerSqm = livingSqm > 0 ? Math.round(property.price / livingSqm) : null;
+  $: phone = property.agent ? property.agent.phone : data.seller?.phone;
+  /** The owner writes to the advisor and the advisor to the owner; others to whoever answers for the home. */
+  $: partner = data.isOwner ? property.agent?.name : data.ownerName;
+  $: gone = property.status === 'sold' || property.status === 'rented';
+  $: rooms = [
+    { label: 'Bedrooms', n: property.bedrooms },
+    { label: 'Bathrooms', n: property.bathrooms },
+    { label: 'Kitchens', n: property.kitchens }
+  ].filter((r) => r.n > 0);
   $: displayAddress = (() => {
     const addr = (property.address || '').trim();
     const parts = [addr];
@@ -26,6 +38,39 @@
     }
     return parts.filter(Boolean).join($lang === 'ar' ? '، ' : ', ');
   })();
+
+  const KINDS: Record<string, string> = { apartment: 'Apartment', house: 'House', villa: 'House' };
+  /** For search engines. */
+  $: facts = {
+    '@type': 'RealEstateListing',
+    name: property.title,
+    url: `${data.siteOrigin}/${$lang}/properties/${property.slug}`,
+    datePosted: property.createdAt.slice(0, 10),
+    image: property.images.map((src) => new URL(src, data.siteOrigin).href),
+    offers: {
+      '@type': 'Offer',
+      price: property.price,
+      priceCurrency: 'AED',
+      businessFunction: `http://purl.org/goodrelations/v1#${property.purpose === 'rent' ? 'LeaseOut' : 'Sell'}`,
+      availability: `https://schema.org/${gone ? 'SoldOut' : 'InStock'}`
+    },
+    about: {
+      '@type': KINDS[property.category] ?? 'Place',
+      name: property.title,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: property.address || undefined,
+        addressLocality: placeName(property, $lang),
+        addressCountry: 'AE'
+      },
+      ...(KINDS[property.category] && {
+        numberOfBedrooms: property.bedrooms,
+        numberOfBathroomsTotal: property.bathrooms,
+        yearBuilt: property.yearBuilt ?? undefined,
+        floorSize: property.areaSqft > 0 ? { '@type': 'QuantitativeValue', value: property.areaSqft, unitCode: 'FTK' } : undefined
+      })
+    }
+  };
 
   let saved = data.isFavorite;
   $: if (property.id) saved = data.isFavorite;
@@ -59,13 +104,14 @@
   const percent = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 </script>
 
-<svelte:head>
-  <title>{property.title} | {property.city} | {$t('HomeNet')} (homenet.ae)</title>
-  <meta
-    name="description"
-    content={property.description || $t('{title} in {city}, {price} on HomeNet.', { title: property.title, city: property.city, price: formatPrice(property, $lang) })}
-  />
-</svelte:head>
+<Seo
+  title="{property.title} | {property.city} | {$t('HomeNet')} (homenet.ae)"
+  description={property.description ||
+    $t('{title} in {city}, {price} on HomeNet.', { title: property.title, city: property.city, price: formatPrice(property, $lang) })}
+  image={property.images[0]}
+  hidden={!data.online || property.example}
+  {facts}
+/>
 
 <div class="hn-container pp-page">
   <!-- Breadcrumb & Quick Actions Bar -->
@@ -94,7 +140,23 @@
   </div>
 
   {#if property.example}
-    <p class="ad-alert pp-example">{$t('This is an example to show how HomeNet works. This home, its price and its advisor are not real.')}</p>
+    <p class="ad-alert pp-notice">{$t('This is an example to show how HomeNet works. This home, its price and its advisor are not real.')}</p>
+  {/if}
+  {#if data.ownState && data.ownState !== 'online'}
+    <div class="ad-alert pp-notice">
+      <strong>{$t(LISTING_STATES[data.ownState])}</strong>
+      {#if data.ownState === 'waiting'}
+        <p>{$t('HomeNet is checking this home. Until it is approved, visitors cannot see it.')}</p>
+        {#if !property.permitNo}<p>{$t('The permit number is still missing. Without it a home cannot go online.')}</p>{/if}
+      {:else if data.ownState === 'refused'}
+        {#if property.reviewNote}<p class="pp-reason">{property.reviewNote}</p>{/if}
+        <p>{$t('Visitors cannot see this home. Change it and save it to send it in again.')}</p>
+      {:else if data.ownState === 'paused'}
+        <p>{$t('This home is paused, so visitors cannot see it.')}</p>
+      {/if}
+    </div>
+  {:else if gone}
+    <p class="ad-alert pp-notice">{$t(property.status === 'sold' ? 'This home is sold.' : 'This home is rented out.')}</p>
   {/if}
 
   <!-- 5-Photo Mosaic Gallery -->
@@ -123,7 +185,7 @@
         <div class="pp-badges">
           <span class="pp-badge pp-badge--amber">{$t(property.purpose === 'rent' ? 'For rent' : 'For sale')}</span>
           <span class="pp-badge">{$t(property.category)}</span>
-          <span class="pp-badge">{$t(property.status)}</span>
+          {#if gone}<span class="pp-badge">{$t(property.status)}</span>{/if}
         </div>
 
         <h1>{property.title}</h1>
@@ -131,20 +193,24 @@
 
         <!-- Key Specs Bar (inline icons) -->
         <div class="pp-key-specs">
-          <div class="pp-spec-pill">
-            <strong>{livingSqm} {$lang === 'ar' ? 'م²' : 'm²'}</strong>
-            <span>{$t('({sqft} sq ft) living', { sqft: property.areaSqft.toLocaleString('en-US') })}</span>
-          </div>
+          {#if livingSqm > 0}
+            <div class="pp-spec-pill">
+              <strong>{livingSqm} {$lang === 'ar' ? 'م²' : 'm²'}</strong>
+              <span>{$t('({sqft} sq ft) living', { sqft: property.areaSqft.toLocaleString('en-US') })}</span>
+            </div>
+          {/if}
           {#if property.bedrooms > 0}
             <div class="pp-spec-pill">
               <strong>{property.bedrooms}</strong>
               <span>{$t(property.bedrooms === 1 ? 'bedroom' : 'bedrooms')}</span>
             </div>
           {/if}
-          <div class="pp-spec-pill">
-            <strong>{property.bathrooms}</strong>
-            <span>{$t(property.bathrooms === 1 ? 'bathroom' : 'bathrooms')}</span>
-          </div>
+          {#if property.bathrooms > 0}
+            <div class="pp-spec-pill">
+              <strong>{property.bathrooms}</strong>
+              <span>{$t(property.bathrooms === 1 ? 'bathroom' : 'bathrooms')}</span>
+            </div>
+          {/if}
           {#if property.yearBuilt}
             <div class="pp-spec-pill">
               <strong>{property.yearBuilt}</strong>
@@ -167,11 +233,12 @@
         </div>
       </header>
 
-      <!-- Description ("Omschrijving") -->
-      <section class="pp-section" use:reveal>
-        <h2>{$t('Description')}</h2>
-        <p class="pp-desc">{property.description}</p>
-      </section>
+      {#if property.description}
+        <section class="pp-section" use:reveal>
+          <h2>{$t('Description')}</h2>
+          <p class="pp-desc">{property.description}</p>
+        </section>
+      {/if}
 
       <!-- Characteristics Table ("Kenmerken") -->
       <section class="pp-section" use:reveal>
@@ -181,7 +248,7 @@
           <h3>{$t('Transfer & pricing')}</h3>
           <dl class="pp-table">
             <div>
-              <dt>{$t('Asking price')}</dt>
+              <dt>{$t(property.purpose === 'rent' ? 'Rent' : 'Asking price')}</dt>
               <dd>{formatPrice(property, $lang)}</dd>
             </div>
             {#if pricePerSqm && property.purpose === 'buy'}
@@ -190,10 +257,6 @@
                 <dd>{$t('AED {n} / m²', { n: pricePerSqm.toLocaleString('en-US') })}</dd>
               </div>
             {/if}
-            <div>
-              <dt>{$t('Listing status')}</dt>
-              <dd style="text-transform: capitalize;">{$t(property.status)}</dd>
-            </div>
             <div>
               <dt>{$t('Listing type')}</dt>
               <dd>{$t(property.purpose === 'rent' ? 'For rent' : 'For sale')}</dd>
@@ -208,22 +271,18 @@
               <dt>{$t('Property category')}</dt>
               <dd style="text-transform: capitalize;">{$t(property.category)}</dd>
             </div>
-            <div>
-              <dt>{$t('Living area')}</dt>
-              <dd>{$t('{sqm} m² ({sqft} sq ft)', { sqm: livingSqm, sqft: property.areaSqft.toLocaleString('en-US') })}</dd>
-            </div>
-            <div>
-              <dt>{$t('Bedrooms')}</dt>
-              <dd>{property.bedrooms}</dd>
-            </div>
-            <div>
-              <dt>{$t('Bathrooms')}</dt>
-              <dd>{property.bathrooms}</dd>
-            </div>
-            <div>
-              <dt>{$t('Kitchens')}</dt>
-              <dd>{property.kitchens}</dd>
-            </div>
+            {#if livingSqm > 0}
+              <div>
+                <dt>{$t('Living area')}</dt>
+                <dd>{$t('{sqm} m² ({sqft} sq ft)', { sqm: livingSqm, sqft: property.areaSqft.toLocaleString('en-US') })}</dd>
+              </div>
+            {/if}
+            {#each rooms as r}
+              <div>
+                <dt>{$t(r.label)}</dt>
+                <dd>{r.n}</dd>
+              </div>
+            {/each}
             {#if property.yearBuilt}
               <div>
                 <dt>{$t('Year built')}</dt>
@@ -279,6 +338,28 @@
           </div>
         {/if}
 
+        {#if property.permitNo}
+          <div class="pp-spec-group">
+            <h3>{$t('Permit')}</h3>
+            <div class="pp-permit">
+              {#if data.permitCode}
+                <a href={property.permitUrl} target="_blank" rel="noopener noreferrer" class="pp-qr">
+                  <QrCode rows={data.permitCode} label={$t('QR code of the permit')} />
+                </a>
+              {/if}
+              <div>
+                <p>{$t('Permit number')} <strong><bdi dir="ltr">{property.permitNo}</bdi></strong></p>
+                <p class="pp-source">
+                  {$t('Permit of the Dubai Land Department (Trakheesi) for this advert.')}
+                  {#if property.permitUrl}
+                    <a href={property.permitUrl} target="_blank" rel="noopener noreferrer">{$t('Check it at the Dubai Land Department')}</a>
+                  {/if}
+                </p>
+              </div>
+            </div>
+          </div>
+        {/if}
+
         {#if property.amenities.length > 0}
           <div class="pp-spec-group">
             <h3>{$t('Amenities & features')}</h3>
@@ -301,14 +382,10 @@
             <div>
               <a href={$href(`/agents/${property.agent.id}`)} class="pp-agent-name">{property.agent.name}</a>
               <span class="pp-agent-agency">{property.agent.agency || property.agent.role}</span>
+              {#if property.agent.licenceNo}
+                <span class="pp-agent-agency">{$t('RERA licence {n}', { n: property.agent.licenceNo })}</span>
+              {/if}
             </div>
-          </div>
-
-          <div class="pp-agent-btns">
-            <button type="button" class="pp-phone-btn" on:click={() => (showPhone = !showPhone)}>
-              {#if showPhone}<bdi dir="ltr">{property.agent.phone}</bdi>{:else}{$t('Show phone number')}{/if}
-            </button>
-            <a href={$href(`/agents/${property.agent.id}`)} class="pp-outline-btn">{$t('View advisor profile')}</a>
           </div>
         {:else if data.seller}
           <div class="pp-agent-head">
@@ -318,13 +395,20 @@
               <span class="pp-agent-agency">{$t(property.purpose === 'rent' ? 'Private landlord' : 'Private seller')}</span>
             </div>
           </div>
-          {#if data.seller.phone}
-            <div class="pp-agent-btns">
-              <button type="button" class="pp-phone-btn" on:click={() => (showPhone = !showPhone)}>
-                {#if showPhone}<bdi dir="ltr">{data.seller.phone}</bdi>{:else}{$t('Show phone number')}{/if}
-              </button>
-            </div>
-          {/if}
+        {/if}
+        {#if property.agent || (phone && !gone)}
+          <div class="pp-agent-btns">
+            {#if phone && !gone}
+              {#if showPhone}
+                <a class="pp-phone-btn" href="tel:{phone.replace(/[^+\d]/g, '')}"><bdi dir="ltr">{phone}</bdi></a>
+              {:else}
+                <button type="button" class="pp-phone-btn" on:click={() => (showPhone = true)}>{$t('Show phone number')}</button>
+              {/if}
+            {/if}
+            {#if property.agent}
+              <a href={$href(`/agents/${property.agent.id}`)} class="pp-outline-btn">{$t('View advisor profile')}</a>
+            {/if}
+          </div>
         {/if}
 
         {#if data.isOwner}
@@ -333,13 +417,13 @@
 
         {#if data.canChat}
           <div class="pp-divider"></div>
-          <h3>{$t('Send a message')}</h3>
+          <h3 id="chat">{partner ? $t('Message to {name}', { name: partner }) : $t('Send a message')}</h3>
           {#if data.member}
             {#if form?.chatError}<div class="ad-alert ad-alert--error" role="alert">{form.chatError}</div>{/if}
             <form method="POST" action="?/chat" class="pp-form" use:enhance>
               <label>
                 <span>{$t('Your message')}</span>
-                <textarea class="ad-textarea" name="body" rows="3" maxlength="2000" required placeholder={$t('Hello, is this home still available?')}></textarea>
+                <textarea class="ad-textarea" name="body" rows="3" maxlength="2000" required placeholder={$t(partner ? 'Write a message…' : 'Hello, is this home still available?')}></textarea>
               </label>
               <button type="submit" class="ad-btn">{$t('Start chat')}</button>
             </form>
@@ -349,54 +433,61 @@
           {/if}
         {/if}
 
-        <div class="pp-divider"></div>
+        {#if data.online && !data.ownState}
+          <div class="pp-divider"></div>
 
-        <h3>{$t('Schedule a viewing')}</h3>
-        <p class="pp-side-sub">
-          {$t(
-            property.ownerId
-              ? 'Ask for a viewing. The seller and HomeNet receive your details.'
-              : 'Contact the listing advisor directly for a private tour or brochure.'
-          )}
-        </p>
+          <h3>{$t('Schedule a viewing')}</h3>
+          <p class="pp-side-sub">
+            {$t(
+              property.ownerId
+                ? 'Ask for a viewing. The seller and HomeNet receive your details.'
+                : 'Ask for a viewing. Your details go to HomeNet and the advisor.'
+            )}
+          </p>
 
-        {#if form?.sent}
-          <div class="ad-alert ad-alert--success">
-            {$t('Your viewing request has been sent to the HomeNet desk. We will contact you shortly.')}
-          </div>
-        {:else}
-          {#if form?.error}
-            <div class="ad-alert ad-alert--error">{form.error}</div>
+          {#if form?.sent}
+            <div class="ad-alert ad-alert--success" role="status">
+              {$t('Your request is sent. You get an answer by email or phone.')}
+            </div>
+          {:else}
+            {#if form?.error}
+              <div class="ad-alert ad-alert--error" role="alert">{form.error}</div>
+            {/if}
+            <form method="POST" action="?/inquire" class="pp-form" use:enhance>
+              <label>
+                <span>{$t('Full name')}</span>
+                <input class="ad-input" name="name" required maxlength="80" autocomplete="name" bind:value={inquiry.name} placeholder={$t('Your name')} />
+              </label>
+              <label>
+                <span>{$t('Email address')}</span>
+                <input class="ad-input" type="email" dir="ltr" name="email" required maxlength="160" autocomplete="email" bind:value={inquiry.email} placeholder="you@example.com" />
+              </label>
+              <label>
+                <span>{$t('Phone number')}</span>
+                <input class="ad-input" type="tel" name="phone" dir="ltr" maxlength="40" autocomplete="tel" bind:value={inquiry.phone} placeholder="+971 50 000 0000" />
+              </label>
+              <label>
+                <span>{$t('Preferred date')}</span>
+                <input class="ad-input" type="date" name="preferredDate" bind:value={inquiry.preferredDate} />
+              </label>
+              <label>
+                <span>{$t('Message')}</span>
+                <textarea
+                  class="ad-textarea"
+                  name="message"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder={$t('Ask about availability, floor plans, or financing…')}
+                  bind:value={inquiry.message}
+                ></textarea>
+              </label>
+              <button type="submit" class="pp-submit-btn">{$t('Plan a viewing')}</button>
+            </form>
           {/if}
-          <form method="POST" action="?/inquire" class="pp-form">
-            <label>
-              <span>{$t('Full name')}</span>
-              <input class="ad-input" name="name" required bind:value={inquiry.name} placeholder={$t('Your name')} />
-            </label>
-            <label>
-              <span>{$t('Email address')}</span>
-              <input class="ad-input" type="email" dir="ltr" name="email" required bind:value={inquiry.email} placeholder="you@example.com" />
-            </label>
-            <label>
-              <span>{$t('Phone number')}</span>
-              <input class="ad-input" name="phone" dir="ltr" bind:value={inquiry.phone} placeholder="+971 50 000 0000" />
-            </label>
-            <label>
-              <span>{$t('Preferred date')}</span>
-              <input class="ad-input" type="date" name="preferredDate" bind:value={inquiry.preferredDate} />
-            </label>
-            <label>
-              <span>{$t('Message')}</span>
-              <textarea
-                class="ad-textarea"
-                name="message"
-                rows="3"
-                placeholder={$t('Ask about availability, floor plans, or financing…')}
-                bind:value={inquiry.message}
-              ></textarea>
-            </label>
-            <button type="submit" class="pp-submit-btn">{$t('Plan a viewing')}</button>
-          </form>
+        {/if}
+
+        {#if !data.ownState}
+          <div class="pp-report"><Report about="home" id={property.id} /></div>
         {/if}
       </div>
     </aside>
@@ -815,7 +906,7 @@
   .pp-agent-btns {
     margin-top: 0.95rem;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
     gap: 0.5rem;
   }
 
@@ -1029,10 +1120,49 @@
     font-weight: 600;
   }
 
-  .pp-example {
+  .pp-notice {
     margin: 0 0 1rem;
     background: #fff1d6;
     color: #14213a;
+    line-height: 1.55;
+  }
+
+  .pp-notice p {
+    margin: 0.3rem 0 0;
+  }
+
+  .pp-notice .pp-reason {
+    padding-inline-start: 0.8rem;
+    border-inline-start: 3px solid var(--hn-panel);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .pp-permit {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+  }
+
+  .pp-permit p {
+    margin: 0;
+  }
+
+  .pp-permit .pp-source {
+    margin-top: 0.35rem;
+  }
+
+  .pp-qr {
+    flex: none;
+    width: 132px;
+    border: 1px solid var(--ad-line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .pp-report {
+    margin-top: 1.1rem;
+    text-align: center;
   }
 
   .pp-source {

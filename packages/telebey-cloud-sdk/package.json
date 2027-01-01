@@ -1,0 +1,21 @@
+{
+  "name": "@telebey/cloud-sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency TypeScript SDK for Telebey Cloud: resumable chunked uploads, wireless QR phone drops, versioning, file requests, and live SSE sync.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

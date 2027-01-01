@@ -2,12 +2,14 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { ownTexts } from '$lib/i18n';
 import { readBody } from '$lib/server/adminInput';
+import appTexts from '$lib/server/appTexts.json';
 import { loadSettings, saveText } from '$lib/server/settingsStore';
 
-/** Every fixed text of the site in both languages, with the changes made in Admin (Admin only). */
+/** Every fixed text of the site and the phone app in both languages, with the changes made in Admin (Admin only). */
 export const GET: RequestHandler = async () => {
   const { texts } = await loadSettings(true);
-  const items = ownTexts().map((item) => ({
+  const inApp = Object.entries(appTexts).map(([key, ar]) => ({ key, en: key, ar, app: true }));
+  const items = [...ownTexts().map((item) => ({ ...item, app: false })), ...inApp].map((item) => ({
     ...item,
     changed: { en: texts.en[item.key] ?? '', ar: texts.ar[item.key] ?? '' }
   }));

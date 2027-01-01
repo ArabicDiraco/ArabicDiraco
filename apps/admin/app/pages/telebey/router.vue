@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, CheckCircle2, Cpu, Dices, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { Ban, CheckCircle2, Cpu, Dices, Eye, Pencil, Plus, Trash2 } from 'lucide-vue-next';
 
 useHead({ title: 'Telebey Router & Open5GS 5G Core' });
 
@@ -7,8 +7,7 @@ interface Open5gsSubscriber {
   imsi: string;
   msisdn: string;
   subscriberStatus: number; // 0 = Granted, 1 = Barred
-  k: string;
-  opc: string;
+  hasKeys: boolean;
   amf: string;
   ambrDlValue: number;
   ambrDlUnit: number;
@@ -58,8 +57,8 @@ const blankSub = () => ({
   imsi: `001010000${String(Math.floor(100000 + Math.random() * 899999))}`,
   msisdn: '',
   subscriberStatus: 0,
-  k: randomHex32(),
-  opc: randomHex32(),
+  k: '',
+  opc: '',
   amf: '8000',
   ambrDlValue: 1,
   ambrDlUnit: 3,
@@ -114,7 +113,7 @@ async function load() {
 
 function startSub(s: Open5gsSubscriber | null) {
   editingImsi.value = s ? s.imsi : null;
-  subForm.value = s ? { ...s } : blankSub();
+  subForm.value = s ? { ...s, k: '', opc: '' } : blankSub();
   subError.value = '';
   subOpen.value = true;
 }
@@ -151,6 +150,17 @@ async function saveSub() {
     subError.value = problem(e);
   } finally {
     subSaving.value = false;
+  }
+}
+
+/** The secret keys, only for as long as the window is open. */
+const keys = ref<{ imsi: string; k: string; opc: string } | null>(null);
+async function showKeys(imsi: string) {
+  error.value = '';
+  try {
+    keys.value = { imsi, ...(await $fetch<{ k: string; opc: string }>(`/api/telebey/subscribers/${imsi}/keys`, { method: 'POST' })) };
+  } catch (e) {
+    error.value = problem(e);
   }
 }
 
@@ -277,8 +287,9 @@ onMounted(load);
               <div class="cms-muted">{{ s.msisdn ? `MSISDN ${s.msisdn}` : 'No MSISDN' }} · {{ s.profileName || 'Custom' }}</div>
             </td>
             <td class="mono">
-              <div>K: {{ s.k.slice(0, 8) }}…{{ s.k.slice(-4) }}</div>
-              <div class="cms-muted">OPc: {{ s.opc.slice(0, 8) }}… · AMF {{ s.amf }}</div>
+              <button v-if="s.hasKeys" type="button" class="btn btn-secondary btn-sm" @click="showKeys(s.imsi)"><Eye :size="14" /> Show K and OPc</button>
+              <span v-else class="cms-badge danger">No keys</span>
+              <div class="cms-muted">AMF {{ s.amf }}</div>
             </td>
             <td>
               <div>{{ sstLabel(s.sliceSst) }} {{ s.sliceSd ? `(SD ${s.sliceSd})` : '' }}</div>
@@ -346,14 +357,14 @@ onMounted(load);
         <label class="cms-field w-half">
           <span class="cms-label">Subscriber Key (K · 32 hex)</span>
           <div class="tb-key-row">
-            <input v-model="subForm.k" required maxlength="32" class="form-input mono" />
+            <input v-model="subForm.k" maxlength="32" pattern="[0-9A-Fa-f]{32}" autocomplete="off" class="form-input mono" :placeholder="editingImsi ? 'Stays as it is' : 'Empty makes a new one'" />
             <button type="button" class="btn btn-secondary btn-sm" title="Generate K" @click="subForm.k = randomHex32()"><Dices :size="14" /></button>
           </div>
         </label>
         <label class="cms-field w-half">
           <span class="cms-label">Operator Key (OPc · 32 hex)</span>
           <div class="tb-key-row">
-            <input v-model="subForm.opc" required maxlength="32" class="form-input mono" />
+            <input v-model="subForm.opc" maxlength="32" pattern="[0-9A-Fa-f]{32}" autocomplete="off" class="form-input mono" :placeholder="editingImsi ? 'Stays as it is' : 'Empty makes a new one'" />
             <button type="button" class="btn btn-secondary btn-sm" title="Generate OPc" @click="subForm.opc = randomHex32()"><Dices :size="14" /></button>
           </div>
         </label>
@@ -418,6 +429,14 @@ onMounted(load);
           {{ subSaving ? 'Saving…' : 'Save Subscriber' }}
         </button>
       </template>
+    </AppModal>
+
+    <AppModal :open="!!keys" size="md" :title="`Keys of ${keys?.imsi ?? ''}`" description="Whoever has these can copy the SIM. The log says that you looked." @close="keys = null">
+      <dl v-if="keys" class="cms-meta">
+        <dt>K</dt><dd class="cms-mono">{{ keys.k }}</dd>
+        <dt>OPc</dt><dd class="cms-mono">{{ keys.opc }}</dd>
+      </dl>
+      <template #footer><button type="button" class="btn btn-primary" @click="keys = null">Done</button></template>
     </AppModal>
 
     <AppModal :open="profOpen" size="md" title="New Open5GS Profile" :busy="profSaving" @close="profOpen = false">

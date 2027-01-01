@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { page } from '$app/stores';
   import { stripLang } from '$lib/i18n';
   import { href, t } from '$lib/i18n/stores';
@@ -18,10 +19,7 @@
   $: title = TABS.find(([tab]) => isCurrent(tab))?.[1] ?? 'Overview';
 </script>
 
-<svelte:head>
-  <title>{$t(title)} | HomeNet</title>
-  <meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title="{$t(title)} | {$t('HomeNet')}" hidden />
 
 <div class="hn-container ac" class:ac--chat={path.startsWith('/account/messages/')}>
   <aside>
@@ -34,7 +32,10 @@
     </div>
     <nav aria-label={$t('Your account')}>
       {#each TABS as [tab, label]}
-        <a href={$href(tab)} class:active={isCurrent(tab)} aria-current={isCurrent(tab) ? 'page' : undefined}>{$t(label)}</a>
+        <a href={$href(tab)} class:active={isCurrent(tab)} aria-current={isCurrent(tab) ? 'page' : undefined}>
+          {$t(label)}
+          {#if tab === '/account/listings' && data.toPermit > 0}<b aria-label={$t('{n} new', { n: data.toPermit })}>{data.toPermit}</b>{/if}
+        </a>
       {/each}
     </nav>
     <form class="ac-logout" method="POST" action="/authentic/logout">
@@ -108,6 +109,19 @@
   nav a.active {
     background: var(--ad-ink);
     color: #ffffff;
+  }
+
+  nav b {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-inline-start: 0.35rem;
+    padding: 0.05rem 0.35rem;
+    border-radius: 999px;
+    background: #c04e37;
+    color: #ffffff;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    text-align: center;
   }
 
   .ac-logout {

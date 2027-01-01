@@ -1,0 +1,56 @@
+groups:
+  - name: telebey-critical-alerts
+    rules:
+      - alert: TelebeyCoreDown
+        expr: up{job="telebey-core"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Telebey Core API is unreachable"
+          description: "Prometheus cannot scrape /api/v1/metrics on telebey-core for more than 1 minute."
+
+      - alert: TelebeyHigh5xxRate
+        expr: increase(telebey_http_errors_5xx_total[5m]) > 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Telebey Core HTTP 5xx spike"
+          description: "More than 10 server errors occurred in the last 5 minutes."
+
+      - alert: TelebeyAuthBruteForceSpike
+        expr: increase(telebey_auth_failures_total[5m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Elevated authentication failures on Telebey"
+          description: "More than 100 HTTP 401/403 rejections in 5 minutes. Review Firewall and Security Incidents."
+
+      - alert: TelebeyProviderErrors
+        expr: increase(telebey_provider_errors_total[10m]) > 3
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Telecom eSIM provider failures detected"
+          description: "Supplier API calls are failing. Check #sim-esim-operations and #network-incidents."
+
+      - alert: TelebeyPaymentFailures
+        expr: increase(telebey_payment_failures_total[15m]) > 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Multiple Stripe payment failures"
+          description: "Review #finance in Slack and Stripe Dashboard."
+
+      - alert: TelebeyHighLatency
+        expr: (rate(telebey_http_request_duration_ms_sum[5m]) / clamp_min(rate(telebey_http_request_duration_ms_count[5m]), 1)) > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Telebey average API response time exceeded 500ms"
+          description: "Inspect database queries, CMS cache health, and server CPU/RAM."

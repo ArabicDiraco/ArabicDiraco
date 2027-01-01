@@ -1,0 +1,15 @@
+{
+  "id": "/cloud",
+  "name": "Telebey Cloud",
+  "short_name": "Cloud",
+  "start_url": "/cloud?app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7",
+  "icons": [
+    { "src": "/cloud-196.png", "sizes": "196x196", "type": "image/png" },
+    { "src": "/cloud-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/cloud-full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -5,7 +5,7 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+RUN corepack enable && corepack prepare pnpm@10.0.0 --activate
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/arabicdiraco-sdk-typescript ./packages/arabicdiraco-sdk-typescript
@@ -32,12 +32,16 @@ ENV NITRO_PORT=3001
 
 COPY --from=builder --chown=node:node /app/apps/admin/.output ./.output
 
+# The country rules live here. Mount a volume to keep them between deploys.
+RUN mkdir -p .data && chown node:node .data
+VOLUME /app/.data
+
 USER node
 
 EXPOSE 3001
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3001/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 ENTRYPOINT ["node"]
 CMD [".output/server/index.mjs"]

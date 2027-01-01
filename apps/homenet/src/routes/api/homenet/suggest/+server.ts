@@ -4,6 +4,7 @@ import { listAgents, listNews, listProperties } from '$lib/server/homenetStore';
 import { formatPrice } from '$lib/types';
 import { countOf, isLang, normalizeSearch, translate, type Lang } from '$lib/i18n';
 import { localizeAgent, localizeNews, localizeProperty } from '$lib/server/localize';
+import { ANYTHING, fits, understood } from '$lib/search';
 
 export interface SmartSearchPayload {
   query: string;
@@ -36,10 +37,10 @@ const STATIC_PAGES = [
     keywords: 'mortgage loan calculator aed down payment interest rate pre approval dld'
   },
   {
-    title: 'Advisor Help Center',
-    subtitle: 'FAQs, Golden Visa guides & RERA advisors',
+    title: 'Help center',
+    subtitle: 'Answers about buying, renting and permits, and our advisors',
     href: '/agents',
-    keywords: 'advisor agent broker help center faq golden visa ejari rera support'
+    keywords: 'advisor agent broker help center faq golden visa ejari rera permit trakheesi support'
   },
   {
     title: 'Saved Wishlist',
@@ -48,10 +49,16 @@ const STATIC_PAGES = [
     keywords: 'wishlist saved favorites heart compare'
   },
   {
-    title: 'Dubai Market Insights',
-    subtitle: 'Dubai real estate news & AED rental yields',
+    title: 'Dubai market insights',
+    subtitle: 'Real prices, rents and yields per area',
+    href: '/market',
+    keywords: 'market prices rents yield index area insights report'
+  },
+  {
+    title: 'News',
+    subtitle: 'News and guides about buying, renting and living in Dubai.',
     href: '/news',
-    keywords: 'news blog insights report market yield guide'
+    keywords: 'news blog guide article'
   },
   {
     title: 'About HomeNet',
@@ -60,18 +67,15 @@ const STATIC_PAGES = [
     keywords: 'about homenet company diraco dubai'
   },
   {
-    title: 'Contact HomeNet Desk',
-    subtitle: 'Speak with our Dubai private advisory desk',
+    title: 'Contact HomeNet',
+    subtitle: 'Ask us about a home, a viewing, or placing your own home.',
     href: '/contact',
-    keywords: 'contact email phone office difc desk'
+    keywords: 'contact email phone question desk'
   }
 ];
 
-/** Arabic words that describe the search rather than a listing (already spelling-normalised). */
-const ARABIC_FILLERS = new Set(['ايجار', 'للايجار', 'شراء', 'للشراء', 'بيع', 'للبيع', 'في', 'دبي', 'درهم', 'نوم']);
-
 export const GET: RequestHandler = async ({ url }) => {
-  const raw = (url.searchParams.get('q') || '').trim();
+  const raw = (url.searchParams.get('q') || '').trim().slice(0, 120);
   const q = normalizeSearch(raw);
   const langParam = url.searchParams.get('lang');
   const lang: Lang = isLang(langParam) ? langParam : 'en';
@@ -93,20 +97,11 @@ export const GET: RequestHandler = async ({ url }) => {
     }
   }
 
-  // Parse natural-language bedroom filter like "3 bed" or "4br"
-  const bedMatch = q.match(/(\d+)\s*(?:(?:bed|beds|bedroom|bedrooms|br)\b|غرف(?:ه)?)/);
-  const wantedBeds = bedMatch ? Number(bedMatch[1]) : null;
-  const wantsRent = /\b(rent|lease|yearly|annual)\b|ايجار/.test(q);
-  const wantsBuy = /\b(buy|sale|purchase|freehold)\b|شراء|للبيع/.test(q);
-  const cleanedTokens = q
-    .replace(/\b\d+\s*(?:bed|beds|bedroom|bedrooms|br)\b/g, '')
-    .replace(/\b(rent|lease|buy|sale|for|in|dubai|aed)\b/g, '')
-    .replace(/\d+\s*غرف(?:ه)?/g, '')
-    .split(/\s+/)
-    .filter((tok) => tok && !ARABIC_FILLERS.has(tok));
+  const wanted = understood({ ...ANYTHING, query: raw });
+  const words = wanted.query.split(' ').filter(Boolean);
 
   const districts = [...districtMap.entries()]
-    .filter(([name]) => !q || normalizeSearch(name).includes(q) || cleanedTokens.some((t) => normalizeSearch(name).includes(t)))
+    .filter(([name]) => !q || normalizeSearch(name).includes(q) || words.some((word) => normalizeSearch(name).includes(word)))
     .sort((a, b) => b[1] - a[1])
     .slice(0, q ? 4 : 5)
     .map(([name, count]) => ({
@@ -115,22 +110,12 @@ export const GET: RequestHandler = async ({ url }) => {
       href: `/?q=${encodeURIComponent(name)}`
     }));
 
-  const matchedProps = !q
-    ? allProps.filter((p) => p.featured).slice(0, 4)
-    : allProps
-        .filter((p) => {
-          if (wantsRent && p.purpose !== 'rent') return false;
-          if (wantsBuy && p.purpose !== 'buy') return false;
-          if (wantedBeds !== null && p.bedrooms < wantedBeds) return false;
-          if (cleanedTokens.length === 0) return true;
-          return cleanedTokens.every((tok) => p.searchText.includes(tok));
-        })
-        .slice(0, 5);
+  const matchedProps = q ? allProps.filter((p) => fits(wanted, p)).slice(0, 5) : allProps.filter((p) => p.featured).slice(0, 4);
 
   const properties = matchedProps.map((p) => ({
     id: p.id,
     title: p.title,
-    subtitle: [p.neighborhood || p.city, p.bedrooms > 0 ? countOf(lang, 'bed', p.bedrooms) : translate(lang, p.category), translate(lang, '{sqft} sq ft', { sqft: p.areaSqft.toLocaleString('en-US') })].join(' · '),
+    subtitle: [p.neighborhood || p.city, p.bedrooms > 0 ? countOf(lang, 'bed', p.bedrooms) : translate(lang, p.category), p.areaSqft > 0 && translate(lang, '{sqft} sq ft', { sqft: p.areaSqft.toLocaleString('en-US') })].filter(Boolean).join(' · '),
     priceLabel: formatPrice(p, lang),
     purpose: p.purpose,
     image: p.images[0] || '/homenet/art/villa-palm.svg',
@@ -168,7 +153,7 @@ export const GET: RequestHandler = async ({ url }) => {
     id: n.id,
     title: n.title,
     category: n.category,
-    href: '/news'
+    href: `/news/${n.slug}`
   }));
 
   const payload: SmartSearchPayload = {

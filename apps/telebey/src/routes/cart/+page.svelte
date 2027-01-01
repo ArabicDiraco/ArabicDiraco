@@ -1,18 +1,60 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
-  import { cart, cartTotal, orders } from '$lib/stores/shop';
+  import { comma, l, t } from '$lib/i18n';
+  import { onMount } from 'svelte';
+  import { browser } from '$app/environment';
+  import { goto, invalidateAll, replaceState } from '$app/navigation';
+  import MarketNote from '$lib/components/MarketNote.svelte';
+  import { simChoices } from '$lib/simChoice';
+  import { cart } from '$lib/stores/shop';
   import type { PageData } from './$types';
 
   export let data: PageData;
 
   let placedOrderId = '';
+  let payUrl = '';
+  let payProblem = '';
+  let ready = false;
   let checkoutError = '';
   let placing = false;
+  let simType: 'physical' | 'esim' = 'physical';
+  let ship = {
+    name: data.lastAddress?.name ?? data.user?.displayName ?? '',
+    phone: data.lastAddress?.phone ?? '',
+    address: data.lastAddress?.address ?? '',
+    city: data.lastAddress?.city ?? '',
+    postcode: data.lastAddress?.postcode ?? '',
+    country: data.lastAddress?.country ?? ''
+  };
+
+  // The cart is kept in the browser. All the server knows is what was just chosen.
+  if (browser && data.add) cart.put(data.add);
+  $: items = browser ? $cart : data.add ? [{ ...data.add, quantity: 1 }] : [];
+
+  onMount(() => {
+    ready = true;
+    // Without this a reload would put it back after it was removed.
+    if (data.add) setTimeout(() => replaceState(location.pathname, {}));
+  });
+
+  $: lines = items.map((i) => ({ ...i, unitPrice: data.catalogue[i.id]?.price ?? i.unitPrice, gone: !data.catalogue[i.id], sim: !!data.catalogue[i.id]?.sim, plan: !!data.catalogue[i.id]?.plan }));
+  $: canOrder = !!data.user && data.market.open;
+  $: anyGone = lines.some((l) => l.gone);
+  $: simCount = lines.reduce((n, l) => n + (l.sim ? l.quantity : 0), 0);
+  $: planCount = lines.reduce((n, l) => n + (l.plan ? l.quantity : 0), 0);
+  $: can = simChoices(data.offer, planCount, simCount - planCount);
+  $: simsGone = simCount > 0 && !can.esim && !can.card;
+  $: if (!can.esim) simType = 'physical';
+  else if (!can.card) simType = 'esim';
+  $: needsPost = lines.some((l) => !l.sim) || (simCount > 0 && simType === 'physical');
+  $: subtotal = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+  $: delivery = needsPost ? data.delivery : 0;
+  $: total = subtotal + (delivery ?? 0);
+  const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
 
   async function checkout() {
-    if (!$cart.length || placing) return;
+    if (!lines.length || placing) return;
     if (!data.user) {
-      goto('/login?next=/cart');
+      goto($l('/login?next=/cart'));
       return;
     }
     checkoutError = '';
@@ -21,18 +63,30 @@
       const res = await fetch('/api/telebey/orders', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ items: $cart, currency: 'USD' })
+        body: JSON.stringify({ cart: cart.number(), items: $cart.map(({ id, quantity }) => ({ id, quantity })), simType, shipping: needsPost ? ship : null, totalCents: total })
       });
       const body = await res.json();
-      if (!res.ok) {
-        checkoutError = body?.error || 'Could not place order.';
+      if (res.status === 401) {
+        await goto($l('/login?next=/cart')); // signed out in the meantime
         return;
       }
-      orders.place($cart);
+      if (!res.ok) {
+        checkoutError = $t(body?.error) || $t('We couldn’t place your order.');
+        await invalidateAll(); // show today's prices and what is still there
+        return;
+      }
+      if (data.cardPayments) {
+        const pay = await fetch(`/api/telebey/orders/${body.order.id}/pay`, { method: 'POST' });
+        const answer = await pay.json();
+        if (pay.ok) payUrl = answer.url;
+        else payProblem = $t(answer.error);
+      }
       cart.clear();
-      placedOrderId = body.order?.id || 'TB-ORDER';
+      scrollTo({ top: 0, behavior: 'instant' });
+      if (payUrl) location.href = payUrl;
+      else placedOrderId = body.order.id;
     } catch {
-      checkoutError = 'Could not reach Telebey ApiGate.';
+      checkoutError = $t('We couldn’t reach Telebey. Check your connection and try again.');
     } finally {
       placing = false;
     }
@@ -40,282 +94,159 @@
 </script>
 
 <svelte:head>
-  <title>Cart | Telebey</title>
+  <title>{$t('Cart | Telebey')}</title>
+  <meta name="robots" content="noindex" />
 </svelte:head>
 
-<section class="cart-sec">
-  <div class="tb-container">
-    {#if placedOrderId}
-      <div class="ad-card empty-box">
-        <h1>Order confirmed</h1>
-        <p>Your Telebey order <strong>{placedOrderId}</strong> has been placed.</p>
-        <div class="actions">
-          <a href="/order-history" class="btn-dark">View Order History</a>
-          <a href="/plans" class="btn-ghost">Browse Plans</a>
-        </div>
-      </div>
-    {:else if $cart.length === 0}
-      <div class="ad-card empty-box">
-        <h1>Your cart is empty</h1>
-        <p>Looks like you haven't added any Telebey plans or devices to your cart yet.</p>
-        <div class="actions">
-          <a href="/plans" class="btn-dark">See Mobile Plans</a>
-          <a href="/shop" class="btn-ghost">Browse Shop</a>
-        </div>
-      </div>
-    {:else}
-      <div class="cart-head">
-        <h1>Your Cart</h1>
-        <span class="pill">{$cart.length} {$cart.length === 1 ? 'item' : 'items'}</span>
-      </div>
-
-      <div class="cart-grid">
-        <div class="cart-items">
-          {#each $cart as item (item.id)}
-            <article class="ad-card cart-row">
-              {#if item.image}
-                <img src={item.image} alt={item.productName} class="thumb" />
-              {/if}
+{#if placedOrderId}
+  <div class="tb-container message" role="status">
+    <img src="/stickers/yalla.svg" alt="" />
+    <h1>{$t('We’ve got your order')}</h1>
+    <p>{payProblem || $t('Your order number is {id}. You haven’t been charged yet. We’ll contact you about payment, then send your order.', { id: placedOrderId })}</p>
+    <div class="btn-row"><a href={$l('/order-history')} class="btn">{$t('See my orders')}</a></div>
+  </div>
+{:else if payUrl}
+  <div class="tb-container message" role="status">
+    <img src="/stickers/yalla.svg" alt="" />
+    <h1>{$t('Opening the payment page')}</h1>
+    <p>{$t('Your order is saved.')}</p>
+    <div class="btn-row"><a href={payUrl} class="btn">{$t('Go to payment')}</a></div>
+  </div>
+{:else if !browser && !data.add}
+  <div class="tb-container cart" aria-busy="true">
+    <div>
+      <h1>{$t('Cart')}</h1>
+      <div class="ghost"></div>
+    </div>
+  </div>
+{:else if lines.length === 0}
+  <div class="tb-container message">
+    <img src="/stickers/one-percent.svg" alt="" />
+    <h1>{$t('Your cart is empty')}</h1>
+    <p>{$t('Start with a plan. Your SIM comes with it.')}</p>
+    <div class="btn-row">
+      <a href={$l('/plans')} class="btn">{$t('See plans')}</a>
+      <a href={$l('/shop')} class="btn btn--soft">{$t('Open the shop')}</a>
+    </div>
+  </div>
+{:else}
+  <form class="tb-container cart" on:submit|preventDefault={checkout}>
+    <div class="left">
+      <div>
+        <h1>{$t('Cart')}</h1>
+        <div class="market"><MarketNote /></div>
+        <div class="rows items">
+          {#each lines as item (item.id)}
+            <article>
+              {#if item.image}<img src={item.image} alt="" width="88" height="88" />{/if}
               <div class="info">
-                <h3>{item.productName}</h3>
-                <p>{item.variantName}</p>
-                <strong>${(item.unitPrice / 100).toFixed(2)}</strong>
+                <h2>{$t(item.productName)}</h2>
+                <p>{$t(item.variantName)}{$comma}<bdi>{usd(item.unitPrice)}</bdi></p>
+                {#if item.gone}<p class="gone">{$t('No longer sold. Remove it to continue.')}</p>{/if}
+                <button type="button" class="remove" aria-label={$t('Remove {productName}', { productName: $t(item.productName) })} on:click={() => cart.remove(item.id)}>{$t('Remove')}</button>
               </div>
               <div class="qty">
-                <button type="button" on:click={() => cart.setQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1}>−</button>
+                <button type="button" aria-label={$t('One less {productName}', { productName: $t(item.productName) })} disabled={item.quantity <= 1} on:click={() => cart.setQuantity(item.id, item.quantity - 1)}>−</button>
                 <span>{item.quantity}</span>
-                <button type="button" on:click={() => cart.setQuantity(item.id, item.quantity + 1)}>+</button>
+                <button type="button" aria-label={$t('One more {productName}', { productName: $t(item.productName) })} disabled={item.quantity >= 99} on:click={() => cart.setQuantity(item.id, item.quantity + 1)}>+</button>
               </div>
-              <div class="row-total">${((item.unitPrice * item.quantity) / 100).toFixed(2)}</div>
-              <button type="button" class="del" on:click={() => cart.remove(item.id)} aria-label="Remove item">×</button>
+              <strong class="line">{usd(item.unitPrice * item.quantity)}</strong>
             </article>
           {/each}
         </div>
-
-        <aside class="ad-card summary">
-          <h2>Order Summary</h2>
-          <div class="sum-line"><span>Subtotal</span><strong>${($cartTotal / 100).toFixed(2)}</strong></div>
-          <div class="sum-line"><span>Shipping</span><span class="free">Free</span></div>
-          <div class="sum-line"><span>Tax</span><span>$0.00</span></div>
-          <hr />
-          <div class="sum-total"><span>Total</span><strong>${($cartTotal / 100).toFixed(2)} USD</strong></div>
-          {#if checkoutError}
-            <p style="color:#b91c1c;font-size:0.86rem;margin:0;">{checkoutError}</p>
-          {/if}
-          <button type="button" class="btn-primary" disabled={placing} on:click={checkout}>
-            {placing ? 'Placing order...' : data.user ? 'Complete Order' : 'Sign in to Checkout'}
-          </button>
-        </aside>
       </div>
-    {/if}
-  </div>
-</section>
+
+      {#if canOrder && simCount > 0 && can.esim && can.card}
+        <fieldset>
+          <legend>{$t('How do you want your SIM?')}</legend>
+          <div class="options">
+            <label class:on={simType === 'physical'}>
+              <input type="radio" name="sim" value="physical" bind:group={simType} />
+              <span><strong>{$t('SIM card by post')}</strong><small>{$t('Works in any unlocked phone')}</small></span>
+            </label>
+            <label class:on={simType === 'esim'}>
+              <input type="radio" name="sim" value="esim" bind:group={simType} />
+              <span><strong>{$t('eSIM')}</strong><small>{$t('A code to scan, no waiting for the post')}</small></span>
+            </label>
+          </div>
+        </fieldset>
+      {/if}
+
+      {#if canOrder && simCount > 0 && can.esim && !can.card}
+        <div>
+          <h2>{$t('You get an eSIM')}</h2>
+          <p>{$t('That’s a code you scan, so there’s no waiting for the post. Check first that your phone takes one.')} <a class="link" href={$l('/help')}>{$t('How to check')}</a></p>
+        </div>
+      {/if}
+
+      {#if canOrder && needsPost && !simsGone}
+        <fieldset>
+          <legend>{$t('Where should we send it?')}</legend>
+          <div class="address">
+            <label class="field">{$t('Full name')}<input class="input" autocomplete="name" required maxlength="100" bind:value={ship.name} /></label>
+            <label class="field">{$t('Phone number')}<input class="input" type="tel" autocomplete="tel" required maxlength="40" bind:value={ship.phone} /></label>
+            <label class="field wide">{$t('Address')}<input class="input" autocomplete="street-address" required maxlength="300" bind:value={ship.address} /></label>
+            <label class="field">{$t('City')}<input class="input" autocomplete="address-level2" required maxlength="100" bind:value={ship.city} /></label>
+            <label class="field">{$t('Postcode, if you have one')}<input class="input" autocomplete="postal-code" maxlength="20" bind:value={ship.postcode} /></label>
+            <label class="field wide">{$t('Country')}<input class="input" list="countries" autocomplete="country-name" required maxlength="60" bind:value={ship.country} /></label>
+            <datalist id="countries">{#each data.countries as c}<option value={c}></option>{/each}</datalist>
+          </div>
+        </fieldset>
+      {/if}
+    </div>
+
+    <aside class="form-panel">
+      <div class="small"><span>{$t('Items')}</span><span>{usd(subtotal)}</span></div>
+      {#if needsPost}
+        <div class="small"><span>{$t('Delivery')}</span><span>{data.delivery === null ? $t('Confirmed before you pay') : data.delivery === 0 ? $t('Free') : usd(data.delivery)}</span></div>
+      {/if}
+      <div class="sum"><span>{$t('Total')}</span><strong>{usd(total)}</strong></div>
+      {#if simsGone}<p class="alert alert--err" role="alert">{$t('We’re out of these SIMs right now.')}</p>{/if}
+      {#if checkoutError}<p class="alert alert--err" role="alert">{checkoutError}</p>{/if}
+      {#if data.market.open}
+        <button type="submit" class="btn btn--wide" disabled={!ready || placing || anyGone || simsGone}>
+          {placing ? $t('Placing order…') : !data.user ? $t('Sign in to order') : data.cardPayments ? $t('Pay by card') : $t('Place order')}
+        </button>
+      {:else}
+        <a class="btn btn--wide" href={$l('/waitlist')}>{$t('Tell me when I can order')}</a>
+      {/if}
+      <p class="fine">{data.cardPayments && data.market.open ? $t('You pay on Stripe’s secure page, in US dollars.') : $t('In US dollars. No payment is taken on this page.')}</p>
+    </aside>
+  </form>
+{/if}
 
 <style>
-  .cart-sec {
-    padding: 3.5rem 0 5rem;
-    background: #fafbfc;
-  }
-
-  .empty-box {
-    max-width: 520px;
-    margin: 2rem auto;
-    padding: 3rem 2rem;
-    text-align: center;
-  }
-
-  .empty-box p {
-    color: var(--ad-muted);
-    margin: 0.75rem 0 1.75rem;
-  }
-
-  .actions {
-    display: flex;
-    justify-content: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .cart-head {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    margin-bottom: 1.75rem;
-  }
-
-  .pill {
-    padding: 0.25rem 0.75rem;
-    border-radius: 999px;
-    background: var(--ad-fill);
-    color: #1877f2;
-    font-size: 0.82rem;
-    font-weight: 700;
-  }
-
-  .cart-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 2rem;
-    align-items: start;
-  }
-
-  .cart-items {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .cart-row {
-    padding: 1.25rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .thumb {
-    width: 64px;
-    height: 64px;
-    object-fit: contain;
-    background: #f4f6f9;
-    border-radius: 12px;
-    padding: 0.35rem;
-    flex-shrink: 0;
-  }
-
-  .info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .info h3 {
-    font-size: 1.05rem;
-  }
-
-  .info p {
-    margin: 0.2rem 0 0.4rem;
-    font-size: 0.84rem;
-    color: var(--ad-muted);
-  }
-
-  .qty {
-    display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--ad-line);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-
-  .qty button {
-    width: 2rem;
-    height: 2rem;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    font-weight: 700;
-  }
-
-  .qty span {
-    min-width: 1.75rem;
-    text-align: center;
-    font-size: 0.88rem;
-    font-weight: 600;
-  }
-
-  .row-total {
-    font-weight: 700;
-    min-width: 4.5rem;
-    text-align: right;
-  }
-
-  .del {
-    border: 0;
-    background: transparent;
-    color: var(--ad-muted);
-    font-size: 1.35rem;
-    cursor: pointer;
-    padding: 0.25rem 0.5rem;
-  }
-
-  .del:hover {
-    color: #b91c1c;
-  }
-
-  .summary {
-    padding: 1.75rem;
-    display: grid;
-    gap: 0.85rem;
-  }
-
-  .summary h2 {
-    font-size: 1.2rem;
-    margin-bottom: 0.35rem;
-  }
-
-  .sum-line,
-  .sum-total {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.92rem;
-  }
-
-  .sum-line span {
-    color: var(--ad-muted);
-  }
-
-  .free {
-    color: #16a34a !important;
-    font-weight: 700;
-  }
-
-  .summary hr {
-    border: 0;
-    border-top: 1px solid var(--ad-line);
-    margin: 0.25rem 0;
-  }
-
-  .sum-total strong {
-    font-size: 1.25rem;
-    color: #1877f2;
-  }
-
-  .btn-primary,
-  .btn-dark,
-  .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 2.9rem;
-    padding: 0 1.4rem;
-    border: 0;
-    border-radius: 999px;
-    font-weight: 600;
-    font-size: 0.92rem;
-    cursor: pointer;
-  }
-
-  .btn-primary {
-    width: 100%;
-    margin-top: 0.5rem;
-    background: var(--ad-ink);
-    color: #ffffff;
-  }
-
-  .btn-dark {
-    background: var(--ad-ink);
-    color: #ffffff;
-  }
-
-  .btn-ghost {
-    background: var(--ad-fill);
-    color: var(--ad-ink);
-  }
-
-  @media (max-width: 900px) {
-    .cart-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .cart-row {
-      flex-wrap: wrap;
-    }
-  }
+  .cart { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(1.5rem, 5vw, 4rem); padding-block: clamp(2rem, 5vw, 3.5rem) 5rem; align-items: start; }
+  .left { display: grid; gap: 2.5rem; min-width: 0; }
+  .items { margin-top: 1.75rem; }
+  .ghost { height: 7.5rem; margin-top: 1.75rem; border-radius: var(--r-m); background: var(--pale); }
+  .market { margin-top: 1.25rem; }
+  .left h2 { font-size: 1.5rem; margin-bottom: 0.4rem; }
+  article { display: flex; align-items: center; gap: 1.1rem; }
+  article img { width: 88px; height: 88px; border-radius: var(--r-m); object-fit: cover; }
+  .info { flex: 1; min-width: 0; }
+  .left .info h2 { margin: 0; font-size: 1.25rem; }
+  .gone { color: var(--error); font-weight: 600; }
+  .remove { padding: 0.3rem 0; border: 0; background: none; color: var(--deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .qty { display: flex; align-items: center; }
+  .qty button { width: 44px; height: 44px; border: 0; border-radius: var(--r-s); background: var(--pale); color: var(--ink); font-size: 1.35rem; font-weight: 700; line-height: 1; }
+  .qty button:disabled { opacity: 0.45; cursor: default; }
+  .qty span { min-width: 2.5rem; text-align: center; font-weight: 700; color: var(--ink); }
+  .line { min-width: 5.5rem; text-align: end; color: var(--ink); }
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  legend { margin-bottom: 1rem; padding: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); }
+  .options, .address { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .options label { display: flex; gap: 0.75rem; align-items: flex-start; padding: 1rem; border: 1.5px solid var(--line); border-radius: var(--r-m); cursor: pointer; }
+  .options label.on { border-color: var(--deep); background: var(--pale); }
+  .options input { width: 1.2rem; height: 1.2rem; margin: 0.2rem 0 0; accent-color: var(--deep); }
+  .options strong, .options small { display: block; color: var(--ink); }
+  .options small { font-size: 0.94rem; }
+  .wide { grid-column: 1 / -1; }
+  aside { display: grid; gap: 1rem; }
+  .small, .sum { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--ink); }
+  .small span:last-child { text-align: end; }
+  .sum { padding-top: 1rem; border-top: 1.5px solid var(--line); font-weight: 700; }
+  .sum strong { font-family: var(--font-display); font-weight: 900; font-size: 2.3rem; line-height: 1; letter-spacing: -0.02em; }
+  @media (max-width: 900px) { .cart { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 560px) { article { flex-wrap: wrap; } .info { flex-basis: 55%; } .line { margin-inline-start: auto; } .options, .address { grid-template-columns: minmax(0, 1fr); } }
 </style>

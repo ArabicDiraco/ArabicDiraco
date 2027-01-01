@@ -6,9 +6,16 @@
   "description": "Telebey — CMS-connected website by Arabic Diraco with AUTHENTIC sign-in.",
   "scripts": {
     "dev": "vite dev --port 3006",
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.restore.config.ts && vite build --config vite.seed-catalog.config.ts",
     "start": "node build",
     "preview": "vite preview --port 3006",
+    "stickers": "node scripts/build-stickers.mjs",
+    "film": "node scripts/build-film.mjs",
+    "scenes": "node scripts/build-scenes.mjs",
+    "photos": "node scripts/build-photos.mjs",
+    "ads": "node scripts/build-ads.mjs",
+    "texts": "node scripts/build-texts.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
@@ -17,12 +24,22 @@
     "@authic/dotcode": "file:./vendor/authic-dotcode",
     "@authic/login-server": "file:./vendor/authic-login-server",
     "@libsql/client": "^0.14.0",
-    "@sveltejs/adapter-node": "^5.2.11"
+    "@node-rs/argon2": "2.2.2",
+    "@simplewebauthn/server": "14.2.1",
+    "@sveltejs/adapter-node": "^5.2.11",
+    "@telebey/cloud-sdk": "workspace:*",
+    "nodemailer": "^7",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
+    "@fontsource/gabarito": "^5.3.1",
     "@sveltejs/kit": "^2.16.1",
     "@sveltejs/vite-plugin-svelte": "^4.0.4",
     "@types/node": "^22.10.7",
+    "@types/nodemailer": "^8.0.2",
+    "fflate": "^0.8.4",
+    "opentype.js": "1.3.4",
+    "sharp": "^0.35.6",
     "svelte": "^5.19.2",
     "svelte-check": "^4.1.4",
     "typescript": "^5.7.3",

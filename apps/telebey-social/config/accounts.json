@@ -1,0 +1,243 @@
+{
+  "company": "Telebey Oü",
+  "website": "https://telebey.com",
+  "email": "telebey.isp@gmail.com",
+  "primaryMarkets": [
+    "Dubai, UAE",
+    "Saudi Arabia"
+  ],
+  "launchStatus": {
+    "launched": false,
+    "verifiedCustomers": 0,
+    "customSpnName": "TELEBEY",
+    "customSpnVerified": false,
+    "customSpnRequiredTests": [
+      "Real eSIM test in Dubai on du (iPhone & Android)",
+      "Real eSIM test in Dubai on Etisalat / e& (iPhone & Android)"
+    ]
+  },
+  "accounts": [
+    {
+      "platform": "instagram",
+      "label": "Instagram",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "Meta Graph API (Instagram Messaging & Comments Webhook)",
+      "webhookPath": "/webhooks/meta",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "META_APP_SECRET",
+        "META_VERIFY_TOKEN",
+        "META_PAGE_ACCESS_TOKEN",
+        "INSTAGRAM_BUSINESS_ACCOUNT_ID"
+      ],
+      "note": "Instagram takes an answer to a private message within 24 hours."
+    },
+    {
+      "platform": "threads",
+      "label": "Threads",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "Meta Threads Official API",
+      "webhookPath": "/webhooks/meta",
+      "supportsDm": false,
+      "supportsComments": true,
+      "requiredEnv": [
+        "META_VERIFY_TOKEN",
+        "THREADS_APP_SECRET",
+        "THREADS_ACCESS_TOKEN",
+        "THREADS_USER_ID"
+      ]
+    },
+    {
+      "platform": "facebook",
+      "label": "Facebook Page & Messenger",
+      "handle": "telebey.is",
+      "fallbackHandle": "telebeyhq",
+      "apiType": "Meta Messenger & Page Feed Webhook",
+      "webhookPath": "/webhooks/meta",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "META_APP_SECRET",
+        "META_VERIFY_TOKEN",
+        "META_PAGE_ACCESS_TOKEN",
+        "FACEBOOK_PAGE_ID"
+      ],
+      "note": "Messenger takes an answer to a private message within 24 hours."
+    },
+    {
+      "platform": "whatsapp",
+      "label": "WhatsApp Business",
+      "handle": "Telebey Oü (telebey.com)",
+      "fallbackHandle": "telebey.isp@gmail.com",
+      "apiType": "WhatsApp Business Cloud API",
+      "webhookPath": "/webhooks/whatsapp",
+      "supportsDm": true,
+      "supportsComments": false,
+      "requiredEnv": [
+        "META_APP_SECRET",
+        "WHATSAPP_VERIFY_TOKEN",
+        "WHATSAPP_ACCESS_TOKEN",
+        "WHATSAPP_PHONE_NUMBER_ID"
+      ],
+      "note": "WhatsApp takes an answer within 24 hours after the last message of the customer."
+    },
+    {
+      "platform": "telegram",
+      "label": "Telegram",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "Telegram Bot API (Official Webhook)",
+      "webhookPath": "/webhooks/telegram",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_WEBHOOK_SECRET"
+      ],
+      "note": "A name on Telegram can’t have a dot, and the name of a bot ends in “bot”. So @telebey.is isn’t possible here, but @telebeyhq_bot is."
+    },
+    {
+      "platform": "discord",
+      "label": "Discord",
+      "handle": "telebey.is",
+      "fallbackHandle": "telebeyhq",
+      "apiType": "Discord Official Interactions & Bot REST API",
+      "webhookPath": "/webhooks/discord",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "DISCORD_BOT_TOKEN",
+        "DISCORD_PUBLIC_KEY",
+        "DISCORD_APPLICATION_ID"
+      ]
+    },
+    {
+      "platform": "x",
+      "label": "X (Twitter)",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "X Official API v2 (when API tier allows)",
+      "webhookPath": "/webhooks/x",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "X_API_CONSUMER_KEY",
+        "X_API_CONSUMER_SECRET",
+        "X_ACCESS_TOKEN",
+        "X_ACCESS_TOKEN_SECRET"
+      ],
+      "note": "A name on X can’t have a dot. So @telebey.is isn’t possible here, but @telebeyhq is."
+    },
+    {
+      "platform": "tiktok",
+      "label": "TikTok",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "No official way to answer comments with a program",
+      "webhookPath": "/webhooks/tiktok",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "TIKTOK_CLIENT_SECRET"
+      ],
+      "canAnswer": false,
+      "note": "TikTok doesn’t let ordinary programs read or answer comments. Answer in the TikTok app."
+    },
+    {
+      "platform": "reddit",
+      "label": "Reddit",
+      "handle": "u/telebey_is",
+      "fallbackHandle": "u/telebeyhq",
+      "apiType": "No webhooks, and new programs need approval of Reddit",
+      "webhookPath": "/webhooks/reddit",
+      "supportsDm": true,
+      "supportsComments": true,
+      "requiredEnv": [
+        "REDDIT_WEBHOOK_SECRET"
+      ],
+      "canAnswer": false,
+      "note": "Reddit tells programs nothing about new messages, and has to approve new programs first. Answer on Reddit."
+    },
+    {
+      "platform": "linkedin",
+      "label": "LinkedIn",
+      "handle": "telebey.is",
+      "fallbackHandle": "telebeyhq",
+      "apiType": "LinkedIn Community Management Official API",
+      "webhookPath": "/webhooks/linkedin",
+      "supportsDm": false,
+      "supportsComments": true,
+      "requiredEnv": [
+        "LINKEDIN_CLIENT_SECRET",
+        "LINKEDIN_ACCESS_TOKEN",
+        "LINKEDIN_ORGANIZATION_URN"
+      ],
+      "note": "LinkedIn has to approve the Community Management API for your page first."
+    },
+    {
+      "platform": "youtube",
+      "label": "YouTube",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "YouTube Data API v3",
+      "webhookPath": null,
+      "supportsDm": false,
+      "supportsComments": true,
+      "requiredEnv": [
+        "YOUTUBE_CHANNEL_ID",
+        "YOUTUBE_API_KEY",
+        "YOUTUBE_CLIENT_ID",
+        "YOUTUBE_CLIENT_SECRET",
+        "YOUTUBE_REFRESH_TOKEN"
+      ],
+      "note": "YouTube doesn’t tell about new comments. The chatbot looks every five minutes."
+    },
+    {
+      "platform": "pinterest",
+      "label": "Pinterest",
+      "handle": "telebey.is",
+      "fallbackHandle": "telebeyhq",
+      "apiType": "Brand presence (Official Pinterest API v5 — no comment scraping)",
+      "webhookPath": null,
+      "supportsDm": false,
+      "supportsComments": false,
+      "requiredEnv": []
+    },
+    {
+      "platform": "snapchat",
+      "label": "Snapchat",
+      "handle": "telebey.is",
+      "fallbackHandle": "telebeyhq",
+      "apiType": "Brand presence (Official Snap Marketing API only — no DM automation)",
+      "webhookPath": null,
+      "supportsDm": false,
+      "supportsComments": false,
+      "requiredEnv": []
+    },
+    {
+      "platform": "medium",
+      "label": "Medium",
+      "handle": "@telebey.is",
+      "fallbackHandle": "@telebeyhq",
+      "apiType": "Editorial presence (No scraping; route replies to telebey.isp@gmail.com)",
+      "webhookPath": null,
+      "supportsDm": false,
+      "supportsComments": false,
+      "requiredEnv": []
+    },
+    {
+      "platform": "substack",
+      "label": "Substack",
+      "handle": "telebey.is",
+      "fallbackHandle": "telebeyhq",
+      "apiType": "Newsletter presence (No scraping; route replies to telebey.isp@gmail.com)",
+      "webhookPath": null,
+      "supportsDm": false,
+      "supportsComments": false,
+      "requiredEnv": []
+    }
+  ]
+}

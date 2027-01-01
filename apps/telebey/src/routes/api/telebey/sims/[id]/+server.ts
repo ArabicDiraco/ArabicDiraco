@@ -1,26 +1,31 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { deleteSim, getSim, updateSim } from '$lib/server/telebeyStore';
+import { manageSim } from '$lib/server/simFlow';
+import { deleteSim, forAdmin, getSim } from '$lib/server/telebeyStore';
+import { sorry } from '$lib/server/sorry';
 
 export const GET: RequestHandler = async ({ params }) => {
   const item = await getSim(params.id);
   if (!item) return json({ error: 'SIM not found.' }, { status: 404 });
-  return json({ item });
+  return json({ item: forAdmin(item) });
 };
 
 export const PATCH: RequestHandler = async ({ params, request }) => {
   try {
     const body = await request.json();
-    const item = await updateSim(params.id, body, 'admin');
+    const item = await manageSim(params.id, body, 'admin');
     if (!item) return json({ error: 'SIM not found.' }, { status: 404 });
-    return json({ item });
+    return json({ item: forAdmin(item) });
   } catch (err) {
-    return json({ error: err instanceof Error ? err.message : 'Could not update SIM.' }, { status: 400 });
+    return sorry(err, 'Could not update SIM.');
   }
 };
 
 export const DELETE: RequestHandler = async ({ params }) => {
-  const ok = await deleteSim(params.id, 'admin');
-  if (!ok) return json({ error: 'SIM not found.' }, { status: 404 });
-  return json({ deleted: true });
+  try {
+    const ok = await deleteSim(params.id, 'admin');
+    return ok ? json({ deleted: true }) : json({ error: 'SIM not found.' }, { status: 404 });
+  } catch (err) {
+    return sorry(err, 'Could not delete the SIM.', 409);
+  }
 };

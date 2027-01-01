@@ -1,0 +1,112 @@
+# Caddy is the only one on the internet. It reaches the chatbot over a network that goes nowhere else, and only the platforms' part of it.
+# The door for Admin (3009) is on this server alone, or on the private address you put in ADMIN_BIND.
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 200
+  mem_limit: 512m
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  telebey-social:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: telebey-social
+    container_name: telebey-social
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3008"
+      # Inside its own container only. What decides who can reach it is the line under "ports".
+      ADMIN_HOST: "0.0.0.0"
+      ADMIN_PORT: "3009"
+      ADDRESS_HEADER: "x-forwarded-for"
+      SOCIAL_DB_PATH: "/app/data/telebey-social.sqlite"
+      BACKUP_DIR: "/app/backups"
+      # Only the backup container brings copies away.
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+    ports:
+      - "${ADMIN_BIND:-127.0.0.1}:3009:3009"
+    networks: [front, out]
+    volumes:
+      - telebey_social_data:/app/data
+      - telebey_social_backups:/app/backups
+
+  caddy:
+    <<: *hardened
+    image: caddy:2-alpine
+    container_name: telebey-social-https
+    depends_on:
+      telebey-social:
+        condition: service_healthy
+    environment:
+      SOCIAL_DOMAIN: "${SOCIAL_DOMAIN:-social.telebey.com}"
+      ACME_EMAIL: "${ACME_EMAIL:-telebey.isp@gmail.com}"
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    networks: [web, front]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  backup:
+    <<: *hardened
+    image: telebey-social
+    container_name: telebey-social-backup
+    depends_on:
+      telebey-social:
+        condition: service_healthy
+    # No env_file here: it only gets what it needs, so no tokens of the platforms.
+    environment:
+      SOCIAL_DB_PATH: "/app/data/telebey-social.sqlite"
+      BACKUP_DIR: "/app/backups"
+      BACKUP_INTERVAL_SECONDS: "${BACKUP_INTERVAL_SECONDS:-86400}"
+      BACKUP_RETENTION_DAYS: "${BACKUP_RETENTION_DAYS:-14}"
+      DATA_KEY: "${DATA_KEY:-}"
+      DATA_KEY_OLD: "${DATA_KEY_OLD:-}"
+      S3_BACKUP_BUCKET_PRIMARY: "${S3_BACKUP_BUCKET_PRIMARY:-}"
+      S3_BACKUP_BUCKET_STOCKHOLM: "${S3_BACKUP_BUCKET_STOCKHOLM:-}"
+      S3_BACKUP_BUCKET_FRANKFURT: "${S3_BACKUP_BUCKET_FRANKFURT:-}"
+      AWS_ACCESS_KEY_ID: "${AWS_ACCESS_KEY_ID:-}"
+      AWS_SECRET_ACCESS_KEY: "${AWS_SECRET_ACCESS_KEY:-}"
+    networks: [out]
+    volumes:
+      - telebey_social_data:/app/data
+      - telebey_social_backups:/app/backups
+    healthcheck:
+      disable: true
+    command: ["node", "scripts/backup.mjs", "--every"]
+
+networks:
+  # From the internet to Caddy.
+  web:
+  # From Caddy to the chatbot. It has no way out.
+  front:
+    internal: true
+  # From the chatbot and the backups to the platforms, Slack and S3.
+  out:
+
+volumes:
+  telebey_social_data:
+  telebey_social_backups:
+  caddy_data:
+  caddy_config:

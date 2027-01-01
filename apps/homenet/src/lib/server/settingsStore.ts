@@ -1,15 +1,21 @@
 import { setTexts, translationKeys, type Lang, type TextOverrides } from '$lib/i18n';
+import { parseAppSettings, type AppSettings } from '$lib/appSettings';
 import { parseSettings, type PublicSettings } from '$lib/siteSettings';
+import appTexts from './appTexts.json';
 import { dbClient, ensureHomeNetSchema } from './homenetStore';
 
-/** Site settings and changed texts from Admin, kept in `homenet_settings` as JSON. */
+/** Site settings, app settings and changed texts from Admin, kept in `homenet_settings` as JSON. */
 
 const TTL = 5_000;
 const TEXT_MAX = 2_000;
 
 let current: PublicSettings = { ...parseSettings({}), texts: { en: {}, ar: {} } };
+let app: AppSettings = parseAppSettings({});
 let readAt = 0;
 let reading: Promise<PublicSettings> | null = null;
+
+/** Texts of the site, and those that only the phone app has. */
+const isText = (key: string) => translationKeys().has(key) || Object.hasOwn(appTexts, key);
 
 function parseJson(raw: unknown): unknown {
   try {
@@ -20,12 +26,11 @@ function parseJson(raw: unknown): unknown {
 }
 
 function parseTexts(raw: unknown): TextOverrides {
-  const known = translationKeys();
   const read = (lang: Lang) => {
     const values = (raw as Record<string, unknown> | null)?.[lang];
     return Object.fromEntries(
       Object.entries(values && typeof values === 'object' ? values : {}).filter(
-        ([key, value]) => known.has(key) && typeof value === 'string' && value
+        ([key, value]) => isText(key) && typeof value === 'string' && value
       )
     ) as Record<string, string>;
   };
@@ -37,6 +42,7 @@ async function readAll(): Promise<PublicSettings> {
   const res = await dbClient().execute('SELECT key, value FROM homenet_settings');
   const stored = Object.fromEntries(res.rows.map((r) => [String(r.key), parseJson(r.value)]));
   current = { ...parseSettings(stored.site ?? {}), texts: parseTexts(stored.texts) };
+  app = parseAppSettings(stored.app ?? {});
   readAt = Date.now();
   setTexts(current.texts);
   return current;
@@ -60,7 +66,11 @@ export function currentSettings(): PublicSettings {
   return current;
 }
 
-async function write(key: 'site' | 'texts', value: unknown): Promise<PublicSettings> {
+export function currentAppSettings(): AppSettings {
+  return app;
+}
+
+async function write(key: 'site' | 'texts' | 'app', value: unknown): Promise<PublicSettings> {
   await ensureHomeNetSchema();
   await dbClient().execute({
     sql: `INSERT INTO homenet_settings (key, value, updated_at) VALUES (?, ?, ?)
@@ -74,9 +84,14 @@ export async function saveSettings(raw: unknown): Promise<PublicSettings> {
   return write('site', parseSettings(raw));
 }
 
+export async function saveAppSettings(raw: unknown): Promise<AppSettings> {
+  await write('app', parseAppSettings(raw));
+  return app;
+}
+
 /** Changes one text; an empty value brings back the site's own text. */
 export async function saveText(key: string, values: Partial<Record<Lang, string>>): Promise<boolean> {
-  if (!translationKeys().has(key)) return false;
+  if (!isText(key)) return false;
   const { texts } = await readAll();
   for (const lang of ['en', 'ar'] as const) {
     const value = values[lang];

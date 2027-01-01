@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Seo from '$lib/components/Seo.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { href, t } from '$lib/i18n/stores';
   import type { PageData } from './$types';
@@ -76,10 +77,7 @@
   });
 </script>
 
-<svelte:head>
-  <title>{$t('Sign in | HomeNet (homenet.ae)')}</title>
-  <meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title={$t('Sign in | HomeNet (homenet.ae)')} hidden />
 
 <div class="hn-container li">
   <section class="ad-card li-card">
